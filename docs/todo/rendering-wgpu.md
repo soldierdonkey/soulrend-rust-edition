@@ -4,7 +4,7 @@ Replace macroquad with wgpu for drawing and winit for the window and input. A fr
 
 - **Feature:** `rendering` ([doc](../features/rendering.md)), with `main-loop` and `menus`
 - **Added:** 2026-12-22
-- **Progress:** 11/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 12/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** nothing in the workspace depends on macroquad, the game looks and plays as before, and a test draws the canvas with no window.
 
 ## Decisions
@@ -43,7 +43,7 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 - [x] Switch over, in one commit. A winit application opens the borderless fullscreen window and runs the frame; the canvas is drawn and then scaled to the window with black bars. Every drawing function takes the `Canvas`. Handle a resize, a lost surface, the close button, vsync, and keys left held when the window loses focus.
 - [x] Remove macroquad from `game/Cargo.toml`, with the note there that ties `glam` to it, and `#[macroquad::main]`. `main` is now a plain function.
 - [x] Make `game/scripts/check-crate-graph.sh` forbid wgpu and winit in `data` and `sim`, and check that it catches one added on purpose. Drop macroquad and miniquad from it.
-- [ ] Compare "after" frames with the "before" ones, and explain every difference. Letters may differ slightly: macroquad makes them at the display's pixel density, and the new code at the canvas's.
+- [x] Compare "after" frames with the "before" ones, and explain every difference. Letters may differ slightly: macroquad makes them at the display's pixel density, and the new code at the canvas's.
 - [ ] Round the tooltip's position to whole pixels, so that its letters stay even at half-pixel mouse positions. Test it with no window.
 - [ ] Checked in the running game, on the owner's display: menus, clicks, walking, resizing, and leaving and returning to the window.
 - [ ] Update the docs. The specs [rendering](../spec/rendering.md), [main-loop](../spec/main-loop.md), [architecture](../spec/architecture.md) and [headless-render](../spec/headless-render.md) describe wgpu as built, and the Engine row in [decisions](../decisions.md#decisions) drops macroquad. Grep for `macroquad` and `miniquad` in the docs, the open todos, `README.md` and `AGENTS.md`. Then the feature docs and their Files sections, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
@@ -123,3 +123,7 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 - Inferred: `glam` stays at 0.27 without macroquad (mirrors "No other version changed" in [architecture](../features/architecture.md#changes)). Nothing needs a newer one. The workspace also compiles with 0.34.4, with no code changed, but the tests weren't run on it.
 - Inferred: the crate-graph script also looks for `raw-window-handle`, to cover "or any other" (mirrors the crate graph's rules in [architecture](../spec/architecture.md#crate-graph)).
 - Inferred: the script reads dependencies for every system and with every feature (mirrors "never depend" in the same rules).
+- 2026-12-23: the "after" frames were drawn by `draw_frame` in a patched copy of 257cdeb, and compared with the "before" ones pixel by pixel. The main menu (also hovered), both instance screens and the six places in play are identical, letters included. The inventory differs in 161 pixels, with the tooltip in 160, and with the baked sprite in 2,879, all inside the item sprites; the baked sprite also has 1,584 pixels whose alpha was below 255 and now isn't. A player can't reach any of these three today.
+- 2026-12-23: each difference was explained by putting macroquad's way back in the copy. Drawing upside down removes all 161 and 160, and 161 of the 2,879. Smoothing the baked sprite removes the other 2,718. Blending alpha as colour is blended, together with the smoothing, removes the 1,584. With all three, the 13 frames are identical, alpha included.
+- 2026-12-23: no "before" frame and no test covers three things: the magenta square for a missing tile sprite, a tooltip at a half-pixel mouse position (the next step tests it), and an item held by the mouse or the `Close` button pressed. The square was checked once in the copy: right place, right colour. The game can't show any of them today.
+- Inferred: the comparison isn't kept in the repo (mirrors the "before" frames above), since its "before" half can't be made again without macroquad.
