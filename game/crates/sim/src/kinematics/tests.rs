@@ -8,20 +8,6 @@ use crate::creature::Creature;
 /// A hip away from the origin, so a solver that forgets it fails.
 const HIP: Vec2 = vec2(10.0, 20.0);
 
-fn all_limbs(kinematics: &KinematicsData) -> Vec<&Limb> {
-    let arms = kinematics
-        .arm_pairs
-        .iter()
-        .flat_map(|pair| [&pair.arms.0, &pair.arms.1]);
-    kinematics
-        .leg_set
-        .legs
-        .iter()
-        .chain(arms)
-        .chain(&kinematics.other_limbs)
-        .collect()
-}
-
 fn limb_keys(limbs: &[Limb]) -> Vec<&String> {
     limbs.iter().map(|limb| &limb.registry_data).collect()
 }
@@ -54,7 +40,7 @@ fn a_new_creature_has_the_limbs_its_body_names() {
     );
 
     // The player's `upper` and `lower` share a key, so this can't tell them apart.
-    for limb in all_limbs(kinematics) {
+    for limb in kinematics.limbs() {
         let blueprint = assets::limb::get(&limb.registry_data).unwrap();
         assert_eq!(limb.upper.registry_data, blueprint.upper);
         assert_eq!(limb.lower.registry_data, blueprint.lower);
@@ -67,7 +53,7 @@ fn a_new_creature_has_the_limbs_its_body_names() {
 fn a_new_creature_is_at_rest() {
     assets::init();
     let kinematics = Creature::new().kinematics;
-    for limb in all_limbs(&kinematics) {
+    for limb in kinematics.limbs() {
         let angles = [
             limb.upper.angle,
             limb.lower.angle,
@@ -102,6 +88,23 @@ fn a_segment_that_isnt_registered_panics() {
 /// Where a segment ends, by the formula in docs/spec/kinematics.md#angles.
 fn segment_end(from: Vec2, length: f32, angle: f32) -> Vec2 {
     from + length * vec2(-angle.sin(), angle.cos())
+}
+
+#[test]
+fn a_segment_ends_where_its_angle_points() {
+    assets::init();
+    let mut segment = Segment::new("soulrend:test/leg");
+    let length = segment.length();
+    for (angle, offset) in [
+        (0.0, vec2(0.0, length)),
+        (FRAC_PI_2, vec2(-length, 0.0)),
+        (-FRAC_PI_2, vec2(length, 0.0)),
+        (PI, vec2(0.0, -length)),
+    ] {
+        segment.angle = angle;
+        let end = segment.end(HIP);
+        assert!(end.abs_diff_eq(HIP + offset, 1e-5), "{angle}: {end}");
+    }
 }
 
 /// One limb to solve. Points are relative to `HIP`.

@@ -36,10 +36,10 @@ impl InGameState {
             &self.environment.worlds[self.player.creature.world].scenes[self.player.creature.scene];
         draw_scene(canvas, scene, (camera_center_x, camera_center_y));
         draw_player(
+            canvas,
             &self.player,
+            scene,
             (camera_center_x, camera_center_y),
-            scene.tiles.width as usize,
-            scene.tiles.height as usize,
         );
     }
 }

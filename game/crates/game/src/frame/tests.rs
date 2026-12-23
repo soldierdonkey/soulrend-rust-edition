@@ -188,6 +188,24 @@ fn the_player_walks_by_the_frame_time() {
     assert!(walk(30, 1.0 / 60.0) > start);
 }
 
+/// By the end of the second the player has landed. Near the map's left edge the
+/// view doesn't follow the player across, but it does down.
+#[test]
+fn the_player_is_drawn_in_play() {
+    let mut game = playing();
+    for _ in 0..60 {
+        frame(&mut game, &Inputs::default());
+    }
+    let picture = frame(&mut game, &Inputs::default());
+    let GameState::InGame(state) = &game.current_state else {
+        panic!("play ended");
+    };
+    // The middle of the head, 32 and 18 pixels from the hitbox's corner.
+    let left = (state.player.creature.movement.position.x * TILE_SIZE).round();
+    let head = picture.get(left as u32 + 32, 476 + 18);
+    assert_ne!(head, BACKGROUND_BYTES);
+}
+
 /// The view is 15 blocks wide and a little over 8 high, and stays on the map.
 #[test]
 fn a_tile_is_drawn_at_its_place_in_the_view() {

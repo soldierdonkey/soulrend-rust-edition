@@ -1,15 +1,15 @@
 # kinematics-rework
 
-Finish the kinematics rework that the last commits before the restructure began. Creating an instance works since part 1; until part 2 lands, the player isn't drawn.
+Finish the kinematics rework that the last commits before the restructure began. Creating an instance works since part 1, and the player is drawn since part 2's drawing step. It hasn't been checked in the running game yet.
 
 - **Feature:** `kinematics` ([doc](../features/kinematics.md))
 - **Added:** 2026-12-22
-- **Progress:** 9/13 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 10/13 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** creating an instance starts play, and the player is drawn as a body that walks.
 
 ## Open questions
 
-None of these blocks a step. The walk is built with each recommendation, and all are best judged once the player is drawn, at "Checked in the running game". How it works now is in [the walk](../spec/kinematics.md#the-walk).
+None of these blocks a step. The walk and the drawing are built with each recommendation, and all are best judged at "Checked in the running game". How they work now is in [the walk](../spec/kinematics.md#the-walk) and [drawing](../spec/kinematics.md#drawing).
 
 1. **How should the legs keep up with 7 blocks per second?** A leg can't reach far enough to keep a foot planted until the next one lands. Affects `foot_offset`, or one number.
    - a. A run: a foot grips, then both are off the ground until the next landing. **Recommended:** no foot slides, and both the player's speed and `walk_speed` stay as they are.
@@ -26,9 +26,13 @@ None of these blocks a step. The walk is built with each recommendation, and all
 4. **Are `stride` 0.6, `step_height` 0.1 and `pace_change` 70 right?** Affects only `game/assets/soulrend/legs/test.ron`, and the test that uses its numbers.
    - a. Keep them until the player is drawn. **Recommended:** at 0.6 the leg is at 80% of its length at full stride, and 70 reaches full pace in 0.1 s.
    - b. Choose others now.
-5. **Is standing too crouched?** Each leg segment is 61° from vertical, with the knee 0.205 blocks forward (26 canvas pixels). It follows from the body's sizes: legs of 0.469 blocks under hips 0.289 blocks above the ground. Affects the leg's `segments/` file, and through it how far a foot can reach.
+5. **Is standing too crouched?** Each leg segment is 61° from vertical, with the knee 0.205 blocks forward (26 canvas pixels). It follows from the body's sizes: legs of 0.469 blocks under hips 0.289 blocks above the ground. Affects the leg's `segments/` file, and through it how far a foot can reach. Seen in saved frames: standing, the body is 83 canvas pixels wide on a hitbox of 64, and while walking the trailing knee goes up to 4 pixels below the ground, drawn over the tiles.
    - a. Leave the lengths, look at it drawn, then shorten the leg segments if it looks wrong. **Recommended:** it can't be judged before then.
    - b. Shorten the leg segments now.
+6. **Are the legs in front of the torso or behind it?** Affects only the order in `draw_player`.
+   - a. Every limb in front. **Recommended:** it is the order in the step and in the old version, and a raised thigh stays visible.
+   - b. Legs behind, arms in front. The hips look cleaner, but a raised thigh disappears behind the torso.
+   - c. The far arm and leg behind, the near ones in front, swapping when the creature turns. It has the most depth, but the parts swap at once on a turn, and the limbs' files would have to say which side is which.
 
 ## Steps
 
@@ -51,7 +55,7 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 - [x] Build `KinematicsData` from the registry in `Creature::new`.
 - [x] Solve a limb: from a hip or shoulder, a target and the way it bends, the angles of its upper and lower segments. In `sim`, with tests for a reachable target, one too far and one too close.
 - [x] Step the legs with the walk, using `walk_speed` and `friction` from `LegSetRegistryData`, in `Creature::update`. Make `Player::move_player` call it. The creature keeps which way it faces, which decides how knees and elbows bend. Arms hang at rest.
-- [ ] Draw the torso, the head on top of it, the segments, and the joints over them, in `draw_player`. It takes the body from the creature's `kinematics_id`; today it always looks up `soulrend:test`.
+- [x] Draw the torso, the head on top of it, the segments, and the joints over them, in `draw_player`. It takes the body from the creature's `kinematics_id`.
 - [ ] Decide what happens to `kinematics.rs.disabled`, `game/assets/soulrend/pose/` and `game/assets/test/demo/`, with the owner, once nothing is needed from them.
 - [ ] Checked in the running game.
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
@@ -63,7 +67,8 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 - `game/crates/data/src/kinematics.rs`
 - `game/crates/sim/src/kinematics.rs`, `game/crates/sim/src/kinematics/tests.rs`, `game/crates/sim/src/kinematics.rs.disabled`
 - `game/crates/sim/src/creature.rs`, `game/crates/sim/src/creature/tests.rs`, `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/tests.rs`, `game/crates/game/src/in_game.rs`, `game/crates/sim/src/movement.rs`
-- `game/crates/render/src/player.rs`
+- `game/crates/render/src/player.rs`, `game/crates/render/src/player/tests.rs`, `game/crates/render/src/scene.rs`
+- `game/crates/game/src/frame/tests.rs`
 - `game/assets/soulrend/kinematics/`, and `torso/`, `head/`, `legs/`, `arms/`, `limbs/`, `segments/` and `joints/` beside it (new)
 
 ## Notes
@@ -96,3 +101,14 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
   - Inferred: a foot's sole, not its middle, is on the ground (from `Flat` in `game/crates/data/src/kinematics.rs`, "Flat on the ground"). Drawing must centre each joint on the end of its segment for this to hold.
   - Inferred: the walk's numbers are fields of the leg set, not constants (rule 9 in [AGENTS.md](../../AGENTS.md); mirrors `walk_speed` in `game/assets/soulrend/legs/test.ron`).
   - Inferred: `pace` changes through `approach` (mirrors the walk's stop in `game/crates/sim/src/movement.rs`).
+- 2026-12-23, drawing the body ([drawing](../spec/kinematics.md#drawing)):
+  - Inferred: `draw_player(canvas, player, scene, central_coordinates)` (mirrors `draw_scene` in `game/crates/render/src/scene.rs`).
+  - Inferred: `render` shares `view_corner` and `to_canvas` (from the first step of [debug-tools-overlay](debug-tools-overlay.md)).
+  - Inferred: limbs are drawn over the torso, one whole limb at a time, legs first (mirrors `draw` in `game/crates/sim/src/kinematics.rs.disabled` for being over the torso, and the field order of `KinematicsData`).
+  - Inferred: joints cover their own limb's segments, not later limbs' (from the comment in `LimbRegistryData`, `game/crates/data/src/kinematics.rs`).
+  - Inferred: the head's bottom edge is on the torso's top edge, and both are centred across (mirrors `head_pos` in `game/crates/sim/src/kinematics.rs.disabled`).
+  - Inferred: `vertical_offset` moves the torso up (from its comment in `game/crates/data/src/kinematics.rs`).
+  - Inferred: facing flips no sprite and changes no order (free choice; the old version did neither).
+  - Inferred: the body's corner is rounded to a whole pixel, and its parts aren't (mirrors the rounding in `draw_player` before this step, and `draw_rich_text`).
+  - Inferred: a missing sprite panics (mirrors the item slot in `game/crates/game/src/menu/widget.rs`).
+  - Inferred: the commented-out drawing code in `render/src/player.rs` and `sim/src/creature.rs` is deleted; this step replaces it.

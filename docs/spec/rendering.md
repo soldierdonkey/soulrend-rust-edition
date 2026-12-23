@@ -2,7 +2,7 @@
 
 ## Summary
 
-Everything is drawn with wgpu onto a fixed canvas, which is then scaled to the window. `render` makes the textures and draws scenes, windows and text, and needs no window to do it.
+Everything is drawn with wgpu onto a fixed canvas, which is then scaled to the window. `render` makes the textures and draws scenes, creatures, windows and text, and needs no window to do it.
 
 ## Decisions
 
@@ -23,7 +23,7 @@ Everything is drawn with wgpu onto a fixed canvas, which is then scaled to the w
 - **`Font`** (`render`): the one font, read from the embedded file the first time it is used.
 - **`Palette`** (`data`): `colors`, and `thresholds` from bright to dark.
 - **`Color`** (`render`): red, green, blue and alpha, each from 0 to 1. A drawn colour becomes bytes by dropping the fraction, not rounding.
-- Scenes, windows and text are drawn from `sim` and `data` types, and nothing about them is kept.
+- Scenes, creatures, windows and text are drawn from `sim` and `data` types, and nothing about them is kept.
 
 ## Behaviour
 
@@ -50,6 +50,8 @@ A pixel is covered when its centre is inside a shape, and edges aren't smoothed.
 ### The camera
 
 `draw_scene(canvas, scene, centre)` shows the part of the map around `centre`, in blocks. The view is clamped to the map, so near an edge the centre isn't in the middle. Only tiles in view are drawn. A solid tile whose sprite is missing is drawn as a magenta square, and so is a `Fluid` one, which has no sprite yet.
+
+`draw_player(canvas, player, scene, centre)` draws the player's body in the same view, when it is given the same `centre`. How a body is drawn is in [kinematics](kinematics.md#drawing).
 
 ### Sprites
 
@@ -80,7 +82,7 @@ fontdue turns each letter into an image, once per size, and `Canvas::text` draws
 - **`WindowSurface::show`**: once a frame.
 - **`sprites::init`** after `data::assets::init`, with the `Painter` that will draw the sprites. **`sprites::get`, `missing`**.
 - **`Font::measure_text`**, on `font::get()`: at any time, with no window.
-- **`draw_scene`, `draw_3_patch_window`, `draw_rich_text`, `draw_line_of_text`**: with the `Canvas` to draw on. `draw_player` takes none yet, since it draws nothing.
+- **`draw_scene`, `draw_player`, `draw_3_patch_window`, `draw_rich_text`, `draw_line_of_text`**: with the `Canvas` to draw on.
 
 ## Tunables
 

@@ -1,70 +1,99 @@
 use data::assets;
-use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH, TILE_SIZE};
-use glam::Vec2;
+use data::consts::TILE_SIZE;
+use data::kinematics::TorsoRegistryData;
+use glam::{Vec2, vec2};
+use sim::kinematics::Limb;
 use sim::player::Player;
+use sim::rect::Rect;
+use sim::scene::Scene;
 
-/// Draws nothing yet: it works out where the player goes on screen, and the
-/// kinematics that draw it there are being reworked
-/// (docs/todo/kinematics-rework.md).
-///
-// If you keep the signature identical, pass map_width and map_height so the player
-// code can perform the identical camera-boundary edge clamping calculations.
+use crate::canvas::{Canvas, SpriteParams};
+use crate::scene::{to_canvas, view_corner};
+use crate::sprites;
+
+/// Draws the player's body (docs/spec/kinematics.md#drawing) in the view that
+/// `draw_scene` shows for the same `central_coordinates`.
 pub fn draw_player(
+    canvas: &mut Canvas,
     player: &Player,
+    scene: &Scene,
     central_coordinates: (f32, f32),
-    map_width: usize,
-    map_height: usize,
 ) {
-    let registry = match assets::kinematics::get("soulrend:test") {
-        Some(data) => data,
-        None => return,
-    };
-    let (player_x, player_y) = (
-        player.creature.movement.position.x,
-        player.creature.movement.position.y,
-    ); // in block units
-    let (camera_x, camera_y) = central_coordinates;
+    let creature = &player.creature;
+    let hitbox = creature.movement.size;
+    let key = &creature.movement.kinematics_id;
+    let body =
+        assets::kinematics::get(key).unwrap_or_else(|| data::global_panic!(data kinematics key));
+    // Rounded once for the whole body, so its parts never shift against each other.
+    let origin = to_canvas(
+        creature.movement.position,
+        view_corner(&scene.tiles, central_coordinates),
+    );
 
-    // Render target pixel sizes for high-res combat sprite sheets
-    let visual_width = registry.width * TILE_SIZE;
-    let visual_height = registry.height * TILE_SIZE;
+    let key = &body.torso;
+    let torso = assets::torso::get(key).unwrap_or_else(|| data::global_panic!(data torso key));
+    let centre = torso_centre(torso, hitbox);
+    let size = vec2(torso.width, torso.height) * hitbox;
+    draw_part(canvas, origin, &torso.sprite, centre, size, 0.0);
 
-    let view_width_blocks = LOGICAL_WIDTH / TILE_SIZE;
-    let view_height_blocks = LOGICAL_HEIGHT / TILE_SIZE;
+    if let Some(key) = &body.head {
+        let head = assets::head::get(key).unwrap_or_else(|| data::global_panic!(data head key));
+        let centre = centre - vec2(0.0, (size.y + head.height) / 2.0);
+        let size = vec2(head.width, head.height);
+        draw_part(canvas, origin, &head.sprite, centre, size, 0.0);
+    }
 
-    // Emulate the exact camera viewport offset mapping used by the tile map
-    let mut screen_left = camera_x - (view_width_blocks / 2.0);
-    let mut screen_top = camera_y - (view_height_blocks / 2.0);
-
-    let max_screen_left = map_width as f32 - view_width_blocks;
-    let max_screen_top = map_height as f32 - view_height_blocks;
-
-    screen_left = screen_left.clamp(0.0, max_screen_left.max(0.0));
-    screen_top = screen_top.clamp(0.0, max_screen_top.max(0.0));
-
-    // Scale your physics bounding dimensions into matching pixel structures
-    let physics_w_px = registry.width * TILE_SIZE;
-    let physics_h_px = registry.height * TILE_SIZE;
-
-    // Apply visual buffer offsets so larger combat sprites frame the rigid bounding box accurately
-    let waist_offset_x = (visual_width - physics_w_px) / 2.0;
-    let waist_offset_y = (visual_height - physics_h_px) / 2.0;
-
-    // Project logic positions to screenspace coordinates, subtract visual offsets, and round
-    let _screen_x = (((player_x - screen_left) * TILE_SIZE) - waist_offset_x).round();
-    let _screen_y = (((player_y - screen_top) * TILE_SIZE) - waist_offset_y).round();
-
-    // 1. Evaluate world-space leg targets from the creature's shuffle system
-    // let (left_target, right_target) = self.creature.evaluate_leg_targets();
-
-    // 2. Camera-space adjustment: subtract screen camera offset (in block units)
-    // so top_left_pos + (camera_relative_target * TILE_SIZE) maps accurately to screen space
-    let _camera_offset = Vec2::new(screen_left, screen_top);
-    // let leg_overrides = (
-    //     LegTarget { world_pos: left_target.world_pos - camera_offset },
-    //     LegTarget { world_pos: right_target.world_pos - camera_offset },
-    // );
-
-    // 3. Draw kinematics with the calculated leg overrides
-    // self.creature.kinematics.draw(Vec2::new(screen_x, screen_y), Some(leg_overrides));
+    for limb in creature.kinematics.limbs() {
+        draw_limb(canvas, origin, limb, hitbox);
+    }
 }
+
+/// From the hitbox's top-left corner, in blocks.
+fn torso_centre(torso: &TorsoRegistryData, hitbox: Vec2) -> Vec2 {
+    vec2(0.5, 0.5 - torso.vertical_offset) * hitbox
+}
+
+/// The segments, then the joints over them.
+fn draw_limb(canvas: &mut Canvas, origin: Vec2, limb: &Limb, hitbox: Vec2) {
+    let start = Vec2::from(limb.blueprint().connection_point) * hitbox;
+    let middle = limb.upper.end(start);
+    let end = limb.lower.end(middle);
+    for (segment, from, to) in [(&limb.upper, start, middle), (&limb.lower, middle, end)] {
+        let part = segment.blueprint();
+        let size = vec2(part.width, part.length);
+        let centre = from.midpoint(to);
+        draw_part(canvas, origin, &part.sprite, centre, size, segment.angle);
+    }
+    for (joint, centre) in [(&limb.bend, middle), (&limb.connection, end)] {
+        let part = joint.blueprint();
+        let size = vec2(part.width, part.length);
+        draw_part(canvas, origin, &part.sprite, centre, size, joint.angle);
+    }
+}
+
+/// Stretches a sprite over one part, turned about its centre. `origin` is the
+/// hitbox's top-left corner on the canvas. `centre`, measured from there, and
+/// `size` are in blocks.
+fn draw_part(
+    canvas: &mut Canvas,
+    origin: Vec2,
+    sprite: &str,
+    centre: Vec2,
+    size: Vec2,
+    angle: f32,
+) {
+    let sprite = sprites::get(sprite).unwrap_or_else(|| sprites::missing(sprite));
+    let centre = origin + centre * TILE_SIZE;
+    let size = size * TILE_SIZE;
+    let corner = centre - size / 2.0;
+    let dest = Rect::new(corner.x, corner.y, size.x, size.y);
+    let params = SpriteParams {
+        rotation: angle,
+        pivot: centre,
+        ..Default::default()
+    };
+    canvas.sprite(sprite, dest, params);
+}
+
+#[cfg(test)]
+mod tests;

@@ -2,7 +2,9 @@ use std::f32::consts::PI;
 
 use data::assets;
 use data::items::HeldWeapon;
-use data::kinematics::{JointBalance, JointRegistryData, LegSetRegistryData};
+use data::kinematics::{
+    JointBalance, JointRegistryData, LegSetRegistryData, LimbRegistryData, SegmentRegistryData,
+};
 use glam::{Vec2, vec2};
 use serde::Deserialize;
 
@@ -44,6 +46,20 @@ impl KinematicsData {
             arm_pairs: body.arm_pairs.iter().map(|key| ArmPair::new(key)).collect(),
             other_limbs: body.other_limbs.iter().map(|key| Limb::new(key)).collect(),
         }
+    }
+
+    /// Every limb, in the order they are drawn: the legs, then each pair of arms,
+    /// then the others.
+    pub fn limbs(&self) -> impl Iterator<Item = &Limb> {
+        let arms = self
+            .arm_pairs
+            .iter()
+            .flat_map(|pair| [&pair.arms.0, &pair.arms.1]);
+        self.leg_set
+            .legs
+            .iter()
+            .chain(arms)
+            .chain(&self.other_limbs)
     }
 
     /// Steps the legs, and hangs the arms and other limbs straight down.
@@ -186,6 +202,11 @@ impl Limb {
         }
     }
 
+    pub fn blueprint(&self) -> &LimbRegistryData {
+        let key = &self.registry_data;
+        assets::limb::get(key).unwrap_or_else(|| data::global_panic!(data limb key))
+    }
+
     /// Puts the hand or foot at `end`, measured from the shoulder or hip.
     pub fn pose(&mut self, end: Vec2, bend: Bend) {
         let (upper, lower) = solve_limb(
@@ -211,9 +232,7 @@ impl Limb {
     /// How far below its hip a leg ends when it stands with its sole on the
     /// bottom of the hitbox. The limb ends at the middle of the foot.
     fn standing_drop(&self, hitbox_height: f32) -> f32 {
-        let key = &self.registry_data;
-        let limb = assets::limb::get(key).unwrap_or_else(|| data::global_panic!(data limb key));
-        (1.0 - limb.connection_point.1) * hitbox_height - self.connection.length() / 2.0
+        (1.0 - self.blueprint().connection_point.1) * hitbox_height - self.connection.length() / 2.0
     }
 }
 
@@ -235,11 +254,19 @@ impl Segment {
         }
     }
 
-    fn length(&self) -> f32 {
+    pub fn blueprint(&self) -> &SegmentRegistryData {
         let key = &self.registry_data;
-        assets::segment::get(key)
-            .unwrap_or_else(|| data::global_panic!(data segment key))
-            .length
+        assets::segment::get(key).unwrap_or_else(|| data::global_panic!(data segment key))
+    }
+
+    /// Where it ends when it starts at `start`, in blocks.
+    pub fn end(&self, start: Vec2) -> Vec2 {
+        let (sin, cos) = self.angle.sin_cos();
+        start + self.length() * vec2(-sin, cos)
+    }
+
+    fn length(&self) -> f32 {
+        self.blueprint().length
     }
 }
 
@@ -261,7 +288,7 @@ impl Joint {
         }
     }
 
-    fn blueprint(&self) -> &JointRegistryData {
+    pub fn blueprint(&self) -> &JointRegistryData {
         let key = &self.registry_data;
         assets::joint::get(key).unwrap_or_else(|| data::global_panic!(data joint key))
     }

@@ -46,12 +46,6 @@ impl Creature {
         self.kinematics
             .update(velocity, self.movement.size.y, self.facing, dt);
     }
-
-    // /// Draws the creature at top_left_pos in pixel coordinates.
-    // pub fn draw(&mut self, top_left_pos: Vec2) {
-    //     let leg_targets = self.evaluate_leg_targets();
-    //     self.kinematics.draw(top_left_pos, Some(leg_targets));
-    // }
 }
 
 #[cfg(test)]

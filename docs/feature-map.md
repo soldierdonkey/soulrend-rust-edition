@@ -83,8 +83,9 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | menus | `game/assets/soulrend/gui/`, `game/assets/menu/` | Screens and button textures |
 | rendering | `game/crates/render/src/sprites.rs` | Textures from the PNGs, baked modular sprites |
 | rendering | `game/crates/render/src/sprites/tests.rs` | Its tests |
-| rendering | `game/crates/render/src/scene.rs` | `draw_scene`: the tiles in view |
-| rendering | `game/crates/render/src/player.rs` | `draw_player`, which draws nothing yet |
+| rendering | `game/crates/render/src/scene.rs` | `draw_scene`: the tiles in view, and where the map is on the canvas |
+| rendering | `game/crates/render/src/player.rs` | `draw_player`: the player's body |
+| rendering | `game/crates/render/src/player/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/threepatch.rs` | `draw_3_patch_window` |
 | rendering | `game/crates/render/src/threepatch/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/rich_text.rs` | `draw_rich_text` |

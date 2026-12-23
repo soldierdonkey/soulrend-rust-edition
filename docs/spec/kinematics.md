@@ -2,7 +2,7 @@
 
 ## Summary
 
-Kinematics describe a creature's body as segments and joints, so it can be posed and drawn by inverse kinematics. The system is partway through a rework: each creature's limbs are built from its body's files and posed every update, with legs that step along with its walk, and nothing draws them yet.
+Kinematics describe a creature's body as segments and joints, so it can be posed and drawn by inverse kinematics. Each creature's limbs are built from its body's files and posed every update, with legs that step along with its walk. The player is the only creature drawn. The system is at the end of a rework ([kinematics-rework](../todo/kinematics-rework.md)).
 
 ## Decisions
 
@@ -16,7 +16,7 @@ In `data`, what a body is made of. Each refers to the next by key:
 
 - **`KinematicsRegistryData`**: `width` and `height` of the hitbox, `torso`, an optional `head`, `leg_set`, `arm_pairs`, `other_limbs`.
 - **`TorsoRegistryData`**, **`HeadRegistryData`** (`width`, `height`, `weight`, `sprite`), **`LegSetRegistryData`** (`legs`, and the numbers of [the walk](#the-walk): `walk_speed`, `friction`, `stride`, `step_height`, `pace_change`), **`ArmPairRegistryData`**.
-- **`LimbRegistryData`**: an `upper` and a `lower` segment, a `bend` joint (elbow or knee) and a `connection` joint (hand or foot). Joints are drawn over segments.
+- **`LimbRegistryData`**: an `upper` and a `lower` segment, a `bend` joint (elbow or knee) and a `connection` joint (hand or foot). A limb's joints are drawn over its segments ([drawing](#drawing)).
 - **`SegmentRegistryData`**, **`JointRegistryData`** with `JointBalance`: `Flat` as a foot, `Midpoint` between its segments, or `Controlled` for a hand locked to a weapon.
 
 In `sim`, one creature's state: **`KinematicsData`**, `LegSet`, `ArmPair`, `Limb`, `Segment` and `Joint`. `ArmPair` also has its `weapon`, an optional `HeldWeapon`. They hold:
@@ -123,9 +123,30 @@ What the walk should look like is still open: the choices above are the recommen
 
 Arms and `other_limbs` hang straight down, and bend as elbows do.
 
+### Drawing
+
+`draw_player` draws the body that the creature's `kinematics_id` names, in [the camera's view](rendering.md#the-camera). A sprite is stretched over the whole of its part.
+
+| Part | Where its centre is | Size | Turned by |
+| --- | --- | --- | --- |
+| Torso | Middle of the hitbox, `vertical_offset` of the hitbox's height further up | `width` x `height` of the hitbox | 0 |
+| Head | Over the middle of the torso, with its bottom edge on the torso's top edge | `width` x `height` | 0 |
+| Upper segment | Halfway between the limb's `connection_point` and the segment's end | `width` across, `length` along | Its [angle](#angles) |
+| Lower segment | Halfway between the upper segment's end and its own | `width` across, `length` along | Its angle |
+| `bend` joint | The upper segment's end | `width` across, `length` along | Its angle |
+| `connection` joint | The lower segment's end | `width` across, `length` along | Its angle |
+
+Since a joint is centred on the end of its segment, the sole of a foot [at rest](#the-walk) is on the bottom of the hitbox.
+
+**Order**, from back to front: the torso, the head, the legs in the order of `legs`, each arm pair, then `other_limbs`. A limb is its two segments, then its two joints, and all of it is over the limbs before it. Whether the legs should be over the torso is [still open](../todo/kinematics-rework.md#open-questions).
+
+**Facing** changes neither the order nor any sprite. It shows only in which way the knees and elbows bend.
+
+**Rounding.** The hitbox's top-left corner is rounded to the nearest whole canvas pixel, once for the whole body, and the parts aren't rounded after that. Each tile is rounded by itself, so a planted foot can be a pixel off from the ground it stands on.
+
 ### What is used today
 
-`Movement::new` takes the body's size from `width` and `height`. `KinematicsData::new` reads the keys of the leg set, the arm pairs, the limbs and their parts, and `walk_speed`. `KinematicsData::update` reads the leg set's numbers, the legs' `connection_point`, the `length` of segments and feet, and `balance`. Widths, weights and `sprite` are still unused, as are the torso and the head. They are for [kinematics-rework](../todo/kinematics-rework.md), part 2.
+`Movement::new` takes the body's size from `width` and `height`. `KinematicsData::new` reads the keys of the leg set, the arm pairs, the limbs and their parts, and `walk_speed`. `KinematicsData::update` reads the leg set's numbers, the legs' `connection_point`, the `length` of segments and feet, and `balance`. `draw_player` reads the torso and the head, and every part's sizes and `sprite`. Nothing uses the weights yet.
 
 The version before the rework, with a planted foot and a sliding foot, is kept as comments in `game/crates/sim/src/kinematics.rs.disabled`. It isn't compiled.
 
@@ -133,7 +154,7 @@ The version before the rework, with a planted foot and a sliding foot, is kept a
 
 - **Reads:** the registries ([data](data.md)), in `KinematicsData::new`, which `Creature::new` calls, and in `KinematicsData::update`.
 - **Each update:** `Creature::update` moves the creature, sets `facing`, then calls `KinematicsData::update` with the horizontal velocity (0 in the air), the hitbox's height, `facing` and the time step. Nothing here changes [movement](movement.md).
-- **Read by:** [movement](movement.md) for the size. `render::player::draw_player` works out the player's place on the canvas and draws nothing.
+- **Read by:** [movement](movement.md) for the size. `render::player::draw_player`, which [draws](#drawing) the angles as they are and changes nothing.
 
 ## Tunables
 
@@ -153,8 +174,9 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 - **`friction` shorter than `legs`:** the legs left out grip, as at 1. Extra values are ignored.
 - **`walk_speed`, `stride` and `pace_change` must be more than 0.** At a `walk_speed` of 0 the update would never end. The game doesn't check; a test does, for every leg set in `game/assets/`.
 - **A `stride` longer than the leg reaches** leaves the leg straight towards the foot's place.
+- **A knee can go below the ground.** When the player's foot is far behind its hip, the corner of the knee's sprite is up to 4 canvas pixels below the hitbox, and is drawn over the tiles.
 - **A long frame** can pass several landings in one update.
-- **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A torso, head or sprite that isn't registered goes unnoticed, since nothing reads it yet.
+- **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A torso, head or sprite that isn't registered makes `draw_player` panic the first time the body is drawn.
 - **`game/assets/test/demo/kinematics/main.json`** is never loaded: its type folder is `demo`. It would not parse either: it has no `other_limbs`.
 - **`game/assets/soulrend/pose/`** holds poses for the old version. No registry reads them.
 

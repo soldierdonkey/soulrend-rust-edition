@@ -31,7 +31,7 @@ pub struct TorsoRegistryData {
     pub sprite: String,
 }
 
-/// Drawn on top of the torso.
+/// Sits on top of the torso: its bottom edge is the torso's top edge.
 #[derive(Debug, Clone, Deserialize)]
 pub struct HeadRegistryData {
     pub width: f32,  // In blocks

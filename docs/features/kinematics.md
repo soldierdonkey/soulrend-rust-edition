@@ -1,6 +1,6 @@
 # kinematics
 
-A creature's body as segments and joints. Partway through a rework: a creature's limbs are built from its body's files, and its legs step with its walk, but nothing draws them. Behaviour is in the spec: [kinematics](../spec/kinematics.md).
+A creature's body as segments and joints. A creature's limbs are built from its body's files, its legs step with its walk, and the player is drawn from them. What is left of the rework is in [kinematics-rework](../todo/kinematics-rework.md). Behaviour is in the spec: [kinematics](../spec/kinematics.md).
 
 ## Files
 
@@ -15,6 +15,8 @@ A creature's body as segments and joints. Partway through a rework: a creature's
 - `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/`: its parts
 - `game/assets/soulrend/pose/`, `game/assets/test/demo/`, `game/assets/test/limbs/`: old poses, an unloaded body, and limb textures
 
+The drawing is in [rendering](rendering.md#files)'s `player.rs`.
+
 ## How it works
 
 `Creature::new` makes a `Movement`, which reads the hitbox's `width` and `height`, then passes its `kinematics_id` to `KinematicsData::new`. From there each type's `new` looks up its own key and makes the parts that entry names, down to the segments and joints. They keep the key and an angle, not the sizes.
@@ -23,11 +25,11 @@ A creature's body as segments and joints. Partway through a rework: a creature's
 
 `Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms and other limbs go through `Limb::hang`.
 
-Nothing draws the limbs yet. What is left to do is in [kinematics-rework](../todo/kinematics-rework.md).
+`draw_player` goes through `KinematicsData::limbs`, works out where each segment ends with `Segment::end`, and draws every part with one helper, `draw_part` ([drawing](../spec/kinematics.md#drawing)). Each part's `blueprint` is its registry entry.
 
 ## Config / tunables
 
-The player's body, in `game/assets/soulrend/`. Widths and weights other than the hitbox's, the torso and the head have no effect yet.
+The player's body, in `game/assets/soulrend/`. Weights have no effect yet.
 
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
@@ -57,6 +59,7 @@ The player's body, in `game/assets/soulrend/`. Widths and weights other than the
 - `knees_bend_forward_and_elbows_back`, `each_joint_balances_its_own_way`.
 - `the_walk_is_the_same_at_any_step_length`, `a_turn_through_a_pace_of_zero_keeps_its_place_in_the_walk`, `a_leg_set_with_no_legs_does_nothing`.
 - `one_long_update_lands_as_many_legs_as_short_ones`: a long frame in which several legs land.
+- `a_segment_ends_where_its_angle_points`: `Segment::end`.
 - `one_leg_and_three_legs_can_walk`: every leg steps, and no foot jumps. Mistakes in the order of the legs or the length of the cycle don't show with two legs, so only this test catches them.
 
 A whole creature on a small map, in `game/crates/sim/src/creature/tests.rs`:
@@ -66,10 +69,23 @@ A whole creature on a small map, in `game/crates/sim/src/creature/tests.rs`:
 - `feet_stay_within_reach`: through a walk, turns, stops, jumps and landings, no foot goes out of reach, below the hitbox, or far in one step.
 - `a_creature_faces_the_way_it_last_went`, in the air and against a wall too.
 
-How the walk looks can only be judged once the player is drawn.
+The drawing, in `game/crates/render/src/player/tests.rs`, needs a GPU or a software graphics driver. It uses the player's body, so its numbers change when the body's sizes or sprites do:
+
+- `a_standing_player_covers_the_right_pixels`, facing each way.
+- `every_part_is_in_its_place_and_order`: which texture is at chosen pixels. The body's three textures share no colour.
+- `a_player_between_pixels_is_drawn_at_the_nearest_whole_one`.
+- `a_torsos_offset_moves_it_up`: with a torso made in the test, since the player's has no offset.
+- `a_body_that_isnt_registered_panics`: the body drawn is the one in `kinematics_id`.
+
+`the_player_is_drawn_in_play` (`game/crates/game/src/frame/tests.rs`) covers the call from the game.
+
+With the player's body no test can notice a limb's `upper` and `lower` swapped when drawn (they share a key), a joint's `width` and `length` swapped (they are equal), or where `other_limbs` go (there are none). Rounding each part by itself also passes; in saved frames it couldn't be told apart by eye.
+
+How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-23: `draw_player` draws the player's body. Added `KinematicsData::limbs`, `Segment::end`, and `blueprint` on `Limb` and `Segment`. Looked at in frames saved with no window, in a scratch copy: standing, walking and stopping both ways, a jump and its landing. Not checked in the running game.
 - 2026-12-23: the legs step with the walk, and arms hang. Added `Facing`, `LegSet::pace`, and `stride`, `step_height` and `pace_change` in `LegSetRegistryData`. `Player::move_player` calls `Creature::update`. The player isn't drawn yet, so it wasn't checked in the running game.
 - 2026-12-23: added `solve_limb` and `Bend`. Nothing calls them yet, so nothing was checked in the running game.
 - 2026-12-23: `Creature::new` builds `KinematicsData` from the body's files, at rest, in place of an empty one. `LegSet` and `Limb` keep their registry key, and the state types have no `Default`. Nothing a player sees changed, so it wasn't checked in the running game.

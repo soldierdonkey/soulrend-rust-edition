@@ -7,7 +7,8 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 - `game/crates/render/src/sprites.rs`: textures from the PNGs, baked modular sprites
 - `game/crates/render/src/sprites/tests.rs`: its tests
 - `game/crates/render/src/scene.rs`: `draw_scene`: the tiles in view. `view_corner` and `to_canvas` turn a place on the map into a canvas pixel
-- `game/crates/render/src/player.rs`: `draw_player`, which draws nothing yet
+- `game/crates/render/src/player.rs`: `draw_player`: the player's body
+- `game/crates/render/src/player/tests.rs`: its tests
 - `game/crates/render/src/threepatch.rs`: `draw_3_patch_window`
 - `game/crates/render/src/threepatch/tests.rs`: its tests
 - `game/crates/render/src/rich_text.rs`: `draw_rich_text`
@@ -57,12 +58,14 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 - `letters/tests.rs`: letters never touch each other or the edge of their texture.
 - `threepatch/tests.rs`: a window reaches the edges of its rectangle and no further, and its border is the same on every side.
 - `rich_text/tests.rs`: the place and colour of text, and the place and thickness of lines and rules. A tooltip drawn between two pixels is the same, pixel by pixel, as at the nearest whole one. Wrapping and centring aren't tested. They use `soulrend:crimson`'s colours, and the tooltip its window.
+- `player/tests.rs`: the player's body, standing: which pixels it covers facing each way, where each part is and what is over it, and between two pixels. What they can't catch is in [kinematics](kinematics.md#tests).
 - `pixels/tests.rs`: each PNG colour type becomes RGBA, and a broken file is an error. Interlaced files aren't tested.
 - `sprites/tests.rs`: a baked sprite's exact pixels, each layer in its own palette, and its panics. Baked sprites are added to the PNGs, and replace one with the same key. Every PNG in `game/assets/` is loaded under its key, and draws its own pixels with `Canvas`. No asset has a modular sprite, so the tests make their own; that `load` passes on the ones in the registry isn't tested. The baking tests use `soulrend:crimson`, so a change to its thresholds changes them.
 - The scene, the menus and the prompts are drawn by [main-loop](main-loop.md#tests)'s `frame/tests.rs`. The magenta square for a missing sprite isn't tested. The inventory screen and the rest of a tooltip aren't tested either, and no key opens them in game.
 
 ## Changes
 
+- 2026-12-23: `draw_player` draws the player's body, in the same view as `draw_scene` ([kinematics](kinematics.md#changes)).
 - 2026-12-23: `view_corner` and `to_canvas` are split out of `draw_scene`, so that other drawing can share its view. No pixel changed.
 - 2026-12-23: the move from macroquad to wgpu and winit (`rendering-wgpu`) is finished. The owner checked it in the running game, fullscreen on macOS: menus, clicks, walking, resizing, and leaving and returning to the window.
 - 2026-12-23: `draw_rich_text` rounds the corner it is given to the nearest whole pixel. At half a pixel, rows and columns of its letters were uneven.
@@ -79,10 +82,9 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 
 ## Gotchas
 
-- The `gpu`, `canvas`, `threepatch` and `rich_text` tests, and `every_sprite_draws_its_own_pixels`, need a GPU or a software graphics driver, and fail without one.
+- The `gpu`, `canvas`, `threepatch`, `rich_text` and `player` tests, and `every_sprite_draws_its_own_pixels`, need a GPU or a software graphics driver, and fail without one.
 - DirectX 12 has never been run, only type-checked for Windows from macOS. On a Windows machine with a Vulkan driver, the tests use Vulkan.
 - A `Color` becomes bytes by dropping the fraction, not rounding ([rendering](../spec/rendering.md#model)).
 - Keep font sizes multiples of 8 ([rendering](../spec/rendering.md#the-font)).
 - Centred lines start at a whole pixel because `FONT_SIZE` is a multiple of 16, which makes every line's width even. At 24 or 40, `draw_rich_text` would have to round their offset too.
 - `Sprite`s can only be drawn by the `Painter` that made them, so tests in `render` that look sprites up by key share `graphics` in `threepatch/tests.rs`.
-- `draw_scene` and `draw_player` each work out the view's corner. Keep the two the same.
