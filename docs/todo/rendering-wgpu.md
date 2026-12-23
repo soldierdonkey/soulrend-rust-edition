@@ -4,7 +4,7 @@ Replace macroquad with wgpu for drawing and winit for the window and input. A fr
 
 - **Feature:** `rendering` ([doc](../features/rendering.md)), with `main-loop` and `menus`
 - **Added:** 2026-12-22
-- **Progress:** 6/14 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 7/14 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** nothing in the workspace depends on macroquad, the game looks and plays as before, and a test draws the canvas with no window.
 
 ## Decisions
@@ -33,7 +33,7 @@ None.
 - [x] Add wgpu to `render`: `Gpu`, holding the device and queue, made with or without a window's surface. When there is no graphics adapter it returns an error that says so.
 - [x] Add the 2D layer: `Canvas`, with `sprite` (a size, and a rotation about a pivot), `rect` and `line`. It draws in call order onto a texture it is handed, with nearest filtering and alpha blending.
 - [x] Read a texture back into pixels. Test the layer with it and no window: a sprite's pixels, a quarter turn, a line's thickness, one thing drawn over another, and a half-transparent one. On a machine with no adapter these tests fail with a clear message; they don't pass silently.
-- [ ] Load sprites without macroquad: decode each PNG to RGBA (`game/assets/` has RGB and palette ones too) and make wgpu textures. Bake modular sprites from the decoded images, not from textures read back.
+- [x] Load sprites without macroquad: decode each PNG to RGBA (`game/assets/` has RGB and palette ones too) and make wgpu textures. Bake modular sprites from the decoded images, not from textures read back.
 - [ ] Draw text: fontdue makes each letter once per size, into an atlas, and the 2D layer draws it. Add `measure_text` with macroquad's meaning for `width`, `height` and `offset_y`, since layout depends on them. Test the measurements.
 - [ ] Switch over, in one commit. A winit application opens the borderless fullscreen window and runs the frame; the canvas is drawn and then scaled to the window with black bars. Every drawing function takes the `Canvas`. Handle a resize, a lost surface, the close button, vsync, and keys left held when the window loses focus.
 - [ ] Remove macroquad from `game/Cargo.toml`, with the note there that ties `glam` to it, and `#[macroquad::main]`. `main` is now a plain function.
@@ -46,7 +46,7 @@ None.
 
 - `game/Cargo.toml`, `game/crates/render/Cargo.toml`, `game/crates/game/Cargo.toml`
 - `game/crates/render/src/gpu.rs`, `game/crates/render/src/canvas.rs`, `game/crates/render/src/canvas.wgsl`, `game/crates/render/src/painter.rs`, `game/crates/render/src/pixels.rs`, `game/crates/render/src/text.rs`, `game/crates/render/src/color.rs` (new)
-- `game/crates/render/src/color/tests.rs`, `game/crates/render/src/gpu/tests.rs`, `game/crates/render/src/canvas/tests.rs`, `game/crates/sim/src/rect/tests.rs` (new)
+- `game/crates/render/src/color/tests.rs`, `game/crates/render/src/gpu/tests.rs`, `game/crates/render/src/canvas/tests.rs`, `game/crates/render/src/pixels/tests.rs`, `game/crates/render/src/sprites/tests.rs`, `game/crates/sim/src/rect/tests.rs` (new)
 - `game/crates/render/src/`: every file there today draws with macroquad
 - `game/crates/sim/src/rect.rs`
 - `game/crates/game/src/main.rs`, `game/crates/game/src/config.rs`, `game/crates/game/src/runtime.rs`, `game/crates/game/src/controls.rs`, `game/crates/game/src/in_game.rs`, `game/crates/game/src/tooltip.rs`, `game/crates/game/src/menu/`
@@ -85,3 +85,9 @@ None.
 - 2026-12-23: some pixels of inventory items will differ from the "before" frames. A 32-pixel item drawn at 120 has, in every 15th row and column, pixel centres exactly between two of the item's pixels, and rounding noise picks the side. macroquad draws its canvas upside down, so its noise differs. In a scratch copy, 161 of the 14,400 pixels in the first slot of the inventory frame differed. With the same code drawing upside down (`corners[i].y * 2.0 / size.y - 1.0` in `Canvas::quad`, and the rows read bottom up), none did. So this isn't imitated. The comparison of "after" frames can show the cause the same way. The main menu's background and play button matched exactly.
 - 2026-12-23: a tooltip's letters can also have rows or columns shifted by one pixel when the mouse is at a half-pixel position, since the pixel centres are then exactly between two of a letter's pixels. macroquad does this too, in other places. The "before" frames don't show it, since their mouse is at whole pixels. Rounding the tooltip's position would cure it, but it would change behaviour, so it is the owner's choice. An item picked up with the mouse is drawn at 120 like one in a slot, so it has the difference above wherever the mouse is, and rounding wouldn't help.
 - 2026-12-23: expect alpha 255 everywhere in the "after" frames, also in the one with a baked sprite. Its lower alpha came from macroquad smoothing the sprite.
+- 2026-12-23: the game already uses the new decoding and baking. Only the last step, from `Pixels` to a texture, is still macroquad's: `texture` in `sprites.rs`. The switch gives `sprites::init` the `Painter`, calls `Painter::sprite` there, makes the registry a `Registry<Sprite>`, and takes the comparison with macroquad out of `every_png_decodes_as_macroquad_does`.
+- 2026-12-23: all 35 PNGs decode to the bytes macroquad's loader gives. 33 are RGBA, `test:acacia_log` is RGB with a gamma and a colour profile, which both ignore, and `test:basalt_top` has a palette. All have 8 bits a channel, and none has partial alpha.
+- Inferred: PNGs are decoded with the `png` crate, version 0.18 (mirrors the winit version row above: the newest stable release). macroquad's loader uses 0.17 of the same crate, through `image`.
+- Inferred: a PNG that doesn't decode still stops the game at start, now with its key in the message (mirrors `game/crates/render/src/sprites.rs` before the change, where macroquad's loader panicked with no name).
+- Inferred: baked sprites get nearest filtering now, not at the switch, since they are made by the same function as the others (mirrors "The canvas" in [rendering](../spec/rendering.md#the-canvas)). No asset uses one yet.
+- Inferred: the tests are in `pixels/tests.rs` and `sprites/tests.rs` (mirrors `game/crates/render/src/canvas/tests.rs`).

@@ -78,6 +78,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | menus | `game/crates/game/src/menu/main_menu.rs`, `game/crates/game/src/menu/instance_manager.rs`, `game/crates/game/src/menu/instance_creator.rs` | The three menu states |
 | menus | `game/assets/soulrend/gui/`, `game/assets/menu/` | Screens and button textures |
 | rendering | `game/crates/render/src/sprites.rs` | Textures from the PNGs, baked modular sprites, the font |
+| rendering | `game/crates/render/src/sprites/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/scene.rs` | `draw_scene`: the tiles in view |
 | rendering | `game/crates/render/src/player.rs` | `draw_player`, which draws nothing yet |
 | rendering | `game/crates/render/src/threepatch.rs` | `draw_3_patch_window` |
@@ -89,7 +90,8 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | rendering | `game/crates/render/src/canvas.wgsl` | Its shader |
 | rendering | `game/crates/render/src/canvas/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/painter.rs` | `Painter`, what every `Canvas` draws with, and `Sprite` |
-| rendering | `game/crates/render/src/pixels.rs` | `Pixels`, an image in memory |
+| rendering | `game/crates/render/src/pixels.rs` | `Pixels`, an image in memory, decoded from a PNG or read from a texture |
+| rendering | `game/crates/render/src/pixels/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/color.rs` | `Color`, its constants, and its bytes |
 | rendering | `game/crates/render/src/color/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/hex_to_color.rs` | A hex number into a `Color` |

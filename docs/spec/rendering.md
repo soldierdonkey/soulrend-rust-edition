@@ -31,7 +31,9 @@ A 1920x1080 render target. The window shows it scaled by the largest factor that
 
 ### Sprites
 
-Each PNG is a texture under its key. A modular sprite is baked from layers: each opaque pixel of a greyscale layer takes its palette's colour for that brightness (the first threshold it is above, or else the last colour). Layers must be one size.
+Each PNG is a texture under its key. It can be of any colour type, and a gamma or colour profile in it is ignored.
+
+A modular sprite is baked from layers, later ones over earlier ones. Each pixel of a greyscale layer takes its palette's colour for that brightness (the first threshold it is above, or else the last colour), and is opaque. Brightness is the red channel. A fully transparent pixel is skipped. Layers must be one size.
 
 ### Three-patch windows
 
@@ -75,6 +77,7 @@ The rest of this file describes the macroquad version until the rewrite lands.
 
 - **`soulrend:basic`** has no `padding`, so its JSON doesn't parse and it falls back to its textures' size.
 - **A missing corner, side or center** panics, naming all three.
+- **A PNG that doesn't decode** stops the game at start, naming its key.
 
 ## Deferred
 

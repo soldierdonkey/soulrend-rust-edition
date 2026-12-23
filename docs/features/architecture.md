@@ -27,6 +27,7 @@ None.
 
 ## Changes
 
+- 2026-12-23: `render` depends on `png` 0.18, to decode the sprites. `game/Cargo.lock` keeps 0.17 beside it until macroquad goes, and no other version changed.
 - 2026-12-22: `render` depends on wgpu, and on pollster to wait for its async calls. The versions already in `game/Cargo.lock` are unchanged.
 - 2026-12-22: `render` and `game` depend on `glam` themselves, not only through macroquad. The version is unchanged.
 - 2026-12-22: split the single `Soulrend-Rust-Edition` crate into `data`, `sim`, `render` and `game`; the binary is now `game`. By hand: the old and new builds, with the same capture code and the same repaired JSON added to copies of both, printed the same registries and drew identical frames of the main menu, both instance screens, a walk with jumps, the inventory and a tooltip.

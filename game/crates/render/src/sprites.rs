@@ -2,17 +2,19 @@
 //! window's graphics context, so `init` runs after it exists and after
 //! `data::assets::init`.
 
+#[cfg(test)]
+mod tests;
+
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
 use data::assets::{self, Registry};
 use data::palette::{ModularSprite, Palette};
-use macroquad::prelude::{
-    FilterMode, Font, Image, ImageFormat, Texture2D, load_ttf_font_from_bytes,
-};
+use glam::vec2;
+use macroquad::prelude::{FilterMode, Font, Texture2D, load_ttf_font_from_bytes};
 
-use crate::color::BLANK;
 use crate::hex_to_color::hex_to_color;
+use crate::pixels::Pixels;
 
 static SPRITES: Registry<Texture2D> = Registry::new();
 static FONT: OnceLock<Font> = OnceLock::new();
@@ -32,19 +34,10 @@ pub fn font() -> Option<&'static Font> {
 }
 
 pub fn init() {
-    let mut sprites: HashMap<String, Texture2D> = assets::files_with_extension("png")
+    let sprites = load()
         .into_iter()
-        .map(|(key, bytes)| {
-            let texture = Texture2D::from_file_with_format(bytes, Some(ImageFormat::Png));
-            texture.set_filter(FilterMode::Nearest);
-            (key, texture)
-        })
+        .map(|(key, pixels)| (key, texture(&pixels)))
         .collect();
-
-    let baked: Vec<(String, Texture2D)> = assets::modularsprite::iter()
-        .map(|(key, sprite)| (key.clone(), bake(sprite, &sprites)))
-        .collect();
-    sprites.extend(baked);
     SPRITES.init(sprites);
 
     match assets::file("config/font.ttf") {
@@ -75,18 +68,41 @@ pub fn dump_keys() {
     SPRITES.dump_keys("SPRITES");
 }
 
-/// Generate a texture from grayscale image templates, coloured by palette.
-fn bake(sprite: &ModularSprite, sprites: &HashMap<String, Texture2D>) -> Texture2D {
+/// Every PNG by its key, then the modular sprites baked from them. A modular
+/// sprite replaces a PNG with the same key. Needs no window.
+fn load() -> HashMap<String, Pixels> {
+    let mut sprites: HashMap<String, Pixels> = assets::files_with_extension("png")
+        .into_iter()
+        .map(|(key, bytes)| {
+            let pixels = decode(&key, bytes);
+            (key, pixels)
+        })
+        .collect();
+    let baked: Vec<(String, Pixels)> = assets::modularsprite::iter()
+        .map(|(key, sprite)| (key.clone(), bake(sprite, &sprites)))
+        .collect();
+    sprites.extend(baked);
+    sprites
+}
+
+/// Panics naming the sprite if the file is broken.
+fn decode(key: &str, bytes: &[u8]) -> Pixels {
+    Pixels::from_png(bytes)
+        .unwrap_or_else(|e| panic!("Registry Error: Could not decode sprites '{key}': {e}"))
+}
+
+/// Make an image from greyscale layers, each coloured by its palette. Later
+/// layers cover earlier ones.
+fn bake(sprite: &ModularSprite, sprites: &HashMap<String, Pixels>) -> Pixels {
     let base = |key: &str| {
         sprites
             .get(key)
             .unwrap_or_else(|| panic!("Registry Error: Could not find sprites '{key}'."))
     };
-    // Check if more than one layer exist
     if sprite.layers.is_empty() {
         data::global_panic!(empty "ModularSprite", sprite)
     }
-    let layer_list: Vec<(&Texture2D, &Palette)> = sprite
+    let layers: Vec<(&Pixels, &Palette)> = sprite
         .layers
         .iter()
         .map(|layer| {
@@ -97,41 +113,34 @@ fn bake(sprite: &ModularSprite, sprites: &HashMap<String, Texture2D>) -> Texture
             )
         })
         .collect();
-    // Check if all dimensions are correct
-    let initial_dimesions = layer_list[0].0.size();
-    // Panic if dimensions are mismatched
-    layer_list.iter().for_each(|layer| if layer.0.size() != initial_dimesions {data::global_panic!(mismatch "ModularSpriteLayer Base", initial_dimesions => layer.0.size())});
-    // Define starting image
-    let mut baked_image = Image::gen_image_color(
-        initial_dimesions.x as u16,
-        initial_dimesions.y as u16,
-        BLANK.into(),
-    );
 
-    layer_list.iter().for_each(|layer| {
-        let image = layer.0.get_texture_data();
-        for y in 0..image.height as u32 {
-            for x in 0..image.width as u32 {
-                let pixel = image.get_pixel(x, y);
-
-                // Skip transparent pixels
-                if pixel.a == 0.0 {
-                    continue;
-                }
-
-                // Map grayscale values to palette choices
-                // Assuming templates use red channel (or brightness) to determine depth:
-                let brightness = pixel.r;
-
-                baked_image.set_pixel(
-                    x,
-                    y,
-                    hex_to_color(layer.1.brightness_to_color(brightness).hex).into(),
-                );
-            }
+    let size = |pixels: &Pixels| vec2(pixels.width as f32, pixels.height as f32);
+    let first = layers[0].0;
+    for (image, _) in &layers {
+        if size(image) != size(first) {
+            data::global_panic!(mismatch "ModularSpriteLayer Base", size(first) => size(image))
         }
-    });
+    }
 
-    // Convert the computed image into a GPU texture ready for your render pipelines
-    Texture2D::from_image(&baked_image)
+    let mut baked = Pixels::new(first.width, first.height, vec![0; first.bytes.len()]);
+    for (image, palette) in layers {
+        let pixels = image.bytes.chunks_exact(4);
+        for (to, from) in baked.bytes.chunks_exact_mut(4).zip(pixels) {
+            let (red, alpha) = (from[0], from[3]);
+            if alpha == 0 {
+                continue;
+            }
+            // Grey has the same brightness in every channel, so red will do.
+            let color = palette.brightness_to_color(f32::from(red) / 255.0);
+            to.copy_from_slice(&hex_to_color(color.hex).to_bytes());
+        }
+    }
+    baked
+}
+
+/// The one step that is still macroquad's: `Painter::sprite` takes its place.
+fn texture(pixels: &Pixels) -> Texture2D {
+    let texture = Texture2D::from_rgba8(pixels.width as u16, pixels.height as u16, &pixels.bytes);
+    texture.set_filter(FilterMode::Nearest);
+    texture
 }

@@ -24,6 +24,8 @@ include_dir = "0.7.4"
 # The window, input and drawing. `render` and `game` only.
 macroquad = "0.4.14"
 noise = "0.9.0"
+# Decodes the sprites. macroquad has an older version of it, for its own loader.
+png = "0.18"
 # Waits on wgpu's async calls.
 pollster = "1.0"
 ron = "0.12"

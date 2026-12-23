@@ -1,5 +1,12 @@
 //! Images in memory.
 
+#[cfg(test)]
+mod tests;
+
+use std::io::Cursor;
+
+use png::{ColorType, Decoder, DecodingError, Transformations};
+
 /// An image, as a PNG is decoded to or a texture is read back to.
 #[derive(Clone, PartialEq, Eq)]
 pub struct Pixels {
@@ -23,6 +30,31 @@ impl Pixels {
             height,
             bytes,
         }
+    }
+
+    /// Decodes a PNG of any colour type and depth. The numbers are the file's
+    /// own: a gamma or colour profile in it is ignored. 16-bit channels lose
+    /// their low byte.
+    pub fn from_png(bytes: &[u8]) -> Result<Self, DecodingError> {
+        let mut decoder = Decoder::new(Cursor::new(bytes));
+        // Eight bits a channel, colours instead of palette numbers, and alpha.
+        decoder
+            .set_transformations(Transformations::normalize_to_color8() | Transformations::ALPHA);
+        let mut reader = decoder.read_info()?;
+        let size = reader
+            .output_buffer_size()
+            .ok_or(DecodingError::LimitsExceeded)?;
+        let mut decoded = vec![0; size];
+        let info = reader.next_frame(&mut decoded)?;
+        let bytes = match info.color_type {
+            ColorType::GrayscaleAlpha => decoded
+                .chunks_exact(2)
+                .flat_map(|pixel| [pixel[0], pixel[0], pixel[0], pixel[1]])
+                .collect(),
+            // Four channels already: `ALPHA` leaves only these two types.
+            _ => decoded,
+        };
+        Ok(Self::new(info.width, info.height, bytes))
     }
 
     pub fn get(&self, x: u32, y: u32) -> [u8; 4] {

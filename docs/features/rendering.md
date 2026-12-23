@@ -5,6 +5,7 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 ## Files
 
 - `game/crates/render/src/sprites.rs`: textures from the PNGs, baked modular sprites, the font
+- `game/crates/render/src/sprites/tests.rs`: its tests
 - `game/crates/render/src/scene.rs`: `draw_scene`: the tiles in view
 - `game/crates/render/src/player.rs`: `draw_player`, which draws nothing yet
 - `game/crates/render/src/threepatch.rs`: `draw_3_patch_window`
@@ -16,7 +17,8 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 - `game/crates/render/src/canvas.wgsl`: its shader
 - `game/crates/render/src/canvas/tests.rs`: its tests
 - `game/crates/render/src/painter.rs`: `Painter`, made once, and `Sprite`, a texture that a `Canvas` can draw
-- `game/crates/render/src/pixels.rs`: `Pixels`, an RGBA image in memory
+- `game/crates/render/src/pixels.rs`: `Pixels`, an RGBA image in memory, and decoding a PNG into one
+- `game/crates/render/src/pixels/tests.rs`: its tests
 - `game/crates/render/src/color.rs`: `Color`, its constants, and its bytes
 - `game/crates/render/src/color/tests.rs`: its tests
 - `game/crates/render/src/hex_to_color.rs`: a hex number into a `Color`
@@ -25,9 +27,9 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 
 ## How it works
 
-`sprites::init` makes every texture up front, then bakes modular sprites from them. Drawing functions look textures up by key each frame.
+`sprites::init` decodes every PNG into `Pixels`, bakes the modular sprites from those, and then makes all the textures, up front. Decoding and baking need no window or graphics device. Drawing functions look textures up by key each frame.
 
-The wgpu code is built beside that, and the game doesn't use it yet. A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and makes empty textures to draw onto (`target`). A `Canvas` draws one picture onto one texture: its calls add to a list, and `finish` sends them. `Gpu::read` copies a finished `target` back into `Pixels`. Quads next to each other with the same texture are one draw call. Rectangles and lines all use one white pixel, so they join each other.
+The wgpu code that draws is built beside that, and the game doesn't use it yet. A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and makes empty textures to draw onto (`target`). A `Canvas` draws one picture onto one texture: its calls add to a list, and `finish` sends them. `Gpu::read` copies a finished `target` back into `Pixels`. Quads next to each other with the same texture are one draw call. Rectangles and lines all use one white pixel, so they join each other.
 
 ## Config / tunables
 
@@ -38,10 +40,13 @@ The wgpu code is built beside that, and the game doesn't use it yet. A `Painter`
 - `color/tests.rs`: a `Color`'s bytes, `hex_to_color`, and that the constants equal macroquad's.
 - `gpu/tests.rs`: `Gpu` opens with no window, and having no adapter, or a window that can't be drawn to, is an error. Opening with a real window isn't tested.
 - `canvas/tests.rs`: what is sent (a turn, a line's corners, which calls share a draw call, a window's format), and the exact pixels that come back, with no window: sprites, quarter turns, part of a sprite, the thickness of level and upright lines, positions between pixels, order, transparency, colours, and one canvas drawn onto another. They also cover `Gpu::read`.
+- `pixels/tests.rs`: each PNG colour type becomes RGBA, and a broken file is an error. Interlaced files aren't tested.
+- `sprites/tests.rs`: a baked sprite's exact pixels, and its panics. Every PNG in `game/assets/` decodes to what macroquad's loader gives, and draws its own pixels with `Canvas`. The baking tests use `soulrend:crimson`, so a change to its thresholds changes them.
 - By hand, with `cargo run`: all drawing.
 
 ## Changes
 
+- 2026-12-23: PNGs are decoded with the new dependency `png`, and modular sprites are baked from the decoded images, not from textures read back. The game uses both now; the textures are still macroquad's. A broken PNG's panic names its key, and baked sprites are no longer smoothed.
 - 2026-12-23: `Gpu::read` reads a texture back into `Pixels`, and tests check what `Canvas` draws with no window.
 - 2026-12-23: `Canvas` draws sprites, rectangles and lines with wgpu. The game still draws with macroquad.
 - 2026-12-22: `Gpu` opens a wgpu device, with or without a window. The game still draws with macroquad.
@@ -51,7 +56,7 @@ The wgpu code is built beside that, and the game doesn't use it yet. A `Painter`
 
 ## Gotchas
 
-- The `gpu` and `canvas` tests need a GPU or a software graphics driver, and fail without one.
+- The `gpu` and `canvas` tests, and `every_sprite_draws_its_own_pixels`, need a GPU or a software graphics driver, and fail without one.
 - A `Color` becomes bytes by dropping the fraction, not rounding ([rendering](../spec/rendering.md#model)).
 - Keep font sizes multiples of 8 ([rendering](../spec/rendering.md#the-font)).
 - `draw_scene` and `draw_player` each work out the view's corner. Keep the two the same.
