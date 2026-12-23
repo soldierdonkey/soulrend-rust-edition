@@ -12,7 +12,7 @@ Make the headless tools part of how work is done here, once they exist. Each too
 - [ ] Rewrite the headless part of rule 7 in [AGENTS.md](../../AGENTS.md) as a table: the kind of change, and the command to run. An asset: `--check assets`. A rule: a test and a `--headless` run. Something drawn: `--out`, then read the PNG. A menu: `--screen`.
 - [ ] Replace the "which tools exist" lines in the briefs of [bulk-todo](../../.claude/skills/bulk-todo/SKILL.md) and [detailed-complete](../../.claude/skills/detailed-complete/SKILL.md) with the commands.
 - [ ] Add a script that runs every rule 7 check and says which failed.
-- [ ] Add CI, if the owner wants it: the checks and a headless run on Linux. PNGs there need a software graphics driver ([the frame](../spec/headless-render.md#the-frame-planned)).
+- [ ] Add CI, if the owner wants it: the checks and a headless run on Linux. PNGs there need a software graphics driver, and so do the tests in `render` and `game` that draw ([the frame](../spec/headless-render.md#the-frame-planned)).
 - [ ] Decide with the owner whether to keep reference PNGs and compare against them, or leave the look to a reader.
 - [ ] Try it: give an agent a small change and only this repo's docs, and fix what it stumbles on.
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.

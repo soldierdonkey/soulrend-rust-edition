@@ -23,7 +23,7 @@ Record the `Actions` of a run and play them back exactly. The owner can record a
 
 - `game/crates/game/src/replay.rs` (new)
 - `game/crates/sim/src/player/actions.rs`, `game/crates/sim/src/helper/direction.rs`
-- `game/crates/game/src/args.rs`, `game/crates/game/src/headless.rs`, `game/crates/game/src/main.rs`
+- `game/crates/game/src/args.rs`, `game/crates/game/src/headless.rs`, `game/crates/game/src/main.rs`, `game/crates/game/src/app.rs`
 
 ## Notes
 

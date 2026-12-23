@@ -1,6 +1,6 @@
 # main-loop-fixed-tick
 
-Step the simulation at a fixed rate and separate it from input and drawing. Today `InGameState::in_game` reads keys, moves the player by the frame time and draws, all in one call, so nothing can run it without a window and no two runs are the same.
+Step the simulation at a fixed rate and separate it from input and drawing. Today `InGameState::in_game` reads keys, moves the player by the frame time and draws, all in one call, so nothing can run it without a graphics driver and no two runs are the same.
 
 - **Feature:** `main-loop` ([doc](../features/main-loop.md))
 - **Added:** 2026-12-22
@@ -23,7 +23,7 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 ## Files
 
 - `game/crates/sim/src/step.rs` (new)
-- `game/crates/game/src/main.rs`, `game/crates/game/src/state.rs`, `game/crates/game/src/in_game.rs`
+- `game/crates/game/src/app.rs`, `game/crates/game/src/frame.rs`, `game/crates/game/src/state.rs`, `game/crates/game/src/in_game.rs`
 - `game/crates/game/src/menu/instance_creator.rs`
 - `game/crates/render/src/scene.rs`, `game/crates/render/src/player.rs`
 

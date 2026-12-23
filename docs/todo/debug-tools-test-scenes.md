@@ -21,7 +21,7 @@ Small maps built to ask one question each. The only scene today is a hill from n
 
 - `game/crates/sim/src/test_scenes.rs` (new)
 - `game/crates/sim/src/movement/tests.rs`
-- `game/crates/game/src/args.rs`, `game/crates/game/src/headless.rs`, `game/crates/game/src/main.rs`
+- `game/crates/game/src/args.rs`, `game/crates/game/src/headless.rs`, `game/crates/game/src/main.rs`, `game/crates/game/src/app.rs`
 
 ## Notes
 

@@ -15,7 +15,7 @@ Save a menu screen as a PNG, with the mouse at a given place, so an agent that e
 - [ ] Add `--item SLOT=KEY`, repeatable, to fill slots, such as `--item hotbar:0=test:iron_axe`.
 - [ ] Add `--click`, which releases the button there, carries out the actions, prints them, and then draws. It shows a swap or a button working.
 - [ ] Add `--list-screens`, which needs no window.
-- [ ] Tests: `--list-screens`, the bad command lines, and a click on a slot swapping it, with no window if the drawing can be left out.
+- [ ] Tests: `--list-screens`, the bad command lines, and a click on a slot swapping it, which draws, so it needs a GPU or a software driver but no window.
 - [ ] Mark it built in [the status table](../spec/headless-render.md#status).
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 

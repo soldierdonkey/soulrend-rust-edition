@@ -16,7 +16,7 @@ Progress = done steps / total steps in the todo file (rough).
 | Headless tools: record the player's input, and play it back in a window or headless | 2026-12-22 | 1/9 | [todo/debug-tools-replays.md](todo/debug-tools-replays.md) |
 | Headless tools: `--screen KEY` saves any menu screen as a PNG, with the mouse where you say | 2026-12-22 | 1/9 | [todo/headless-render-screens.md](todo/headless-render-screens.md) |
 | Headless tools: an overlay of hitboxes and collision state, in a window or a PNG | 2026-12-22 | 0/7 | [todo/debug-tools-overlay.md](todo/debug-tools-overlay.md) |
-| Headless tools: log the frame time, so a slowdown is measured | 2026-12-22 | 0/7 | [todo/debug-tools-frame-log.md](todo/debug-tools-frame-log.md) |
+| Headless tools: log the frame time, so a slowdown is measured | 2026-12-22 | 1/7 | [todo/debug-tools-frame-log.md](todo/debug-tools-frame-log.md) |
 | Headless tools: the rules, the skills and CI use them | 2026-12-22 | 0/7 | [todo/general-headless-workflow.md](todo/general-headless-workflow.md) |
 | data params-file: movement, terrain and size numbers move from code to one data file | 2026-12-22 | 0/7 | [todo/data-params-file.md](todo/data-params-file.md) |
 

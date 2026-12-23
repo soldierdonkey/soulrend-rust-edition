@@ -15,7 +15,7 @@ Run the simulation from the command line with no window, and print what happened
 - [ ] The dump: the scene, the tick, a digest of the state, and for each creature its position, velocity and `is_grounded`. Give its types `Serialize`.
 - [ ] Add `--every N`, which dumps each Nth tick, one line each, so a path can be followed.
 - [ ] Add `--hold left,up` for simple input held through the run, so no script file is needed for "walk right for a second".
-- [ ] Keep stdout for the result: the registry dump at start-up and the `println!`s in `generate_hills` and `swap_slots_safe` move behind the debug flag or to stderr.
+- [ ] Keep stdout for the result: the `println!`s in `generate_hills` and `swap_slots_safe` move behind the debug flag or to stderr. The registry dump at start-up is in `app.rs`, which a headless run doesn't reach.
 - [ ] Exit 1 with a message, not a panic's backtrace, when the assets or the instance fail.
 - [ ] Tests: the default run's exit code and output, two runs equal, and each bad command line exits 2.
 - [ ] Mark it built in [the status table](../spec/headless-render.md#status), and create the feature doc.
