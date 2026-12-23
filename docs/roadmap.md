@@ -10,7 +10,7 @@ The order of the open work, and what comes later. Open work is a todo ([todo/REA
 
 ## Next: the agentic headless tools
 
-They let an agent run the game, see it and check it without a person at the keyboard. They come before new gameplay, because every later change is checked with them. The first four need no window.
+They let an agent run the game, see it and check it without a person at the keyboard. They come before new gameplay, because every later change is checked with them. The first four need no graphics driver.
 
 1. [data-asset-check](todo/data-asset-check.md): one command says whether every asset is sound.
 2. [main-loop-fixed-tick](todo/main-loop-fixed-tick.md): the simulation steps at a fixed rate, so a run can be repeated. The rest builds on it.
