@@ -168,20 +168,23 @@ fn quarter_turns_point_each_corner_outwards() {
     assert_eq!(letters(&pixels), ["RGBR", "BWWG", "GWWB", "RBGR"]);
 }
 
+/// The part is inside the sprite, away from every edge, so that drawing any
+/// other part gives other pixels.
 #[test]
 fn part_of_a_sprite_in_a_colour() {
-    let pixels = draw(2, 2, |canvas| {
-        let right_half = SpriteParams {
-            source: Some(at(1.0, 0.0, 1.0, 2.0)),
+    let rows = [[R, R, R, R], [R, G, W, B], [R, R, R, R]];
+    let sprite = painter().sprite(&Pixels::new(4, 3, rows.concat().concat()));
+    let pixels = draw(5, 3, |canvas| {
+        let green_and_white = SpriteParams {
+            source: Some(at(1.0, 1.0, 2.0, 1.0)),
             color: Color::new(0.0, 1.0, 1.0, 1.0),
             ..Default::default()
         };
-        canvas.sprite(&four_colours(), at(0.0, 0.0, 1.0, 2.0), right_half);
+        canvas.sprite(&sprite, at(0.0, 0.0, 4.0, 2.0), green_and_white);
     });
     // Green stays green, and white takes the colour.
-    assert_eq!(pixels.get(0, 0), G);
-    assert_eq!(pixels.get(0, 1), [0, 255, 255, 255]);
-    assert_eq!(letters(&pixels)[0], "G.");
+    assert_eq!(letters(&pixels), ["GG??.", "GG??.", "....."]);
+    assert_eq!(pixels.get(2, 0), [0, 255, 255, 255]);
 }
 
 #[test]
@@ -210,6 +213,14 @@ fn a_line_is_as_thick_as_asked() {
         line(2.75, 2.0),
         rows(["....", "....", ".WW.", ".WW.", "....", "...."])
     );
+}
+
+#[test]
+fn an_upright_line_is_thick_to_the_sides() {
+    let pixels = draw(5, 4, |canvas| {
+        canvas.line(vec2(2.0, 1.0), vec2(2.0, 3.0), 2.0, WHITE);
+    });
+    assert_eq!(letters(&pixels), [".....", ".WW..", ".WW..", "....."]);
 }
 
 #[test]
