@@ -4,7 +4,7 @@ Replace macroquad with wgpu for drawing and winit for the window and input. A fr
 
 - **Feature:** `rendering` ([doc](../features/rendering.md)), with `main-loop` and `menus`
 - **Added:** 2026-12-22
-- **Progress:** 10/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 11/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** nothing in the workspace depends on macroquad, the game looks and plays as before, and a test draws the canvas with no window.
 
 ## Decisions
@@ -42,7 +42,7 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 - [x] Draw text: fontdue makes each letter once per size, into an atlas, and the 2D layer draws it. Add `measure_text` with macroquad's meaning for `width`, `height` and `offset_y`, since layout depends on them. Test the measurements.
 - [x] Switch over, in one commit. A winit application opens the borderless fullscreen window and runs the frame; the canvas is drawn and then scaled to the window with black bars. Every drawing function takes the `Canvas`. Handle a resize, a lost surface, the close button, vsync, and keys left held when the window loses focus.
 - [x] Remove macroquad from `game/Cargo.toml`, with the note there that ties `glam` to it, and `#[macroquad::main]`. `main` is now a plain function.
-- [ ] Make `game/scripts/check-crate-graph.sh` forbid wgpu and winit in `data` and `sim`, and check that it catches one added on purpose. Drop macroquad and miniquad from it.
+- [x] Make `game/scripts/check-crate-graph.sh` forbid wgpu and winit in `data` and `sim`, and check that it catches one added on purpose. Drop macroquad and miniquad from it.
 - [ ] Compare "after" frames with the "before" ones, and explain every difference. Letters may differ slightly: macroquad makes them at the display's pixel density, and the new code at the canvas's.
 - [ ] Round the tooltip's position to whole pixels, so that its letters stay even at half-pixel mouse positions. Test it with no window.
 - [ ] Checked in the running game, on the owner's display: menus, clicks, walking, resizing, and leaving and returning to the window.
@@ -121,3 +121,5 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 - Inferred: `render` keeps the window's surface (`WindowSurface`), so `game` names no wgpu type (mirrors "`game` draws through it and never calls wgpu to draw" in [rendering](../spec/rendering.md#the-wgpu-rewrite-planned)).
 - Inferred: on macOS, a click that brings the window forward isn't a click in the game (mirrors macroquad: miniquad 0.4.8 doesn't implement `acceptsFirstMouse:`, and AppKit's default is no). winit's default is yes, so `config.rs` turns it off. This comes from the sources of both. In a small window it worked with clicks sent by a program; a real mouse click hasn't been tried.
 - Inferred: `glam` stays at 0.27 without macroquad (mirrors "No other version changed" in [architecture](../features/architecture.md#changes)). Nothing needs a newer one. The workspace also compiles with 0.34.4, with no code changed, but the tests weren't run on it.
+- Inferred: the crate-graph script also looks for `raw-window-handle`, to cover "or any other" (mirrors the crate graph's rules in [architecture](../spec/architecture.md#crate-graph)).
+- Inferred: the script reads dependencies for every system and with every feature (mirrors "never depend" in the same rules).

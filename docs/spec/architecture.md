@@ -35,7 +35,7 @@ flowchart LR
 An arrow points from a crate to the crate that uses it. The rules, checked by `game/scripts/check-crate-graph.sh`:
 
 - `data` depends on none of our crates.
-- `data` and `sim` never depend on a graphics or window library: wgpu, winit or any other. The script looks only for macroquad and miniquad so far, which nothing uses any more.
+- `data` and `sim` never depend on a graphics or window library: wgpu, winit or any other. The script looks for wgpu, winit and `raw-window-handle`, which most such libraries depend on. It wouldn't notice one that uses none of them.
 - `sim` never depends on `render` or `game`.
 - `render` never depends on `game`. It reads `sim`'s types and never changes them.
 

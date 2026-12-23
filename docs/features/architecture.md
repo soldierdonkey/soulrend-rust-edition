@@ -15,7 +15,7 @@ The Cargo workspace in `game/`: four crates, the pinned toolchain, and a script 
 
 Every shared dependency's version is set once, in `[workspace.dependencies]`, and each crate names it with `.workspace = true`. `default-members` is `crates/game`, so a plain `cargo run` from `game/` runs the game; pass `--workspace` to build or test everything.
 
-The script reads each crate's normal dependencies, so a dev dependency isn't held to the rules.
+The script reads each crate's normal dependencies, for every system and with every feature. A dev dependency isn't held to the rules.
 
 ## Config / tunables
 
@@ -27,6 +27,7 @@ None.
 
 ## Changes
 
+- 2026-12-23: the script looks for wgpu, winit and `raw-window-handle` in `data` and `sim`, in place of macroquad and miniquad. It now also sees dependencies for other systems and optional ones. By hand: in a scratch copy, it caught each of them added to either crate, and wgpu's parts `wgpu-core` and `wgpu-hal`.
 - 2026-12-23: macroquad is gone from the manifests, and 14 packages from `game/Cargo.lock`. No other version changed; `glam` stays at 0.27. macroquad had turned on `glam`'s `scalar-math`, which is now off. It doesn't affect `Vec2`, the only `glam` type in use: a scratch test of 20,000 movement steps gave the same bits before and after.
 - 2026-12-23: `game` depends on winit 0.30. No version already in `game/Cargo.lock` changed. No code uses macroquad any more, but it is still in the manifests.
 - 2026-12-23: `render` depends on `fontdue` 0.9.5, to make the letters. macroquad uses the same one, so it moved from 0.9.3 in `game/Cargo.lock`, with `ttf-parser` from 0.21 to 0.25. The letters are identical.

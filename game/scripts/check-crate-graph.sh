@@ -5,9 +5,10 @@ set -u
 cd "$(dirname "$0")/.." || exit 1
 status=0
 
-# Normal dependencies (not dev or build) of a crate, as bare names.
+# Normal dependencies (not dev or build) of a crate, as bare names, on every
+# system and with every feature.
 deps() {
-    cargo tree -p "$1" -e normal --prefix none --format '{p}' | awk '{print $1}' | sort -u
+    cargo tree -p "$1" -e normal --target all --all-features --prefix none --format '{p}' | awk '{print $1}' | sort -u
 }
 
 forbid() {
@@ -28,8 +29,11 @@ forbid() {
 }
 
 # data and sim run with no window, so headless tools and tests can use them.
-forbid data macroquad miniquad sim render game
-forbid sim macroquad miniquad render game
+# raw-window-handle is how most graphics and window libraries meet, so it finds
+# those not named here, wgpu's own parts included.
+graphics="wgpu winit raw-window-handle"
+forbid data $graphics sim render game
+forbid sim $graphics render game
 # render draws; it doesn't know the menus or the state machine.
 forbid render game
 
