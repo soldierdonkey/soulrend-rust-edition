@@ -60,7 +60,7 @@ The simulation will step 60 times a second, each step 1/60 s long, apart from dr
 
 The window, the keyboard and the mouse come from winit. It reports key and button events, so `game` keeps which are held and which were just pressed (`InputState`). A press and release between two frames count in the next one. A held key's repeats don't count as presses. Keys go by their place on the keyboard, whatever the layout.
 
-The window is drawn at the display's physical pixels, so the picture is sharp on a high-density display. On macOS its colours are the display's own, with no conversion.
+The window is drawn at the display's physical pixels, so the picture is sharp on a high-density display. Its colours are in [rendering](rendering.md#the-window).
 
 When the window loses focus, every key and the mouse button are let go, and that isn't a click. On macOS, a click on the window while another app is in front only brings the window forward: the game doesn't get it. The close button ends the game, and so does Cmd+Q on macOS.
 

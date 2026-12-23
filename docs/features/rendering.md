@@ -63,6 +63,7 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 
 ## Changes
 
+- 2026-12-23: the move from macroquad to wgpu and winit (`rendering-wgpu`) is finished. The owner checked it in the running game, fullscreen on macOS: menus, clicks, walking, resizing, and leaving and returning to the window.
 - 2026-12-23: `draw_rich_text` rounds the corner it is given to the nearest whole pixel. At half a pixel, rows and columns of its letters were uneven.
 - 2026-12-23: the game draws with `Canvas`, in place of macroquad, and `WindowSurface` shows the result. Every drawing function takes the `Canvas`. `sprites::init` takes the `Painter`, and `sprites::font` is gone. In a scratch copy, the menus, the instance screens and play had no pixel different from before.
 - 2026-12-23: `Canvas::text` draws text, with the new dependency `fontdue`. The game measures text with it now, with the same results; macroquad still draws it. A missing or broken font stops the game at start; before, plain text fell back to macroquad's built-in font.

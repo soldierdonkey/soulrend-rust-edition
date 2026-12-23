@@ -23,7 +23,7 @@ Finish the kinematics rework that the last commits before the restructure began.
 
 ### Part 2: the player is drawn
 
-After [rendering-wgpu](rendering-wgpu.md), so that limbs are only ever drawn with wgpu (the Rewrite order row in [decisions](../decisions.md#decisions)).
+After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the Rewrite order row in [decisions](../decisions.md#decisions)).
 
 - [ ] Build `KinematicsData` from the registry in `Creature::new`.
 - [ ] Solve a limb: from a hip or shoulder, a target and the way it bends, the angles of its upper and lower segments. In `sim`, with tests for a reachable target, one too far and one too close.

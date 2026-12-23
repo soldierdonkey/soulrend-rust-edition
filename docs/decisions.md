@@ -28,6 +28,9 @@ A row says only what was chosen, and links the spec section. The details go in t
 | 2D drawing | Our own small 2D layer in `render`, on wgpu (2026-12-22) ([rendering](spec/rendering.md#the-2d-layer)) |
 | Window and input | winit (2026-12-22) ([main-loop](spec/main-loop.md#window-and-input)) |
 | Text | fontdue makes the letters, and our 2D layer draws them (2026-12-22) ([rendering](spec/rendering.md#the-font)) |
+| Graphics backends | Metal on macOS, Vulkan, and DirectX 12 on Windows (2026-12-23) ([rendering](spec/rendering.md#the-graphics-device)) |
+| Window resolution | The display's physical pixels (2026-12-23) ([main-loop](spec/main-loop.md#window-and-input)) |
+| Window colours on macOS | Not converted to sRGB, so as vivid as before wgpu (2026-12-23) ([rendering](spec/rendering.md#the-window)) |
 | Rewrite order | The wgpu rewrite comes after the kinematics asset files, once creating an instance works, and before limbs are solved or drawn (2026-12-22) ([roadmap](roadmap.md)) |
 | Headless frame | Drawn by wgpu to an offscreen texture, with no window (2026-12-22) ([headless-render](spec/headless-render.md#the-frame-planned)) |
 | Headless formats | Replays, scripts and state dumps are RON (2026-12-22) ([headless-render](spec/headless-render.md#formats-planned)) |
