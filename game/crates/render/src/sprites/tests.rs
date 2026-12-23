@@ -1,4 +1,4 @@
-use std::sync::Once;
+use std::sync::{LazyLock, Once};
 
 use super::*;
 use crate::canvas::{Canvas, SpriteParams};
@@ -36,7 +36,8 @@ fn bake_crimson(bases: &[Pixels]) -> Pixels {
         layers: (0..bases.len()).map(layer).collect(),
     };
     let named = |(i, base): (usize, &Pixels)| (i.to_string(), base.clone());
-    bake(&sprite, &bases.iter().enumerate().map(named).collect())
+    let sprites = bases.iter().enumerate().map(named).collect();
+    bake(&sprite, &sprites, assets::palette::get)
 }
 
 /// A colour of the crimson palette, as an opaque pixel.
@@ -89,6 +90,51 @@ fn later_layers_cover_earlier_ones() {
     assert_eq!(baked.get(1, 0), crimson("dark"));
 }
 
+/// The game's palettes, and `test:swapped`: crimson with its highlight and its
+/// dark the other way round.
+fn with_swapped(key: &str) -> Option<&Palette> {
+    static SWAPPED: LazyLock<Palette> = LazyLock::new(|| {
+        let mut palette = assets::palette::get(CRIMSON).unwrap().clone();
+        let highlight = palette.colors["highlight"].clone();
+        let dark = palette
+            .colors
+            .insert("dark".to_string(), highlight)
+            .unwrap();
+        palette.colors.insert("highlight".to_string(), dark);
+        palette
+    });
+    match key {
+        "test:swapped" => Some(&SWAPPED),
+        _ => assets::palette::get(key),
+    }
+}
+
+#[test]
+fn each_layer_has_its_own_palette() {
+    init_assets();
+    let layer = |base: &str, palette: &str| ModularSpriteLayer {
+        base: base.to_string(),
+        palette: palette.to_string(),
+    };
+    let sprite = ModularSprite {
+        layers: vec![layer("left", CRIMSON), layer("right", "test:swapped")],
+    };
+    let sprites = HashMap::from([
+        ("left".to_string(), greys(2, &[(255, 255), (255, 0)])),
+        ("right".to_string(), greys(2, &[(255, 0), (255, 255)])),
+    ]);
+    let baked = bake(&sprite, &sprites, with_swapped);
+    assert_eq!(baked.get(0, 0), crimson("highlight"));
+    assert_eq!(baked.get(1, 0), crimson("dark"));
+}
+
+#[test]
+#[should_panic(expected = "Values of type ModularSpriteLayer Base were not found to be equal")]
+fn layers_of_different_heights_panic() {
+    let pixel = (255, 255);
+    bake_crimson(&[greys(2, &[pixel; 2]), greys(2, &[pixel; 4])]);
+}
+
 #[test]
 #[should_panic(expected = "Values of type ModularSpriteLayer Base were not found to be equal")]
 fn layers_of_different_sizes_panic() {
@@ -113,7 +159,7 @@ fn bake_missing(base: &str, palette: &str) {
         layers: vec![layer],
     };
     let sprites = HashMap::from([("test:base".to_string(), greys(1, &[(255, 255)]))]);
-    bake(&sprite, &sprites);
+    bake(&sprite, &sprites, assets::palette::get);
 }
 
 #[test]
@@ -136,19 +182,55 @@ fn a_broken_png_panics_with_its_key() {
     decode("test:broken", b"not a PNG");
 }
 
-/// Goes away with macroquad. Until then it shows that the game's textures are
-/// the ones macroquad's own loader made.
+/// `init` makes the textures from what `load` returns: every PNG, under its own
+/// key, with the pixels macroquad's own loader gives. No asset has a modular
+/// sprite yet; the first one can add to the number or replace a PNG here.
 #[test]
 fn every_png_decodes_as_macroquad_does() {
+    init_assets();
     let files = assets::files_with_extension("png");
     assert!(!files.is_empty());
+    let loaded = load();
+    assert_eq!(loaded.len(), files.len());
     for (key, bytes) in files {
-        let ours = decode(&key, bytes);
+        let ours = loaded
+            .get(&key)
+            .unwrap_or_else(|| panic!("{key} isn't loaded"));
+        assert!(*ours == decode(&key, bytes), "{key} has other pixels");
+
+        // The rest of the loop goes away with macroquad.
         let theirs = Image::from_file_with_format(bytes, Some(ImageFormat::Png)).unwrap();
         let size = (u32::from(theirs.width), u32::from(theirs.height));
         assert_eq!((ours.width, ours.height), size, "{key}");
-        assert!(ours.bytes == theirs.bytes, "{key} has other pixels");
+        assert!(ours.bytes == theirs.bytes, "{key} isn't as macroquad's");
     }
+}
+
+/// No asset has a modular sprite, so these are made here, from a real PNG.
+#[test]
+fn baked_sprites_are_added_and_replace_a_png_with_their_key() {
+    init_assets();
+    let mut files = assets::files_with_extension("png");
+    files.truncate(2);
+    let [(base, bytes), (other, other_bytes)] = &files[..] else {
+        panic!("there are fewer than two PNGs");
+    };
+    let sprite = ModularSprite {
+        layers: vec![ModularSpriteLayer {
+            base: base.clone(),
+            palette: CRIMSON.to_string(),
+        }],
+    };
+    let baked = bake_crimson(&[decode(base, bytes)]);
+    assert!(baked != decode(base, bytes), "baking changes nothing");
+
+    let new = "test:baked".to_string();
+    let modular = [(&new, &sprite), (base, &sprite)];
+    let loaded = load_from(files.clone(), modular.into_iter());
+    assert_eq!(loaded.len(), 3);
+    assert!(loaded[&new] == baked, "the new key has other pixels");
+    assert!(loaded[base] == baked, "the PNG won");
+    assert!(loaded[other] == decode(other, other_bytes));
 }
 
 /// Needs a GPU or a software driver, and fails on a machine with neither.

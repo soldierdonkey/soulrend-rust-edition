@@ -68,18 +68,29 @@ pub fn dump_keys() {
     SPRITES.dump_keys("SPRITES");
 }
 
-/// Every PNG by its key, then the modular sprites baked from them. A modular
-/// sprite replaces a PNG with the same key. Needs no window.
+/// The images of all the game's sprites, by key. Needs no window.
 fn load() -> HashMap<String, Pixels> {
-    let mut sprites: HashMap<String, Pixels> = assets::files_with_extension("png")
+    load_from(
+        assets::files_with_extension("png"),
+        assets::modularsprite::iter(),
+    )
+}
+
+/// Every PNG by its key, then the modular sprites baked from them. A modular
+/// sprite replaces a PNG with the same key.
+fn load_from<'a>(
+    pngs: Vec<(String, &[u8])>,
+    modular: impl Iterator<Item = (&'a String, &'a ModularSprite)>,
+) -> HashMap<String, Pixels> {
+    let mut sprites: HashMap<String, Pixels> = pngs
         .into_iter()
         .map(|(key, bytes)| {
             let pixels = decode(&key, bytes);
             (key, pixels)
         })
         .collect();
-    let baked: Vec<(String, Pixels)> = assets::modularsprite::iter()
-        .map(|(key, sprite)| (key.clone(), bake(sprite, &sprites)))
+    let baked: Vec<(String, Pixels)> = modular
+        .map(|(key, sprite)| (key.clone(), bake(sprite, &sprites, assets::palette::get)))
         .collect();
     sprites.extend(baked);
     sprites
@@ -92,8 +103,12 @@ fn decode(key: &str, bytes: &[u8]) -> Pixels {
 }
 
 /// Make an image from greyscale layers, each coloured by its palette. Later
-/// layers cover earlier ones.
-fn bake(sprite: &ModularSprite, sprites: &HashMap<String, Pixels>) -> Pixels {
+/// layers cover earlier ones. `palette` looks a palette up by its key.
+fn bake(
+    sprite: &ModularSprite,
+    sprites: &HashMap<String, Pixels>,
+    palette: fn(&str) -> Option<&Palette>,
+) -> Pixels {
     let base = |key: &str| {
         sprites
             .get(key)
@@ -108,7 +123,7 @@ fn bake(sprite: &ModularSprite, sprites: &HashMap<String, Pixels>) -> Pixels {
         .map(|layer| {
             (
                 base(&layer.base),
-                assets::palette::get(&layer.palette)
+                palette(&layer.palette)
                     .unwrap_or_else(|| data::global_panic!(asset palette &layer.palette)),
             )
         })

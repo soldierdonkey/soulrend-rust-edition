@@ -41,7 +41,7 @@ The wgpu code that draws is built beside that, and the game doesn't use it yet. 
 - `gpu/tests.rs`: `Gpu` opens with no window, and having no adapter, or a window that can't be drawn to, is an error. Opening with a real window isn't tested.
 - `canvas/tests.rs`: what is sent (a turn, a line's corners, which calls share a draw call, a window's format), and the exact pixels that come back, with no window: sprites, quarter turns, part of a sprite, the thickness of level and upright lines, positions between pixels, order, transparency, colours, and one canvas drawn onto another. They also cover `Gpu::read`.
 - `pixels/tests.rs`: each PNG colour type becomes RGBA, and a broken file is an error. Interlaced files aren't tested.
-- `sprites/tests.rs`: a baked sprite's exact pixels, and its panics. Every PNG in `game/assets/` decodes to what macroquad's loader gives, and draws its own pixels with `Canvas`. The baking tests use `soulrend:crimson`, so a change to its thresholds changes them.
+- `sprites/tests.rs`: a baked sprite's exact pixels, each layer in its own palette, and its panics. Baked sprites are added to the PNGs, and replace one with the same key. Every PNG in `game/assets/` is loaded under its key, as macroquad's loader decodes it, and draws its own pixels with `Canvas`. No asset has a modular sprite, so the tests make their own; that `load` passes on the ones in the registry isn't tested. The baking tests use `soulrend:crimson`, so a change to its thresholds changes them.
 - By hand, with `cargo run`: all drawing.
 
 ## Changes

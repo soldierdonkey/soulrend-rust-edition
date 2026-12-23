@@ -95,3 +95,4 @@ None.
 - Inferred: a PNG that doesn't decode still stops the game at start, now with its key in the message (mirrors `game/crates/render/src/sprites.rs` before the change, where macroquad's loader panicked with no name).
 - Inferred: baked sprites get nearest filtering now, not at the switch, since they are made by the same function as the others (mirrors "The canvas" in [rendering](../spec/rendering.md#the-canvas)). No asset uses one yet.
 - Inferred: the tests are in `pixels/tests.rs` and `sprites/tests.rs` (mirrors `game/crates/render/src/canvas/tests.rs`).
+- Inferred: in `sprites.rs`, `load_from` is handed the PNGs and the modular sprites, and `bake` the palette lookup, so that tests can use ones no asset has. Nothing in the repo sets a precedent.
