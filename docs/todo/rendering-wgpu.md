@@ -4,7 +4,7 @@ Replace macroquad with wgpu for drawing and winit for the window and input. A fr
 
 - **Feature:** `rendering` ([doc](../features/rendering.md)), with `main-loop` and `menus`
 - **Added:** 2026-12-22
-- **Progress:** 12/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 13/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** nothing in the workspace depends on macroquad, the game looks and plays as before, and a test draws the canvas with no window.
 
 ## Decisions
@@ -44,7 +44,7 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 - [x] Remove macroquad from `game/Cargo.toml`, with the note there that ties `glam` to it, and `#[macroquad::main]`. `main` is now a plain function.
 - [x] Make `game/scripts/check-crate-graph.sh` forbid wgpu and winit in `data` and `sim`, and check that it catches one added on purpose. Drop macroquad and miniquad from it.
 - [x] Compare "after" frames with the "before" ones, and explain every difference. Letters may differ slightly: macroquad makes them at the display's pixel density, and the new code at the canvas's.
-- [ ] Round the tooltip's position to whole pixels, so that its letters stay even at half-pixel mouse positions. Test it with no window.
+- [x] Round the tooltip's position to whole pixels, so that its letters stay even at half-pixel mouse positions. Test it with no window.
 - [ ] Checked in the running game, on the owner's display: menus, clicks, walking, resizing, and leaving and returning to the window.
 - [ ] Update the docs. The specs [rendering](../spec/rendering.md), [main-loop](../spec/main-loop.md), [architecture](../spec/architecture.md) and [headless-render](../spec/headless-render.md) describe wgpu as built, and the Engine row in [decisions](../decisions.md#decisions) drops macroquad. Grep for `macroquad` and `miniquad` in the docs, the open todos, `README.md` and `AGENTS.md`. Then the feature docs and their Files sections, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 
@@ -125,5 +125,9 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 - Inferred: the script reads dependencies for every system and with every feature (mirrors "never depend" in the same rules).
 - 2026-12-23: the "after" frames were drawn by `draw_frame` in a patched copy of 257cdeb, and compared with the "before" ones pixel by pixel. The main menu (also hovered), both instance screens and the six places in play are identical, letters included. The inventory differs in 161 pixels, with the tooltip in 160, and with the baked sprite in 2,879, all inside the item sprites; the baked sprite also has 1,584 pixels whose alpha was below 255 and now isn't. A player can't reach any of these three today.
 - 2026-12-23: each difference was explained by putting macroquad's way back in the copy. Drawing upside down removes all 161 and 160, and 161 of the 2,879. Smoothing the baked sprite removes the other 2,718. Blending alpha as colour is blended, together with the smoothing, removes the 1,584. With all three, the 13 frames are identical, alpha included.
-- 2026-12-23: no "before" frame and no test covers three things: the magenta square for a missing tile sprite, a tooltip at a half-pixel mouse position (the next step tests it), and an item held by the mouse or the `Close` button pressed. The square was checked once in the copy: right place, right colour. The game can't show any of them today.
+- 2026-12-23: no "before" frame and no test covered three things: the magenta square for a missing tile sprite, a tooltip at a half-pixel mouse position (tested since), and an item held by the mouse or the `Close` button hovered or pressed. The square was checked once in the copy: right place, right colour. The game can't show any of them today.
 - Inferred: the comparison isn't kept in the repo (mirrors the "before" frames above), since its "before" half can't be made again without macroquad.
+- 2026-12-23: `draw_rich_text` rounds its corner, so everything in a tooltip moves together: the window, the rule and the letters. That is enough for every letter, since at a `FONT_SIZE` of 32 every letter's step is a multiple of 4, and a centred line starts at a whole pixel too. Without rounding, 60 of 60 tooltips at half-pixel positions matched none of the four whole ones around them, and 420 of 420 at other fractions already looked like the nearest. So only the half-pixel ones change. In a window of 3840x2160 every second mouse position is one; in 2940x1912, the owner's, none is.
+- Inferred: the tooltip goes to the nearest whole pixel, not down (mirrors `draw_tiles` in `game/crates/render/src/scene.rs`). Down would also move tooltips that look right now.
+- Inferred: the rounding is in `draw_rich_text`, not in `draw_tooltip` (mirrors `draw_tiles` too, which rounds where it draws). The tooltip is its only use, and `test:iron_axe`, the only item, doesn't parse, so a test can't call `draw_tooltip`.
+- Inferred: the mouse's position in `Inputs` isn't rounded, so hovering and clicks stay exact, and neither is an item held by the mouse (the note on tooltips above says why).

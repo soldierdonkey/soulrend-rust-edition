@@ -56,13 +56,14 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 - `font/tests.rs`: measurements, worked out by hand from the font's grid of squares; that letters have hard edges at the sizes in use; and the panics for a missing or broken font. They need no graphics driver. That `sprites::init` reads the font at start isn't tested. A change to the font's letters changes them.
 - `letters/tests.rs`: letters never touch each other or the edge of their texture.
 - `threepatch/tests.rs`: a window reaches the edges of its rectangle and no further, and its border is the same on every side.
-- `rich_text/tests.rs`: the place and colour of text, and the place and thickness of lines and rules. Wrapping and centring aren't tested. They use `soulrend:crimson`'s colours.
+- `rich_text/tests.rs`: the place and colour of text, and the place and thickness of lines and rules. A tooltip drawn between two pixels is the same, pixel by pixel, as at the nearest whole one. Wrapping and centring aren't tested. They use `soulrend:crimson`'s colours, and the tooltip its window.
 - `pixels/tests.rs`: each PNG colour type becomes RGBA, and a broken file is an error. Interlaced files aren't tested.
 - `sprites/tests.rs`: a baked sprite's exact pixels, each layer in its own palette, and its panics. Baked sprites are added to the PNGs, and replace one with the same key. Every PNG in `game/assets/` is loaded under its key, and draws its own pixels with `Canvas`. No asset has a modular sprite, so the tests make their own; that `load` passes on the ones in the registry isn't tested. The baking tests use `soulrend:crimson`, so a change to its thresholds changes them.
-- The scene, the menus and the prompts are drawn by [main-loop](main-loop.md#tests)'s `frame/tests.rs`. The magenta square for a missing sprite isn't tested. The inventory and tooltips are checked by hand.
+- The scene, the menus and the prompts are drawn by [main-loop](main-loop.md#tests)'s `frame/tests.rs`. The magenta square for a missing sprite isn't tested. The inventory screen and the rest of a tooltip aren't tested either, and no key opens them in game.
 
 ## Changes
 
+- 2026-12-23: `draw_rich_text` rounds the corner it is given to the nearest whole pixel. At half a pixel, rows and columns of its letters were uneven.
 - 2026-12-23: the game draws with `Canvas`, in place of macroquad, and `WindowSurface` shows the result. Every drawing function takes the `Canvas`. `sprites::init` takes the `Painter`, and `sprites::font` is gone. In a scratch copy, the menus, the instance screens and play had no pixel different from before.
 - 2026-12-23: `Canvas::text` draws text, with the new dependency `fontdue`. The game measures text with it now, with the same results; macroquad still draws it. A missing or broken font stops the game at start; before, plain text fell back to macroquad's built-in font.
 - 2026-12-23: wgpu can also use DirectX 12, for Windows machines with no Vulkan driver. The game still draws with macroquad.
@@ -80,4 +81,6 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 - DirectX 12 has never been run, only type-checked for Windows from macOS. On a Windows machine with a Vulkan driver, the tests use Vulkan.
 - A `Color` becomes bytes by dropping the fraction, not rounding ([rendering](../spec/rendering.md#model)).
 - Keep font sizes multiples of 8 ([rendering](../spec/rendering.md#the-font)).
+- Centred lines start at a whole pixel because `FONT_SIZE` is a multiple of 16, which makes every line's width even. At 24 or 40, `draw_rich_text` would have to round their offset too.
+- `Sprite`s can only be drawn by the `Painter` that made them, so tests in `render` that look sprites up by key share `graphics` in `threepatch/tests.rs`.
 - `draw_scene` and `draw_player` each work out the view's corner. Keep the two the same.

@@ -48,7 +48,7 @@ A line of text is measured from its own letters. The width is every letter's ste
 
 ### Rich text
 
-`draw_rich_text` draws lines in the font, wrapped at a width and `LINE_HEIGHT` apart, over an optional three-patch window. Commands sit between `§` signs: `§color:<name>§`, `§hr:<name>§` (a rule), `§centered§`, `§underline§`, `§strikethrough§`, and `§r§` to reset. Names are the palette's colour names.
+`draw_rich_text` draws lines in the font, wrapped at a width and `LINE_HEIGHT` apart, over an optional three-patch window. The top-left corner is rounded to the nearest whole canvas pixel, so that every row and column of a letter is the same size. Commands sit between `§` signs: `§color:<name>§`, `§hr:<name>§` (a rule), `§centered§`, `§underline§`, `§strikethrough§`, and `§r§` to reset. Names are the palette's colour names.
 
 ### The wgpu rewrite (planned)
 

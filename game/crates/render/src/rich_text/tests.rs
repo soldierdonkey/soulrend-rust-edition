@@ -1,25 +1,14 @@
-use std::sync::LazyLock;
+use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use glam::Vec2;
 
 use super::*;
 use crate::color::BLANK;
-use crate::gpu::{Gpu, GpuError};
-use crate::painter::Painter;
+use crate::pixels::Pixels;
+use crate::threepatch::tests::graphics;
 
 /// `soulrend:crimson`'s `main` and `highlight`.
 const MAIN: [u8; 4] = [255, 0, 0, 255];
 const HIGHLIGHT: [u8; 4] = [255, 156, 156, 255];
-
-/// The colours, and a graphics device. Needs a GPU or a software driver. With
-/// neither, every test that calls this fails with `Gpu`'s message.
-fn graphics() -> &'static (Gpu, Painter) {
-    static GRAPHICS: LazyLock<Result<(Gpu, Painter), GpuError>> = LazyLock::new(|| {
-        assets::init();
-        let gpu = Gpu::headless()?;
-        let painter = Painter::new(&gpu);
-        Ok((gpu, painter))
-    });
-    GRAPHICS.as_ref().unwrap_or_else(|e| panic!("{e}"))
-}
 
 /// Draws the lines at 10,10, up to 100 wide. Returns the first and last column
 /// and row that have this colour, as left, top, right and bottom.
@@ -60,4 +49,38 @@ fn lines_through_and_under_text_are_two_pixels_thick() {
 #[test]
 fn a_rule_is_four_pixels_thick_and_as_wide_as_fits() {
     assert_eq!(bounds(&["§hr:main§"], MAIN), [10, 22, 109, 25]);
+}
+
+/// A tooltip as an item's is: a centred name, a rule and a line of text, over
+/// the palette's window. On a picture as big as the canvas, since how a tie is
+/// rounded depends on the size.
+fn tooltip(corner: Vec2) -> Pixels {
+    let (gpu, painter) = graphics();
+    let target = painter.target(LOGICAL_WIDTH as u32, LOGICAL_HEIGHT as u32);
+    let mut canvas = Canvas::new(painter, &target.texture, BLANK);
+    let palette = assets::palette::get("soulrend:crimson").unwrap();
+    let lines = ["§centered§§color:main§Iron Axe", "§hr:dark§", "Weight: 1.5"];
+    let (x, y) = corner.into();
+    let window = &palette.background;
+    draw_rich_text(&mut canvas, &lines, x, y, 960.0, window, palette);
+    canvas.finish();
+    gpu.read(&target.texture)
+}
+
+/// At half a pixel, rows and columns of the letters would be uneven.
+#[test]
+fn a_tooltip_between_pixels_is_drawn_at_the_nearest_whole_one() {
+    for (between, whole) in [
+        (vec2(400.5, 210.5), vec2(401.0, 211.0)),
+        (vec2(400.5, 210.0), vec2(401.0, 210.0)),
+        (vec2(400.0, 210.5), vec2(400.0, 211.0)),
+        (vec2(1033.5, 617.5), vec2(1034.0, 618.0)),
+        (vec2(400.25, 210.75), vec2(400.0, 211.0)),
+        (vec2(400.75, 210.25), vec2(401.0, 210.0)),
+        (vec2(400.49, 210.51), vec2(400.0, 211.0)),
+        // So close to a half that the GPU takes it for one.
+        (vec2(400.499, 210.501), vec2(400.0, 211.0)),
+    ] {
+        assert!(tooltip(between) == tooltip(whole), "{between}");
+    }
 }

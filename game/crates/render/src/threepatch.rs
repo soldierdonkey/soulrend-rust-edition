@@ -9,7 +9,7 @@ use crate::canvas::{Canvas, SpriteParams};
 use crate::sprites;
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 pub fn draw_3_patch_window(canvas: &mut Canvas, id: &str, dest_rect: Rect) {
     let corner_key = format!("{}/corner", id);

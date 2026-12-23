@@ -65,6 +65,8 @@ fn tokenize_text(text: &str) -> Vec<&str> {
 // Rich Text Processing & Rendering Pipeline
 // -------------------------------------------------------------
 
+/// Draws the lines from their top-left corner, which is rounded to the nearest
+/// whole pixel, over a three-patch window if one is given.
 pub fn draw_rich_text(
     canvas: &mut Canvas,
     lines: &[impl AsRef<str>],
@@ -75,6 +77,10 @@ pub fn draw_rich_text(
     palette: &Palette,
 ) {
     let default_color = WHITE;
+
+    // At half a pixel, the centres of the canvas's pixels are exactly between
+    // two of a letter's, and which one shows differs from row to row.
+    let (x, y) = (x.round(), y.round());
 
     // 1. Calculate Padding Upfront
     let mut padding = 0.0;

@@ -21,10 +21,11 @@ None.
 
 ## Tests
 
-None yet.
+That a tooltip is moved to the nearest whole pixel is tested in [rendering](rendering.md#tests)'s `rich_text/tests.rs`. Nothing else is tested yet.
 
 ## Changes
 
+- 2026-12-23: the tooltip is drawn at the whole pixel nearest to the mouse, by `draw_rich_text` ([rendering](rendering.md)).
 - 2026-12-23: `draw_tooltip` takes the `Canvas` it draws on ([rendering](rendering.md)).
 - 2026-12-22: `draw_tooltip` takes `Vec2` from `glam`, not through macroquad.
 - 2026-12-22: `draw_tooltip` is given the mouse's position, from `Inputs` ([main-loop](main-loop.md)).

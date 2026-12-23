@@ -9,7 +9,9 @@ use crate::pixels::Pixels;
 
 /// The assets, and a graphics device for the sprites. Needs a GPU or a software
 /// driver. With neither, every test that calls this fails with `Gpu`'s message.
-fn graphics() -> &'static (Gpu, Painter) {
+/// Every test that draws a sprite by its key has to use this one: the sprites
+/// can only be drawn by the `Painter` that made them.
+pub(crate) fn graphics() -> &'static (Gpu, Painter) {
     static GRAPHICS: LazyLock<Result<(Gpu, Painter), GpuError>> = LazyLock::new(|| {
         assets::init();
         let gpu = Gpu::headless()?;

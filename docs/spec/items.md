@@ -26,7 +26,7 @@ Nine hotbar slots, 18 inventory slots, four armour slots (head, chest, legs, fee
 
 ### The tooltip
 
-`Runtime::generate_tooltip` writes rich text lines ([rendering](rendering.md#rich-text)): the name, centred, in the palette's colour at brightness 0.55; a rule in its darkest colour; and, for a weapon, its weight. It is drawn at the mouse, over the palette's `background` window.
+`Runtime::generate_tooltip` writes rich text lines ([rendering](rendering.md#rich-text)): the name, centred, in the palette's colour at brightness 0.55; a rule in its darkest colour; and, for a weapon, its weight. Its top-left corner is at the mouse, moved to the nearest whole pixel ([rendering](rendering.md#rich-text)), and it is drawn over the palette's `background` window. Hovering and clicks use the mouse's exact position.
 
 Weapon moves (`WeaponMoveset`, `WeaponMove`), affixes and `get_next_rarity` are types with nothing using them yet.
 
