@@ -13,6 +13,7 @@ use data::palette::{ModularSprite, Palette};
 use glam::vec2;
 use macroquad::prelude::{FilterMode, Font, Texture2D, load_ttf_font_from_bytes};
 
+use crate::font;
 use crate::hex_to_color::hex_to_color;
 use crate::pixels::Pixels;
 
@@ -28,7 +29,8 @@ pub fn missing(key: &str) -> ! {
     data::global_panic!(missing "sprites", key, SPRITES.find_similar(key, 3))
 }
 
-/// The game's one font, if it loaded.
+/// macroquad's copy of the font, which the game still draws with. It is
+/// measured with `font::get`.
 pub fn font() -> Option<&'static Font> {
     FONT.get()
 }
@@ -40,6 +42,8 @@ pub fn init() {
         .collect();
     SPRITES.init(sprites);
 
+    // A missing or broken font stops the game here.
+    font::get();
     match assets::file("config/font.ttf") {
         Some(bytes) => match load_ttf_font_from_bytes(bytes) {
             Ok(mut font) => {

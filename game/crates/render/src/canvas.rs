@@ -1,5 +1,5 @@
-//! The 2D layer: sprites, rectangles and lines, drawn onto a texture in the
-//! order they were given.
+//! The 2D layer: sprites, rectangles, lines and text, drawn onto a texture in
+//! the order they were given.
 
 #[cfg(test)]
 mod tests;
@@ -13,6 +13,7 @@ use wgpu::{
 };
 
 use crate::color::{Color, WHITE};
+use crate::font::whole_size;
 use crate::painter::{Painter, Sprite};
 
 /// One corner of a triangle, as `Canvas::quad` writes it: x and y from -1 to 1,
@@ -108,6 +109,32 @@ impl<'a> Canvas<'a> {
         if let Some(corners) = line_corners(from, to, thickness) {
             let white = &self.painter.white;
             self.quad(white, corners, [Vec2::ZERO; 4], color);
+        }
+    }
+
+    /// One line in the game's font, starting at `x` with its baseline at `y`.
+    /// `Font::measure_text` gives its size.
+    pub fn text(&mut self, text: &str, x: f32, y: f32, font_size: f32, color: Color) {
+        let painter = self.painter;
+        let mut letters = painter.letters.lock().unwrap();
+        let mut advance = 0.0;
+        for letter in text.chars() {
+            let letter = letters.get(painter, letter, whole_size(font_size));
+            if let Some((page, source)) = &letter.image {
+                let dest = Rect::new(
+                    letter.offset.x + advance + x,
+                    letter.offset.y + y,
+                    source.w,
+                    source.h,
+                );
+                let params = SpriteParams {
+                    source: Some(*source),
+                    color,
+                    ..Default::default()
+                };
+                self.sprite(page, dest, params);
+            }
+            advance += letter.advance;
         }
     }
 

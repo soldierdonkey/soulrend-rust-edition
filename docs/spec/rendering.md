@@ -14,7 +14,8 @@ Everything is drawn with macroquad onto a fixed canvas, which is then scaled to 
 
 ## Model
 
-- **The sprite registry** (`render`): `Registry<Texture2D>` in `game/crates/render/src/sprites.rs`, with the one `Font`.
+- **The sprite registry** (`render`): `Registry<Texture2D>` in `game/crates/render/src/sprites.rs`, with macroquad's copy of the font.
+- **`Font`** (`render`): the one font, read from the embedded file the first time it is used.
 - **`Palette`** (`data`): `colors`, and `thresholds` from bright to dark.
 - **`Color`** (`render`): red, green, blue and alpha, each from 0 to 1. A drawn colour becomes bytes by dropping the fraction, not rounding.
 - Everything else is drawn from `sim` and `data` types and keeps nothing.
@@ -41,7 +42,9 @@ A modular sprite is baked from layers, later ones over earlier ones. Each pixel 
 
 ### The font
 
-All text is in one font, Soulrend MC, in `game/assets/config/font.ttf`. It is a pixel font on a grid of 8 pixels per em, drawn with nearest filtering, so font sizes are multiples of 8 to keep its pixels square. `draw_line_of_text` draws one plain line, for buttons and prompts. If the font doesn't load, that text falls back to macroquad's built-in font, and rich text panics.
+All text is in one font, Soulrend MC, in `game/assets/config/font.ttf`. It is a pixel font on a grid of 8 pixels per em, drawn with nearest filtering, so font sizes are multiples of 8 to keep its pixels square. `draw_line_of_text` draws one plain line, for buttons and prompts. A letter the font lacks is an empty space, half as wide as the font size.
+
+A line of text is measured from its own letters. The width is every letter's step to the next, so it includes the space after the last one. The height is from the lowest pixel to the highest, and `offset_y` from the baseline to the highest. A space counts as a point on the baseline.
 
 ### Rich text
 
@@ -51,19 +54,20 @@ All text is in one font, Soulrend MC, in `game/assets/config/font.ttf`. It is a 
 
 Rendering moves from macroquad to wgpu ([rendering-wgpu](../todo/rendering-wgpu.md)). The canvas becomes a wgpu texture, drawn by the same code whether a window shows it or a headless run saves it. What the player sees doesn't change.
 
-A small 2D layer in `render` takes sprites (which can be rotated), solid rectangles and lines, and draws them in the order they were given, onto whichever texture it is handed. `game` draws through it and never calls wgpu to draw.
+A small 2D layer in `render` takes sprites (which can be rotated), solid rectangles, lines and text, and draws them in the order they were given, onto whichever texture it is handed. `game` draws through it and never calls wgpu to draw.
 
 The layer is `Canvas`. It is built, but the game doesn't use it yet. A pixel is covered when its centre is inside a shape, and edges aren't smoothed. Something half transparent is mixed with what is under it, and an opaque canvas stays opaque. `Gpu::read` returns the pixels of what was drawn, with no window needed.
 
 `Gpu` holds the graphics device and its queue. It is built, but the game doesn't use it yet. `Gpu::headless` opens it with no window, and `Gpu::with_surface` opens it with the surface that shows a window. It uses Metal on macOS, Vulkan on Linux, and Vulkan or DirectX 12 on Windows, where Vulkan comes first for the same kind of GPU. When there is no graphics adapter, neither a GPU nor a software driver, both return an error that says so. If the device is lost while running, the game stops with a message.
 
-fontdue turns each letter of the font into an image, and the 2D layer draws it as a sprite. macroquad uses fontdue too.
+fontdue turns each letter of the font into an image, once per size, and `Canvas::text` draws it as part of a sprite. The images are kept in textures of 512x512, and a new one is added when the last is full. macroquad uses fontdue too. The game already measures text with the new code, but macroquad still draws it.
 
 The rest of this file describes the macroquad version until the rewrite lands.
 
 ## Interfaces
 
 - **`sprites::init`** after `data::assets::init` and after the window exists. **`sprites::get`, `missing`, `font`**.
+- **`Font::measure_text`**, on `font::get()`: at any time, with no window.
 - **`draw_scene`, `draw_player`, `draw_3_patch_window`, `draw_rich_text`, `draw_line_of_text`**: on the main thread, during a frame.
 
 ## Tunables
@@ -78,6 +82,7 @@ The rest of this file describes the macroquad version until the rewrite lands.
 - **`soulrend:basic`** has no `padding`, so its JSON doesn't parse and it falls back to its textures' size.
 - **A missing corner, side or center** panics, naming all three.
 - **A PNG that doesn't decode** stops the game at start, naming its key.
+- **A font that is missing or doesn't decode** stops the game at start, naming its file.
 
 ## Deferred
 

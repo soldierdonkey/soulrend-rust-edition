@@ -1,10 +1,11 @@
 use data::assets;
 use data::consts::{FONT_SIZE, LINE_HEIGHT};
 use data::palette::Palette;
-use macroquad::prelude::{TextParams, draw_line, draw_text_ex, measure_text};
+use macroquad::prelude::{TextParams, draw_line, draw_text_ex};
 use sim::rect::Rect;
 
 use crate::color::{Color, WHITE};
+use crate::font;
 use crate::hex_to_color::hex_to_color;
 use crate::sprites;
 use crate::threepatch::draw_3_patch_window;
@@ -69,7 +70,7 @@ pub fn draw_rich_text(
     threepatch_id: &Option<String>,
     palette: &Palette,
 ) {
-    let font = sprites::font().unwrap_or_else(|| data::global_panic!(font));
+    let macroquad_font = sprites::font().unwrap_or_else(|| data::global_panic!(font));
     let default_color = WHITE;
 
     // 1. Calculate Padding Upfront
@@ -160,7 +161,7 @@ pub fn draw_rich_text(
             } else if !part.is_empty() {
                 for token in tokenize_text(part) {
                     let is_ws = token.chars().next().is_some_and(|c| c.is_whitespace());
-                    let dims = measure_text(token, Some(font), FONT_SIZE as u16, 1.0);
+                    let dims = font::get().measure_text(token, FONT_SIZE);
                     if current_line_width + dims.width > max_width && current_line_width > 0.0 {
                         all_layout_lines.push(LayoutLine {
                             chunks: current_chunks,
@@ -219,7 +220,7 @@ pub fn draw_rich_text(
     // ---------------------------------------------------------
     // STAGE 3: Final Render Pass
     // ---------------------------------------------------------
-    let ascent = measure_text("M", Some(font), FONT_SIZE as u16, 1.0).offset_y;
+    let ascent = font::get().measure_text("M", FONT_SIZE).offset_y;
 
     for (i, layout_line) in all_layout_lines.into_iter().enumerate() {
         // Start drawing text at the offset draw_y_start
@@ -245,7 +246,7 @@ pub fn draw_rich_text(
                         current_x,
                         current_y,
                         TextParams {
-                            font: Some(font),
+                            font: Some(macroquad_font),
                             font_size: FONT_SIZE as u16,
                             font_scale: 1.0,
                             color: color.into(),

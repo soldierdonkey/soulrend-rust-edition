@@ -4,7 +4,7 @@ Replace macroquad with wgpu for drawing and winit for the window and input. A fr
 
 - **Feature:** `rendering` ([doc](../features/rendering.md)), with `main-loop` and `menus`
 - **Added:** 2026-12-22
-- **Progress:** 7/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 8/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** nothing in the workspace depends on macroquad, the game looks and plays as before, and a test draws the canvas with no window.
 
 ## Decisions
@@ -18,7 +18,7 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 | Shared types | `sim::rect::Rect`, `glam` directly, and our own `Color` in `render` |
 | Colour | Textures and the canvas use non-sRGB formats, so blending gives the numbers macroquad's does |
 | Batching | One draw call per run of quads with the same texture. No atlas, except for letters, until a measurement asks for one |
-| Font | The game's own font for all text, already in place ([rendering](../spec/rendering.md#the-font)). The fallback to macroquad's built-in font goes away with macroquad |
+| Font | The game's own font for all text, already in place ([rendering](../spec/rendering.md#the-font)). There is no fallback to macroquad's built-in font |
 | winit version | The newest stable release (0.30.13 on 2026-12-22), not the 0.31 beta |
 | Window resolution | The window is drawn at the display's physical pixels, so on a Retina display it is sharper than macroquad's (2026-12-23) |
 | Tooltip position | Rounded to whole pixels, in its own commit after the "after" frames are compared (2026-12-23) |
@@ -37,7 +37,7 @@ None.
 - [x] Add the 2D layer: `Canvas`, with `sprite` (a size, and a rotation about a pivot), `rect` and `line`. It draws in call order onto a texture it is handed, with nearest filtering and alpha blending.
 - [x] Read a texture back into pixels. Test the layer with it and no window: a sprite's pixels, a quarter turn, a line's thickness, one thing drawn over another, and a half-transparent one. On a machine with no adapter these tests fail with a clear message; they don't pass silently.
 - [x] Load sprites without macroquad: decode each PNG to RGBA (`game/assets/` has RGB and palette ones too) and make wgpu textures. Bake modular sprites from the decoded images, not from textures read back.
-- [ ] Draw text: fontdue makes each letter once per size, into an atlas, and the 2D layer draws it. Add `measure_text` with macroquad's meaning for `width`, `height` and `offset_y`, since layout depends on them. Test the measurements.
+- [x] Draw text: fontdue makes each letter once per size, into an atlas, and the 2D layer draws it. Add `measure_text` with macroquad's meaning for `width`, `height` and `offset_y`, since layout depends on them. Test the measurements.
 - [ ] Switch over, in one commit. A winit application opens the borderless fullscreen window and runs the frame; the canvas is drawn and then scaled to the window with black bars. Every drawing function takes the `Canvas`. Handle a resize, a lost surface, the close button, vsync, and keys left held when the window loses focus.
 - [ ] Remove macroquad from `game/Cargo.toml`, with the note there that ties `glam` to it, and `#[macroquad::main]`. `main` is now a plain function.
 - [ ] Make `game/scripts/check-crate-graph.sh` forbid wgpu and winit in `data` and `sim`, and check that it catches one added on purpose. Drop macroquad and miniquad from it.
@@ -49,8 +49,8 @@ None.
 ## Files
 
 - `game/Cargo.toml`, `game/crates/render/Cargo.toml`, `game/crates/game/Cargo.toml`
-- `game/crates/render/src/gpu.rs`, `game/crates/render/src/canvas.rs`, `game/crates/render/src/canvas.wgsl`, `game/crates/render/src/painter.rs`, `game/crates/render/src/pixels.rs`, `game/crates/render/src/text.rs`, `game/crates/render/src/color.rs` (new)
-- `game/crates/render/src/color/tests.rs`, `game/crates/render/src/gpu/tests.rs`, `game/crates/render/src/canvas/tests.rs`, `game/crates/render/src/pixels/tests.rs`, `game/crates/render/src/sprites/tests.rs`, `game/crates/sim/src/rect/tests.rs` (new)
+- `game/crates/render/src/gpu.rs`, `game/crates/render/src/canvas.rs`, `game/crates/render/src/canvas.wgsl`, `game/crates/render/src/painter.rs`, `game/crates/render/src/pixels.rs`, `game/crates/render/src/font.rs`, `game/crates/render/src/letters.rs`, `game/crates/render/src/color.rs` (new)
+- `game/crates/render/src/color/tests.rs`, `game/crates/render/src/gpu/tests.rs`, `game/crates/render/src/canvas/tests.rs`, `game/crates/render/src/pixels/tests.rs`, `game/crates/render/src/sprites/tests.rs`, `game/crates/render/src/font/tests.rs`, `game/crates/render/src/letters/tests.rs`, `game/crates/sim/src/rect/tests.rs` (new)
 - `game/crates/render/src/`: every file there today draws with macroquad
 - `game/crates/sim/src/rect.rs`
 - `game/crates/game/src/main.rs`, `game/crates/game/src/config.rs`, `game/crates/game/src/runtime.rs`, `game/crates/game/src/controls.rs`, `game/crates/game/src/in_game.rs`, `game/crates/game/src/tooltip.rs`, `game/crates/game/src/menu/`
@@ -97,3 +97,12 @@ None.
 - Inferred: baked sprites get nearest filtering now, not at the switch, since they are made by the same function as the others (mirrors "The canvas" in [rendering](../spec/rendering.md#the-canvas)). No asset uses one yet.
 - Inferred: the tests are in `pixels/tests.rs` and `sprites/tests.rs` (mirrors `game/crates/render/src/canvas/tests.rs`).
 - Inferred: in `sprites.rs`, `load_from` is handed the PNGs and the modular sprites, and `bake` the palette lookup, so that tests can use ones no asset has. Nothing in the repo sets a precedent.
+- 2026-12-23: the new text matches macroquad's exactly. In a scratch copy, `Canvas` drew the text of both instance screens, the Close button and the tooltip, with no pixel different from the "before" frames. So the comparison of "after" frames should find no difference in letters. Pixel density gives none either, since macroquad's `dpi_scale` was 1.
+- 2026-12-23: the game measures text with `Font::measure_text` now, and draws it with macroquad. 42,706 measurements at 131 sizes equalled those of a copy of macroquad's own code. The one difference is text with no letters: macroquad's height is minus infinity, and ours is 0. Nothing draws such text.
+- 2026-12-23: every letter has hard edges at sizes that are multiples of 8, and soft ones at others. The font has no kerning.
+- 2026-12-23: adding `fontdue` 0.9.5 moves macroquad to it from 0.9.3, since Cargo keeps one 0.9 version. All 313 letters are identical in both, at every size from 8 to 128.
+- Inferred: `fontdue` is the newest stable release (mirrors the winit version row above).
+- Inferred: a missing or broken font stops the game at start, naming the file, in place of the fallback (mirrors `decode` in `game/crates/render/src/sprites.rs`).
+- Inferred: `font::get` is a static, as the sprites and the data are (mirrors `game/crates/render/src/sprites.rs`). It holds no graphics resource, so there is still no global drawing context. The letters' textures belong to the `Painter`.
+- Inferred: a full texture of letters is kept and another is added, where macroquad makes a bigger one and copies. Its size, 512, is macroquad's (mirrors `Atlas` in macroquad's `text/atlas.rs`).
+- Inferred: a font size's fraction is dropped, as at the call sites before (mirrors `game/crates/render/src/text.rs` before the change).

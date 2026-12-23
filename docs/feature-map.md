@@ -84,9 +84,13 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | rendering | `game/crates/render/src/threepatch.rs` | `draw_3_patch_window` |
 | rendering | `game/crates/render/src/rich_text.rs` | `draw_rich_text` |
 | rendering | `game/crates/render/src/text.rs` | `draw_line_of_text` and `measure_line_of_text` |
+| rendering | `game/crates/render/src/font.rs` | `Font`, the game's one font, and measuring text |
+| rendering | `game/crates/render/src/font/tests.rs` | Its tests |
+| rendering | `game/crates/render/src/letters.rs` | `Letters`, the textures that hold each letter once per size |
+| rendering | `game/crates/render/src/letters/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/gpu.rs` | `Gpu`, the wgpu device and queue, reading a texture back, and `GpuError` |
 | rendering | `game/crates/render/src/gpu/tests.rs` | Its tests |
-| rendering | `game/crates/render/src/canvas.rs` | `Canvas`, the 2D layer: sprites, rectangles and lines |
+| rendering | `game/crates/render/src/canvas.rs` | `Canvas`, the 2D layer: sprites, rectangles, lines and text |
 | rendering | `game/crates/render/src/canvas.wgsl` | Its shader |
 | rendering | `game/crates/render/src/canvas/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/painter.rs` | `Painter`, what every `Canvas` draws with, and `Sprite` |

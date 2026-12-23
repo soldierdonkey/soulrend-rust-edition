@@ -1,4 +1,7 @@
-//! What every `Canvas` draws with, made once: the shader, and the sprites.
+//! What every `Canvas` draws with, made once: the shader, the sprites and the
+//! letters.
+
+use std::sync::Mutex;
 
 use wgpu::util::{DeviceExt, TextureDataOrder};
 use wgpu::{
@@ -12,6 +15,7 @@ use wgpu::{
 
 use crate::canvas::VERTEX;
 use crate::gpu::Gpu;
+use crate::letters::Letters;
 use crate::pixels::Pixels;
 
 /// The format of sprites and the game's canvas. It isn't an sRGB one, so
@@ -46,6 +50,9 @@ pub struct Painter {
     pipelines: [RenderPipeline; 2],
     /// One white pixel, for rectangles and lines.
     pub(crate) white: Sprite,
+    /// Behind a lock because a `Canvas` only borrows the `Painter`, and may
+    /// need a new letter at any point.
+    pub(crate) letters: Mutex<Letters>,
 }
 
 impl Painter {
@@ -117,6 +124,7 @@ impl Painter {
             sampler,
             pipelines,
             white,
+            letters: Mutex::default(),
         }
     }
 

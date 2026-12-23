@@ -323,3 +323,110 @@ fn each_canvas_clears_what_was_there() {
     Canvas::new(painter(), &target.texture, BLUE).finish();
     assert_eq!(letters(&painter().gpu.read(&target.texture)), ["BB"]);
 }
+
+// Text. At size 8, a square of the font is one pixel.
+
+/// The picture as rows of `#` for red, and `.` for the black behind it.
+fn letters_drawn(target: &Sprite) -> Vec<String> {
+    let pixels = painter().gpu.read(&target.texture);
+    let square = |pixel: &[u8]| match pixel {
+        // `RED`, with the fraction dropped.
+        [229, 40, 56, 255] => '#',
+        [0, 0, 0, 255] => '.',
+        other => panic!("{other:?} is neither the text nor what is behind it"),
+    };
+    let row = |row: &[u8]| row.chunks_exact(4).map(square).collect();
+    let rows = pixels.bytes.chunks_exact(pixels.width as usize * 4);
+    rows.map(row).collect()
+}
+
+/// The baseline is under row 7. A step to the next letter is 7 for the g, and 4
+/// for the space and for the i.
+const GI: [&str; 11] = [
+    "................",
+    "..............#.",
+    "................",
+    "...#####.....##.",
+    "..#...#.......#.",
+    "..#...#.......#.",
+    "..#...#.......#.",
+    "...####......###",
+    "......#.........",
+    "..####..........",
+    "................",
+];
+
+#[test]
+fn text_stands_on_its_baseline() {
+    let target = painter().target(16, 11);
+    let mut canvas = Canvas::new(painter(), &target.texture, BLACK);
+    canvas.text("g i", 2.0, 8.0, 8.0, RED);
+    canvas.finish();
+    assert_eq!(letters_drawn(&target), GI);
+}
+
+#[test]
+fn text_grows_in_whole_squares() {
+    let target = painter().target(64, 44);
+    let mut canvas = Canvas::new(painter(), &target.texture, BLACK);
+    canvas.text("g i", 8.0, 32.0, 32.0, RED);
+    canvas.finish();
+    let four_times = |row: &str| row.chars().flat_map(|c| [c; 4]).collect::<String>();
+    let expected: Vec<String> = GI
+        .iter()
+        .flat_map(|row| std::iter::repeat_n(four_times(row), 4))
+        .collect();
+    assert_eq!(letters_drawn(&target), expected);
+}
+
+/// What `measure_text` promises: the pixels fill the height exactly.
+#[test]
+fn text_is_inside_its_measured_rectangle() {
+    let target = painter().target(256, 96);
+    let mut canvas = Canvas::new(painter(), &target.texture, BLACK);
+    canvas.text("Égj-", 8.0, 64.0, 48.0, RED);
+    canvas.finish();
+    let size = crate::font::get().measure_text("Égj-", 48.0);
+    let rows = letters_drawn(&target);
+    let drawn: Vec<usize> = (0..rows.len()).filter(|&y| rows[y].contains('#')).collect();
+    let top = 64 - size.offset_y as usize;
+    assert_eq!(drawn.first(), Some(&top));
+    assert_eq!(drawn.last(), Some(&(top + size.height as usize - 1)));
+    let right = rows.iter().filter_map(|row| row.rfind('#')).max().unwrap();
+    assert!(right < 8 + size.width as usize, "{right}");
+}
+
+#[test]
+fn a_line_of_text_is_one_draw_call_and_spaces_are_none() {
+    let target = painter().target(8, 8);
+    let mut canvas = Canvas::new(painter(), &target.texture, BLACK);
+    canvas.text(" \t漢", 0.0, 8.0, 8.0, RED);
+    assert_eq!(canvas.runs.len(), 0);
+    canvas.text("a b", 0.0, 8.0, 8.0, RED);
+    let runs: Vec<u32> = canvas.runs.iter().map(|run| run.vertices).collect();
+    assert_eq!(runs, [12]);
+    canvas.finish();
+}
+
+/// Letters already recorded stay right when later ones need more room. The first
+/// two of these fill most of a page. The É is too tall for a normal one, and the
+/// dash too wide.
+#[test]
+fn a_full_page_doesnt_disturb_the_letters_on_it() {
+    // Its own, so that no other test has made these letters.
+    let gpu = &painter().gpu;
+    let painter = Painter::new(gpu);
+    let target = painter.target(16, 11);
+    let mut canvas = Canvas::new(&painter, &target.texture, BLACK);
+    canvas.text("g", 2.0, 8.0, 8.0, RED);
+    for (letter, size) in [("M", 400.0), ("M", 408.0), ("É", 640.0), ("—", 640.0)] {
+        // Below the picture.
+        canvas.text(letter, 0.0, 2000.0, size, RED);
+    }
+    canvas.text(" i", 9.0, 8.0, 8.0, RED);
+    let runs: Vec<u32> = canvas.runs.iter().map(|run| run.vertices).collect();
+    // The g and the first M share a page, and the i fits under the dash.
+    assert_eq!(runs, [12, 6, 6, 12]);
+    canvas.finish();
+    assert_eq!(letters_drawn(&target), GI);
+}

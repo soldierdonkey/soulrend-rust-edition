@@ -11,6 +11,10 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 - `game/crates/render/src/threepatch.rs`: `draw_3_patch_window`
 - `game/crates/render/src/rich_text.rs`: `draw_rich_text`
 - `game/crates/render/src/text.rs`: `draw_line_of_text` and `measure_line_of_text`
+- `game/crates/render/src/font.rs`: `Font`, the game's one font, and `measure_text`
+- `game/crates/render/src/font/tests.rs`: its tests
+- `game/crates/render/src/letters.rs`: `Letters`, the textures that hold each letter once per size; not used by the game yet
+- `game/crates/render/src/letters/tests.rs`: its tests
 - `game/crates/render/src/gpu.rs`: `Gpu`, the wgpu device and queue, reading a texture back, and `GpuError`; not used by the game yet
 - `game/crates/render/src/gpu/tests.rs`: its tests
 - `game/crates/render/src/canvas.rs`: `Canvas`, the 2D layer, and `SpriteParams`; not used by the game yet
@@ -31,6 +35,8 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 
 The wgpu code that draws is built beside that, and the game doesn't use it yet. A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and makes empty textures to draw onto (`target`). A `Canvas` draws one picture onto one texture: its calls add to a list, and `finish` sends them. `Gpu::read` copies a finished `target` back into `Pixels`. Quads next to each other with the same texture are one draw call. Rectangles and lines all use one white pixel, so they join each other.
 
+`Canvas::text` draws letters from the `Painter`'s `Letters`, which makes each letter the first time it is needed at a size. A new letter is written to the texture straight away, which is in time for the `Canvas` that needs it. Letters are never moved: when a texture is full, the next letter starts another. `font::get` is the font itself, for measuring; it needs no graphics device. The game measures with it now, and draws with macroquad's copy.
+
 ## Config / tunables
 
 `FONT_SIZE`, `LINE_HEIGHT` and `PROMPT_FONT_SIZE` are listed in [data](data.md#config--tunables).
@@ -39,13 +45,16 @@ The wgpu code that draws is built beside that, and the game doesn't use it yet. 
 
 - `color/tests.rs`: a `Color`'s bytes, `hex_to_color`, and that the constants equal macroquad's.
 - `gpu/tests.rs`: `Gpu` opens with no window, and having no adapter, or a window that can't be drawn to, is an error. Opening with a real window isn't tested. The tests have run only on Metal.
-- `canvas/tests.rs`: what is sent (a turn, a line's corners, which calls share a draw call, a window's format), and the exact pixels that come back, with no window: sprites, quarter turns, part of a sprite, the thickness of level and upright lines, positions between pixels, order, transparency, colours, and one canvas drawn onto another. They also cover `Gpu::read`.
+- `canvas/tests.rs`: what is sent (a turn, a line's corners, which calls share a draw call, a window's format), and the exact pixels that come back, with no window: sprites, quarter turns, part of a sprite, the thickness of level and upright lines, positions between pixels, order, transparency, colours, and one canvas drawn onto another. They also cover `Gpu::read`, and text: exact pixels, that `measure_text` matches what is drawn, and letters that need a new texture in the middle of a picture.
+- `font/tests.rs`: measurements, worked out by hand from the font's grid of squares; that letters have hard edges at the sizes in use; and the panics for a missing or broken font. They need no graphics driver. That `sprites::init` reads the font at start isn't tested, since it needs a window. A change to the font's letters changes them.
+- `letters/tests.rs`: letters never touch each other or the edge of their texture.
 - `pixels/tests.rs`: each PNG colour type becomes RGBA, and a broken file is an error. Interlaced files aren't tested.
 - `sprites/tests.rs`: a baked sprite's exact pixels, each layer in its own palette, and its panics. Baked sprites are added to the PNGs, and replace one with the same key. Every PNG in `game/assets/` is loaded under its key, as macroquad's loader decodes it, and draws its own pixels with `Canvas`. No asset has a modular sprite, so the tests make their own; that `load` passes on the ones in the registry isn't tested. The baking tests use `soulrend:crimson`, so a change to its thresholds changes them.
 - By hand, with `cargo run`: all drawing.
 
 ## Changes
 
+- 2026-12-23: `Canvas::text` draws text, with the new dependency `fontdue`. The game measures text with it now, with the same results; macroquad still draws it. A missing or broken font stops the game at start; before, plain text fell back to macroquad's built-in font.
 - 2026-12-23: wgpu can also use DirectX 12, for Windows machines with no Vulkan driver. The game still draws with macroquad.
 - 2026-12-23: PNGs are decoded with the new dependency `png`, and modular sprites are baked from the decoded images, not from textures read back. The game uses both now; the textures are still macroquad's. A broken PNG's panic names its key, and baked sprites are no longer smoothed.
 - 2026-12-23: `Gpu::read` reads a texture back into `Pixels`, and tests check what `Canvas` draws with no window.

@@ -17,6 +17,8 @@ data = { path = "crates/data" }
 sim = { path = "crates/sim" }
 render = { path = "crates/render" }
 
+# Makes the letters. macroquad uses it too, and gets this version.
+fontdue = "0.9.5"
 # The same glam as macroquad re-exports, so `Vec2` is one type everywhere.
 # When macroquad moves to a newer glam, move this with it.
 glam = "0.27"

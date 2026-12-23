@@ -3,8 +3,10 @@
 
 pub mod canvas;
 pub mod color;
+pub mod font;
 pub mod gpu;
 pub mod hex_to_color;
+mod letters;
 pub mod painter;
 pub mod pixels;
 pub mod player;
