@@ -125,7 +125,6 @@ Arms and `other_limbs` hang straight down, and bend as elbows do.
 
 ### What is used today
 
-
 `Movement::new` takes the body's size from `width` and `height`. `KinematicsData::new` reads the keys of the leg set, the arm pairs, the limbs and their parts, and `walk_speed`. `KinematicsData::update` reads the leg set's numbers, the legs' `connection_point`, the `length` of segments and feet, and `balance`. Widths, weights and `sprite` are still unused, as are the torso and the head. They are for [kinematics-rework](../todo/kinematics-rework.md), part 2.
 
 The version before the rework, with a planted foot and a sliding foot, is kept as comments in `game/crates/sim/src/kinematics.rs.disabled`. It isn't compiled.

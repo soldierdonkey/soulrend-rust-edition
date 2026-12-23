@@ -401,6 +401,24 @@ fn the_walk_is_the_same_at_any_step_length() {
 }
 
 #[test]
+fn one_long_update_lands_as_many_legs_as_short_ones() {
+    assets::init();
+    let mut long = Creature::new().kinematics.leg_set;
+    let mut short = long.clone();
+    let walk_speed = assets::legset::get(&long.registry_data).unwrap().walk_speed;
+    // Three landings, and half of the wait for the fourth.
+    let time = 3.5 * walk_speed;
+    long.update(7.0, 1.0, Facing::Right, time);
+    for _ in 0..70 {
+        short.update(7.0, 1.0, Facing::Right, time / 70.0);
+    }
+    assert_eq!(long.current_leg, 3 % long.legs.len());
+    assert_eq!(long.current_leg, short.current_leg);
+    let (a, b) = (long.time_until_next_leg, short.time_until_next_leg);
+    assert!((a - b).abs() < 1e-3, "{a} and {b}");
+}
+
+#[test]
 fn a_turn_through_a_pace_of_zero_keeps_its_place_in_the_walk() {
     assets::init();
     let mut leg_set = Creature::new().kinematics.leg_set;
@@ -427,6 +445,17 @@ fn a_leg_set_with_no_legs_does_nothing() {
     assert_eq!(leg_set.current_leg, 0);
 }
 
+/// Where each leg ends, from its hip.
+fn leg_ends(leg_set: &LegSet) -> Vec<Vec2> {
+    let end = |leg: &Limb| {
+        let knee = segment_end(Vec2::ZERO, leg.upper.length(), leg.upper.angle);
+        segment_end(knee, leg.lower.length(), leg.lower.angle)
+    };
+    leg_set.legs.iter().map(end).collect()
+}
+
+/// Legs stepping in reverse order, or a cycle fixed at two legs, can't be told
+/// from the right walk with two legs. With three, a foot jumps.
 #[test]
 fn one_leg_and_three_legs_can_walk() {
     assets::init();
@@ -442,9 +471,16 @@ fn one_leg_and_three_legs_can_walk() {
         let mut standing = leg_set.clone();
         standing.update(0.0, 1.0, Facing::Right, 0.1);
         let mut stepped = vec![false; count];
-        for _ in 0..60 {
-            leg_set.update(7.0, 1.0, Facing::Right, 1.0 / 60.0);
+        let mut last_ends = leg_ends(&standing);
+        for _ in 0..240 {
+            leg_set.update(7.0, 1.0, Facing::Right, 1.0 / 240.0);
             assert!(leg_angles(&leg_set).iter().all(|angle| angle.is_finite()));
+            let ends = leg_ends(&leg_set);
+            for (i, (end, last)) in ends.iter().zip(&last_ends).enumerate() {
+                let moved = end.distance(*last);
+                assert!(moved < 0.1, "leg {i} of {count} jumped {moved}");
+            }
+            last_ends = ends;
             for (i, leg) in leg_set.legs.iter().enumerate() {
                 stepped[i] |= (leg.upper.angle - standing.legs[i].upper.angle).abs() > 0.1;
             }

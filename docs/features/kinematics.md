@@ -55,7 +55,9 @@ The player's body, in `game/assets/soulrend/`. Widths and weights other than the
 - `every_leg_set_can_walk` (`data`): the numbers of every leg set in the assets are ones the walk can use.
 - `a_foot_grips_lifts_and_comes_forward`: `foot_offset` against places worked out separately, with a leg set made in the test.
 - `knees_bend_forward_and_elbows_back`, `each_joint_balances_its_own_way`.
-- `the_walk_is_the_same_at_any_step_length`, `a_turn_through_a_pace_of_zero_keeps_its_place_in_the_walk`, `a_leg_set_with_no_legs_does_nothing`, `one_leg_and_three_legs_can_walk`.
+- `the_walk_is_the_same_at_any_step_length`, `a_turn_through_a_pace_of_zero_keeps_its_place_in_the_walk`, `a_leg_set_with_no_legs_does_nothing`.
+- `one_long_update_lands_as_many_legs_as_short_ones`: a long frame in which several legs land.
+- `one_leg_and_three_legs_can_walk`: every leg steps, and no foot jumps. Mistakes in the order of the legs or the length of the cycle don't show with two legs, so only this test catches them.
 
 A whole creature on a small map, in `game/crates/sim/src/creature/tests.rs`:
 
