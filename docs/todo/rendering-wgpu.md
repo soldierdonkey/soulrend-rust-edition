@@ -4,7 +4,7 @@ Replace macroquad with wgpu for drawing and winit for the window and input. A fr
 
 - **Feature:** `rendering` ([doc](../features/rendering.md)), with `main-loop` and `menus`
 - **Added:** 2026-12-22
-- **Progress:** 0/14 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 1/14 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** nothing in the workspace depends on macroquad, the game looks and plays as before, and a test draws the canvas with no window.
 
 ## Decisions
@@ -27,7 +27,7 @@ None.
 
 ## Steps
 
-- [ ] Keep "before" frames to compare with: the main menu, both instance screens, and play at a few positions. Take them in a scratch copy, as the restructure did ([headless-render-frame](headless-render-frame.md#notes)). Take the inventory and a tooltip too: no key opens them in game, so the copy has to call `render_screen`, with `test:iron_axe` repaired.
+- [x] Keep "before" frames to compare with: the main menu, both instance screens, and play at a few positions. Take them in a scratch copy, as the restructure did ([headless-render-frame](headless-render-frame.md#notes)). Take the inventory and a tooltip too: no key opens them in game, so the copy has to call `render_screen`, with `test:iron_axe` repaired.
 - [ ] Move all input into `Inputs`: the mouse position, the left button down and released, and the keys held and just pressed. Everything else reads `Inputs`, not macroquad: `controls.rs`, `main.rs`, the instance screens and the widgets. It is still filled from macroquad for now. This is also the first step of [headless-render-screens](headless-render-screens.md); tick it there.
 - [ ] Replace macroquad's `Rect` and `Color` with the shared types. `sim`'s `Rect` needs a `contains` that treats edges as macroquad's does, with a test.
 - [ ] Add wgpu to `render`: `Gpu`, holding the device and queue, made with or without a window's surface. When there is no graphics adapter it returns an error that says so.
@@ -56,3 +56,9 @@ None.
 - 2026-12-22: after part 1 of [kinematics-rework](kinematics-rework.md), so that play can be compared before and after. Part 2 of it comes after this.
 - 2026-12-22: `render` and `game` are about 1,500 lines together. They draw only textured quads (some turned by quarters), one kind of solid rectangle, horizontal lines and text.
 - 2026-12-22: [headless-render-frame](headless-render-frame.md) saves PNGs from the command line. This todo only makes that possible, with the canvas function and the read-back.
+- 2026-12-22: the "before" frames are 13 PNGs of the canvas, from a patched copy of 4997b92 that is not in the repo. To make them again: a 320x180 window; a frame time of 0; the mouse position set in `INPUT` and its buttons ignored; the state rebuilt every frame as `instance_creator` builds it; five frames drawn before the one saved; and `get_texture_data().export_png` after `set_default_camera()`. Two runs gave identical bytes. macroquad's `dpi_scale` was 1, and no letter had a soft edge.
+- 2026-12-22: the frames, with places in blocks (the player's top-left corner) and the mouse at 10,10 unless given: the main menu; the same with the mouse at 960,840; the instance manager; the instance creator; play at 4,10, at 50.3,11, at 62.41,8.63, at 99.5,11.4, at 0,0 and at 99.5,49; the inventory over play at 4,10; the same with the mouse at 400,210, for the tooltip; and the inventory with a baked sprite in the first hotbar slot.
+- 2026-12-22: in the copy only, `test:iron_axe` got the `sprite` its `Weapon` lacks ([data-asset-check](data-asset-check.md) fixes the real one), and a `test:baked_axe` item was added, since no asset uses a modular sprite.
+- 2026-12-22: macroquad smooths baked sprites, because `sprites::bake` sets no filter. The new code draws them with nearest filtering, so that frame will differ. It is the only frame with alpha below 255 (lowest 191, at the sprite's smoothed edges).
+- 2026-12-22: macroquad turns a `Color` into bytes by truncating (`(c * 255.) as u8`), so `RED` is drawn as 229, 40, 56. Our `Color` has to do the same, or solid colours and text can be off by one.
+- Inferred: also keep frames of the play button hovered and of a baked sprite, to cover steps 3 and 7 (mirrors `game/crates/game/src/menu/widget.rs`, `game/crates/render/src/sprites.rs`).
