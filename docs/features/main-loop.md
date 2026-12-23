@@ -42,10 +42,11 @@ None.
 - `input_state/tests.rs`: presses, repeats, taps between two frames, losing focus, and a resize with the mouse still.
 - `frame/tests.rs`: every state draws with no window; where the prompts are; the play button's looks and its click; Space and Escape through the states; walking by the frame time; where a tile is drawn; and the canvas upright between black bars. They need a GPU or a software graphics driver.
 - `app/tests.rs`: the frame time.
-- By hand, with `cargo run`: the window itself, when `App` starts a frame, closing, and the real keyboard and mouse.
+- By hand, with `cargo run`: the window itself, the click that brings it forward on macOS, when `App` starts a frame, closing, and the real keyboard and mouse.
 
 ## Changes
 
+- 2026-12-23: on macOS, a click that brings the window forward no longer presses what is under the mouse. It didn't with macroquad either.
 - 2026-12-23: winit opens the window and reports input, in place of macroquad. Held keys and the mouse button are let go when the window loses focus. The window is drawn at the display's own resolution. `draw_frame` draws a frame of any state with no window. An error at start is a message and exit code 1, not a panic.
 - 2026-12-22: `main` and `runtime` use `render`'s `Color` and `glam`'s `Vec2`; what is still macroquad's is imported by name. Behaviour is unchanged.
 - 2026-12-22: all input goes through `Inputs`, passed down each frame, in place of the static `INPUT` and direct macroquad calls. Behaviour is unchanged.
