@@ -78,7 +78,7 @@ When the window loses focus, every key and the mouse button are let go, and that
 
 ## Edge cases
 
-- **A long frame** moves the player by its whole length in one step. At 60 fps that is small; after a stall a fast body can pass through a tile.
+- **A long frame** moves the player by its whole length in one step. At 60 fps that is small; after a stall a fast body can pass through a tile. **Known fault:** on macOS, minimising the window and bringing it back each stop the loop for about 0.6 s. In play, the step after that sinks the player into the ground, and they climb back out over the next few frames. Capping the ticks in one frame will cure it ([main-loop-fixed-tick](../todo/main-loop-fixed-tick.md)).
 - **The mouse over a black bar** has a position outside the canvas. It isn't clamped, so a widget at the edge doesn't light up.
 - **A window with no size**, such as a minimised one on Windows, counts as hidden. The mouse keeps its place on the canvas.
 
