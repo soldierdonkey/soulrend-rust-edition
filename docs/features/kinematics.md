@@ -17,7 +17,9 @@ A creature's body as segments and joints. Partway through a rework: a creature's
 
 `Creature::new` makes a `Movement`, which reads the hitbox's `width` and `height`, then passes its `kinematics_id` to `KinematicsData::new`. From there each type's `new` looks up its own key and makes the parts that entry names, down to the segments and joints. They keep the key and an angle, not the sizes.
 
-Nothing changes the state after that. What is left to do is in [kinematics-rework](../todo/kinematics-rework.md).
+`solve_limb` works out the angles of a limb's two segments from where its end should be ([bending a limb](../spec/kinematics.md#bending-a-limb)). It is a pure function: its caller passes the lengths, and stores the angles.
+
+Nothing calls it yet, and nothing changes the state after `Creature::new`. What is left to do is in [kinematics-rework](../todo/kinematics-rework.md).
 
 ## Config / tunables
 
@@ -40,9 +42,13 @@ The player's body, in `game/assets/soulrend/`. Only the hitbox has an effect yet
 - `a_new_creature_has_the_limbs_its_body_names`: the keys in a new creature's state are those in the body's files. The player's limbs use one key for both `upper` and `lower`, so it wouldn't notice those two swapped.
 - `a_new_creature_is_at_rest`: the angles and the walk's starting state.
 - `a_limb_that_isnt_registered_panics`, `a_segment_that_isnt_registered_panics`.
+- `a_limb_reaches_its_target_with_its_knee_on_the_side_it_bends`: `solve_limb` against angles worked out by hand, with equal and unequal lengths.
+- `a_target_too_far_away_leaves_the_limb_straight_towards_it`, `a_target_too_close_folds_the_limb_flat`, `a_target_at_the_hip_still_gives_angles`: the targets it can't reach, and the one with no direction.
+- `the_end_is_always_as_near_the_target_as_the_limb_reaches`: a sweep all the way round, from the hip to past full reach. Also checks that the two angles are at most π apart.
 
 ## Changes
 
+- 2026-12-23: added `solve_limb` and `Bend`. Nothing calls them yet, so nothing was checked in the running game.
 - 2026-12-23: `Creature::new` builds `KinematicsData` from the body's files, at rest, in place of an empty one. `LegSet` and `Limb` keep their registry key, and the state types have no `Default`. Nothing a player sees changed, so it wasn't checked in the running game.
 - 2026-12-22: the player's body is in RON, in the new format, so creating an instance works. Added `HeadRegistryData`; sizes are in blocks; the held weapon moved from `ArmPairRegistryData` to `ArmPair`. By hand, in a windowed scratch copy with scripted keys and a fixed 60 Hz step: creating an instance, walking both ways, a jump and its landing, and leaving.
 - 2026-12-22: the rework's types split between `data` (registry) and `sim` (state), with their fields made public. Nothing was finished or fixed.

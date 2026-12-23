@@ -1,5 +1,6 @@
 use data::assets;
 use data::items::HeldWeapon;
+use glam::Vec2;
 use serde::Deserialize;
 
 //====================================================================================================================
@@ -138,6 +139,48 @@ impl Joint {
             angle: 0.0,
         }
     }
+}
+
+/// Which side of a limb its knee or elbow goes, seen as the limb hangs straight
+/// down. The side turns with the limb (docs/spec/kinematics.md#bending-a-limb).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Bend {
+    Left,
+    Right,
+}
+
+/// The angles of a limb's upper and lower segments, in that order, that put its
+/// end at `target`. `from` is the hip or shoulder. A target out of reach gets the
+/// nearest point the limb can reach. Both lengths must be more than 0.
+pub fn solve_limb(
+    from: Vec2,
+    target: Vec2,
+    upper_length: f32,
+    lower_length: f32,
+    bend: Bend,
+) -> (f32, f32) {
+    let to_target = target - from;
+    let straight = (-to_target.x).atan2(to_target.y);
+    // Folded up, the limb still reaches the difference of its lengths. EPSILON
+    // keeps a target at `from` from dividing by 0 when the lengths are equal.
+    let reach = to_target
+        .length()
+        .max((upper_length - lower_length).abs())
+        .min(upper_length + lower_length)
+        .max(f32::EPSILON);
+    let at_start = corner(upper_length, lower_length, reach);
+    let at_end = corner(lower_length, upper_length, reach);
+    match bend {
+        Bend::Left => (straight + at_start, straight - at_end),
+        Bend::Right => (straight - at_start, straight + at_end),
+    }
+}
+
+/// The angle between sides `near` and `reach` of a triangle whose third side is
+/// `far` (the law of cosines).
+fn corner(near: f32, far: f32, reach: f32) -> f32 {
+    let cos = ((near - far) * (near + far) / reach + reach) / (2.0 * near);
+    cos.clamp(-1.0, 1.0).acos()
 }
 
 #[cfg(test)]

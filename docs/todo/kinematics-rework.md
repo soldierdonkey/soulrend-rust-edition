@@ -4,7 +4,7 @@ Finish the kinematics rework that the last commits before the restructure began.
 
 - **Feature:** `kinematics` ([doc](../features/kinematics.md))
 - **Added:** 2026-12-22
-- **Progress:** 7/13 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 8/13 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** creating an instance starts play, and the player is drawn as a body that walks.
 
 ## Steps
@@ -26,7 +26,7 @@ Finish the kinematics rework that the last commits before the restructure began.
 After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the Rewrite order row in [decisions](../decisions.md#decisions)).
 
 - [x] Build `KinematicsData` from the registry in `Creature::new`.
-- [ ] Solve a limb: from a hip or shoulder, a target and the way it bends, the angles of its upper and lower segments. In `sim`, with tests for a reachable target, one too far and one too close.
+- [x] Solve a limb: from a hip or shoulder, a target and the way it bends, the angles of its upper and lower segments. In `sim`, with tests for a reachable target, one too far and one too close.
 - [ ] Step the legs with the walk, using `walk_speed` and `friction` from `LegSetRegistryData`, in `Creature::update`. Make `Player::move_player` call it. The creature keeps which way it faces, which decides how knees and elbows bend. Arms hang at rest.
 - [ ] Draw the torso, the head on top of it, the segments, and the joints over them, in `draw_player`. It takes the body from the creature's `kinematics_id`; today it always looks up `soulrend:test`.
 - [ ] Decide what happens to `kinematics.rs.disabled`, `game/assets/soulrend/pose/` and `game/assets/test/demo/`, with the owner, once nothing is needed from them.
@@ -56,3 +56,10 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
   - Inferred: no `Default` on the state types (mirrors the `new_without_default` comment in `game/Cargo.toml`).
   - Inferred: [angles](../spec/kinematics.md#angles) are clockwise radians from hanging straight down, measured from the world (mirrors `SpriteParams::rotation` in `game/crates/render/src/canvas.rs`; the zero is a free choice, taken so that a straight leg and a flat foot are both 0).
   - Inferred: a new creature is at rest, with a full `walk_speed` before its first leg switch (from "Arms hang at rest" in the step on walking, and the comment on `walk_speed` in `game/crates/data/src/kinematics.rs`).
+- 2026-12-23, solving a limb ([bending a limb](../spec/kinematics.md#bending-a-limb)):
+  - Inferred: `solve_limb` is a pure function that takes the lengths and returns the upper and lower angles (mirrors `approach` in `game/crates/sim/src/helper/approach.rs`, and the tuple `ArmPair::arms`).
+  - Inferred: a new enum `Bend`, not `Direction`, whose `Up`, `Down` and `None` would mean nothing here (mirrors `LegSide` in `game/crates/sim/src/kinematics.rs.disabled`).
+  - Inferred: the side is relative to the limb, not to the screen (from "which way it faces, which decides how knees and elbows bend" in the step on walking; the old solver chose by screen side).
+  - Inferred: a target too far away leaves the limb straight towards it (mirrors `evaluate_skeleton` in `kinematics.rs.disabled`, without its 0.5 px of slack).
+  - Inferred: a target too close folds the limb flat, and one at the hip counts as straight below (no precedent: the old limbs had equal halves, and a target at the hip put the knee on the hip).
+  - Inferred: the joints' angles are set in the step on walking, when the segments' angles are first written: `Flat` is 0, `Midpoint` is the mean of the two segments' angles, and `Controlled` is left alone (from the comments on `JointBalance` in `game/crates/data/src/kinematics.rs`).

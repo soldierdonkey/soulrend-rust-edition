@@ -27,6 +27,8 @@ In `sim`, one creature's state: **`KinematicsData`**, `LegSet`, `ArmPair`, `Limb
 
 Positions aren't stored. They follow from the angles, the connection points and the registry data.
 
+**`Bend`** (`Left` or `Right`) is the side a limb's knee or elbow goes ([bending a limb](#bending-a-limb)). It isn't part of the state.
+
 ## Behaviour
 
 ### The files
@@ -49,9 +51,28 @@ A segment of length `l` that starts at `p` ends at `p + l * (-sin(angle), cos(an
 
 A new creature is at rest: every angle is 0, `current_leg` is 0, `time_until_next_leg` is the leg set's `walk_speed`, and its arms hold no weapon.
 
+### Bending a limb
+
+`solve_limb` takes a hip or shoulder, a target for the limb's end, the lengths of the upper and lower segments, and a `Bend`. It returns the [angles](#angles) of the two segments, upper first. Both lengths must be more than 0.
+
+`Bend` is the side of the knee or elbow as the limb hangs straight down, and it turns with the limb:
+
+| `Bend` | Hanging down | Reaching right |
+| --- | --- | --- |
+| `Right` | Knee on the right | Knee above the line to the target |
+| `Left` | Knee on the left | Knee below it |
+
+A target the limb can't reach gets the nearest point it can:
+
+- **Too far**, past the sum of the lengths: the limb is straight, towards the target.
+- **Too close**, nearer than the difference of the lengths: the limb is folded flat, with its end towards the target. With equal lengths, nothing is too close.
+- **At the hip or shoulder**, where there is no direction: it counts as straight below.
+
+The two angles are never more than π apart, so their mean is the angle halfway between the segments. They aren't wrapped to a range: both jump by 2π together as the target passes straight above, which looks the same.
+
 ### What is used today
 
-`Movement::new` takes the body's size from `width` and `height`. `KinematicsData::new` reads the keys of the leg set, the arm pairs, the limbs and their parts, and `walk_speed`. The sizes and weights of the parts, `sprite`, `connection_point`, `friction` and `balance` are still unused, as are the torso and the head. They are for [kinematics-rework](../todo/kinematics-rework.md), part 2.
+`Movement::new` takes the body's size from `width` and `height`. `KinematicsData::new` reads the keys of the leg set, the arm pairs, the limbs and their parts, and `walk_speed`. The sizes and weights of the parts, `sprite`, `connection_point`, `friction` and `balance` are still unused, as are the torso and the head. They are for [kinematics-rework](../todo/kinematics-rework.md), part 2. Nothing calls `solve_limb` yet.
 
 The version before the rework, with a planted foot and a sliding foot, is kept as comments in `game/crates/sim/src/kinematics.rs.disabled`. It isn't compiled.
 

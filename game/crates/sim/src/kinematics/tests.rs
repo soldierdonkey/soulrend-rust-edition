@@ -1,5 +1,12 @@
+use std::f32::consts::{FRAC_PI_2, PI, TAU};
+
+use glam::vec2;
+
 use super::*;
 use crate::creature::Creature;
+
+/// A hip away from the origin, so a solver that forgets it fails.
+const HIP: Vec2 = vec2(10.0, 20.0);
 
 fn all_limbs(kinematics: &KinematicsData) -> Vec<&Limb> {
     let arms = kinematics
@@ -89,4 +96,202 @@ fn a_limb_that_isnt_registered_panics() {
 fn a_segment_that_isnt_registered_panics() {
     assets::init();
     Segment::new("soulrend:missing");
+}
+
+/// Where a segment ends, by the formula in docs/spec/kinematics.md#angles.
+fn segment_end(from: Vec2, length: f32, angle: f32) -> Vec2 {
+    from + length * vec2(-angle.sin(), angle.cos())
+}
+
+/// One limb to solve. Points are relative to `HIP`.
+struct Case {
+    name: &'static str,
+    lengths: (f32, f32),
+    target: Vec2,
+    bend: Bend,
+    angles: (f32, f32),
+    knee: Vec2,
+    end: Vec2,
+}
+
+fn check(cases: &[Case]) {
+    for case in cases {
+        let name = case.name;
+        let (upper_length, lower_length) = case.lengths;
+        let (upper, lower) = solve_limb(
+            HIP,
+            HIP + case.target,
+            upper_length,
+            lower_length,
+            case.bend,
+        );
+        assert!((upper - case.angles.0).abs() < 1e-4, "{name}: {upper}");
+        assert!((lower - case.angles.1).abs() < 1e-4, "{name}: {lower}");
+        let knee = segment_end(HIP, upper_length, upper);
+        assert!(
+            knee.abs_diff_eq(HIP + case.knee, 1e-4),
+            "{name}: knee {knee}"
+        );
+        let end = segment_end(knee, lower_length, lower);
+        assert!(end.abs_diff_eq(HIP + case.end, 1e-4), "{name}: end {end}");
+    }
+}
+
+#[test]
+fn a_limb_reaches_its_target_with_its_knee_on_the_side_it_bends() {
+    check(&[
+        Case {
+            name: "below, right",
+            lengths: (5.0, 5.0),
+            target: vec2(0.0, 8.0),
+            bend: Bend::Right,
+            angles: (-0.6435, 0.6435),
+            knee: vec2(3.0, 4.0),
+            end: vec2(0.0, 8.0),
+        },
+        Case {
+            name: "below, left",
+            lengths: (5.0, 5.0),
+            target: vec2(0.0, 8.0),
+            bend: Bend::Left,
+            angles: (0.6435, -0.6435),
+            knee: vec2(-3.0, 4.0),
+            end: vec2(0.0, 8.0),
+        },
+        Case {
+            name: "to the right, right",
+            lengths: (3.0, 4.0),
+            target: vec2(5.0, 0.0),
+            bend: Bend::Right,
+            angles: (-2.4981, -0.9273),
+            knee: vec2(1.8, -2.4),
+            end: vec2(5.0, 0.0),
+        },
+        Case {
+            name: "to the right, left",
+            lengths: (3.0, 4.0),
+            target: vec2(5.0, 0.0),
+            bend: Bend::Left,
+            angles: (-0.6435, -2.2143),
+            knee: vec2(1.8, 2.4),
+            end: vec2(5.0, 0.0),
+        },
+    ]);
+}
+
+#[test]
+fn a_target_too_far_away_leaves_the_limb_straight_towards_it() {
+    for (name, bend) in [("left", Bend::Left), ("right", Bend::Right)] {
+        check(&[Case {
+            name,
+            lengths: (5.0, 5.0),
+            target: vec2(12.0, 16.0),
+            bend,
+            angles: (-0.6435, -0.6435),
+            knee: vec2(3.0, 4.0),
+            end: vec2(6.0, 8.0),
+        }]);
+    }
+}
+
+#[test]
+fn a_target_too_close_folds_the_limb_flat() {
+    check(&[
+        Case {
+            name: "upper longer, right",
+            lengths: (5.0, 3.0),
+            target: vec2(0.0, 1.0),
+            bend: Bend::Right,
+            angles: (0.0, PI),
+            knee: vec2(0.0, 5.0),
+            end: vec2(0.0, 2.0),
+        },
+        Case {
+            name: "upper longer, left",
+            lengths: (5.0, 3.0),
+            target: vec2(0.0, 1.0),
+            bend: Bend::Left,
+            angles: (0.0, -PI),
+            knee: vec2(0.0, 5.0),
+            end: vec2(0.0, 2.0),
+        },
+        Case {
+            name: "lower longer, right",
+            lengths: (3.0, 5.0),
+            target: vec2(0.0, 1.0),
+            bend: Bend::Right,
+            angles: (-PI, 0.0),
+            knee: vec2(0.0, -3.0),
+            end: vec2(0.0, 2.0),
+        },
+    ]);
+}
+
+#[test]
+fn a_target_at_the_hip_still_gives_angles() {
+    check(&[
+        Case {
+            name: "equal, right",
+            lengths: (5.0, 5.0),
+            target: Vec2::ZERO,
+            bend: Bend::Right,
+            angles: (-FRAC_PI_2, FRAC_PI_2),
+            knee: vec2(5.0, 0.0),
+            end: Vec2::ZERO,
+        },
+        Case {
+            name: "equal, left",
+            lengths: (5.0, 5.0),
+            target: Vec2::ZERO,
+            bend: Bend::Left,
+            angles: (FRAC_PI_2, -FRAC_PI_2),
+            knee: vec2(-5.0, 0.0),
+            end: Vec2::ZERO,
+        },
+        Case {
+            name: "upper longer, right",
+            lengths: (5.0, 3.0),
+            target: Vec2::ZERO,
+            bend: Bend::Right,
+            angles: (0.0, PI),
+            knee: vec2(0.0, 5.0),
+            end: vec2(0.0, 2.0),
+        },
+    ]);
+}
+
+#[test]
+fn the_end_is_always_as_near_the_target_as_the_limb_reaches() {
+    const TURNS: usize = 48;
+    const DISTANCES: usize = 60;
+    for (upper_length, lower_length) in [(0.234375, 0.234375), (0.3, 0.2), (0.2, 0.3)] {
+        let nearest = f32::abs(upper_length - lower_length);
+        let farthest = upper_length + lower_length;
+        for (turn, step) in (0..TURNS).flat_map(|t| (0..=DISTANCES).map(move |d| (t, d))) {
+            // Out to 1.5 times the full reach. At 0 the limb hangs straight down.
+            let distance = 1.5 * farthest * step as f32 / DISTANCES as f32;
+            let angle = if step == 0 {
+                0.0
+            } else {
+                TAU * turn as f32 / TURNS as f32
+            };
+            let target = segment_end(HIP, distance, angle);
+            let expected = segment_end(HIP, distance.clamp(nearest, farthest), angle);
+            for (bend, spread) in [(Bend::Right, 0.0..=PI), (Bend::Left, -PI..=0.0)] {
+                let name = format!(
+                    "{upper_length} and {lower_length}, {bend:?}, {distance} away at {angle}"
+                );
+                let (upper, lower) = solve_limb(HIP, target, upper_length, lower_length, bend);
+                assert!(upper.is_finite() && lower.is_finite(), "{name}");
+                let knee = segment_end(HIP, upper_length, upper);
+                let end = segment_end(knee, lower_length, lower);
+                assert!(end.abs_diff_eq(expected, 1e-3), "{name}: end {end}");
+                let between = lower - upper;
+                assert!(
+                    between >= spread.start() - 1e-5 && between <= spread.end() + 1e-5,
+                    "{name}: {between} between the segments"
+                );
+            }
+        }
+    }
 }
