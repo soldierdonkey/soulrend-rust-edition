@@ -17,7 +17,7 @@ use crate::config::window_conf;
 use crate::menu::instance_creator::instance_creator;
 use crate::menu::instance_manager::instance_manager;
 use crate::menu::main_menu::main_menu;
-use crate::runtime::{INPUT, Runtime};
+use crate::runtime::{Inputs, Key, Runtime, letterbox};
 use crate::state::GameState;
 
 #[macroquad::main(window_conf)]
@@ -48,30 +48,26 @@ async fn main() {
     assets::dump_all_diagnostics();
 
     loop {
-        {
-            set_debug_frame(is_key_pressed(KeyCode::Period));
-            let mut inputs = INPUT.lock().unwrap(); // Lock to get mutable access
-            inputs.update();
-        }
+        let inputs = Inputs::from_macroquad();
+        set_debug_frame(inputs.is_pressed(Key::Period));
         // --- 1. DRAW GAME AT FIXED RESOLUTION ---
         // Switch rendering to our virtual canvas
         set_camera(&game_camera);
 
         clear_background(Color::from_rgba(20, 20, 25, 255));
 
-        //update mouse coordinates in runtime
         match &mut game.current_state {
             GameState::MainMenu => {
-                main_menu(&mut game);
+                main_menu(&mut game, &inputs);
             }
             GameState::InstanceManager => {
-                instance_manager(&mut game);
+                instance_manager(&mut game, &inputs);
             }
             GameState::InstanceCreator => {
-                instance_creator(&mut game);
+                instance_creator(&mut game, &inputs);
             }
             GameState::InGame(in_game_state) => {
-                in_game_state.in_game();
+                in_game_state.in_game(&inputs);
                 if debug_frame() {
                     println!("[Player] => {:#?}", in_game_state.player)
                 }
@@ -83,10 +79,10 @@ async fn main() {
                     PROMPT_FONT_SIZE,
                     RED,
                 );
-                if is_key_pressed(KeyCode::Escape) {
+                if inputs.is_pressed(Key::Escape) {
                     game.current_state = GameState::InstanceManager;
                 }
-                // game.render_screen("soulrend:inventory".to_string());
+                // game.render_screen("soulrend:inventory".to_string(), &inputs);
             }
         }
         // FPS SECTION
@@ -99,24 +95,16 @@ async fn main() {
 
         clear_background(BLACK); // Black bars for letterboxing
 
-        // Calculate aspect ratio scaling bounds
-        let scale = (screen_width() / LOGICAL_WIDTH).min(screen_height() / LOGICAL_HEIGHT);
-
-        let dest_width = LOGICAL_WIDTH * scale;
-        let dest_height = LOGICAL_HEIGHT * scale;
-
-        // Center the 1080p canvas perfectly inside the physical window
-        let dest_x = (screen_width() - dest_width) / 2.0;
-        let dest_y = (screen_height() - dest_height) / 2.0;
+        let (scale, offset) = letterbox(vec2(screen_width(), screen_height()));
 
         // Draw the finished virtual frame onto the physical monitor screen
         draw_texture_ex(
             &render_target.texture,
-            dest_x,
-            dest_y,
+            offset.x,
+            offset.y,
             WHITE,
             DrawTextureParams {
-                dest_size: Some(vec2(dest_width, dest_height)),
+                dest_size: Some(vec2(LOGICAL_WIDTH, LOGICAL_HEIGHT) * scale),
                 // Flip the Y axis because render targets are natively inverted in OpenGL
                 flip_y: true,
                 ..Default::default()

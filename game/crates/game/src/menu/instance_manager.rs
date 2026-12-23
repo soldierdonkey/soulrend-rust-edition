@@ -2,10 +2,10 @@ use data::consts::PROMPT_FONT_SIZE;
 use macroquad::prelude::*;
 use render::text::draw_line_of_text;
 
-use crate::runtime::Runtime;
+use crate::runtime::{Inputs, Key, Runtime};
 use crate::state::GameState;
 
-pub fn instance_manager(game: &mut Runtime) {
+pub fn instance_manager(game: &mut Runtime, inputs: &Inputs) {
     draw_line_of_text(
         "Press Space to enter the instance!",
         0.0,
@@ -20,11 +20,11 @@ pub fn instance_manager(game: &mut Runtime) {
         PROMPT_FONT_SIZE,
         RED,
     );
-    if is_key_pressed(KeyCode::Space) {
+    if inputs.is_pressed(Key::Space) {
         // Initialize the inner state data when transitioning
         game.current_state = GameState::InstanceCreator;
     }
-    if is_key_pressed(KeyCode::Escape) {
+    if inputs.is_pressed(Key::Escape) {
         // Initialize the inner state data when transitioning
         game.current_state = GameState::MainMenu;
     }

@@ -40,10 +40,11 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | data | `game/assets/` | The content; each kind belongs to the feature that uses it |
 | main-loop | `game/crates/game/src/main.rs` | Start-up, the frame, the canvas scaled to the window |
 | main-loop | `game/crates/game/src/config.rs` | The window's settings |
-| main-loop | `game/crates/game/src/runtime.rs` | `Runtime`, `Inputs` and the mouse position |
+| main-loop | `game/crates/game/src/runtime.rs` | `Runtime`, `Inputs`, `Key`, and where the canvas sits in the window |
 | main-loop | `game/crates/game/src/state.rs` | `GameState` and `InGameState` |
 | main-loop | `game/crates/game/src/in_game.rs` | One frame of play: input, movement, drawing |
-| main-loop | `game/crates/game/src/controls.rs` | The keyboard into `Actions` |
+| main-loop | `game/crates/game/src/controls.rs` | `Inputs` into `Actions` |
+| main-loop | `game/crates/game/src/runtime/tests.rs`, `game/crates/game/src/controls/tests.rs` | Their tests |
 | movement | `game/crates/sim/src/movement.rs` | `Movement`: a step and its collisions |
 | movement | `game/crates/sim/src/movement/tests.rs` | Its tests |
 | movement | `game/crates/sim/src/rect.rs` | `Rect` |

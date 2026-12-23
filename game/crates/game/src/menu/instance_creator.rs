@@ -5,10 +5,10 @@ use sim::item::Item;
 use sim::scene::Scene;
 use sim::world::World;
 
-use crate::runtime::Runtime;
+use crate::runtime::{Inputs, Key, Runtime};
 use crate::state::{GameState, InGameState};
 
-pub fn instance_creator(game: &mut Runtime) {
+pub fn instance_creator(game: &mut Runtime, inputs: &Inputs) {
     draw_line_of_text(
         "Press Space to create an instance!",
         0.0,
@@ -23,7 +23,7 @@ pub fn instance_creator(game: &mut Runtime) {
         PROMPT_FONT_SIZE,
         RED,
     );
-    if is_key_pressed(KeyCode::Space) {
+    if inputs.is_pressed(Key::Space) {
         // Initialize the inner state data when transitioning
         let mut in_game_state = InGameState::new();
         in_game_state.player.creature.world = 0; // Set to the first world
@@ -39,7 +39,7 @@ pub fn instance_creator(game: &mut Runtime) {
         // println!("Created instance: {:?}", in_game_state.environment.worlds[0].scenes[0].tiles.tiles);
         game.current_state = GameState::InGame(in_game_state);
     }
-    if is_key_pressed(KeyCode::Escape) {
+    if inputs.is_pressed(Key::Escape) {
         // Initialize the inner state data when transitioning
         game.current_state = GameState::InstanceManager;
     }

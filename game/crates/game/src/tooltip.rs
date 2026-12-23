@@ -2,10 +2,11 @@ use data::assets;
 use data::consts::LOGICAL_WIDTH;
 use data::debug::debug_frame;
 use data::items::ItemType;
+use macroquad::prelude::Vec2;
 use render::rich_text::draw_rich_text;
 use sim::item::Item;
 
-use crate::runtime::{Runtime, get_mouse_position};
+use crate::runtime::Runtime;
 
 impl Runtime {
     // Generate Tooltip is on Runtime because who the fuck knows what your gamestate is. Depends both on inputs and player data.
@@ -39,15 +40,14 @@ impl Runtime {
         }
         output
     }
-    pub fn draw_tooltip(&self, item: &Item) {
+    pub fn draw_tooltip(&self, item: &Item, mouse: Vec2) {
         if let Some(item_entry) = assets::items::get(&item.id) {
-            let mouse_position = get_mouse_position();
             let palette = assets::palette::get(&item_entry.palette)
                 .unwrap_or_else(|| data::global_panic!(data palette &item_entry.palette));
             draw_rich_text(
                 &self.generate_tooltip(item),
-                mouse_position.x,
-                mouse_position.y,
+                mouse.x,
+                mouse.y,
                 LOGICAL_WIDTH / 2.0,
                 &palette.background,
                 palette,

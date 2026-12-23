@@ -4,10 +4,11 @@ use render::player::draw_player;
 use render::scene::draw_scene;
 
 use crate::controls::update_controls;
+use crate::runtime::Inputs;
 use crate::state::InGameState;
 
 impl InGameState {
-    pub fn in_game(&mut self) {
+    pub fn in_game(&mut self, inputs: &Inputs) {
         if debug_frame() {
             // println!("{:?}", &self.environment.worlds[self.player.world].scenes[self.player.scene].tiles);
             println!(
@@ -18,7 +19,7 @@ impl InGameState {
                 self.player.creature.movement.position.y
             );
         }
-        update_controls(&mut self.player.actions);
+        update_controls(&mut self.player.actions, inputs);
         self.player.move_player(
             &self.environment.worlds[self.player.creature.world].scenes[self.player.creature.scene]
                 .tiles,

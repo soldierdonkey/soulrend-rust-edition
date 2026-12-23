@@ -7,21 +7,27 @@ use render::text::{draw_line_of_text, measure_line_of_text};
 use render::threepatch::draw_3_patch_window;
 
 use crate::menu::layout::{centering_to_coordinates, window_rect};
-use crate::runtime::{Runtime, get_mouse_position};
+use crate::runtime::{Inputs, Runtime};
 use crate::state::GameState::InGame;
 
 impl Runtime {
-    pub fn iter_widgets(&mut self, window_center: Vec2, widget_list: &WidgetList) -> Vec<UiAction> {
+    pub fn iter_widgets(
+        &mut self,
+        window_center: Vec2,
+        widget_list: &WidgetList,
+        inputs: &Inputs,
+    ) -> Vec<UiAction> {
         let mut click_action: Vec<UiAction> = vec![];
-        let mouse = get_mouse_position();
-        let mouse_pressed = is_mouse_button_down(MouseButton::Left);
-        let mouse_clicked = is_mouse_button_released(MouseButton::Left);
+        let mouse = inputs.mouse_position;
+        let mouse_pressed = inputs.mouse_down;
+        let mouse_clicked = inputs.mouse_released;
         for widget in &widget_list.list {
             // True Centering (The widget's own center aligns with the window center offset)
             let global_pos = centering_to_coordinates(
                 &widget.position,
                 Vec2::new(widget.size.0, widget.size.1),
                 window_center,
+                mouse,
             );
             let widget_rect = Rect::new(global_pos.x, global_pos.y, widget.size.0, widget.size.1);
             let is_hovered = widget_rect.contains(mouse);
@@ -172,7 +178,7 @@ impl Runtime {
                     // Replace with pub fn or trait on WindowType
                     match background_type {
                         WindowType::Ui(window) => {
-                            draw_3_patch_window(&window.sprite, window_rect(window));
+                            draw_3_patch_window(&window.sprite, window_rect(window, mouse));
                         }
                         WindowType::Background(background) => match sprites::get(background) {
                             Some(texture) => {
@@ -202,6 +208,7 @@ impl Runtime {
                             global_pos.y + widget.size.1 / 2.0,
                         ),
                         widgets,
+                        inputs,
                     );
                     click_action.extend(new_actions);
                 }

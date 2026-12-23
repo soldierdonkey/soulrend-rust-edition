@@ -1,23 +1,27 @@
-use macroquad::prelude::*;
 use sim::helper::direction::Direction;
 use sim::player::Actions;
 
-pub fn update_controls(actions: &mut Actions) {
-    if is_key_down(KeyCode::W) {
+use crate::runtime::{Inputs, Key};
+
+#[cfg(test)]
+mod tests;
+
+pub fn update_controls(actions: &mut Actions, inputs: &Inputs) {
+    if inputs.is_down(Key::W) {
         actions.vertical = Direction::Up;
-    } else if is_key_down(KeyCode::S) {
+    } else if inputs.is_down(Key::S) {
         actions.vertical = Direction::Down;
     } else {
         actions.vertical = Direction::None;
     }
-    if is_key_down(KeyCode::A) && is_key_down(KeyCode::D) {
+    if inputs.is_down(Key::A) && inputs.is_down(Key::D) {
         actions.direction = Direction::None;
-    } else if is_key_down(KeyCode::A) {
+    } else if inputs.is_down(Key::A) {
         actions.direction = Direction::Left;
-    } else if is_key_down(KeyCode::D) {
+    } else if inputs.is_down(Key::D) {
         actions.direction = Direction::Right;
     } else {
         actions.direction = Direction::None;
     }
-    actions.dash = is_key_pressed(KeyCode::R);
+    actions.dash = inputs.is_pressed(Key::R);
 }

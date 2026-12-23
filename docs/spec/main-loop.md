@@ -15,7 +15,8 @@ The main loop reads input, updates and draws the current game state on the canva
 - **`Runtime`** (`game`): `current_state: GameState`.
 - **`GameState`** (`game`): `MainMenu`, `InstanceManager`, `InstanceCreator` or `InGame(InGameState)`.
 - **`InGameState`** (`game`): `player: Player` and `environment: Environment`.
-- **`Inputs`** (`game`): `mouse_position` in canvas pixels, in the static `INPUT`.
+- **`Inputs`** (`game`): one frame's keyboard and mouse. `mouse_position` is in canvas pixels, `mouse_down` is the left button held and `mouse_released` the left button let go since the last frame. `keys_down` and `keys_pressed` are the `Key`s held and just pressed.
+- **`Key`** (`game`): a key the game uses, named by its place on a US keyboard.
 
 ## Behaviour
 
@@ -25,11 +26,11 @@ The window opens fullscreen. The order matters: `data::assets::init` parses the 
 
 ### The frame
 
-1. Set the debug flag for this frame if Period was pressed, and update `INPUT`.
+1. Read the keyboard and mouse into an `Inputs`, once, and set the debug flag if Period was pressed. The rest of the frame is handed that `Inputs`.
 2. Point the camera at the canvas and run the current state, which updates and draws in one call.
 3. Draw the canvas to the window, scaled to fit and centred, with black bars.
 
-In game, step 2 is: read the keys into `Actions`, move the player by the frame time, draw the scene centred on the player, then the player.
+In game, step 2 is: turn the `Inputs` into `Actions`, move the player by the frame time, draw the scene centred on the player, then the player.
 
 ### Game states
 
@@ -56,7 +57,7 @@ The simulation will step 60 times a second, each step 1/60 s long, apart from dr
 
 ## Interfaces
 
-- **Reads:** the keyboard and mouse, through macroquad.
+- **Reads:** the keyboard and mouse, through macroquad, in `Inputs::from_macroquad` only.
 - **Calls:** `sim` to move the player, `render` to draw.
 - **Writes:** `data::debug::set_debug_frame`, once per frame.
 
@@ -69,6 +70,7 @@ The simulation will step 60 times a second, each step 1/60 s long, apart from dr
 ## Edge cases
 
 - **A long frame** moves the player by its whole length in one step. At 60 fps that is small; after a stall a fast body can pass through a tile.
+- **The mouse over a black bar** has a position outside the canvas. It isn't clamped, so a widget at the edge doesn't light up.
 
 ## Deferred
 

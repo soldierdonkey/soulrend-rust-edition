@@ -4,12 +4,12 @@ Save a menu screen as a PNG, with the mouse at a given place, so an agent that e
 
 - **Feature:** `headless-render` (no doc yet: this todo's last step creates it from [the template](../_template.md), or adds to it)
 - **Added:** 2026-12-22
-- **Progress:** 0/9 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 1/9 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --headless --screen soulrend:inventory --mouse 400,210 --out PATH` shows the inventory with the tooltip of the item there.
 
 ## Steps
 
-- [ ] Give widgets their mouse state from `Inputs` (position, down, released) rather than from macroquad, so a run can set it.
+- [x] Give widgets their mouse state from `Inputs` (position, down, released) rather than from macroquad, so a run can set it.
 - [ ] Add `--screen KEY` and `--mouse X,Y`, in canvas pixels. An unknown key lists the closest ones and exits 2.
 - [ ] Draw a screen over a new instance when it has inventory slots, which panic outside `InGame`, and alone when it doesn't.
 - [ ] Add `--item SLOT=KEY`, repeatable, to fill slots, such as `--item hotbar:0=test:iron_axe`.
