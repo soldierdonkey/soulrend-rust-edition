@@ -23,12 +23,11 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 | Window resolution | The window is drawn at the display's physical pixels, so on a Retina display it is sharper than macroquad's (2026-12-23) |
 | Tooltip position | Rounded to whole pixels, in its own commit after the "after" frames are compared (2026-12-23) |
 | Graphics backends | Metal on macOS, Vulkan, and DirectX 12 on Windows (2026-12-23) |
+| Window colours on macOS | As vivid as before: not converted to sRGB, so they vary a little between displays (2026-12-23) |
 
 ## Open questions
 
-- **On a Mac, should the window's colours stay as vivid as they were, or be converted to standard (sRGB) colours?** Blocks nothing. macroquad's window most likely wasn't colour-managed (not measured), so a wide-gamut screen, such as a MacBook's, shows colours more vivid than an image viewer does.
-  1. As they were (recommended, and built): the game looks as before. Colours vary a little between displays.
-  2. Standard colours: the same on every Mac, and as in a saved PNG, but slightly duller than before on such a screen. To choose it, use `SurfaceColorSpace::Auto` on every system for `color_space` in `game/crates/render/src/window_surface.rs`.
+None.
 
 ## Steps
 
