@@ -54,7 +54,8 @@ None.
 
 ## Gotchas
 
-- `in_game` updates and draws together, so it can't run headless as it is ([main-loop-fixed-tick](../todo/main-loop-fixed-tick.md)).
+- `in_game` updates and draws together, so it needs a graphics driver even when nobody looks at the picture ([main-loop-fixed-tick](../todo/main-loop-fixed-tick.md)).
+- The game hasn't been run on Windows or Linux since the move to winit. What `app.rs` does for a minimised window on Windows, and for Wayland, comes from winit's source.
 - On macOS, Cmd+Q ends the process inside winit, so nothing after `app::run` happens; `exiting` still does. The close button does return from it.
 - On macOS a panic can't pass through the code that calls `resumed`: the process would abort. So `resumed` catches one, and `run` carries it on.
 - Add a key to the list in `keys!` in `runtime.rs`; the enum and its place on the keyboard both come from it.

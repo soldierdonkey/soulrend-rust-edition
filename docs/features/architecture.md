@@ -15,7 +15,7 @@ The Cargo workspace in `game/`: four crates, the pinned toolchain, and a script 
 
 Every shared dependency's version is set once, in `[workspace.dependencies]`, and each crate names it with `.workspace = true`. `default-members` is `crates/game`, so a plain `cargo run` from `game/` runs the game; pass `--workspace` to build or test everything.
 
-The script reads each crate's normal dependencies, for every system and with every feature. A dev dependency isn't held to the rules.
+The script reads each crate's normal dependencies, for every system and with every feature. Dev and build dependencies aren't read, so the rules don't cover them.
 
 ## Config / tunables
 

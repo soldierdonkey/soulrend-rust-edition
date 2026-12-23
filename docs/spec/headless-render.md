@@ -2,7 +2,7 @@
 
 ## Summary
 
-The headless mode runs the game from the command line with no player, and writes what happened: the state as text, or a frame as a PNG. It exists so agents and CI can see and check a change (rule 7 of [AGENTS.md](../../AGENTS.md)). **None of it is built yet.**
+The headless mode runs the game from the command line with no player, and writes what happened: the state as text, or a frame as a PNG. It exists so agents and CI can see and check a change (rule 7 of [AGENTS.md](../../AGENTS.md)). **None of its commands is built yet**, though a frame can already be drawn with no window ([the frame](#the-frame-planned)).
 
 ## Decisions
 
@@ -45,7 +45,9 @@ Scripts, replays and state dumps are RON. With one dump per line, each line is a
 
 ### The frame (planned)
 
-wgpu draws the canvas to an offscreen texture, with the same code as the window, and the run reads it back and saves it as a PNG. No window opens and no display is needed. It does need a graphics driver, which on a machine with no GPU, such as a CI runner, can be a software one. This waits for [the wgpu rewrite](rendering.md#the-wgpu-rewrite-planned).
+`draw_frame` draws a state on the canvas with no window, by the same code as the player's frames ([main-loop](main-loop.md#interfaces)), and `Gpu::read` gives its pixels ([rendering](rendering.md#the-2d-layer)). Both are built, and tests use them. What is left is the command that calls them and saves the pixels as a PNG.
+
+No window opens and no display is needed. It does need a graphics driver, which on a machine with no GPU, such as a CI runner, can be a software one.
 
 ### Determinism (planned)
 
@@ -56,7 +58,7 @@ The same scene, ticks and script give the same dump on the same build. This need
 | Code | Meaning |
 | --- | --- |
 | 0 | The run finished and its output was written |
-| 1 | The assets, the scene, the window or a file failed. The message on stderr names which |
+| 1 | The assets, the scene, the window, the graphics device or a file failed. The message on stderr names which |
 | 2 | Bad command line. The usage is printed |
 
 ## Interfaces

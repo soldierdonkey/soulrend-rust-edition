@@ -12,7 +12,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | --- | --- |
 | Genre | A 2D side-view roguelite soulslike RPG ([vision](vision.md)) |
 | Multiplayer | None |
-| Engine | Rust, drawing with wgpu (2026-12-22) ([rendering](spec/rendering.md#the-wgpu-rewrite-planned)) |
+| Engine | Rust, drawing with wgpu (2026-12-22) ([rendering](spec/rendering.md#the-graphics-device)) |
 | Workspace | Four crates, `data`, `sim`, `render` and `game`; `data` and `sim` never depend on the graphics or window libraries (2026-12-22) ([architecture](spec/architecture.md#crate-graph)) |
 | Units | One block is 1.0; y grows downward ([movement](spec/movement.md#model)) |
 | Canvas | A fixed 1920x1080 canvas scaled to the window with black bars ([rendering](spec/rendering.md#the-canvas)) |
@@ -25,9 +25,9 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Content format | RON. New files are RON, and an old JSON file is converted when it is next edited (2026-12-22) ([data](spec/data.md#from-json-to-ron)) |
 | Inventory | 9 hotbar slots, 18 inventory slots, 4 armour slots and the mouse slot ([items](spec/items.md#the-inventory)) |
 | Tick | The simulation steps at a fixed 60 Hz (2026-12-22) ([main-loop](spec/main-loop.md#the-tick-planned)) |
-| 2D drawing | Our own small 2D layer in `render`, on wgpu (2026-12-22) ([rendering](spec/rendering.md#the-wgpu-rewrite-planned)) |
+| 2D drawing | Our own small 2D layer in `render`, on wgpu (2026-12-22) ([rendering](spec/rendering.md#the-2d-layer)) |
 | Window and input | winit (2026-12-22) ([main-loop](spec/main-loop.md#window-and-input)) |
-| Text | fontdue makes the letters, and our 2D layer draws them (2026-12-22) ([rendering](spec/rendering.md#the-wgpu-rewrite-planned)) |
+| Text | fontdue makes the letters, and our 2D layer draws them (2026-12-22) ([rendering](spec/rendering.md#the-font)) |
 | Rewrite order | The wgpu rewrite comes after the kinematics asset files, once creating an instance works, and before limbs are solved or drawn (2026-12-22) ([roadmap](roadmap.md)) |
 | Headless frame | Drawn by wgpu to an offscreen texture, with no window (2026-12-22) ([headless-render](spec/headless-render.md#the-frame-planned)) |
 | Headless formats | Replays, scripts and state dumps are RON (2026-12-22) ([headless-render](spec/headless-render.md#formats-planned)) |

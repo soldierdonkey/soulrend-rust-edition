@@ -12,8 +12,8 @@ The game is a Cargo workspace of four crates, in `game/`. The split keeps the ru
 ## Model
 
 - **`data`**: the embedded assets, the serde types they parse into, the registries, `global_panic!`, and the constants more than one crate uses.
-- **`sim`**: the world and its rules: scenes, tiles, movement, the player, items held, kinematics state. It has its own `Rect`, which behaves as macroquad's does.
-- **`render`**: textures, the font, and drawing that doesn't know about menus or game states.
+- **`sim`**: the world and its rules: scenes, tiles, movement, the player, items held, kinematics state. Its `Rect` is the one `render` and `game` use too.
+- **`render`**: the graphics device, textures, the font, and drawing that doesn't know about menus or game states.
 - **`game`**: the binary. The window, input, game states, menus and the main loop.
 
 ## Behaviour
@@ -43,7 +43,7 @@ An arrow points from a crate to the crate that uses it. The rules, checked by `g
 
 ## Interfaces
 
-Everything runs on one thread, the main thread. The registries and the debug flag are process-wide statics.
+Everything runs on one thread, the main thread. The registries, the font and the debug flag are process-wide statics.
 
 ## Tunables
 
@@ -59,4 +59,4 @@ None.
 
 ## Rationale
 
-Before 2026-12-22 this was one crate, where the simulation used macroquad's types and drew itself, so nothing could run without a window. `render` reads `sim` directly rather than through a snapshot, because everything is on one thread; a snapshot crate would earn its place if drawing moved to another thread.
+Before 2026-12-22 this was one crate, where the simulation used the graphics library's types and drew itself, so nothing could run without a window. `render` reads `sim` directly rather than through a snapshot, because everything is on one thread; a snapshot crate would earn its place if drawing moved to another thread.

@@ -39,7 +39,7 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
 
    - Put game rules in `sim` and cover them with a `sim` test: it needs no window, so an agent can run it.
    - If you made a change a player would see (anything drawn, simulated or driven by input), it needs a look in the running game (`cargo run` from `game/`, which opens fullscreen). Look and feel can't be tested automatically, so say what was checked by hand, or that it wasn't.
-   - The headless tools that let an agent see a frame or run the game with no display aren't built yet. Their status is in [headless-render](docs/spec/headless-render.md#status), and their todos are in [docs/TODO.md](docs/TODO.md). Use each one as it lands.
+   - The headless tools that let an agent see a frame or run the game with no display aren't built yet. Their status is in [headless-render](docs/spec/headless-render.md#status), and their todos are in [docs/TODO.md](docs/TODO.md). Use each one as it lands. A test can already draw a frame with no window and check its pixels (`game/crates/game/src/frame/tests.rs`). The tests that draw need a GPU or a software graphics driver.
    - If a check doesn't exist yet, say so; don't skip it silently.
 8. **Commit once a change works.** When the checks in rule 7 pass, or the owner confirms the change works, commit it without waiting to be asked. Follow rule 5. The first line of the message says what changed; the body says why, and how it was tested.
 9. **Content and tunables are data, in one place.**
@@ -61,7 +61,7 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
 
 - Commit directly to `master` unless asked otherwise. **The only remote is `origin`, the GitHub repo `soldierdonkey/soulrend-rust-edition`. Push only when the owner asks, and don't add other remotes.**
 - The game is written in Rust. wgpu draws, and winit handles the window and input (decisions: Engine, Window and input). The Rust project is in `game/`: `game/Cargo.toml` is a virtual workspace, and each crate lives in `game/crates/<name>/`. The rules between crates are in [architecture](docs/spec/architecture.md#crate-graph), and `game/scripts/check-crate-graph.sh` checks them.
-- **`data` and `sim` never depend on macroquad, wgpu or a window library.** That is what lets tests and headless tools run with no window.
+- **`data` and `sim` never depend on a graphics or window library, such as wgpu or winit.** That is what lets tests and headless tools run with no window.
 - The textures from Faithful 32x are placeholders for development ([README.md](README.md#credits)).
 
 ### Where things go

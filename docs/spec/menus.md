@@ -33,7 +33,7 @@ Positions are of centres. A widget's `Coordinates` are measured from its window'
 
 ### Screens today
 
-`soulrend:background/main_menu` is the main menu. `soulrend:inventory` is complete but its call in `game/crates/game/src/main.rs` is commented out. The instance manager and creator are plain text and keys, not screens.
+`soulrend:background/main_menu` is the main menu. `soulrend:inventory` is complete but its call in `game/crates/game/src/frame.rs` is commented out. The instance manager and creator are plain text and keys, not screens.
 
 ## Interfaces
 
