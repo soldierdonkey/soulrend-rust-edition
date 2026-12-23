@@ -9,7 +9,7 @@ Draw what the simulation knows over what it looks like: a picture alone doesn't 
 
 ## Steps
 
-- [ ] Give `draw_scene` and the overlay one shared function from blocks to canvas pixels. `draw_scene` and `draw_player` each have their own copy today.
+- [ ] Use `view_corner` and `to_canvas`, in `game/crates/render/src/scene.rs`, for the overlay's places on the canvas, as `draw_scene` does.
 - [ ] Draw each creature's hitbox, in another colour when it is grounded; its velocity as a line; and the outline of the solid tiles `handle_collisions` looks at.
 - [ ] Write the position, velocity, grounded state and tick in a corner.
 - [ ] Add `--overlay`, and a key in a window. Ask the owner which key; Period is the debug printout.

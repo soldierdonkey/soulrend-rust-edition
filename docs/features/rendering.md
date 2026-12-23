@@ -6,7 +6,7 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 
 - `game/crates/render/src/sprites.rs`: textures from the PNGs, baked modular sprites
 - `game/crates/render/src/sprites/tests.rs`: its tests
-- `game/crates/render/src/scene.rs`: `draw_scene`: the tiles in view
+- `game/crates/render/src/scene.rs`: `draw_scene`: the tiles in view. `view_corner` and `to_canvas` turn a place on the map into a canvas pixel
 - `game/crates/render/src/player.rs`: `draw_player`, which draws nothing yet
 - `game/crates/render/src/threepatch.rs`: `draw_3_patch_window`
 - `game/crates/render/src/threepatch/tests.rs`: its tests
@@ -63,6 +63,7 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 
 ## Changes
 
+- 2026-12-23: `view_corner` and `to_canvas` are split out of `draw_scene`, so that other drawing can share its view. No pixel changed.
 - 2026-12-23: the move from macroquad to wgpu and winit (`rendering-wgpu`) is finished. The owner checked it in the running game, fullscreen on macOS: menus, clicks, walking, resizing, and leaving and returning to the window.
 - 2026-12-23: `draw_rich_text` rounds the corner it is given to the nearest whole pixel. At half a pixel, rows and columns of its letters were uneven.
 - 2026-12-23: the game draws with `Canvas`, in place of macroquad, and `WindowSurface` shows the result. Every drawing function takes the `Canvas`. `sprites::init` takes the `Painter`, and `sprites::font` is gone. In a scratch copy, the menus, the instance screens and play had no pixel different from before.
