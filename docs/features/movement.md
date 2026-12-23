@@ -7,6 +7,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 - `game/crates/sim/src/movement.rs`: `Movement`: a step and its collisions
 - `game/crates/sim/src/movement/tests.rs`: its tests
 - `game/crates/sim/src/rect.rs`: `Rect`
+- `game/crates/sim/src/rect/tests.rs`: its tests
 - `game/crates/sim/src/creature.rs`: `Creature`: movement, kinematics and place
 - `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/actions.rs`, `game/crates/sim/src/player/attributes.rs`, `game/crates/sim/src/player/stats.rs`: `Player`, its `Actions`, `Attributes` and `Stats`
 - `game/crates/sim/src/player/tests.rs`: its test
@@ -30,9 +31,11 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 - `falls_and_lands_on_the_ground`, `walks_into_a_wall_and_stops`, `jumps_only_from_the_ground`, on a small map at 60 steps a second. They build `Movement` by hand, so a change to a body's file doesn't move them.
 - `a_new_player_is_half_a_block_wide_and_one_tall`: `Player::new` works.
+- `rect/tests.rs`: which edges and corners `Rect::contains` counts as inside, and that boxes that only touch overlap.
 
 ## Changes
 
+- 2026-12-22: added `Rect::contains`, which the menus use for the mouse ([menus](menus.md)). `overlaps` is unchanged.
 - 2026-12-22: `Movement::new` takes the size in blocks from the body's file, without dividing by `TILE_SIZE` ([kinematics](kinematics.md)).
 - 2026-12-22: moved into the workspace from the single crate, with behaviour unchanged. `sim` has its own `Rect` in place of macroquad's. Added the first tests.
 

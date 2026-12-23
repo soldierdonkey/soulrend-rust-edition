@@ -1,3 +1,8 @@
+use glam::Vec2;
+
+#[cfg(test)]
+mod tests;
+
 /// An axis-aligned box. It behaves as macroquad's `Rect` does (touching edges
 /// overlap), without making `sim` depend on macroquad.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
@@ -29,5 +34,13 @@ impl Rect {
             && self.right() >= other.left()
             && self.top() <= other.bottom()
             && self.bottom() >= other.top()
+    }
+    /// The left and top edges are inside; the right and bottom ones aren't.
+    /// So a point on the line between two boxes is in one of them only.
+    pub fn contains(&self, point: Vec2) -> bool {
+        point.x >= self.left()
+            && point.x < self.right()
+            && point.y >= self.top()
+            && point.y < self.bottom()
     }
 }

@@ -16,6 +16,7 @@ Everything is drawn with macroquad onto a fixed canvas, which is then scaled to 
 
 - **The sprite registry** (`render`): `Registry<Texture2D>` in `game/crates/render/src/sprites.rs`, with the one `Font`.
 - **`Palette`** (`data`): `colors`, and `thresholds` from bright to dark.
+- **`Color`** (`render`): red, green, blue and alpha, each from 0 to 1. A drawn colour becomes bytes by dropping the fraction, not rounding.
 - Everything else is drawn from `sim` and `data` types and keeps nothing.
 
 ## Behaviour

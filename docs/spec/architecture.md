@@ -39,7 +39,7 @@ An arrow points from a crate to the crate that uses it. The rules, checked by `g
 - `sim` never depends on `render` or `game`.
 - `render` never depends on `game`. It reads `sim`'s types and never changes them.
 
-`sim` uses `glam` directly, in the version macroquad re-exports, so `Vec2` is one type in every crate.
+`sim`, `render` and `game` use `glam` directly, in the version macroquad re-exports, so `Vec2` is one type in every crate.
 
 ## Interfaces
 

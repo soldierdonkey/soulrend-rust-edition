@@ -1,7 +1,12 @@
 use data::assets;
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH, PROMPT_FONT_SIZE};
 use data::debug::{debug_frame, set_debug_frame};
-use macroquad::prelude::*;
+use glam::vec2;
+use macroquad::prelude::{
+    Camera2D, DrawTextureParams, FilterMode, clear_background, draw_texture_ex, next_frame,
+    render_target, screen_height, screen_width, set_camera, set_default_camera,
+};
+use render::color::{BLACK, Color, RED, WHITE};
 use render::sprites;
 use render::text::draw_line_of_text;
 
@@ -32,8 +37,12 @@ async fn main() {
     render_target.texture.set_filter(FilterMode::Nearest);
 
     // Create a camera mapped specifically to our render target dimensions
-    let mut game_camera =
-        Camera2D::from_display_rect(Rect::new(0.0, 0.0, LOGICAL_WIDTH, LOGICAL_HEIGHT));
+    let mut game_camera = Camera2D::from_display_rect(macroquad::math::Rect::new(
+        0.0,
+        0.0,
+        LOGICAL_WIDTH,
+        LOGICAL_HEIGHT,
+    ));
     game_camera.render_target = Some(render_target.clone());
 
     // 3. Populate the global registry right after Macroquad starts up (GPU context is ready)
@@ -54,7 +63,7 @@ async fn main() {
         // Switch rendering to our virtual canvas
         set_camera(&game_camera);
 
-        clear_background(Color::from_rgba(20, 20, 25, 255));
+        clear_background(Color::from_rgba(20, 20, 25, 255).into());
 
         match &mut game.current_state {
             GameState::MainMenu => {
@@ -93,7 +102,7 @@ async fn main() {
         // Switch back to the default window camera
         set_default_camera();
 
-        clear_background(BLACK); // Black bars for letterboxing
+        clear_background(BLACK.into()); // Black bars for letterboxing
 
         let (scale, offset) = letterbox(vec2(screen_width(), screen_height()));
 
@@ -102,7 +111,7 @@ async fn main() {
             &render_target.texture,
             offset.x,
             offset.y,
-            WHITE,
+            WHITE.into(),
             DrawTextureParams {
                 dest_size: Some(vec2(LOGICAL_WIDTH, LOGICAL_HEIGHT) * scale),
                 // Flip the Y axis because render targets are natively inverted in OpenGL

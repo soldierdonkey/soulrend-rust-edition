@@ -14,7 +14,7 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 - [ ] Move the making of a new instance out of `instance_creator` into `sim`, so the menu and a headless run make the same one.
 - [ ] Split `in_game` into reading input, stepping, and drawing.
 - [ ] Run ticks from an accumulator in the main loop. Cap the ticks in one frame and drop the rest, so a stall doesn't snowball.
-- [ ] Keep a press that falls between two ticks: `dash` is `is_key_pressed`, true for one frame only.
+- [ ] Keep a press that falls between two ticks: `dash` is `inputs.is_pressed(Key::R)`, true for one frame only.
 - [ ] Draw between the last two ticks by the accumulator's remainder, so motion is smooth at any frame rate.
 - [ ] Tests: 600 ticks twice give equal states, and one stall of 100 ms doesn't pass the player through a tile.
 - [ ] Checked in the running game, on the owner's display.

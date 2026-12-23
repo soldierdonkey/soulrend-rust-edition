@@ -2,7 +2,7 @@ use data::assets;
 use data::consts::LOGICAL_WIDTH;
 use data::debug::debug_frame;
 use data::items::ItemType;
-use macroquad::prelude::Vec2;
+use glam::Vec2;
 use render::rich_text::draw_rich_text;
 use sim::item::Item;
 

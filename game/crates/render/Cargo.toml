@@ -11,4 +11,5 @@ workspace = true
 [dependencies]
 data.workspace = true
 sim.workspace = true
+glam.workspace = true
 macroquad.workspace = true

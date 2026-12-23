@@ -124,6 +124,7 @@ name = "game"
 version = "0.1.0"
 dependencies = [
  "data",
+ "glam",
  "macroquad",
  "render",
  "sim",
@@ -348,6 +349,7 @@ name = "render"
 version = "0.1.0"
 dependencies = [
  "data",
+ "glam",
  "macroquad",
  "sim",
 ]

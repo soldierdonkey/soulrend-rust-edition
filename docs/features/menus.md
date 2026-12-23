@@ -26,6 +26,7 @@ None. By hand: `cargo run`.
 
 ## Changes
 
+- 2026-12-22: widgets and windows use `sim`'s `Rect` and `render`'s `Color` in place of macroquad's. Which edges of a widget count as hovered is unchanged.
 - 2026-12-22: the mouse and the keys come from `Inputs`, passed in ([main-loop](main-loop.md)), with behaviour unchanged.
 - 2026-12-22: buttons and prompts use the game's font ([rendering](rendering.md)). The inventory's Close button went from size 60 to 48.
 - 2026-12-22: moved into the workspace from the single crate, with behaviour unchanged. Layout became functions in `layout.rs`, since the types moved to `data`.

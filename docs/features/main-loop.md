@@ -29,6 +29,7 @@ None.
 
 ## Changes
 
+- 2026-12-22: `main` and `runtime` use `render`'s `Color` and `glam`'s `Vec2`; what is still macroquad's is imported by name. Behaviour is unchanged.
 - 2026-12-22: all input goes through `Inputs`, passed down each frame, in place of the static `INPUT` and direct macroquad calls. Behaviour is unchanged.
 - 2026-12-22: moved into the workspace from the single crate, with behaviour unchanged.
 

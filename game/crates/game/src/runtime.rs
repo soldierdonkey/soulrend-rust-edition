@@ -1,7 +1,11 @@
 use std::collections::HashSet;
 
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
-use macroquad::prelude::*;
+use glam::{Vec2, vec2};
+use macroquad::prelude::{
+    KeyCode, MouseButton, is_key_down, is_key_pressed, is_mouse_button_down,
+    is_mouse_button_released, mouse_position, screen_height, screen_width,
+};
 
 use crate::state::GameState;
 

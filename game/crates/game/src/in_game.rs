@@ -1,5 +1,5 @@
 use data::debug::debug_frame;
-use macroquad::prelude::*;
+use macroquad::prelude::get_frame_time;
 use render::player::draw_player;
 use render::scene::draw_scene;
 

@@ -1,4 +1,4 @@
-use macroquad::prelude::*;
+use macroquad::prelude::Conf;
 
 pub fn window_conf() -> Conf {
     Conf {

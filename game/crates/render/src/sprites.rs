@@ -7,8 +7,11 @@ use std::sync::OnceLock;
 
 use data::assets::{self, Registry};
 use data::palette::{ModularSprite, Palette};
-use macroquad::prelude::*;
+use macroquad::prelude::{
+    FilterMode, Font, Image, ImageFormat, Texture2D, load_ttf_font_from_bytes,
+};
 
+use crate::color::BLANK;
 use crate::hex_to_color::hex_to_color;
 
 static SPRITES: Registry<Texture2D> = Registry::new();
@@ -102,7 +105,7 @@ fn bake(sprite: &ModularSprite, sprites: &HashMap<String, Texture2D>) -> Texture
     let mut baked_image = Image::gen_image_color(
         initial_dimesions.x as u16,
         initial_dimesions.y as u16,
-        BLANK,
+        BLANK.into(),
     );
 
     layer_list.iter().for_each(|layer| {
@@ -123,7 +126,7 @@ fn bake(sprite: &ModularSprite, sprites: &HashMap<String, Texture2D>) -> Texture
                 baked_image.set_pixel(
                     x,
                     y,
-                    hex_to_color(layer.1.brightness_to_color(brightness).hex),
+                    hex_to_color(layer.1.brightness_to_color(brightness).hex).into(),
                 );
             }
         }

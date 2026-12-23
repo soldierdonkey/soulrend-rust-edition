@@ -1,9 +1,11 @@
 use data::assets::tiles;
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH, TILE_SIZE};
 use data::tiles::TileType;
-use macroquad::prelude::*;
+use glam::vec2;
+use macroquad::prelude::{DrawTextureParams, draw_rectangle, draw_texture_ex};
 use sim::scene::{Scene, SceneMap};
 
+use crate::color::{MAGENTA, WHITE};
 use crate::sprites;
 
 /// Entry point to draw the entire scene, centred on `central_coordinates`
@@ -75,14 +77,14 @@ fn draw_tiles(map: &SceneMap, central_coordinates: (f32, f32)) {
                     texture,
                     world_x,
                     world_y,
-                    WHITE,
+                    WHITE.into(),
                     DrawTextureParams {
                         dest_size: Some(vec2(TILE_SIZE, TILE_SIZE)),
                         ..Default::default()
                     },
                 );
             } else {
-                draw_rectangle(world_x, world_y, TILE_SIZE, TILE_SIZE, MAGENTA);
+                draw_rectangle(world_x, world_y, TILE_SIZE, TILE_SIZE, MAGENTA.into());
             }
         }
     }

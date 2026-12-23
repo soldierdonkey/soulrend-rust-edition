@@ -1,6 +1,6 @@
 use data::assets;
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH, TILE_SIZE};
-use macroquad::prelude::*;
+use glam::Vec2;
 use sim::player::Player;
 
 /// Draws nothing yet: it works out where the player goes on screen, and the

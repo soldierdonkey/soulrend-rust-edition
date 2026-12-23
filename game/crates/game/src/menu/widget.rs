@@ -1,10 +1,13 @@
 use data::assets;
 use data::consts::{ITEM_SIZE, LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use data::ui::{UiAction, WidgetKind, WidgetList, WindowType};
-use macroquad::prelude::*;
+use glam::{Vec2, vec2};
+use macroquad::prelude::{DrawTextureParams, draw_texture_ex};
+use render::color::{Color, WHITE};
 use render::sprites;
 use render::text::{draw_line_of_text, measure_line_of_text};
 use render::threepatch::draw_3_patch_window;
+use sim::rect::Rect;
 
 use crate::menu::layout::{centering_to_coordinates, window_rect};
 use crate::runtime::{Inputs, Runtime};
@@ -92,7 +95,7 @@ impl Runtime {
                             btn_tex,
                             global_pos.x,
                             global_pos.y,
-                            WHITE,
+                            WHITE.into(),
                             DrawTextureParams {
                                 dest_size: Some(vec2(widget.size.0, widget.size.1)),
                                 ..Default::default()
@@ -137,7 +140,7 @@ impl Runtime {
                                         texture,
                                         global_pos.x,
                                         global_pos.y,
-                                        WHITE,
+                                        WHITE.into(),
                                         DrawTextureParams {
                                             dest_size: Some(vec2(widget.size.0, widget.size.1)),
                                             ..Default::default()
@@ -186,7 +189,7 @@ impl Runtime {
                                     texture,
                                     0.0,
                                     0.0,
-                                    WHITE,
+                                    WHITE.into(),
                                     DrawTextureParams {
                                         dest_size: Some(vec2(LOGICAL_WIDTH, LOGICAL_HEIGHT)),
                                         ..Default::default()

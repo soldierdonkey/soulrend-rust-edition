@@ -2,7 +2,8 @@
 
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use data::ui::{Centering, UiSliceConfig};
-use macroquad::prelude::*;
+use glam::{Vec2, vec2};
+use sim::rect::Rect;
 
 pub fn centering_to_coordinates(
     centering: &Centering,

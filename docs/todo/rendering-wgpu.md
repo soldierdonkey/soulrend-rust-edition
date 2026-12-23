@@ -4,7 +4,7 @@ Replace macroquad with wgpu for drawing and winit for the window and input. A fr
 
 - **Feature:** `rendering` ([doc](../features/rendering.md)), with `main-loop` and `menus`
 - **Added:** 2026-12-22
-- **Progress:** 2/14 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 3/14 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** nothing in the workspace depends on macroquad, the game looks and plays as before, and a test draws the canvas with no window.
 
 ## Decisions
@@ -29,7 +29,7 @@ None.
 
 - [x] Keep "before" frames to compare with: the main menu, both instance screens, and play at a few positions. Take them in a scratch copy, as the restructure did ([headless-render-frame](headless-render-frame.md#notes)). Take the inventory and a tooltip too: no key opens them in game, so the copy has to call `render_screen`, with `test:iron_axe` repaired.
 - [x] Move all input into `Inputs`: the mouse position, the left button down and released, and the keys held and just pressed. Everything else reads `Inputs`, not macroquad: `controls.rs`, `main.rs`, the instance screens and the widgets. It is still filled from macroquad for now. This is also the first step of [headless-render-screens](headless-render-screens.md); tick it there.
-- [ ] Replace macroquad's `Rect` and `Color` with the shared types. `sim`'s `Rect` needs a `contains` that treats edges as macroquad's does, with a test.
+- [x] Replace macroquad's `Rect` and `Color` with the shared types. `sim`'s `Rect` needs a `contains` that treats edges as macroquad's does, with a test.
 - [ ] Add wgpu to `render`: `Gpu`, holding the device and queue, made with or without a window's surface. When there is no graphics adapter it returns an error that says so.
 - [ ] Add the 2D layer: `Canvas`, with `sprite` (a size, and a rotation about a pivot), `rect` and `line`. It draws in call order onto a texture it is handed, with nearest filtering and alpha blending.
 - [ ] Read a texture back into pixels. Test the layer with it and no window: a sprite's pixels, a quarter turn, a line's thickness, one thing drawn over another, and a half-transparent one. On a machine with no adapter these tests fail with a clear message; they don't pass silently.
@@ -46,6 +46,7 @@ None.
 
 - `game/Cargo.toml`, `game/crates/render/Cargo.toml`, `game/crates/game/Cargo.toml`
 - `game/crates/render/src/gpu.rs`, `game/crates/render/src/canvas.rs`, `game/crates/render/src/canvas.wgsl`, `game/crates/render/src/text.rs`, `game/crates/render/src/color.rs` (new)
+- `game/crates/render/src/color/tests.rs`, `game/crates/sim/src/rect/tests.rs` (new)
 - `game/crates/render/src/`: every file there today draws with macroquad
 - `game/crates/sim/src/rect.rs`
 - `game/crates/game/src/main.rs`, `game/crates/game/src/config.rs`, `game/crates/game/src/runtime.rs`, `game/crates/game/src/controls.rs`, `game/crates/game/src/in_game.rs`, `game/crates/game/src/tooltip.rs`, `game/crates/game/src/menu/`
@@ -66,3 +67,7 @@ None.
 - Inferred: keys are our own `Key` enum, with only the eight keys in use, named by physical place (mirrors `game/crates/sim/src/helper/direction.rs`). Held and pressed keys are `HashSet`s, as in macroquad.
 - Inferred: `Inputs` stays in `runtime.rs`, with tests in `runtime/tests.rs` and `controls/tests.rs` (mirrors `game/crates/sim/src/player/tests.rs`).
 - Inferred: `letterbox` in `runtime.rs` places the canvas in the window for both the mouse and the drawing, which were the same sum twice. The window's size isn't in `Inputs`, since only `letterbox` uses it.
+- Inferred: the colour constants are free constants in `render::color` (`RED`, not `Color::RED`), so call sites keep macroquad's names (mirrors `game/crates/data/src/consts.rs`). Only the five in use exist (mirrors `Key` in `game/crates/game/src/runtime.rs`).
+- Inferred: `hex_to_color` stays a function in its own file, now returning our `Color` (mirrors `game/crates/render/src/hex_to_color.rs` before the change).
+- Inferred: tests are in `rect/tests.rs` and `color/tests.rs`, and the hex test sits with the colour tests (mirrors `game/crates/sim/src/movement/tests.rs`).
+- Inferred: what is still macroquad's is imported by name, not with `prelude::*`, so the `use` lines show what the switch has left to replace (mirrors `game/crates/game/src/main.rs`). The `From<Color>` impl at the end of `color.rs`, and the test `the_constants_match_macroquads`, go when the game switches over.

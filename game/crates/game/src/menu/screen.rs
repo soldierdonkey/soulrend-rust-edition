@@ -1,7 +1,9 @@
 use data::assets;
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use data::ui::{SlotBinding, UiAction, WindowType};
-use macroquad::prelude::*;
+use glam::{Vec2, vec2};
+use macroquad::prelude::{DrawTextureParams, draw_texture_ex};
+use render::color::WHITE;
 use render::sprites;
 use render::threepatch::draw_3_patch_window;
 
@@ -37,7 +39,7 @@ impl Runtime {
                             texture,
                             0.0,
                             0.0,
-                            WHITE,
+                            WHITE.into(),
                             DrawTextureParams {
                                 dest_size: Some(vec2(LOGICAL_WIDTH, LOGICAL_HEIGHT)),
                                 ..Default::default()

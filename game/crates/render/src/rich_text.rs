@@ -1,8 +1,10 @@
 use data::assets;
 use data::consts::{FONT_SIZE, LINE_HEIGHT};
 use data::palette::Palette;
-use macroquad::prelude::*;
+use macroquad::prelude::{TextParams, draw_line, draw_text_ex, measure_text};
+use sim::rect::Rect;
 
+use crate::color::{Color, WHITE};
 use crate::hex_to_color::hex_to_color;
 use crate::sprites;
 use crate::threepatch::draw_3_patch_window;
@@ -246,7 +248,7 @@ pub fn draw_rich_text(
                             font: Some(font),
                             font_size: FONT_SIZE as u16,
                             font_scale: 1.0,
-                            color,
+                            color: color.into(),
                             ..Default::default()
                         },
                     );
@@ -258,7 +260,7 @@ pub fn draw_rich_text(
                             current_x + chunk_width,
                             current_y + 4.0,
                             2.0,
-                            color,
+                            color.into(),
                         );
                     }
                     if strikethrough {
@@ -268,7 +270,7 @@ pub fn draw_rich_text(
                             current_x + chunk_width,
                             current_y - (ascent * 0.5),
                             2.0,
-                            color,
+                            color.into(),
                         );
                     }
                     current_x += chunk_width;
@@ -284,7 +286,7 @@ pub fn draw_rich_text(
                         current_x + hr_width.min(actual_width),
                         rule_y,
                         4.0,
-                        color,
+                        color.into(),
                     );
                     current_x += hr_width;
                 }

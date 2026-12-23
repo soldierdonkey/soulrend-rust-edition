@@ -48,6 +48,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | movement | `game/crates/sim/src/movement.rs` | `Movement`: a step and its collisions |
 | movement | `game/crates/sim/src/movement/tests.rs` | Its tests |
 | movement | `game/crates/sim/src/rect.rs` | `Rect` |
+| movement | `game/crates/sim/src/rect/tests.rs` | Its tests |
 | movement | `game/crates/sim/src/creature.rs` | `Creature`: movement, kinematics and place |
 | movement | `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/actions.rs`, `game/crates/sim/src/player/attributes.rs`, `game/crates/sim/src/player/stats.rs` | `Player`, its `Actions`, `Attributes` and `Stats` |
 | movement | `game/crates/sim/src/player/tests.rs` | Its test |
@@ -82,6 +83,8 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | rendering | `game/crates/render/src/threepatch.rs` | `draw_3_patch_window` |
 | rendering | `game/crates/render/src/rich_text.rs` | `draw_rich_text` |
 | rendering | `game/crates/render/src/text.rs` | `draw_line_of_text` and `measure_line_of_text` |
+| rendering | `game/crates/render/src/color.rs` | `Color`, its constants, and its bytes |
+| rendering | `game/crates/render/src/color/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/hex_to_color.rs` | A hex number into a `Color` |
 | rendering | `game/crates/data/src/palette.rs` | `Palette`, `HexColor` and `ModularSprite` |
 | rendering | `game/assets/soulrend/palettes/`, `game/assets/soulrend/window/`, `game/assets/config/`, `game/assets/entity/` | Palettes, window skins, the font, an unused player sprite |

@@ -2,12 +2,15 @@ use std::f32::consts::{FRAC_PI_2, PI};
 
 use data::assets;
 use data::debug::debug_frame;
-use macroquad::prelude::*;
+use glam::vec2;
+use macroquad::prelude::{DrawTextureParams, draw_texture_ex};
+use sim::rect::Rect;
 
+use crate::color::WHITE;
 use crate::sprites;
 
 pub fn draw_3_patch_window(id: &str, dest_rect: Rect) {
-    let color = WHITE;
+    let color = WHITE.into();
     let corner_key = format!("{}/corner", id);
     let side_key = format!("{}/side", id);
     let center_key = format!("{}/center", id);

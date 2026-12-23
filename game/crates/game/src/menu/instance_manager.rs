@@ -1,5 +1,5 @@
 use data::consts::PROMPT_FONT_SIZE;
-use macroquad::prelude::*;
+use render::color::RED;
 use render::text::draw_line_of_text;
 
 use crate::runtime::{Inputs, Key, Runtime};

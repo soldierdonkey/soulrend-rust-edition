@@ -1,4 +1,4 @@
-use macroquad::prelude::*;
+use crate::color::Color;
 
 pub fn hex_to_color(hex: u32) -> Color {
     Color::from_rgba(
