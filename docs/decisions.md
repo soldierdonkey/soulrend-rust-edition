@@ -12,7 +12,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | --- | --- |
 | Genre | A 2D side-view roguelite soulslike RPG ([vision](vision.md)) |
 | Multiplayer | None |
-| Engine | Rust, drawing with wgpu. The code is on macroquad until the rewrite (2026-12-22) ([rendering](spec/rendering.md#the-wgpu-rewrite-planned)) |
+| Engine | Rust, drawing with wgpu (2026-12-22) ([rendering](spec/rendering.md#the-wgpu-rewrite-planned)) |
 | Workspace | Four crates, `data`, `sim`, `render` and `game`; `data` and `sim` never depend on the graphics or window libraries (2026-12-22) ([architecture](spec/architecture.md#crate-graph)) |
 | Units | One block is 1.0; y grows downward ([movement](spec/movement.md#model)) |
 | Canvas | A fixed 1920x1080 canvas scaled to the window with black bars ([rendering](spec/rendering.md#the-canvas)) |

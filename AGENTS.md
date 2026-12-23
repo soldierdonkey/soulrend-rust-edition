@@ -60,7 +60,7 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
 ## Conventions
 
 - Commit directly to `master` unless asked otherwise. **The only remote is `origin`, the GitHub repo `soldierdonkey/soulrend-rust-edition`. Push only when the owner asks, and don't add other remotes.**
-- The language and engine are Rust on macroquad, to be replaced by wgpu and winit (decisions: Engine, Window and input). The Rust project is in `game/`: `game/Cargo.toml` is a virtual workspace, and each crate lives in `game/crates/<name>/`. The rules between crates are in [architecture](docs/spec/architecture.md#crate-graph), and `game/scripts/check-crate-graph.sh` checks them.
+- The game is written in Rust. wgpu draws, and winit handles the window and input (decisions: Engine, Window and input). The Rust project is in `game/`: `game/Cargo.toml` is a virtual workspace, and each crate lives in `game/crates/<name>/`. The rules between crates are in [architecture](docs/spec/architecture.md#crate-graph), and `game/scripts/check-crate-graph.sh` checks them.
 - **`data` and `sim` never depend on macroquad, wgpu or a window library.** That is what lets tests and headless tools run with no window.
 - The textures from Faithful 32x are placeholders for development ([README.md](README.md#credits)).
 

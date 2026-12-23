@@ -36,5 +36,5 @@ Proposed on 2026-12-22 when this was written. Change them here if the plan chang
 
 ## Notes
 
-- 2026-12-22: `#[macroquad::main]` opens the window before `main`'s body runs. `main` has to become a plain function that parses the arguments and calls `macroquad::Window::from_config(window_conf(), game())` only for a windowed run.
+- 2026-12-23: `main` is a plain function, and the window opens in `app::run`. So `main` can parse the arguments first, and call `app::run` only for a windowed run.
 - 2026-12-22: `soulrend:test` is off `KNOWN_BROKEN`. `AssetError` has the file's path, for the report.

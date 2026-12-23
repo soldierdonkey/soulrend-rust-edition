@@ -27,6 +27,7 @@ None.
 
 ## Changes
 
+- 2026-12-23: macroquad is gone from the manifests, and 14 packages from `game/Cargo.lock`. No other version changed; `glam` stays at 0.27. macroquad had turned on `glam`'s `scalar-math`, which is now off. It doesn't affect `Vec2`, the only `glam` type in use: a scratch test of 20,000 movement steps gave the same bits before and after.
 - 2026-12-23: `game` depends on winit 0.30. No version already in `game/Cargo.lock` changed. No code uses macroquad any more, but it is still in the manifests.
 - 2026-12-23: `render` depends on `fontdue` 0.9.5, to make the letters. macroquad uses the same one, so it moved from 0.9.3 in `game/Cargo.lock`, with `ttf-parser` from 0.21 to 0.25. The letters are identical.
 - 2026-12-23: `render` depends on `png` 0.18, to decode the sprites. `game/Cargo.lock` keeps 0.17 beside it until macroquad goes, and no other version changed.

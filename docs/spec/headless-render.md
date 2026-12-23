@@ -34,7 +34,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 
 ### A run (planned)
 
-1. The command line is parsed before any window exists, and a headless run never opens one. `#[macroquad::main]` opens the window before `main`'s body runs, so until [the wgpu rewrite](rendering.md#the-wgpu-rewrite-planned) `main` becomes a plain function that calls `macroquad::Window::from_config` only when a window is wanted.
+1. The command line is parsed before any window exists, and a headless run never opens one.
 2. `data::assets::init` runs. A file that doesn't parse is a warning on stderr.
 3. The scene is built, and stepped `--ticks` times with no clock: the same `sim` step as the window, with empty `Actions` or the script's.
 4. The state dump goes to stdout. With `--out`, the last tick is also drawn on the canvas by the normal code and saved.

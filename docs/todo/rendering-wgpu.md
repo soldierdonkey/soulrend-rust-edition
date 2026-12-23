@@ -4,7 +4,7 @@ Replace macroquad with wgpu for drawing and winit for the window and input. A fr
 
 - **Feature:** `rendering` ([doc](../features/rendering.md)), with `main-loop` and `menus`
 - **Added:** 2026-12-22
-- **Progress:** 9/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 10/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** nothing in the workspace depends on macroquad, the game looks and plays as before, and a test draws the canvas with no window.
 
 ## Decisions
@@ -41,7 +41,7 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 - [x] Load sprites without macroquad: decode each PNG to RGBA (`game/assets/` has RGB and palette ones too) and make wgpu textures. Bake modular sprites from the decoded images, not from textures read back.
 - [x] Draw text: fontdue makes each letter once per size, into an atlas, and the 2D layer draws it. Add `measure_text` with macroquad's meaning for `width`, `height` and `offset_y`, since layout depends on them. Test the measurements.
 - [x] Switch over, in one commit. A winit application opens the borderless fullscreen window and runs the frame; the canvas is drawn and then scaled to the window with black bars. Every drawing function takes the `Canvas`. Handle a resize, a lost surface, the close button, vsync, and keys left held when the window loses focus.
-- [ ] Remove macroquad from `game/Cargo.toml`, with the note there that ties `glam` to it, and `#[macroquad::main]`. `main` is now a plain function.
+- [x] Remove macroquad from `game/Cargo.toml`, with the note there that ties `glam` to it, and `#[macroquad::main]`. `main` is now a plain function.
 - [ ] Make `game/scripts/check-crate-graph.sh` forbid wgpu and winit in `data` and `sim`, and check that it catches one added on purpose. Drop macroquad and miniquad from it.
 - [ ] Compare "after" frames with the "before" ones, and explain every difference. Letters may differ slightly: macroquad makes them at the display's pixel density, and the new code at the canvas's.
 - [ ] Round the tooltip's position to whole pixels, so that its letters stay even at half-pixel mouse positions. Test it with no window.
@@ -53,7 +53,7 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 - `game/Cargo.toml`, `game/crates/render/Cargo.toml`, `game/crates/game/Cargo.toml`
 - `game/crates/render/src/gpu.rs`, `game/crates/render/src/canvas.rs`, `game/crates/render/src/canvas.wgsl`, `game/crates/render/src/painter.rs`, `game/crates/render/src/pixels.rs`, `game/crates/render/src/font.rs`, `game/crates/render/src/letters.rs`, `game/crates/render/src/color.rs`, `game/crates/render/src/window_surface.rs`, `game/crates/game/src/app.rs`, `game/crates/game/src/frame.rs`, `game/crates/game/src/input_state.rs` (new)
 - `game/crates/render/src/color/tests.rs`, `game/crates/render/src/gpu/tests.rs`, `game/crates/render/src/canvas/tests.rs`, `game/crates/render/src/pixels/tests.rs`, `game/crates/render/src/sprites/tests.rs`, `game/crates/render/src/font/tests.rs`, `game/crates/render/src/letters/tests.rs`, `game/crates/render/src/window_surface/tests.rs`, `game/crates/render/src/threepatch/tests.rs`, `game/crates/render/src/rich_text/tests.rs`, `game/crates/game/src/app/tests.rs`, `game/crates/game/src/frame/tests.rs`, `game/crates/game/src/input_state/tests.rs`, `game/crates/sim/src/rect/tests.rs` (new)
-- `game/crates/render/src/`: every file there today draws with macroquad
+- `game/crates/render/src/`: the files that drew with macroquad
 - `game/crates/sim/src/rect.rs`
 - `game/crates/game/src/main.rs`, `game/crates/game/src/config.rs`, `game/crates/game/src/runtime.rs`, `game/crates/game/src/controls.rs`, `game/crates/game/src/in_game.rs`, `game/crates/game/src/tooltip.rs`, `game/crates/game/src/menu/`
 - `game/scripts/check-crate-graph.sh`
@@ -119,4 +119,5 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 - Inferred: `Key` and its places on the keyboard come from one list, the macro `keys!`, so a key can't be added without its place (mirrors `global_panic!` in `game/crates/data/src/debug.rs`, the repo's other macro).
 - Inferred: the game can't start without a window or a graphics adapter. It prints the message on stderr and exits with 1 (mirrors "Exit codes" in [headless-render](../spec/headless-render.md#exit-codes-planned)).
 - Inferred: `render` keeps the window's surface (`WindowSurface`), so `game` names no wgpu type (mirrors "`game` draws through it and never calls wgpu to draw" in [rendering](../spec/rendering.md#the-wgpu-rewrite-planned)).
-- Inferred: on macOS, a click that brings the window forward isn't a click in the game (mirrors macroquad: miniquad 0.4.8 doesn't implement `acceptsFirstMouse:`, and AppKit's default is no). winit's default is yes, so `config.rs` turns it off. This comes from the sources of both; it hasn't been tried in a window.
+- Inferred: on macOS, a click that brings the window forward isn't a click in the game (mirrors macroquad: miniquad 0.4.8 doesn't implement `acceptsFirstMouse:`, and AppKit's default is no). winit's default is yes, so `config.rs` turns it off. This comes from the sources of both. In a small window it worked with clicks sent by a program; a real mouse click hasn't been tried.
+- Inferred: `glam` stays at 0.27 without macroquad (mirrors "No other version changed" in [architecture](../features/architecture.md#changes)). Nothing needs a newer one. The workspace also compiles with 0.34.4, with no code changed, but the tests weren't run on it.

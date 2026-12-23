@@ -28,19 +28,18 @@ flowchart LR
     data --> game
     sim --> game
     render --> game
-    macroquad([macroquad]) --> render
-    macroquad --> game
     wgpu([wgpu]) --> render
+    winit([winit]) --> game
 ```
 
 An arrow points from a crate to the crate that uses it. The rules, checked by `game/scripts/check-crate-graph.sh`:
 
 - `data` depends on none of our crates.
-- `data` and `sim` never depend on a graphics or window library: macroquad, miniquad and wgpu today, and winit after [the rewrite](rendering.md#the-wgpu-rewrite-planned). The script checks only the first two so far.
+- `data` and `sim` never depend on a graphics or window library: wgpu, winit or any other. The script looks only for macroquad and miniquad so far, which nothing uses any more.
 - `sim` never depends on `render` or `game`.
 - `render` never depends on `game`. It reads `sim`'s types and never changes them.
 
-`sim`, `render` and `game` use `glam` directly, in the version macroquad re-exports, so `Vec2` is one type in every crate.
+`sim`, `render` and `game` use `glam` directly, in the one version the workspace sets, so `Vec2` is one type in every crate.
 
 ## Interfaces
 
@@ -52,7 +51,6 @@ None.
 
 ## Edge cases
 
-- **macroquad moves to a newer `glam`:** `[workspace.dependencies]` has to move with it, or `Vec2` becomes two types and `render` stops compiling.
 - **Methods across crates:** Rust doesn't allow `impl Player` in `render` or `game`. Drawing and input are functions that take the type, such as `draw_player(&player, …)`.
 
 ## Deferred

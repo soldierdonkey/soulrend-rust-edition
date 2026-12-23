@@ -12,7 +12,7 @@ Measure the frame time. There is no figure at all today: the frame-rate text in 
 - [ ] Time each frame of a windowed run, leaving out the first second, and print the mean, the 99th percentile and the slowest at the end.
 - [ ] Time the parts apart: the ticks, drawing the scene, and drawing the screen.
 - [ ] Add `--seconds N`, which ends a windowed run by itself, so that with `--script` an agent can measure the same run twice.
-- [ ] Add `--no-vsync`, through `Platform::swap_interval`, and check that it works on macOS: miniquad calls it only a hint. Without it, a figure says no more than that the display's rate was kept.
+- [ ] Add `--no-vsync`, through `present_mode` in `game/crates/render/src/window_surface.rs`, and check that it works on macOS. Without it, a figure says no more than that the display's rate was kept.
 - [ ] Remove the commented-out frame-rate text from `main.rs`, or put it in the overlay.
 - [ ] Agree a target with the owner, and add the check to rule 7 of [AGENTS.md](../../AGENTS.md). Change the lines in both skills that say there is no such check.
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
@@ -21,6 +21,7 @@ Measure the frame time. There is no figure at all today: the frame-rate text in 
 
 - `game/crates/game/src/frame_log.rs` (new)
 - `game/crates/game/src/main.rs`, `game/crates/game/src/config.rs`, `game/crates/game/src/args.rs`
+- `game/crates/render/src/window_surface.rs`
 - `AGENTS.md`, `.claude/skills/`
 
 ## Notes

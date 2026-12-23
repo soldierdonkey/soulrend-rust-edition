@@ -13,5 +13,4 @@ data.workspace = true
 sim.workspace = true
 render.workspace = true
 glam.workspace = true
-macroquad.workspace = true
 winit.workspace = true

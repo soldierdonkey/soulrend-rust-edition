@@ -52,7 +52,7 @@ A line of text is measured from its own letters. The width is every letter's ste
 
 ### The wgpu rewrite (planned)
 
-Rendering moved from macroquad to wgpu ([rendering-wgpu](../todo/rendering-wgpu.md)); what is left is to remove macroquad and compare. The canvas is a wgpu texture, drawn by the same code whether a window shows it or a headless run saves it. What the player sees doesn't change, except that the window is drawn at the display's own resolution.
+Rendering moved from macroquad to wgpu; [rendering-wgpu](../todo/rendering-wgpu.md) has what is left to do. The canvas is a wgpu texture, drawn by the same code whether a window shows it or a headless run saves it. What the player sees doesn't change, except that the window is drawn at the display's own resolution.
 
 A small 2D layer in `render` takes sprites (which can be rotated), solid rectangles, lines and text, and draws them in the order they were given, onto whichever texture it is handed. `game` draws through it and never calls wgpu to draw.
 

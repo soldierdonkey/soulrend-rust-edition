@@ -17,16 +17,13 @@ data = { path = "crates/data" }
 sim = { path = "crates/sim" }
 render = { path = "crates/render" }
 
-# Makes the letters. macroquad uses it too, and gets this version.
+# Makes the letters.
 fontdue = "0.9.5"
-# The same glam as macroquad re-exports, so `Vec2` is one type everywhere.
-# When macroquad moves to a newer glam, move this with it.
+# `Vec2`, for points and sizes.
 glam = "0.27"
 include_dir = "0.7.4"
-# Not used any more: docs/todo/rendering-wgpu.md removes it.
-macroquad = "0.4.14"
 noise = "0.9.0"
-# Decodes the sprites. macroquad has an older version of it, for its own loader.
+# Decodes the sprites.
 png = "0.18"
 # Waits on wgpu's async calls.
 pollster = "1.0"
