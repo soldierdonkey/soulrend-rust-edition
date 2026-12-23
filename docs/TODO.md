@@ -6,7 +6,7 @@ Progress = done steps / total steps in the todo file (rough).
 
 | Todo | Added | Progress | File |
 | --- | --- | --- | --- |
-| kinematics rework: finish the segment-and-joint kinematics, so the player is drawn. Creating an instance works, and drawing the player is next | 2026-12-22 | 8/13 | [todo/kinematics-rework.md](todo/kinematics-rework.md) |
+| kinematics rework: finish the segment-and-joint kinematics, so the player is drawn. Creating an instance works, and drawing the player is next | 2026-12-22 | 9/13 | [todo/kinematics-rework.md](todo/kinematics-rework.md) |
 | Headless tools: `--check assets` reports every asset that doesn't parse or points at something missing | 2026-12-22 | 0/8 | [todo/data-asset-check.md](todo/data-asset-check.md) |
 | Headless tools: the simulation steps at a fixed tick, apart from input and drawing, so a run can be repeated | 2026-12-22 | 1/10 | [todo/main-loop-fixed-tick.md](todo/main-loop-fixed-tick.md) |
 | Headless tools: `--headless --ticks N` runs the simulation with no window and prints the state | 2026-12-22 | 1/11 | [todo/headless-render-sim-run.md](todo/headless-render-sim-run.md) |

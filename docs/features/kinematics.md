@@ -1,13 +1,15 @@
 # kinematics
 
-A creature's body as segments and joints. Partway through a rework: a creature's limbs are built from its body's files, and nothing poses or draws them. Behaviour is in the spec: [kinematics](../spec/kinematics.md).
+A creature's body as segments and joints. Partway through a rework: a creature's limbs are built from its body's files, and its legs step with its walk, but nothing draws them. Behaviour is in the spec: [kinematics](../spec/kinematics.md).
 
 ## Files
 
 - `game/crates/data/src/kinematics.rs`: the registry types
 - `game/crates/data/src/kinematics/tests.rs`: their tests
-- `game/crates/sim/src/kinematics.rs`: the per-creature state
-- `game/crates/sim/src/kinematics/tests.rs`: its tests
+- `game/crates/sim/src/kinematics.rs`: the per-creature state, the limb solver and the walk
+- `game/crates/sim/src/kinematics/tests.rs`: their tests
+- `game/crates/sim/src/creature.rs`: `Creature::update`, which sets `facing` and poses the limbs
+- `game/crates/sim/src/creature/tests.rs`: its tests
 - `game/crates/sim/src/kinematics.rs.disabled`: the version before the rework, commented out and not compiled
 - `game/assets/soulrend/kinematics/`: the player's body, `soulrend:test`
 - `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/`: its parts
@@ -19,19 +21,24 @@ A creature's body as segments and joints. Partway through a rework: a creature's
 
 `solve_limb` works out the angles of a limb's two segments from where its end should be ([bending a limb](../spec/kinematics.md#bending-a-limb)). It is a pure function: its caller passes the lengths, and stores the angles.
 
-Nothing calls it yet, and nothing changes the state after `Creature::new`. What is left to do is in [kinematics-rework](../todo/kinematics-rework.md).
+`Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms and other limbs go through `Limb::hang`.
+
+Nothing draws the limbs yet. What is left to do is in [kinematics-rework](../todo/kinematics-rework.md).
 
 ## Config / tunables
 
-The player's body, in `game/assets/soulrend/`. Only the hitbox has an effect yet.
+The player's body, in `game/assets/soulrend/`. Widths and weights other than the hitbox's, the torso and the head have no effect yet.
 
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
 | `width`, `height` | `kinematics/test.ron` | 0.5, 1 blocks | The hitbox |
 | `width`, `height`, `vertical_offset` | `torso/test.ron` | 0.84375, 0.46875, 0 of the hitbox | The torso's size and place |
 | `width`, `height`, `weight` | `head/test.ron` | 0.25, 0.25 blocks, 5 | The head |
-| `walk_speed` | `legs/test.ron` | 0.2 s | Time per leg switch |
-| `friction` | `legs/test.ron` | 1 per leg | Leg drag in the walk |
+| `walk_speed` | `legs/test.ron` | 0.2 s | Time between one foot landing and the next |
+| `friction` | `legs/test.ron` | 1 per leg | How well a foot grips: 1 stays where it lands, 0 slides along under the body |
+| `stride` | `legs/test.ron` | 0.6 blocks | The most ground a foot covers in one step |
+| `step_height` | `legs/test.ron` | 0.1 blocks | How high a foot lifts in a full stride |
+| `pace_change` | `legs/test.ron` | 70 blocks/s² | How fast the feet take up a new speed |
 | `connection_point` | `limbs/test/*.ron` | per limb, of the hitbox | Shoulders and hips |
 | `length`, `width`, `weight` | `segments/test/*.ron`, `joints/test/*.ron` | per part, blocks | Half limbs, and the joints over them |
 
@@ -45,9 +52,23 @@ The player's body, in `game/assets/soulrend/`. Only the hitbox has an effect yet
 - `a_limb_reaches_its_target_with_its_knee_on_the_side_it_bends`: `solve_limb` against angles worked out by hand, with equal and unequal lengths.
 - `a_target_too_far_away_leaves_the_limb_straight_towards_it`, `a_target_too_close_folds_the_limb_flat`, `a_target_at_the_hip_still_gives_angles`: the targets it can't reach, and the one with no direction.
 - `the_end_is_always_as_near_the_target_as_the_limb_reaches`: a sweep all the way round, from the hip to past full reach. Also checks that the two angles are at most π apart.
+- `every_leg_set_can_walk` (`data`): the numbers of every leg set in the assets are ones the walk can use.
+- `a_foot_grips_lifts_and_comes_forward`: `foot_offset` against places worked out separately, with a leg set made in the test.
+- `knees_bend_forward_and_elbows_back`, `each_joint_balances_its_own_way`.
+- `the_walk_is_the_same_at_any_step_length`, `a_turn_through_a_pace_of_zero_keeps_its_place_in_the_walk`, `a_leg_set_with_no_legs_does_nothing`, `one_leg_and_three_legs_can_walk`.
+
+A whole creature on a small map, in `game/crates/sim/src/creature/tests.rs`:
+
+- `standing_puts_the_feet_under_the_hips`, `pushing_a_wall_stands_still`, `feet_gather_under_the_hips_in_the_air`, `arms_hang_at_rest`.
+- `walking_steps_the_legs_in_turn`: the only one with numbers that follow from `legs/test.ron`, so change it when that is tuned. `a_gripping_foot_stays_put_on_the_ground` depends on when a leg lands.
+- `feet_stay_within_reach`: through a walk, turns, stops, jumps and landings, no foot goes out of reach, below the hitbox, or far in one step.
+- `a_creature_faces_the_way_it_last_went`, in the air and against a wall too.
+
+How the walk looks can only be judged once the player is drawn.
 
 ## Changes
 
+- 2026-12-23: the legs step with the walk, and arms hang. Added `Facing`, `LegSet::pace`, and `stride`, `step_height` and `pace_change` in `LegSetRegistryData`. `Player::move_player` calls `Creature::update`. The player isn't drawn yet, so it wasn't checked in the running game.
 - 2026-12-23: added `solve_limb` and `Bend`. Nothing calls them yet, so nothing was checked in the running game.
 - 2026-12-23: `Creature::new` builds `KinematicsData` from the body's files, at rest, in place of an empty one. `LegSet` and `Limb` keep their registry key, and the state types have no `Default`. Nothing a player sees changed, so it wasn't checked in the running game.
 - 2026-12-22: the player's body is in RON, in the new format, so creating an instance works. Added `HeadRegistryData`; sizes are in blocks; the held weapon moved from `ArmPairRegistryData` to `ArmPair`. By hand, in a windowed scratch copy with scripted keys and a fixed 60 Hz step: creating an instance, walking both ways, a jump and its landing, and leaving.

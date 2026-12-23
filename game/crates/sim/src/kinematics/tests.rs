@@ -82,6 +82,7 @@ fn a_new_creature_is_at_rest() {
         .walk_speed;
     assert_eq!(leg_set.current_leg, 0);
     assert_eq!(leg_set.time_until_next_leg, walk_speed);
+    assert_eq!(leg_set.pace, 0.0);
 }
 
 #[test]
@@ -293,5 +294,161 @@ fn the_end_is_always_as_near_the_target_as_the_limb_reaches() {
                 );
             }
         }
+    }
+}
+
+/// Built by hand, so tuning a body's file doesn't move the test that uses it.
+fn hand_built_leg_set() -> LegSetRegistryData {
+    LegSetRegistryData {
+        legs: Vec::new(),
+        walk_speed: 0.2,
+        friction: Vec::new(),
+        stride: 0.6,
+        step_height: 0.1,
+        pace_change: 70.0,
+    }
+}
+
+#[test]
+fn a_foot_grips_lifts_and_comes_forward() {
+    let leg_set = hand_built_leg_set();
+    // (pace, friction, age, expected)
+    let cases = [
+        // At full pace: lands in front, passes the hip, leaves the ground
+        // behind, and swings forward.
+        (7.0, 1.0, 0.0, vec2(0.3, 0.0)),
+        (7.0, 1.0, 0.042857, vec2(0.0, 0.0)),
+        (7.0, 1.0, 0.085714, vec2(-0.3, 0.0)),
+        (7.0, 1.0, 0.242857, vec2(0.0, -0.1)),
+        // Half the friction: on the ground for twice as long.
+        (7.0, 0.5, 0.085714, vec2(0.0, 0.0)),
+        (7.0, 0.5, 0.285714, vec2(0.0, -0.1)),
+        // No friction: never steps.
+        (7.0, 0.0, 0.0, Vec2::ZERO),
+        (7.0, 0.0, 0.3, Vec2::ZERO),
+        // Slow: on the ground for half the cycle, with a small, low step.
+        (1.0, 1.0, 0.0, vec2(0.1, 0.0)),
+        (1.0, 1.0, 0.1, vec2(0.0, 0.0)),
+        (1.0, 1.0, 0.2, vec2(-0.1, 0.0)),
+        (1.0, 1.0, 0.3, vec2(0.0, -0.033333)),
+        // To the left, and standing.
+        (-7.0, 1.0, 0.0, vec2(-0.3, 0.0)),
+        (-7.0, 1.0, 0.242857, vec2(0.0, -0.1)),
+        (0.0, 1.0, 0.0, Vec2::ZERO),
+        (0.0, 1.0, 0.3, Vec2::ZERO),
+    ];
+    for (pace, friction, age, expected) in cases {
+        let offset = foot_offset(pace, friction, age, 0.4, &leg_set);
+        assert!(
+            offset.abs_diff_eq(expected, 1e-4),
+            "pace {pace}, friction {friction}, age {age}: {offset}"
+        );
+    }
+}
+
+#[test]
+fn knees_bend_forward_and_elbows_back() {
+    assert_eq!(Facing::Right.knee(), Bend::Right);
+    assert_eq!(Facing::Right.elbow(), Bend::Left);
+    assert_eq!(Facing::Left.knee(), Bend::Left);
+    assert_eq!(Facing::Left.elbow(), Bend::Right);
+}
+
+/// The player has a `Flat` foot, a `Midpoint` knee and a `Controlled` hand.
+#[test]
+fn each_joint_balances_its_own_way() {
+    assets::init();
+    let mut kinematics = Creature::new().kinematics;
+    let end = vec2(0.2, 0.2);
+
+    let leg = &mut kinematics.leg_set.legs[0];
+    leg.connection.angle = 1.0;
+    leg.pose(end, Bend::Right);
+    let midpoint = (leg.upper.angle + leg.lower.angle) / 2.0;
+    assert!(midpoint.abs() > 0.1, "off to one side: {midpoint}");
+    assert_eq!(leg.connection.angle, 0.0);
+    assert_eq!(leg.bend.angle, midpoint);
+
+    let arm = &mut kinematics.arm_pairs[0].arms.0;
+    arm.connection.angle = 1.0;
+    arm.pose(end, Bend::Right);
+    assert_eq!(arm.connection.angle, 1.0);
+}
+
+/// Walks a leg set right for half a second.
+fn walk(leg_set: &mut LegSet, steps: usize) {
+    for _ in 0..steps {
+        leg_set.update(7.0, 1.0, Facing::Right, 0.5 / steps as f32);
+    }
+}
+
+fn leg_angles(leg_set: &LegSet) -> Vec<f32> {
+    let angles = |leg: &Limb| [leg.upper.angle, leg.lower.angle, leg.bend.angle];
+    leg_set.legs.iter().flat_map(angles).collect()
+}
+
+#[test]
+fn the_walk_is_the_same_at_any_step_length() {
+    assets::init();
+    let mut coarse = Creature::new().kinematics.leg_set;
+    let mut fine = coarse.clone();
+    walk(&mut coarse, 30);
+    walk(&mut fine, 120);
+    assert_eq!(coarse.current_leg, fine.current_leg);
+    for (a, b) in leg_angles(&coarse).iter().zip(leg_angles(&fine)) {
+        assert!((a - b).abs() < 1e-3, "{a} and {b}");
+    }
+}
+
+#[test]
+fn a_turn_through_a_pace_of_zero_keeps_its_place_in_the_walk() {
+    assets::init();
+    let mut leg_set = Creature::new().kinematics.leg_set;
+    let dt = 1.0 / 60.0;
+    let pace_change = assets::legset::get(&leg_set.registry_data)
+        .unwrap()
+        .pace_change;
+    leg_set.current_leg = 1;
+    leg_set.pace = pace_change * dt;
+    leg_set.update(-7.0, 1.0, Facing::Left, dt);
+    assert_eq!((leg_set.pace, leg_set.current_leg), (0.0, 1));
+
+    // Standing still starts the walk over.
+    leg_set.update(0.0, 1.0, Facing::Left, dt);
+    assert_eq!((leg_set.pace, leg_set.current_leg), (0.0, 0));
+}
+
+#[test]
+fn a_leg_set_with_no_legs_does_nothing() {
+    assets::init();
+    let mut leg_set = Creature::new().kinematics.leg_set;
+    leg_set.legs.clear();
+    walk(&mut leg_set, 30);
+    assert_eq!(leg_set.current_leg, 0);
+}
+
+#[test]
+fn one_leg_and_three_legs_can_walk() {
+    assets::init();
+    let two = Creature::new().kinematics.leg_set;
+    let mut one = two.clone();
+    one.legs.pop();
+    // The third leg has no `friction` in the file, so it grips.
+    let mut three = two.clone();
+    three.legs.push(two.legs[0].clone());
+
+    for mut leg_set in [one, three] {
+        let count = leg_set.legs.len();
+        let mut standing = leg_set.clone();
+        standing.update(0.0, 1.0, Facing::Right, 0.1);
+        let mut stepped = vec![false; count];
+        for _ in 0..60 {
+            leg_set.update(7.0, 1.0, Facing::Right, 1.0 / 60.0);
+            assert!(leg_angles(&leg_set).iter().all(|angle| angle.is_finite()));
+            for (i, leg) in leg_set.legs.iter().enumerate() {
+                stepped[i] |= (leg.upper.angle - standing.legs[i].upper.angle).abs() > 0.1;
+            }
+        }
+        assert_eq!(stepped, vec![true; count]);
     }
 }

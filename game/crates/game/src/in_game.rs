@@ -41,6 +41,5 @@ impl InGameState {
             scene.tiles.width as usize,
             scene.tiles.height as usize,
         );
-        // self.player.creature.kinematics.update(frame_time);
     }
 }

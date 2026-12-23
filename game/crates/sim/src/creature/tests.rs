@@ -1,0 +1,256 @@
+use data::assets;
+use glam::{Vec2, vec2};
+
+use super::*;
+use crate::kinematics::Limb;
+
+const DT: f32 = 1.0 / 60.0;
+
+/// A 20 x 10 map with solid ground from row 8 and a wall at column 12.
+fn arena() -> SceneMap {
+    let mut map = SceneMap::new(20, 10);
+    for (y, row) in map.tiles.iter_mut().enumerate() {
+        for (x, tile) in row.iter_mut().enumerate() {
+            if y >= 8 || x == 12 {
+                tile.update("test:grass".to_string());
+            }
+        }
+    }
+    map
+}
+
+fn actions(direction: Direction, vertical: Direction) -> Actions {
+    Actions {
+        direction,
+        vertical,
+        dash: false,
+    }
+}
+
+fn walk(direction: Direction) -> Actions {
+    actions(direction, Direction::None)
+}
+
+fn run(creature: &mut Creature, map: &SceneMap, actions: &Actions, ticks: usize) {
+    for _ in 0..ticks {
+        creature.update(actions, map, DT);
+    }
+}
+
+/// The player's body, standing on the ground at column 4.
+fn standing_creature() -> (Creature, SceneMap) {
+    assets::init();
+    let map = arena();
+    let mut creature = Creature::new();
+    creature.movement.position = vec2(4.0, 6.5);
+    run(&mut creature, &map, &Actions::new(), 60);
+    assert!(creature.movement.is_grounded);
+    (creature, map)
+}
+
+/// From a leg's hip to its knee, and from its hip to the end of the limb, by the
+/// formula in docs/spec/kinematics.md#angles.
+fn knee_and_foot(leg: &Limb) -> (Vec2, Vec2) {
+    let along = |key: &str, angle: f32| {
+        assets::segment::get(key).unwrap().length * vec2(-angle.sin(), angle.cos())
+    };
+    let knee = along(&leg.upper.registry_data, leg.upper.angle);
+    let foot = knee + along(&leg.lower.registry_data, leg.lower.angle);
+    (knee, foot)
+}
+
+fn foot(creature: &Creature, leg: usize) -> Vec2 {
+    knee_and_foot(&creature.kinematics.leg_set.legs[leg]).1
+}
+
+/// The foot's place when standing: straight below the hip, its sole on the ground.
+fn foot_at_rest(creature: &Creature, leg: usize) -> Vec2 {
+    let leg = &creature.kinematics.leg_set.legs[leg];
+    let hip = assets::limb::get(&leg.registry_data)
+        .unwrap()
+        .connection_point
+        .1;
+    let foot = assets::joint::get(&leg.connection.registry_data).unwrap();
+    vec2(
+        0.0,
+        (1.0 - hip) * creature.movement.size.y - foot.length / 2.0,
+    )
+}
+
+fn assert_feet_at_rest(creature: &Creature) {
+    for leg in 0..creature.kinematics.leg_set.legs.len() {
+        let foot = foot(creature, leg);
+        let rest = foot_at_rest(creature, leg);
+        assert!(
+            foot.abs_diff_eq(rest, 1e-4),
+            "leg {leg}: {foot}, not {rest}"
+        );
+    }
+}
+
+#[test]
+fn standing_puts_the_feet_under_the_hips() {
+    let (creature, _) = standing_creature();
+    assert_feet_at_rest(&creature);
+    for leg in &creature.kinematics.leg_set.legs {
+        assert!(leg.upper.angle < -0.5, "the knee is bent forward");
+        assert!((leg.upper.angle + leg.lower.angle).abs() < 1e-4);
+        assert!(leg.bend.angle.abs() < 1e-4);
+        assert_eq!(leg.connection.angle, 0.0);
+    }
+}
+
+/// The only test here with numbers that follow from the player's leg set, so the
+/// one to change when that is tuned.
+#[test]
+fn walking_steps_the_legs_in_turn() {
+    let (mut creature, map) = standing_creature();
+    let right = walk(Direction::Right);
+    let offset = |creature: &Creature, leg| foot(creature, leg) - foot_at_rest(creature, leg);
+
+    run(&mut creature, &map, &right, 1);
+    assert_eq!(creature.kinematics.leg_set.current_leg, 0);
+    let (front, back) = (offset(&creature, 0), offset(&creature, 1));
+    assert!(front.abs_diff_eq(vec2(0.0972, 0.0), 1e-3), "{front}");
+    assert!(back.abs_diff_eq(vec2(-0.1121, -0.0101), 1e-3), "{back}");
+
+    // Not on tick 12, when the leg changes: rounding decides which side it falls.
+    run(&mut creature, &map, &right, 14);
+    assert_eq!(creature.kinematics.leg_set.current_leg, 1);
+    let lifted = offset(&creature, 0);
+    assert!((lifted.y + 0.0997).abs() < 1e-3, "{lifted}");
+
+    run(&mut creature, &map, &right, 12);
+    assert_eq!(creature.kinematics.leg_set.current_leg, 0);
+}
+
+#[test]
+fn a_gripping_foot_stays_put_on_the_ground() {
+    let (mut creature, map) = standing_creature();
+    let right = walk(Direction::Right);
+    // Leg 1 lands on tick 12 or 13, and grips until tick 17.
+    run(&mut creature, &map, &right, 14);
+    let in_the_world = |creature: &Creature| creature.movement.position + foot(creature, 1);
+    let landed = in_the_world(&creature);
+    for _ in 0..3 {
+        run(&mut creature, &map, &right, 1);
+        let now = in_the_world(&creature);
+        assert!(now.abs_diff_eq(landed, 1e-3), "{landed} to {now}");
+    }
+}
+
+#[test]
+fn feet_stay_within_reach() {
+    let (mut creature, map) = standing_creature();
+    let script = [
+        (walk(Direction::Right), 40),
+        (walk(Direction::Left), 40),
+        (walk(Direction::None), 30),
+        (actions(Direction::Right, Direction::Up), 20),
+        (walk(Direction::Left), 60),
+        (actions(Direction::None, Direction::Up), 80),
+    ];
+    let mut feet = [foot(&creature, 0), foot(&creature, 1)];
+    let mut jumped = false;
+    for (actions, ticks) in script {
+        for _ in 0..ticks {
+            run(&mut creature, &map, &actions, 1);
+            jumped |= !creature.movement.is_grounded;
+            for (leg, before) in feet.iter_mut().enumerate() {
+                let limb = &creature.kinematics.leg_set.legs[leg];
+                let length: f32 = [&limb.upper, &limb.lower]
+                    .map(|segment| assets::segment::get(&segment.registry_data).unwrap().length)
+                    .iter()
+                    .sum();
+                let foot = foot(&creature, leg);
+                // A target out of reach would leave the leg straight.
+                assert!(foot.length() < length - 0.01, "leg {leg}: {foot}");
+                assert!(foot.y <= foot_at_rest(&creature, leg).y + 1e-4, "{foot}");
+                assert!(foot.distance(*before) < 0.2, "{before} jumps to {foot}");
+                *before = foot;
+            }
+        }
+    }
+    assert!(jumped);
+}
+
+fn assert_faces(creature: &Creature, facing: Facing) {
+    assert_eq!(creature.facing, facing);
+    for leg in &creature.kinematics.leg_set.legs {
+        // Which side of the line from hip to foot the knee is on.
+        let (knee, foot) = knee_and_foot(leg);
+        let side = knee.perp_dot(foot);
+        match facing {
+            Facing::Right => assert!(side > 0.0, "{side}"),
+            Facing::Left => assert!(side < 0.0, "{side}"),
+        }
+    }
+}
+
+#[test]
+fn a_creature_faces_the_way_it_last_went() {
+    let (mut creature, map) = standing_creature();
+    assert_faces(&creature, Facing::Right);
+    run(&mut creature, &map, &walk(Direction::Left), 5);
+    assert_faces(&creature, Facing::Left);
+    run(&mut creature, &map, &Actions::new(), 60);
+    assert_faces(&creature, Facing::Left);
+
+    // In the air.
+    let jump = actions(Direction::None, Direction::Up);
+    run(&mut creature, &map, &jump, 5);
+    run(&mut creature, &map, &walk(Direction::Right), 1);
+    assert!(!creature.movement.is_grounded);
+    assert_faces(&creature, Facing::Right);
+
+    // Away from a wall it was pushing, and back towards it.
+    run(&mut creature, &map, &walk(Direction::Right), 120);
+    assert_eq!(creature.movement.velocity.x, 0.0);
+    run(&mut creature, &map, &walk(Direction::Left), 1);
+    assert_faces(&creature, Facing::Left);
+    run(&mut creature, &map, &walk(Direction::Right), 20);
+    assert_eq!(creature.movement.velocity.x, 0.0);
+    assert_faces(&creature, Facing::Right);
+}
+
+#[test]
+fn pushing_a_wall_stands_still() {
+    let (mut creature, map) = standing_creature();
+    creature.movement.position.x = 11.0;
+    run(&mut creature, &map, &walk(Direction::Right), 30);
+    assert_eq!(creature.movement.position.x, 11.5);
+    assert_feet_at_rest(&creature);
+}
+
+/// In the air the feet gather below the hips, however fast the creature goes.
+#[test]
+fn feet_gather_under_the_hips_in_the_air() {
+    let (mut creature, map) = standing_creature();
+    run(&mut creature, &map, &walk(Direction::Right), 15);
+    let jump = actions(Direction::Right, Direction::Up);
+    run(&mut creature, &map, &jump, 10);
+    assert!(!creature.movement.is_grounded && creature.movement.velocity.x > 0.0);
+    assert_feet_at_rest(&creature);
+}
+
+#[test]
+fn arms_hang_at_rest() {
+    let (mut creature, map) = standing_creature();
+    let jump = actions(Direction::Left, Direction::Up);
+    for actions in [walk(Direction::Right), jump] {
+        for _ in 0..30 {
+            run(&mut creature, &map, &actions, 1);
+            for pair in &creature.kinematics.arm_pairs {
+                for arm in [&pair.arms.0, &pair.arms.1] {
+                    let angles = [
+                        arm.upper.angle,
+                        arm.lower.angle,
+                        arm.connection.angle,
+                        arm.bend.angle,
+                    ];
+                    assert_eq!(angles, [0.0; 4]);
+                }
+            }
+        }
+    }
+}

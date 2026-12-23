@@ -1,7 +1,12 @@
+use std::f32::consts::PI;
+
 use data::assets;
 use data::items::HeldWeapon;
-use glam::Vec2;
+use data::kinematics::{JointBalance, JointRegistryData, LegSetRegistryData};
+use glam::{Vec2, vec2};
 use serde::Deserialize;
+
+use crate::helper::approach::approach;
 
 //====================================================================================================================
 //
@@ -30,7 +35,7 @@ pub struct KinematicsData {
 }
 
 impl KinematicsData {
-    /// A body at rest: every part hangs straight down.
+    /// Every part hangs straight down until the first update.
     pub fn new(kinematics_id: &str) -> Self {
         let body = assets::kinematics::get(kinematics_id)
             .unwrap_or_else(|| data::global_panic!(data kinematics kinematics_id));
@@ -40,14 +45,28 @@ impl KinematicsData {
             other_limbs: body.other_limbs.iter().map(|key| Limb::new(key)).collect(),
         }
     }
+
+    /// Steps the legs, and hangs the arms and other limbs straight down.
+    /// `velocity` is along the ground, and 0 in the air.
+    pub fn update(&mut self, velocity: f32, hitbox_height: f32, facing: Facing, dt: f32) {
+        self.leg_set.update(velocity, hitbox_height, facing, dt);
+        let arms = self
+            .arm_pairs
+            .iter_mut()
+            .flat_map(|pair| [&mut pair.arms.0, &mut pair.arms.1]);
+        for limb in arms.chain(&mut self.other_limbs) {
+            limb.hang(facing.elbow());
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct LegSet {
     pub registry_data: String, //LegSetRegistryData
     pub legs: Vec<Limb>,
-    pub current_leg: usize,
+    pub current_leg: usize,       // The leg that landed last
     pub time_until_next_leg: f32, // In seconds
+    pub pace: f32, // The walk the feet follow, in blocks per second, positive to the right
 }
 
 impl LegSet {
@@ -59,8 +78,73 @@ impl LegSet {
             legs: leg_set.legs.iter().map(|key| Limb::new(key)).collect(),
             current_leg: 0,
             time_until_next_leg: leg_set.walk_speed,
+            pace: 0.0,
         }
     }
+
+    /// One step of the walk (docs/spec/kinematics.md#the-walk).
+    pub fn update(&mut self, velocity: f32, hitbox_height: f32, facing: Facing, dt: f32) {
+        let count = self.legs.len();
+        if count == 0 {
+            return;
+        }
+        let key = &self.registry_data;
+        let leg_set =
+            assets::legset::get(key).unwrap_or_else(|| data::global_panic!(data legset key));
+        let walk_speed = leg_set.walk_speed;
+
+        self.pace = approach(self.pace, velocity, leg_set.pace_change * dt);
+        // Both, because a turn can pass through a pace of exactly 0.
+        if self.pace == 0.0 && velocity == 0.0 {
+            self.current_leg = 0;
+            self.time_until_next_leg = walk_speed;
+        } else {
+            self.time_until_next_leg -= dt;
+            while self.time_until_next_leg <= 0.0 {
+                self.time_until_next_leg += walk_speed;
+                self.current_leg = (self.current_leg + 1) % count;
+            }
+        }
+
+        let cycle = count as f32 * walk_speed;
+        let since_landing = walk_speed - self.time_until_next_leg;
+        for (i, leg) in self.legs.iter_mut().enumerate() {
+            let landings_ago = (self.current_leg + count - i) % count;
+            let age = since_landing + landings_ago as f32 * walk_speed;
+            // A leg with no friction listed grips.
+            let friction = leg_set.friction.get(i).copied().unwrap_or(1.0);
+            let rest = vec2(0.0, leg.standing_drop(hitbox_height));
+            let offset = foot_offset(self.pace, friction, age, cycle, leg_set);
+            leg.pose(rest + offset, facing.knee());
+        }
+    }
+}
+
+/// Where a foot is from where it rests, `age` seconds after it last landed.
+/// `cycle` is the time from one of its landings to the next.
+fn foot_offset(
+    pace: f32,
+    friction: f32,
+    age: f32,
+    cycle: f32,
+    leg_set: &LegSetRegistryData,
+) -> Vec2 {
+    // How fast the ground carries the foot back past the body.
+    let back = pace.abs() * friction;
+    // At a `back` of 0 the division is infinite, and `min` drops it.
+    let contact = (cycle / 2.0).min(leg_set.stride / back);
+    let half = back * contact / 2.0;
+    let (forward, lift) = if age < contact {
+        (half - back * age, 0.0)
+    } else {
+        let s = (age - contact) / (cycle - contact);
+        let height = leg_set.step_height * (2.0 * half / leg_set.stride);
+        (
+            -half + 2.0 * half * s * s * (3.0 - 2.0 * s),
+            height * (PI * s).sin(),
+        )
+    };
+    vec2(forward * pace.signum(), -lift)
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -101,6 +185,36 @@ impl Limb {
             bend: Joint::new(&limb.bend),
         }
     }
+
+    /// Puts the hand or foot at `end`, measured from the shoulder or hip.
+    pub fn pose(&mut self, end: Vec2, bend: Bend) {
+        let (upper, lower) = solve_limb(
+            Vec2::ZERO,
+            end,
+            self.upper.length(),
+            self.lower.length(),
+            bend,
+        );
+        self.upper.angle = upper;
+        self.lower.angle = lower;
+        let midpoint = (upper + lower) / 2.0;
+        self.connection.balance(midpoint);
+        self.bend.balance(midpoint);
+    }
+
+    /// Straight down.
+    fn hang(&mut self, bend: Bend) {
+        let length = self.upper.length() + self.lower.length();
+        self.pose(vec2(0.0, length), bend);
+    }
+
+    /// How far below its hip a leg ends when it stands with its sole on the
+    /// bottom of the hitbox. The limb ends at the middle of the foot.
+    fn standing_drop(&self, hitbox_height: f32) -> f32 {
+        let key = &self.registry_data;
+        let limb = assets::limb::get(key).unwrap_or_else(|| data::global_panic!(data limb key));
+        (1.0 - limb.connection_point.1) * hitbox_height - self.connection.length() / 2.0
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -120,6 +234,13 @@ impl Segment {
             angle: 0.0,
         }
     }
+
+    fn length(&self) -> f32 {
+        let key = &self.registry_data;
+        assets::segment::get(key)
+            .unwrap_or_else(|| data::global_panic!(data segment key))
+            .length
+    }
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -137,6 +258,47 @@ impl Joint {
         Self {
             registry_data: key.to_string(),
             angle: 0.0,
+        }
+    }
+
+    fn blueprint(&self) -> &JointRegistryData {
+        let key = &self.registry_data;
+        assets::joint::get(key).unwrap_or_else(|| data::global_panic!(data joint key))
+    }
+
+    fn length(&self) -> f32 {
+        self.blueprint().length
+    }
+
+    /// `midpoint` is the angle halfway between the limb's segments.
+    fn balance(&mut self, midpoint: f32) {
+        match self.blueprint().balance {
+            JointBalance::Flat => self.angle = 0.0,
+            JointBalance::Midpoint => self.angle = midpoint,
+            JointBalance::Controlled => {}
+        }
+    }
+}
+
+/// Which way a creature faces. Knees bend forward and elbows back.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum Facing {
+    Left,
+    Right,
+}
+
+impl Facing {
+    pub fn knee(self) -> Bend {
+        match self {
+            Facing::Left => Bend::Left,
+            Facing::Right => Bend::Right,
+        }
+    }
+
+    pub fn elbow(self) -> Bend {
+        match self {
+            Facing::Left => Bend::Right,
+            Facing::Right => Bend::Left,
         }
     }
 }

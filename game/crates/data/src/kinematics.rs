@@ -43,8 +43,11 @@ pub struct HeadRegistryData {
 #[derive(Debug, Clone, Deserialize)]
 pub struct LegSetRegistryData {
     pub legs: Vec<String>,  //LimbRegistryData
-    pub walk_speed: f32,    // how many seconds per one leg switch.
-    pub friction: Vec<f32>, // normalized friction of leg, used for leg-drag walk animations.
+    pub walk_speed: f32,    // how many seconds per one leg switch. More than 0.
+    pub friction: Vec<f32>, // One per leg: 1 grips the ground, 0 slides along under the body.
+    pub stride: f32,        // The most ground a foot covers in one step, in blocks. More than 0.
+    pub step_height: f32,   // How high a foot lifts in a full stride, in blocks
+    pub pace_change: f32,   // How fast the feet take up a new speed, in blocks/s². More than 0.
 }
 
 #[derive(Debug, Clone, Deserialize)]

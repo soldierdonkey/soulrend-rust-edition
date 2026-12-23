@@ -1,6 +1,7 @@
 use serde::Deserialize;
 
-use crate::kinematics::KinematicsData;
+use crate::helper::direction::Direction;
+use crate::kinematics::{Facing, KinematicsData};
 use crate::movement::Movement;
 use crate::player::Actions;
 use crate::scene::SceneMap;
@@ -11,6 +12,7 @@ pub struct Creature {
     pub world: usize,
     pub scene: usize,
     pub kinematics: KinematicsData,
+    pub facing: Facing,
 }
 
 impl Creature {
@@ -22,16 +24,27 @@ impl Creature {
             world: 0,
             scene: 0,
             kinematics,
+            facing: Facing::Right,
         }
     }
 
-    /// Primary tick called every frame to update position, collisions, animations, and leg IK.
+    /// One step: moves the creature, turns it the way it is asked to go, and
+    /// poses its limbs.
     pub fn update(&mut self, actions: &Actions, scene_map: &SceneMap, dt: f32) {
-        // 1. Physics and movement update
         self.movement.update(actions, scene_map, dt);
-
-        // 2. Skeletal spring decay update
-        // self.kinematics.update(dt);
+        match actions.direction {
+            Direction::Left => self.facing = Facing::Left,
+            Direction::Right => self.facing = Facing::Right,
+            _ => {}
+        }
+        // In the air there is no ground to walk along.
+        let velocity = if self.movement.is_grounded {
+            self.movement.velocity.x
+        } else {
+            0.0
+        };
+        self.kinematics
+            .update(velocity, self.movement.size.y, self.facing, dt);
     }
 
     // /// Draws the creature at top_left_pos in pixel coordinates.
@@ -40,3 +53,6 @@ impl Creature {
     //     self.kinematics.draw(top_left_pos, Some(leg_targets));
     // }
 }
+
+#[cfg(test)]
+mod tests;

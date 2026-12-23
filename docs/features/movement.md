@@ -8,14 +8,15 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 - `game/crates/sim/src/movement/tests.rs`: its tests
 - `game/crates/sim/src/rect.rs`: `Rect`
 - `game/crates/sim/src/rect/tests.rs`: its tests
-- `game/crates/sim/src/creature.rs`: `Creature`: movement, kinematics and place
+- `game/crates/sim/src/creature.rs`: `Creature`: movement, kinematics, facing and place
+- `game/crates/sim/src/creature/tests.rs`: its tests, which are about [kinematics](kinematics.md#tests)
 - `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/actions.rs`, `game/crates/sim/src/player/attributes.rs`, `game/crates/sim/src/player/stats.rs`: `Player`, its `Actions`, `Attributes` and `Stats`
-- `game/crates/sim/src/player/tests.rs`: its test
+- `game/crates/sim/src/player/tests.rs`: its tests
 - `game/crates/sim/src/helper.rs`, `game/crates/sim/src/helper/approach.rs`, `game/crates/sim/src/helper/direction.rs`: `Vec2` for serde, `approach`, `Direction`
 
 ## How it works
 
-`game` fills `Player::actions`, then calls `Player::move_player`, which calls `Movement::update`.
+`game` fills `Player::actions`, then calls `Player::move_player`, which calls `Creature::update`. That calls `Movement::update`, then poses the limbs ([kinematics](kinematics.md#how-it-works)).
 
 ## Config / tunables
 
@@ -31,10 +32,12 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 - `falls_and_lands_on_the_ground`, `walks_into_a_wall_and_stops`, `jumps_only_from_the_ground`, on a small map at 60 steps a second. They build `Movement` by hand, so a change to a body's file doesn't move them.
 - `a_new_player_is_half_a_block_wide_and_one_tall`: `Player::new` works.
+- `moving_the_player_moves_only_as_movement_does`: `Player::move_player` moves exactly as `Movement::update` does alone, so posing the limbs changes nothing here.
 - `rect/tests.rs`: which edges and corners `Rect::contains` counts as inside, and that boxes that only touch overlap.
 
 ## Changes
 
+- 2026-12-23: `Player::move_player` goes through `Creature::update`, which also poses the limbs. Movement is unchanged.
 - 2026-12-23: `Creature::new` builds the creature's limbs from the same body as its hitbox ([kinematics](kinematics.md)). Movement is unchanged.
 - 2026-12-22: added `Rect::contains`, which the menus use for the mouse ([menus](menus.md)). `overlaps` is unchanged.
 - 2026-12-22: `Movement::new` takes the size in blocks from the body's file, without dividing by `TILE_SIZE` ([kinematics](kinematics.md)).
