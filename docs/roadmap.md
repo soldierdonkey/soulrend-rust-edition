@@ -4,9 +4,9 @@ The order of the open work, and what comes later. Open work is a todo ([todo/REA
 
 ## Now: a game that starts
 
-1. [kinematics-rework](todo/kinematics-rework.md), the asset files and the size test: creating an instance works again.
-2. The wgpu rewrite, with no todo yet: [rendering](spec/rendering.md#the-wgpu-rewrite-planned) moves off macroquad, and looks the same.
-3. The rest of [kinematics-rework](todo/kinematics-rework.md): the player is drawn.
+1. [kinematics-rework](todo/kinematics-rework.md), part 1: creating an instance works again.
+2. [rendering-wgpu](todo/rendering-wgpu.md): the game moves from macroquad to wgpu, and looks the same.
+3. [kinematics-rework](todo/kinematics-rework.md), part 2: the player is drawn.
 
 ## Next: the agentic headless tools
 

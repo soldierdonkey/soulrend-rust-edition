@@ -25,7 +25,7 @@ Files fewer than two folders deep are ignored, except the font, which is read fr
 
 ### From JSON to RON (planned)
 
-The loader will accept `ron` files beside `json` ones, by the same type folders and keys. Every new data file is RON, and a JSON file is converted when it is next edited. JSON support goes when no JSON file is left. Until the loader reads RON, only JSON is parsed, as the rest of this file describes.
+The loader will accept `ron` files ([kinematics-rework](../todo/kinematics-rework.md) adds this) beside `json` ones, by the same type folders and keys. Every new data file is RON, and a JSON file is converted when it is next edited. JSON support goes when no JSON file is left. Until the loader reads RON, only JSON is parsed, as the rest of this file describes.
 
 ### Which registry
 

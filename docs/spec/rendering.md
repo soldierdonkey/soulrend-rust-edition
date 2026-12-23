@@ -42,7 +42,7 @@ Each PNG is a texture under its key. A modular sprite is baked from layers: each
 
 ### The wgpu rewrite (planned)
 
-Rendering moves from macroquad to wgpu. The canvas becomes a wgpu texture, drawn by the same code whether a window shows it or a headless run saves it. What the player sees doesn't change.
+Rendering moves from macroquad to wgpu ([rendering-wgpu](../todo/rendering-wgpu.md)). The canvas becomes a wgpu texture, drawn by the same code whether a window shows it or a headless run saves it. What the player sees doesn't change.
 
 A small 2D layer in `render` takes sprites (which can be rotated), solid rectangles and lines, and draws them in the order they were given, onto whichever texture it is handed. `game` draws through it and never calls wgpu to draw.
 

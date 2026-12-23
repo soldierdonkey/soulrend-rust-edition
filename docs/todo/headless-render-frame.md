@@ -28,4 +28,4 @@ Save what a player would see at a tick as a PNG, so an agent can look at a chang
 ## Notes
 
 - 2026-12-22: the restructure's before-and-after check did this in a scratch copy, with macroquad 0.4.14 on macOS: a 320x180 window, `render_target.texture.get_texture_data().export_png(path)` after `set_default_camera()`, then `std::process::exit(0)`. The PNGs were 1920x1080 and the right way up, and two builds gave identical bytes.
-- 2026-12-22: after [headless-render-sim-run](headless-render-sim-run.md) and [the wgpu rewrite](../spec/rendering.md#the-wgpu-rewrite-planned).
+- 2026-12-22: after [headless-render-sim-run](headless-render-sim-run.md) and [rendering-wgpu](rendering-wgpu.md).
