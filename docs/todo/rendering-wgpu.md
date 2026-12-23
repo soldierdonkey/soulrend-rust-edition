@@ -4,7 +4,7 @@ Replace macroquad with wgpu for drawing and winit for the window and input. A fr
 
 - **Feature:** `rendering` ([doc](../features/rendering.md)), with `main-loop` and `menus`
 - **Added:** 2026-12-22
-- **Progress:** 4/14 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 5/14 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** nothing in the workspace depends on macroquad, the game looks and plays as before, and a test draws the canvas with no window.
 
 ## Decisions
@@ -31,7 +31,7 @@ None.
 - [x] Move all input into `Inputs`: the mouse position, the left button down and released, and the keys held and just pressed. Everything else reads `Inputs`, not macroquad: `controls.rs`, `main.rs`, the instance screens and the widgets. It is still filled from macroquad for now. This is also the first step of [headless-render-screens](headless-render-screens.md); tick it there.
 - [x] Replace macroquad's `Rect` and `Color` with the shared types. `sim`'s `Rect` needs a `contains` that treats edges as macroquad's does, with a test.
 - [x] Add wgpu to `render`: `Gpu`, holding the device and queue, made with or without a window's surface. When there is no graphics adapter it returns an error that says so.
-- [ ] Add the 2D layer: `Canvas`, with `sprite` (a size, and a rotation about a pivot), `rect` and `line`. It draws in call order onto a texture it is handed, with nearest filtering and alpha blending.
+- [x] Add the 2D layer: `Canvas`, with `sprite` (a size, and a rotation about a pivot), `rect` and `line`. It draws in call order onto a texture it is handed, with nearest filtering and alpha blending.
 - [ ] Read a texture back into pixels. Test the layer with it and no window: a sprite's pixels, a quarter turn, a line's thickness, one thing drawn over another, and a half-transparent one. On a machine with no adapter these tests fail with a clear message; they don't pass silently.
 - [ ] Load sprites without macroquad: decode each PNG to RGBA (`game/assets/` has RGB and palette ones too) and make wgpu textures. Bake modular sprites from the decoded images, not from textures read back.
 - [ ] Draw text: fontdue makes each letter once per size, into an atlas, and the 2D layer draws it. Add `measure_text` with macroquad's meaning for `width`, `height` and `offset_y`, since layout depends on them. Test the measurements.
@@ -45,8 +45,8 @@ None.
 ## Files
 
 - `game/Cargo.toml`, `game/crates/render/Cargo.toml`, `game/crates/game/Cargo.toml`
-- `game/crates/render/src/gpu.rs`, `game/crates/render/src/canvas.rs`, `game/crates/render/src/canvas.wgsl`, `game/crates/render/src/text.rs`, `game/crates/render/src/color.rs` (new)
-- `game/crates/render/src/color/tests.rs`, `game/crates/render/src/gpu/tests.rs`, `game/crates/sim/src/rect/tests.rs` (new)
+- `game/crates/render/src/gpu.rs`, `game/crates/render/src/canvas.rs`, `game/crates/render/src/canvas.wgsl`, `game/crates/render/src/painter.rs`, `game/crates/render/src/pixels.rs`, `game/crates/render/src/text.rs`, `game/crates/render/src/color.rs` (new)
+- `game/crates/render/src/color/tests.rs`, `game/crates/render/src/gpu/tests.rs`, `game/crates/render/src/canvas/tests.rs`, `game/crates/sim/src/rect/tests.rs` (new)
 - `game/crates/render/src/`: every file there today draws with macroquad
 - `game/crates/sim/src/rect.rs`
 - `game/crates/game/src/main.rs`, `game/crates/game/src/config.rs`, `game/crates/game/src/runtime.rs`, `game/crates/game/src/controls.rs`, `game/crates/game/src/in_game.rs`, `game/crates/game/src/tooltip.rs`, `game/crates/game/src/menu/`
@@ -77,3 +77,8 @@ None.
 - Inferred: wgpu's backends are Metal and Vulkan only, for macOS and for Linux in CI (mirrors the platforms in [general-headless-workflow](general-headless-workflow.md)).
 - Inferred: a real GPU is preferred to a software driver, and a discrete one to an integrated one. Nothing in the repo sets a precedent.
 - Inferred: `Gpu`'s tests are in `gpu/tests.rs` (mirrors `game/crates/render/src/color/tests.rs`).
+- Inferred: `Painter` holds what is made once (the pipelines, the sampler, a white pixel) and makes the sprites, and a `Canvas` lasts for one picture and is sent by `finish` (mirrors the Drawing calls row above).
+- Inferred: an opaque canvas stays opaque under half-transparent things. In macroquad they make the canvas see-through too, and the window then darkens them. Nothing in the game shows it today (mirrors "What the player sees doesn't change" in [rendering](../spec/rendering.md#the-wgpu-rewrite-planned)). To reverse it, change `blend` in `painter.rs`.
+- Inferred: `Canvas::sprite` takes a `SpriteParams` with a `Default` (mirrors macroquad's `DrawTextureParams`, which the call sites use now).
+- Inferred: `Canvas::quad` writes its numbers as bytes itself, with no `bytemuck` crate (mirrors `GpuError` in `game/crates/render/src/gpu.rs`, written by hand instead of adding a crate). Panics about drawing start with "Graphics Error:" (mirrors the same file).
+- Inferred: `Canvas`'s tests are in `canvas/tests.rs` (mirrors `game/crates/render/src/gpu/tests.rs`).

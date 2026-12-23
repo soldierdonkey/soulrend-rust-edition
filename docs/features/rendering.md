@@ -12,6 +12,11 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 - `game/crates/render/src/text.rs`: `draw_line_of_text` and `measure_line_of_text`
 - `game/crates/render/src/gpu.rs`: `Gpu`, the wgpu device and queue, and `GpuError`; not used by the game yet
 - `game/crates/render/src/gpu/tests.rs`: its tests
+- `game/crates/render/src/canvas.rs`: `Canvas`, the 2D layer, and `SpriteParams`; not used by the game yet
+- `game/crates/render/src/canvas.wgsl`: its shader
+- `game/crates/render/src/canvas/tests.rs`: its tests
+- `game/crates/render/src/painter.rs`: `Painter`, made once, and `Sprite`, a texture that a `Canvas` can draw
+- `game/crates/render/src/pixels.rs`: `Pixels`, an RGBA image in memory
 - `game/crates/render/src/color.rs`: `Color`, its constants, and its bytes
 - `game/crates/render/src/color/tests.rs`: its tests
 - `game/crates/render/src/hex_to_color.rs`: a hex number into a `Color`
@@ -22,6 +27,8 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 
 `sprites::init` makes every texture up front, then bakes modular sprites from them. Drawing functions look textures up by key each frame.
 
+The wgpu code is built beside that, and the game doesn't use it yet. A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and makes empty textures to draw onto (`target`). A `Canvas` draws one picture onto one texture: its calls add to a list, and `finish` sends them. Quads next to each other with the same texture are one draw call. Rectangles and lines all use one white pixel, so they join each other.
+
 ## Config / tunables
 
 `FONT_SIZE`, `LINE_HEIGHT` and `PROMPT_FONT_SIZE` are listed in [data](data.md#config--tunables).
@@ -30,10 +37,12 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 
 - `color/tests.rs`: a `Color`'s bytes, `hex_to_color`, and that the constants equal macroquad's.
 - `gpu/tests.rs`: `Gpu` opens with no window, and having no adapter, or a window that can't be drawn to, is an error. Opening with a real window isn't tested.
+- `canvas/tests.rs`: which way a turn goes, a line's corners, which calls share a draw call, and drawing onto a window's format. The pixels drawn aren't tested yet.
 - By hand, with `cargo run`: all drawing.
 
 ## Changes
 
+- 2026-12-23: `Canvas` draws sprites, rectangles and lines with wgpu. The game still draws with macroquad.
 - 2026-12-22: `Gpu` opens a wgpu device, with or without a window. The game still draws with macroquad.
 - 2026-12-22: `Color` and its constants are our own, `Rect` is `sim`'s, and `Vec2` comes from `glam`, in place of macroquad's. Colours are converted at each macroquad call. Values are unchanged.
 - 2026-12-22: the font is now Soulrend MC (regular), replacing monogram, and all text uses it; buttons and prompts used macroquad's built-in font. It is about twice the size of monogram at the same font size, so `FONT_SIZE` halved and `LINE_HEIGHT` was split from it.
@@ -41,7 +50,7 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 
 ## Gotchas
 
-- The `gpu` tests need a GPU or a software graphics driver, and fail without one.
+- The `gpu` and `canvas` tests need a GPU or a software graphics driver, and fail without one.
 - A `Color` becomes bytes by dropping the fraction, not rounding ([rendering](../spec/rendering.md#model)).
 - Keep font sizes multiples of 8 ([rendering](../spec/rendering.md#the-font)).
 - `draw_scene` and `draw_player` each work out the view's corner. Keep the two the same.

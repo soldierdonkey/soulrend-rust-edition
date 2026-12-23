@@ -85,6 +85,11 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | rendering | `game/crates/render/src/text.rs` | `draw_line_of_text` and `measure_line_of_text` |
 | rendering | `game/crates/render/src/gpu.rs` | `Gpu`, the wgpu device and queue, and `GpuError` |
 | rendering | `game/crates/render/src/gpu/tests.rs` | Its tests |
+| rendering | `game/crates/render/src/canvas.rs` | `Canvas`, the 2D layer: sprites, rectangles and lines |
+| rendering | `game/crates/render/src/canvas.wgsl` | Its shader |
+| rendering | `game/crates/render/src/canvas/tests.rs` | Its tests |
+| rendering | `game/crates/render/src/painter.rs` | `Painter`, what every `Canvas` draws with, and `Sprite` |
+| rendering | `game/crates/render/src/pixels.rs` | `Pixels`, an image in memory |
 | rendering | `game/crates/render/src/color.rs` | `Color`, its constants, and its bytes |
 | rendering | `game/crates/render/src/color/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/hex_to_color.rs` | A hex number into a `Color` |
