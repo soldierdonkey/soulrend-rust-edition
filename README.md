@@ -20,7 +20,7 @@ For a map of every file and the feature it belongs to, see **[docs/feature-map.m
 
 ## Running
 
-`cargo run`, from `game/`, opens the game fullscreen.
+`cargo run`, from `game/`, opens the game fullscreen. It needs a graphics driver for Metal (macOS), Vulkan (Linux or Windows) or DirectX 12 (Windows). Linux and Windows haven't been tried since it moved to wgpu.
 
 | Key | What it does |
 | --- | --- |
