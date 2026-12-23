@@ -14,7 +14,7 @@ Everything is drawn with macroquad onto a fixed canvas, which is then scaled to 
 
 ## Model
 
-- **The sprite registry** (`render`): `Registry<Texture2D>` in `crates/render/src/sprites.rs`, with the one `Font`.
+- **The sprite registry** (`render`): `Registry<Texture2D>` in `game/crates/render/src/sprites.rs`, with the one `Font`.
 - **`Palette`** (`data`): `colors`, and `thresholds` from bright to dark.
 - Everything else is drawn from `sim` and `data` types and keeps nothing.
 
@@ -59,8 +59,8 @@ The rest of this file describes the macroquad version until the rewrite lands.
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
-| `border_size`, `padding` | `assets/<namespace>/window/<id>/data.json` | A window's border, and the space inside a tooltip | canvas pixels |
-| `TILE_SIZE`, `FONT_SIZE` | `crates/data/src/consts.rs` | A block, and rich text | canvas pixels |
+| `border_size`, `padding` | `game/assets/<namespace>/window/<id>/data.json` | A window's border, and the space inside a tooltip | canvas pixels |
+| `TILE_SIZE`, `FONT_SIZE` | `game/crates/data/src/consts.rs` | A block, and rich text | canvas pixels |
 
 ## Edge cases
 

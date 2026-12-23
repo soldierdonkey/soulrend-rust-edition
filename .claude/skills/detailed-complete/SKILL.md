@@ -37,14 +37,14 @@ Then:
 Write `<scratchpad>/detailed-complete/<todo-slug>/common.md`. Every agent prompt points to it, which keeps the prompts short and consistent. It holds:
 
 - The todo path, its **Done when** line, and the full step list with each step's number.
-- The repo rules in brief, with `AGENTS.md` and `docs/todo/README.md` named as the authority. In particular: content lives in `assets/` and shared sizes in one file (rule 9), docs and CHANGELOG go in the same commit as the change, one logical change per commit with the feature-name prefix, `git add <paths>` only, commit on `master`, never push.
+- The repo rules in brief, with `AGENTS.md` and `docs/todo/README.md` named as the authority. In particular: content lives in `game/assets/` and shared sizes in one file (rule 9), docs and CHANGELOG go in the same commit as the change, one logical change per commit with the feature-name prefix, `git add <paths>` only, commit on `master`, never push.
 - The pre-existing working-tree changes and running processes to leave alone.
 - Environment facts agents would otherwise rediscover:
-  - The rule 7 checks, verbatim from `AGENTS.md` (all run with `--workspace`).
+  - The rule 7 checks, verbatim from `AGENTS.md` (all run from `game/`, the `cargo` ones as written there).
   - Which headless tools exist. Read the status table in `docs/spec/headless-render.md`: each tool is a todo until it lands, so never write a brief that assumes one. Where a tool exists, pass its output path under the scratchpad so runs don't overwrite each other. Where it doesn't, the substitute is a `sim` or `data` test, and what only the eye can judge goes to the owner's in-game checklist.
   - `cargo run` opens a fullscreen window on the owner's display. Agents don't run it unasked.
   - There is no frame-rate check yet (`docs/todo/debug-tools-frame-log.md`). Say so in reports; don't invent figures.
-  - Content goes in `assets/` as JSON. Shared sizes are in `crates/data/src/consts.rs` until `docs/todo/data-params-file.md` lands.
+  - Content goes in `game/assets/` as JSON. Shared sizes are in `game/crates/data/src/consts.rs` until `docs/todo/data-params-file.md` lands.
 - The todo's Decisions table in short, and the decisions you or the user make during the run. Append them as they arrive.
 - The question policy and report formats below, verbatim.
 
@@ -69,7 +69,7 @@ Give it the step's number and text. It:
 
 - reads the spec sections, feature docs and code the step touches;
 - writes `<scratchpad>/detailed-complete/<todo-slug>/plans/step-<N>.md`: files to change and create, types and functions, asset fields and tunables to add (with the feature doc's Config / tunables rows), tests to write, the commits it expects, how to check the result (which rule 7 checks, which headless runs, if the tool exists), and inferred decisions and open questions under the question policy;
-- edits nothing in the repo: no commits, no `git stash`, no `git checkout`, no builds, no `cargo` commands that write to `target/`. It writes only its plan file.
+- edits nothing in the repo: no commits, no `git stash`, no `git checkout`, no builds, no `cargo` commands that write to `game/target/`. It writes only its plan file.
 
 If the plan comes back with a question that blocks the whole step, queue it (step 5) and go to the next step that doesn't depend on it. If later steps all depend on it, ask now.
 
@@ -141,6 +141,6 @@ Stop when every step is ticked or blocked only on the owner. If only owner check
 - steps done, with their commits;
 - steps blocked, and on what;
 - the final question batch, if any;
-- one in-game checklist for the remaining hands-on steps, in an order the owner can run in one session, with the command to start each (`cargo run`).
+- one in-game checklist for the remaining hands-on steps, in an order the owner can run in one session, with the command to start each (`cargo run`, from `game/`).
 
 When the owner reports the results, tick the steps that passed. For one that failed, run a fresh planner, implementer and reviewer on the failure. When every step is ticked, close the todo per `docs/todo/README.md` in one commit: the outcome in each affected feature doc's Changes section and in CHANGELOG.md if a player would notice it; the `docs/TODO.md` row removed and the todo file deleted; for a milestone, the roadmap marked done. Fix any links to the deleted todo file in other docs: name the slug in backticks, or link the feature doc instead. Use `<feature-name>: close the <slug> todo`.

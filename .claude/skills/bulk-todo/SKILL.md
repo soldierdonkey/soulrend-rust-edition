@@ -32,11 +32,11 @@ Write `<scratchpad>/bulk-todo/common.md`. Every agent prompt points to it, which
 - The repo rules in brief, and a pointer to `AGENTS.md` and `docs/todo/README.md` as the authority.
 - The pre-existing working-tree changes to leave alone.
 - Environment facts that agents would otherwise rediscover:
-  - The rule 7 checks, verbatim from `AGENTS.md` (all run with `--workspace`).
+  - The rule 7 checks, verbatim from `AGENTS.md` (all run from `game/`, the `cargo` ones as written there).
   - Which headless tools exist. Read the status table in `docs/spec/headless-render.md`: each tool is a todo until it lands, so never write a brief that assumes one. Where a tool exists, pass its output path under the scratchpad so runs don't overwrite each other. Where it doesn't, the substitute is a `sim` or `data` test, and what only the eye can judge goes to the owner's in-game checklist.
   - `cargo run` opens a fullscreen window on the owner's display. Agents don't run it unasked.
   - There is no frame-rate check yet (`docs/todo/debug-tools-frame-log.md`). Say so in reports; don't invent figures.
-  - Content goes in `assets/` as JSON. Shared sizes are in `crates/data/src/consts.rs` until `docs/todo/data-params-file.md` lands (rule 9).
+  - Content goes in `game/assets/` as JSON. Shared sizes are in `game/crates/data/src/consts.rs` until `docs/todo/data-params-file.md` lands (rule 9).
 - Cross-todo decisions you make: shared paths, shared code (for example one data struct or one sim system several todos extend), and the order todos land in.
 - The user's answers that bear on more than one todo. Append them as they arrive.
 - The question policy and report format below, verbatim.
@@ -57,7 +57,7 @@ Show the queue as a short numbered list, one line each with the reason. Then sta
 
 ### One implementing agent at a time
 
-Implementers share one git checkout on `master` and one `target/` directory, and concurrent `cargo` builds block on its lock. Don't use worktrees: each would rebuild the workspace from scratch. Run implementers in the foreground or background, but never two at once.
+Implementers share one git checkout on `master` and one `game/target/` directory, and concurrent `cargo` builds block on its lock. Don't use worktrees: each would rebuild the workspace from scratch. Run implementers in the foreground or background, but never two at once.
 
 Give each implementer a self-contained prompt (it doesn't see this conversation):
 
@@ -78,7 +78,7 @@ Give each implementer a self-contained prompt (it doesn't see this conversation)
 
 While an implementer runs, spawn read-only agents for the next todos in the queue. They study the code and prepare a plan with inferred decisions and open questions. To prevent collisions, every research prompt says:
 
-- Edit nothing in the repo. No commits, no `git stash`, no `git checkout`, no builds, no `cargo` commands that write to `target/`.
+- Edit nothing in the repo. No commits, no `git stash`, no `git checkout`, no builds, no `cargo` commands that write to `game/target/`.
 - Write only to your own file, `<scratchpad>/bulk-todo/plans/<todo-slug>.md`.
 - The implementer may be changing files right now. Read them, but plan against what the todo intends, and name any file you expect the implementer to touch.
 
@@ -136,6 +136,6 @@ End with a summary:
 - todos finished;
 - todos blocked, and on what;
 - the final question batch, if any;
-- one in-game checklist, grouped so the owner can run it in one session, with the command to start each (`cargo run`).
+- one in-game checklist, grouped so the owner can run it in one session, with the command to start each (`cargo run`, from `game/`).
 
 When the user reports the checklist results, close each todo that passed (one commit each, `<feature>: close the <slug> todo`), and spawn an implementer for any that failed.

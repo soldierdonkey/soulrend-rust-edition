@@ -8,9 +8,10 @@ A 2D, side-view, roguelite remake of the Minecraft modpack *Soulrend - Dark Fant
 
 | Path | What it is |
 | --- | --- |
-| `Cargo.toml`, `crates/` | The Rust workspace, one crate per folder. What goes where: [AGENTS.md](AGENTS.md#where-things-go). |
-| `assets/` | Textures, the font and the data files (JSON, moving to RON), embedded in the binary |
-| `scripts/` | Dev scripts (`check-crate-graph.sh`) |
+| `game/` | The Rust project: `Cargo.toml`, the pinned toolchain and `target/` |
+| `game/crates/` | The workspace's crates, one per folder. What goes where: [AGENTS.md](AGENTS.md#where-things-go). |
+| `game/assets/` | Textures, the font and the data files (JSON, moving to RON), embedded in the binary |
+| `game/scripts/` | Dev scripts (`check-crate-graph.sh`) |
 | `docs/` | Contributor docs. See [docs/README.md](docs/README.md). |
 | `.claude/` | Claude Code commands and skills (`/resolve`, `/bulk-todo`, `/detailed-complete`). See [agent-commands](docs/features/agent-commands.md). |
 | `CHANGELOG.md` | Changes a player would notice, newest first |
@@ -19,7 +20,7 @@ For a map of every file and the feature it belongs to, see **[docs/feature-map.m
 
 ## Running
 
-`cargo run` opens the game fullscreen.
+`cargo run`, from `game/`, opens the game fullscreen.
 
 | Key | What it does |
 | --- | --- |

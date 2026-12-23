@@ -4,10 +4,10 @@ A creature's body as segments and joints. Partway through a rework: types only. 
 
 ## Files
 
-- `crates/data/src/kinematics.rs`: the registry types
-- `crates/sim/src/kinematics.rs`: the per-creature state
-- `crates/sim/src/kinematics.rs.disabled`: the version before the rework, commented out and not compiled
-- `assets/soulrend/kinematics/`, `assets/soulrend/pose/`, `assets/test/demo/`, `assets/test/limbs/`: bodies, poses and limb textures
+- `game/crates/data/src/kinematics.rs`: the registry types
+- `game/crates/sim/src/kinematics.rs`: the per-creature state
+- `game/crates/sim/src/kinematics.rs.disabled`: the version before the rework, commented out and not compiled
+- `game/assets/soulrend/kinematics/`, `game/assets/soulrend/pose/`, `game/assets/test/demo/`, `game/assets/test/limbs/`: bodies, poses and limb textures
 
 ## How it works
 

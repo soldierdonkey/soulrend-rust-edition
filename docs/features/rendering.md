@@ -4,14 +4,14 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 
 ## Files
 
-- `crates/render/src/sprites.rs`: textures from the PNGs, baked modular sprites, the font
-- `crates/render/src/scene.rs`: `draw_scene`: the tiles in view
-- `crates/render/src/player.rs`: `draw_player`, which draws nothing yet
-- `crates/render/src/threepatch.rs`: `draw_3_patch_window`
-- `crates/render/src/rich_text.rs`: `draw_rich_text`
-- `crates/render/src/hex_to_color.rs`: a hex number into a `Color`
-- `crates/data/src/palette.rs`: `Palette`, `HexColor` and `ModularSprite`
-- `assets/soulrend/palettes/`, `assets/soulrend/window/`, `assets/config/`, `assets/entity/`: palettes, window skins, the font, an unused player sprite
+- `game/crates/render/src/sprites.rs`: textures from the PNGs, baked modular sprites, the font
+- `game/crates/render/src/scene.rs`: `draw_scene`: the tiles in view
+- `game/crates/render/src/player.rs`: `draw_player`, which draws nothing yet
+- `game/crates/render/src/threepatch.rs`: `draw_3_patch_window`
+- `game/crates/render/src/rich_text.rs`: `draw_rich_text`
+- `game/crates/render/src/hex_to_color.rs`: a hex number into a `Color`
+- `game/crates/data/src/palette.rs`: `Palette`, `HexColor` and `ModularSprite`
+- `game/assets/soulrend/palettes/`, `game/assets/soulrend/window/`, `game/assets/config/`, `game/assets/entity/`: palettes, window skins, the font, an unused player sprite
 
 ## How it works
 

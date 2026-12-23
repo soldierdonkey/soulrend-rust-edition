@@ -4,12 +4,12 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 
 ## Files
 
-- `crates/game/src/main.rs`: start-up, the frame, the canvas scaled to the window
-- `crates/game/src/config.rs`: the window's settings
-- `crates/game/src/runtime.rs`: `Runtime`, `Inputs` and the mouse position
-- `crates/game/src/state.rs`: `GameState` and `InGameState`
-- `crates/game/src/in_game.rs`: one frame of play: input, movement, drawing
-- `crates/game/src/controls.rs`: the keyboard into `Actions`
+- `game/crates/game/src/main.rs`: start-up, the frame, the canvas scaled to the window
+- `game/crates/game/src/config.rs`: the window's settings
+- `game/crates/game/src/runtime.rs`: `Runtime`, `Inputs` and the mouse position
+- `game/crates/game/src/state.rs`: `GameState` and `InGameState`
+- `game/crates/game/src/in_game.rs`: one frame of play: input, movement, drawing
+- `game/crates/game/src/controls.rs`: the keyboard into `Actions`
 
 ## How it works
 

@@ -19,8 +19,8 @@ Measure the frame time. There is no figure at all today: the frame-rate text in 
 
 ## Files
 
-- `crates/game/src/frame_log.rs` (new)
-- `crates/game/src/main.rs`, `crates/game/src/config.rs`, `crates/game/src/args.rs`
+- `game/crates/game/src/frame_log.rs` (new)
+- `game/crates/game/src/main.rs`, `game/crates/game/src/config.rs`, `game/crates/game/src/args.rs`
 - `AGENTS.md`, `.claude/skills/`
 
 ## Notes

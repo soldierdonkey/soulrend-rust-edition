@@ -4,12 +4,12 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 ## Files
 
-- `crates/sim/src/movement.rs`: `Movement`: a step and its collisions
-- `crates/sim/src/movement/tests.rs`: its tests
-- `crates/sim/src/rect.rs`: `Rect`
-- `crates/sim/src/creature.rs`: `Creature`: movement, kinematics and place
-- `crates/sim/src/player.rs`, `crates/sim/src/player/actions.rs`, `crates/sim/src/player/attributes.rs`, `crates/sim/src/player/stats.rs`: `Player`, its `Actions`, `Attributes` and `Stats`
-- `crates/sim/src/helper.rs`, `crates/sim/src/helper/approach.rs`, `crates/sim/src/helper/direction.rs`: `Vec2` for serde, `approach`, `Direction`
+- `game/crates/sim/src/movement.rs`: `Movement`: a step and its collisions
+- `game/crates/sim/src/movement/tests.rs`: its tests
+- `game/crates/sim/src/rect.rs`: `Rect`
+- `game/crates/sim/src/creature.rs`: `Creature`: movement, kinematics and place
+- `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/actions.rs`, `game/crates/sim/src/player/attributes.rs`, `game/crates/sim/src/player/stats.rs`: `Player`, its `Actions`, `Attributes` and `Stats`
+- `game/crates/sim/src/helper.rs`, `game/crates/sim/src/helper/approach.rs`, `game/crates/sim/src/helper/direction.rs`: `Vec2` for serde, `approach`, `Direction`
 
 ## How it works
 
@@ -19,11 +19,11 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
-| `gravity` | `crates/sim/src/movement.rs` | 22 blocks/s² | How fast a body falls |
-| `walk_speed` | `crates/sim/src/movement.rs` | 7 blocks/s | Walk speed |
-| `jump_force` | `crates/sim/src/movement.rs` | -11 blocks/s | Jump speed, upward |
-| `friction` | `crates/sim/src/movement.rs` | 25 blocks/s² | How fast a walk stops |
-| `skin` | `crates/sim/src/movement.rs`, `crates/sim/src/scene.rs` | 0.02 blocks | The collision inset |
+| `gravity` | `game/crates/sim/src/movement.rs` | 22 blocks/s² | How fast a body falls |
+| `walk_speed` | `game/crates/sim/src/movement.rs` | 7 blocks/s | Walk speed |
+| `jump_force` | `game/crates/sim/src/movement.rs` | -11 blocks/s | Jump speed, upward |
+| `friction` | `game/crates/sim/src/movement.rs` | 25 blocks/s² | How fast a walk stops |
+| `skin` | `game/crates/sim/src/movement.rs`, `game/crates/sim/src/scene.rs` | 0.02 blocks | The collision inset |
 
 ## Tests
 

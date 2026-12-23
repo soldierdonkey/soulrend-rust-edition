@@ -1,5 +1,5 @@
 # Build output (headless runs write under it too)
-/target/
+target/
 **/*.rs.bk
 
 # OS / editor

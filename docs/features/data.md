@@ -1,15 +1,15 @@
 # data
 
-Embeds `assets/` in the binary and parses it into typed registries. Behaviour is in the spec: [data](../spec/data.md).
+Embeds `game/assets/` in the binary and parses it into typed registries. Behaviour is in the spec: [data](../spec/data.md).
 
 ## Files
 
-- `crates/data/src/assets.rs`: the embedded folder, keys, `declare_registries!`, `init`, and the tests
-- `crates/data/src/assets/registry.rs`: `Registry<T>`
-- `crates/data/src/debug.rs`: `global_panic!` and the debug flag
-- `crates/data/src/levenshtein.rs`: the distance behind "Did you mean"
-- `crates/data/src/consts.rs`: sizes that more than one crate uses
-- `assets/`: the content; each kind belongs to the feature that uses it
+- `game/crates/data/src/assets.rs`: the embedded folder, keys, `declare_registries!`, `init`, and the tests
+- `game/crates/data/src/assets/registry.rs`: `Registry<T>`
+- `game/crates/data/src/debug.rs`: `global_panic!` and the debug flag
+- `game/crates/data/src/levenshtein.rs`: the distance behind "Did you mean"
+- `game/crates/data/src/consts.rs`: sizes that more than one crate uses
+- `game/assets/`: the content; each kind belongs to the feature that uses it
 
 ## How it works
 
@@ -21,10 +21,10 @@ Embeds `assets/` in the binary and parses it into typed registries. Behaviour is
 
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
-| `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `crates/data/src/consts.rs` | 1920, 1080 | The canvas |
-| `TILE_SIZE` | `crates/data/src/consts.rs` | 128 | Canvas pixels per block |
-| `ITEM_SIZE` | `crates/data/src/consts.rs` | 120 | An inventory slot |
-| `FONT_SIZE` | `crates/data/src/consts.rs` | 64 | Rich text |
+| `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `game/crates/data/src/consts.rs` | 1920, 1080 | The canvas |
+| `TILE_SIZE` | `game/crates/data/src/consts.rs` | 128 | Canvas pixels per block |
+| `ITEM_SIZE` | `game/crates/data/src/consts.rs` | 120 | An inventory slot |
+| `FONT_SIZE` | `game/crates/data/src/consts.rs` | 64 | Rich text |
 
 ## Tests
 
@@ -39,4 +39,4 @@ Embeds `assets/` in the binary and parses it into typed registries. Behaviour is
 
 - **Three files don't parse:** `soulrend:test` ([kinematics-rework](../todo/kinematics-rework.md)), `test:iron_axe` and `soulrend:basic` ([data-asset-check](../todo/data-asset-check.md)).
 - **`levenshtein` is wrong:** two equal strings can get a distance above zero, because the insertion and substitution costs are swapped. Only the suggestions suffer ([data-asset-check](../todo/data-asset-check.md)).
-- **A new asset file may not be noticed** by cargo, which tracks only the files already embedded. Touch `crates/data/src/assets.rs` to rebuild.
+- **A new asset file may not be noticed** by cargo, which tracks only the files already embedded. Touch `game/crates/data/src/assets.rs` to rebuild.

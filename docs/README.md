@@ -22,7 +22,7 @@ Use these words consistently in code, docs and commits.
 | world | A dimension of an instance (`World`); holds scenes |
 | scene | One map of tiles (`Scene`, `SceneMap`). Only one is loaded at once |
 | tile | One cell of a scene, `tiles[y][x]` |
-| namespace | The first folder under `assets/` (`soulrend`, `test`, `utility`) and the part of a key before the colon |
+| namespace | The first folder under `game/assets/` (`soulrend`, `test`, `utility`) and the part of a key before the colon |
 | key | An asset's registry ID, `namespace:path` ([data](spec/data.md#keys)) |
 | registry | A read-only map from key to parsed asset, filled once at start (`Registry<T>`) |
 | palette | Named colours with brightness thresholds, used to colour greyscale sprites and tooltips |
@@ -40,14 +40,14 @@ One row per feature. Name = doc filename = CHANGELOG and commit prefix. Paths an
 | Feature | Doc | Main path |
 | --- | --- | --- |
 | agent-commands | [features/agent-commands.md](features/agent-commands.md) | `AGENTS.md`, `CLAUDE.md`, `.claude/` |
-| architecture | [features/architecture.md](features/architecture.md) | `Cargo.toml`, `crates/`, `scripts/check-crate-graph.sh` |
-| data | [features/data.md](features/data.md) | `crates/data/`, `assets/` |
-| main-loop | [features/main-loop.md](features/main-loop.md) | `crates/game/src/main.rs`, `crates/game/src/state.rs` |
-| movement | [features/movement.md](features/movement.md) | `crates/sim/src/movement.rs` |
-| world | [features/world.md](features/world.md) | `crates/sim/src/scene.rs`, `crates/sim/src/terrain/` |
-| kinematics | [features/kinematics.md](features/kinematics.md) | `crates/sim/src/kinematics.rs`, `crates/data/src/kinematics.rs` |
-| items | [features/items.md](features/items.md) | `crates/data/src/items/`, `crates/sim/src/player/inventory.rs` |
-| menus | [features/menus.md](features/menus.md) | `crates/game/src/menu/`, `crates/data/src/ui.rs` |
-| rendering | [features/rendering.md](features/rendering.md) | `crates/render/` |
+| architecture | [features/architecture.md](features/architecture.md) | `game/Cargo.toml`, `game/crates/`, `game/scripts/check-crate-graph.sh` |
+| data | [features/data.md](features/data.md) | `game/crates/data/`, `game/assets/` |
+| main-loop | [features/main-loop.md](features/main-loop.md) | `game/crates/game/src/main.rs`, `game/crates/game/src/state.rs` |
+| movement | [features/movement.md](features/movement.md) | `game/crates/sim/src/movement.rs` |
+| world | [features/world.md](features/world.md) | `game/crates/sim/src/scene.rs`, `game/crates/sim/src/terrain/` |
+| kinematics | [features/kinematics.md](features/kinematics.md) | `game/crates/sim/src/kinematics.rs`, `game/crates/data/src/kinematics.rs` |
+| items | [features/items.md](features/items.md) | `game/crates/data/src/items/`, `game/crates/sim/src/player/inventory.rs` |
+| menus | [features/menus.md](features/menus.md) | `game/crates/game/src/menu/`, `game/crates/data/src/ui.rs` |
+| rendering | [features/rendering.md](features/rendering.md) | `game/crates/render/` |
 
 Not built yet, so no feature doc: [headless-render](spec/headless-render.md) and [debug-tools](spec/debug-tools.md). Each gets its feature doc and a row here in the commit that builds its first part.

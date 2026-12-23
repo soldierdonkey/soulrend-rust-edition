@@ -20,7 +20,7 @@ Make the headless tools part of how work is done here, once they exist. Each too
 ## Files
 
 - `AGENTS.md`, `.claude/skills/`, `docs/features/agent-commands.md`
-- `scripts/check.sh` (new)
+- `game/scripts/check.sh` (new)
 - `.github/workflows/` (new, if wanted)
 
 ## Notes

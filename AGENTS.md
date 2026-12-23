@@ -27,7 +27,7 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
    - Docs go in the same commit as the change they describe.
 6. **Update the changelog.** For every change a player would notice, add a line to the topmost (unreleased) section of [CHANGELOG.md](CHANGELOG.md), starting with the feature name.
 7. **Test before committing.**
-   - Run these before every commit that touches code or assets. `default-members` is `game` alone, so pass `--workspace` to cover every crate:
+   - Run these from `game/`, the workspace root, before every commit that touches code or assets. `default-members` is `game` alone, so pass `--workspace` to cover every crate:
 
      | Check | Command |
      | --- | --- |
@@ -38,14 +38,14 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
      | Crate graph rules | `./scripts/check-crate-graph.sh` |
 
    - Put game rules in `sim` and cover them with a `sim` test: it needs no window, so an agent can run it.
-   - If you made a change a player would see (anything drawn, simulated or driven by input), it needs a look in the running game (`cargo run`, which opens fullscreen). Look and feel can't be tested automatically, so say what was checked by hand, or that it wasn't.
+   - If you made a change a player would see (anything drawn, simulated or driven by input), it needs a look in the running game (`cargo run` from `game/`, which opens fullscreen). Look and feel can't be tested automatically, so say what was checked by hand, or that it wasn't.
    - The headless tools that let an agent see a frame or run the game with no display aren't built yet. Their status is in [headless-render](docs/spec/headless-render.md#status), and their todos are in [docs/TODO.md](docs/TODO.md). Use each one as it lands.
    - If a check doesn't exist yet, say so; don't skip it silently.
 8. **Commit once a change works.** When the checks in rule 7 pass, or the owner confirms the change works, commit it without waiting to be asked. Follow rule 5. The first line of the message says what changed; the body says why, and how it was tested.
 9. **Content and tunables are data, in one place.**
-   - Items, tiles, palettes, windows, screens and kinematics are data files under `assets/`, parsed into types in `crates/data/`. They are moving from JSON to RON: write new files in RON, and convert a JSON file when you edit it, once the loader reads RON ([data](docs/spec/data.md#from-json-to-ron-planned)).
-   - A size that more than one crate uses is a constant in `crates/data/src/consts.rs`, never a second copy.
-   - Movement and terrain numbers are still literals in `crates/sim/`. They move to one params file ([data-params-file](docs/todo/data-params-file.md)). Until then, don't add new literals in other places; name them beside the ones they work with.
+   - Items, tiles, palettes, windows, screens and kinematics are data files under `game/assets/`, parsed into types in `game/crates/data/`. They are moving from JSON to RON: write new files in RON, and convert a JSON file when you edit it, once the loader reads RON ([data](docs/spec/data.md#from-json-to-ron-planned)).
+   - A size that more than one crate uses is a constant in `game/crates/data/src/consts.rs`, never a second copy.
+   - Movement and terrain numbers are still literals in `game/crates/sim/`. They move to one params file ([data-params-file](docs/todo/data-params-file.md)). Until then, don't add new literals in other places; name them beside the ones they work with.
    - When you add a tunable, list it in the owning feature doc's **Config / tunables** table.
 
 ## Checklist before committing
@@ -60,7 +60,7 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
 ## Conventions
 
 - Commit directly to `master` unless asked otherwise. **The only remote is `origin`, the GitHub repo `soldierdonkey/soulrend-rust-edition`. Push only when the owner asks, and don't add other remotes.**
-- The language and engine are Rust on macroquad, to be replaced by wgpu and winit (decisions: Engine, Window and input). The root `Cargo.toml` is a virtual workspace, and each crate lives in `crates/<name>/`. The rules between crates are in [architecture](docs/spec/architecture.md#crate-graph), and `scripts/check-crate-graph.sh` checks them.
+- The language and engine are Rust on macroquad, to be replaced by wgpu and winit (decisions: Engine, Window and input). The Rust project is in `game/`: `game/Cargo.toml` is a virtual workspace, and each crate lives in `game/crates/<name>/`. The rules between crates are in [architecture](docs/spec/architecture.md#crate-graph), and `game/scripts/check-crate-graph.sh` checks them.
 - **`data` and `sim` never depend on macroquad, wgpu or a window library.** That is what lets tests and headless tools run with no window.
 - The textures from Faithful 32x are placeholders for development ([README.md](README.md#credits)).
 
@@ -68,13 +68,13 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
 
 | What | Where |
 | --- | --- |
-| Asset files (JSON or RON, PNG, the font), embedded in the binary | `assets/<namespace>/<type>/` |
-| Serde types for assets, the registries, `global_panic!`, shared constants | `crates/data/` |
-| The world and its rules (scenes, tiles, movement, player, inventory) | `crates/sim/` |
-| Textures, the font, and everything that draws without knowing the menus | `crates/render/` |
-| The window, input, game states, menus, the main loop, the command line | `crates/game/` |
-| Dev scripts | `scripts/` |
-| The toolchain and dependency versions | `rust-toolchain.toml`, `[workspace.dependencies]` in `Cargo.toml` |
+| Asset files (JSON or RON, PNG, the font), embedded in the binary | `game/assets/<namespace>/<type>/` |
+| Serde types for assets, the registries, `global_panic!`, shared constants | `game/crates/data/` |
+| The world and its rules (scenes, tiles, movement, player, inventory) | `game/crates/sim/` |
+| Textures, the font, and everything that draws without knowing the menus | `game/crates/render/` |
+| The window, input, game states, menus, the main loop, the command line | `game/crates/game/` |
+| Dev scripts | `game/scripts/` |
+| The toolchain and dependency versions | `game/rust-toolchain.toml`, `[workspace.dependencies]` in `game/Cargo.toml` |
 
 ## Todos
 

@@ -21,8 +21,8 @@ Save a menu screen as a PNG, with the mouse at a given place, so an agent that e
 
 ## Files
 
-- `crates/game/src/menu/widget.rs`, `crates/game/src/menu/screen.rs`, `crates/game/src/runtime.rs`
-- `crates/game/src/args.rs`, `crates/game/src/headless.rs`
+- `game/crates/game/src/menu/widget.rs`, `game/crates/game/src/menu/screen.rs`, `game/crates/game/src/runtime.rs`
+- `game/crates/game/src/args.rs`, `game/crates/game/src/headless.rs`
 
 ## Notes
 

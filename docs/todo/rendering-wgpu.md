@@ -22,7 +22,7 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 
 ## Open questions
 
-- **What font do the buttons and the instance screens use?** They draw with macroquad's built-in font (`draw_text`, and `measure_text(…, None, …)`), which goes with it. Recommended: the game's own font, `assets/config/font.ttf`, as tooltips use. It is the one visible change. The other way is to add macroquad's font file to `assets/`, which keeps the look and needs its licence checked. Blocks the switch.
+- **What font do the buttons and the instance screens use?** They draw with macroquad's built-in font (`draw_text`, and `measure_text(…, None, …)`), which goes with it. Recommended: the game's own font, `game/assets/config/font.ttf`, as tooltips use. It is the one visible change. The other way is to add macroquad's font file to `game/assets/`, which keeps the look and needs its licence checked. Blocks the switch.
 
 ## Steps
 
@@ -32,23 +32,23 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 - [ ] Add wgpu to `render`: `Gpu`, holding the device and queue, made with or without a window's surface. When there is no graphics adapter it returns an error that says so.
 - [ ] Add the 2D layer: `Canvas`, with `sprite` (a size, and a rotation about a pivot), `rect` and `line`. It draws in call order onto a texture it is handed, with nearest filtering and alpha blending.
 - [ ] Read a texture back into pixels. Test the layer with it and no window: a sprite's pixels, a quarter turn, a line's thickness, one thing drawn over another, and a half-transparent one. On a machine with no adapter these tests fail with a clear message; they don't pass silently.
-- [ ] Load sprites without macroquad: decode each PNG to RGBA (`assets/` has RGB and palette ones too) and make wgpu textures. Bake modular sprites from the decoded images, not from textures read back.
+- [ ] Load sprites without macroquad: decode each PNG to RGBA (`game/assets/` has RGB and palette ones too) and make wgpu textures. Bake modular sprites from the decoded images, not from textures read back.
 - [ ] Draw text: fontdue makes each letter once per size, into an atlas, and the 2D layer draws it. Add `measure_text` with macroquad's meaning for `width`, `height` and `offset_y`, since layout depends on them. Test the measurements.
 - [ ] Switch over, in one commit. A winit application opens the borderless fullscreen window and runs the frame; the canvas is drawn and then scaled to the window with black bars. Every drawing function takes the `Canvas`. Handle a resize, a lost surface, the close button, vsync, and keys left held when the window loses focus.
-- [ ] Remove macroquad from `Cargo.toml`, with the note there that ties `glam` to it, and `#[macroquad::main]`. `main` is now a plain function.
-- [ ] Make `scripts/check-crate-graph.sh` forbid wgpu and winit in `data` and `sim`, and check that it catches one added on purpose. Drop macroquad and miniquad from it.
+- [ ] Remove macroquad from `game/Cargo.toml`, with the note there that ties `glam` to it, and `#[macroquad::main]`. `main` is now a plain function.
+- [ ] Make `game/scripts/check-crate-graph.sh` forbid wgpu and winit in `data` and `sim`, and check that it catches one added on purpose. Drop macroquad and miniquad from it.
 - [ ] Compare "after" frames with the "before" ones, and explain every difference. Letters may differ slightly: macroquad makes them at the display's pixel density, and the new code at the canvas's.
 - [ ] Checked in the running game, on the owner's display: menus, clicks, walking, resizing, and leaving and returning to the window.
 - [ ] Update the docs. The specs [rendering](../spec/rendering.md), [main-loop](../spec/main-loop.md), [architecture](../spec/architecture.md) and [headless-render](../spec/headless-render.md) describe wgpu as built, and the Engine row in [decisions](../decisions.md#decisions) drops macroquad. Grep for `macroquad` and `miniquad` in the docs, the open todos, `README.md` and `AGENTS.md`. Then the feature docs and their Files sections, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 
 ## Files
 
-- `Cargo.toml`, `crates/render/Cargo.toml`, `crates/game/Cargo.toml`
-- `crates/render/src/gpu.rs`, `crates/render/src/canvas.rs`, `crates/render/src/canvas.wgsl`, `crates/render/src/text.rs`, `crates/render/src/color.rs` (new)
-- `crates/render/src/`: every file there today draws with macroquad
-- `crates/sim/src/rect.rs`
-- `crates/game/src/main.rs`, `crates/game/src/config.rs`, `crates/game/src/runtime.rs`, `crates/game/src/controls.rs`, `crates/game/src/in_game.rs`, `crates/game/src/tooltip.rs`, `crates/game/src/menu/`
-- `scripts/check-crate-graph.sh`
+- `game/Cargo.toml`, `game/crates/render/Cargo.toml`, `game/crates/game/Cargo.toml`
+- `game/crates/render/src/gpu.rs`, `game/crates/render/src/canvas.rs`, `game/crates/render/src/canvas.wgsl`, `game/crates/render/src/text.rs`, `game/crates/render/src/color.rs` (new)
+- `game/crates/render/src/`: every file there today draws with macroquad
+- `game/crates/sim/src/rect.rs`
+- `game/crates/game/src/main.rs`, `game/crates/game/src/config.rs`, `game/crates/game/src/runtime.rs`, `game/crates/game/src/controls.rs`, `game/crates/game/src/in_game.rs`, `game/crates/game/src/tooltip.rs`, `game/crates/game/src/menu/`
+- `game/scripts/check-crate-graph.sh`
 
 ## Notes
 

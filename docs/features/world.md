@@ -4,12 +4,12 @@ Instances, worlds, scenes and tiles, and the hills generator. Behaviour is in th
 
 ## Files
 
-- `crates/sim/src/environment.rs`, `crates/sim/src/world.rs`: `Environment` and `World`
-- `crates/sim/src/scene.rs`: `Scene` and `SceneMap`, with collision for any box ([movement](movement.md))
-- `crates/sim/src/tile.rs`: `Tile` and `TileData`
-- `crates/sim/src/terrain.rs`, `crates/sim/src/terrain/hills.rs`: `generate_hills`
-- `crates/data/src/tiles.rs`: `TileType` and `TileRegistryData`
-- `assets/test/tiles/`, `assets/utility/tiles/`: the tiles
+- `game/crates/sim/src/environment.rs`, `game/crates/sim/src/world.rs`: `Environment` and `World`
+- `game/crates/sim/src/scene.rs`: `Scene` and `SceneMap`, with collision for any box ([movement](movement.md))
+- `game/crates/sim/src/tile.rs`: `Tile` and `TileData`
+- `game/crates/sim/src/terrain.rs`, `game/crates/sim/src/terrain/hills.rs`: `generate_hills`
+- `game/crates/data/src/tiles.rs`: `TileType` and `TileRegistryData`
+- `game/assets/test/tiles/`, `game/assets/utility/tiles/`: the tiles
 
 ## How it works
 
@@ -19,9 +19,9 @@ The instance creator ([menus](menus.md)) makes the world and its scene. A tile l
 
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
-| `frequency` | `crates/sim/src/terrain/hills.rs` | 0.09 | Lower is wider hills |
-| `amplitude` | `crates/sim/src/terrain/hills.rs` | 10 blocks | Hill height |
-| `base_height` | `crates/sim/src/terrain/hills.rs` | 10 blocks | Mean ground level, from the top |
+| `frequency` | `game/crates/sim/src/terrain/hills.rs` | 0.09 | Lower is wider hills |
+| `amplitude` | `game/crates/sim/src/terrain/hills.rs` | 10 blocks | Hill height |
+| `base_height` | `game/crates/sim/src/terrain/hills.rs` | 10 blocks | Mean ground level, from the top |
 
 ## Tests
 

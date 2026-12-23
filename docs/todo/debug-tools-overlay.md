@@ -19,8 +19,8 @@ Draw what the simulation knows over what it looks like: a picture alone doesn't 
 
 ## Files
 
-- `crates/render/src/overlay.rs` (new), `crates/render/src/scene.rs`, `crates/render/src/player.rs`
-- `crates/game/src/args.rs`, `crates/game/src/headless.rs`, `crates/game/src/in_game.rs`
+- `game/crates/render/src/overlay.rs` (new), `game/crates/render/src/scene.rs`, `game/crates/render/src/player.rs`
+- `game/crates/game/src/args.rs`, `game/crates/game/src/headless.rs`, `game/crates/game/src/in_game.rs`
 
 ## Notes
 

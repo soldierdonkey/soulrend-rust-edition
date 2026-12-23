@@ -29,10 +29,10 @@ Proposed on 2026-12-22 when this was written. Change them here if the plan chang
 
 ## Files
 
-- `crates/data/src/check.rs` (new)
-- `crates/data/src/assets.rs`, `crates/data/src/levenshtein.rs`
-- `crates/game/src/args.rs` (new), `crates/game/src/main.rs`
-- `assets/test/items/iron_axe.json`, `assets/soulrend/window/basic/data.json`
+- `game/crates/data/src/check.rs` (new)
+- `game/crates/data/src/assets.rs`, `game/crates/data/src/levenshtein.rs`
+- `game/crates/game/src/args.rs` (new), `game/crates/game/src/main.rs`
+- `game/assets/test/items/iron_axe.json`, `game/assets/soulrend/window/basic/data.json`
 
 ## Notes
 

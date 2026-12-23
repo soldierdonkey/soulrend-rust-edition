@@ -64,7 +64,7 @@ The simulation will step 60 times a second, each step 1/60 s long, apart from dr
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
-| `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `crates/data/src/consts.rs` | The canvas size | canvas pixels |
+| `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `game/crates/data/src/consts.rs` | The canvas size | canvas pixels |
 
 ## Edge cases
 

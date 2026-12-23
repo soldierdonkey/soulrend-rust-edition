@@ -4,13 +4,13 @@ Data-driven screens, their widgets and actions, and the instance screens. Behavi
 
 ## Files
 
-- `crates/data/src/ui.rs`: the types a screen's JSON parses into, `UiAction` and `SlotBinding`
-- `crates/game/src/menu.rs`: the module list
-- `crates/game/src/menu/screen.rs`: `render_screen` and carrying out actions
-- `crates/game/src/menu/widget.rs`: drawing widgets and reading the mouse
-- `crates/game/src/menu/layout.rs`: where windows and widgets go
-- `crates/game/src/menu/main_menu.rs`, `crates/game/src/menu/instance_manager.rs`, `crates/game/src/menu/instance_creator.rs`: the three menu states
-- `assets/soulrend/gui/`, `assets/menu/`: screens and button textures
+- `game/crates/data/src/ui.rs`: the types a screen's JSON parses into, `UiAction` and `SlotBinding`
+- `game/crates/game/src/menu.rs`: the module list
+- `game/crates/game/src/menu/screen.rs`: `render_screen` and carrying out actions
+- `game/crates/game/src/menu/widget.rs`: drawing widgets and reading the mouse
+- `game/crates/game/src/menu/layout.rs`: where windows and widgets go
+- `game/crates/game/src/menu/main_menu.rs`, `game/crates/game/src/menu/instance_manager.rs`, `game/crates/game/src/menu/instance_creator.rs`: the three menu states
+- `game/assets/soulrend/gui/`, `game/assets/menu/`: screens and button textures
 
 ## How it works
 

@@ -22,11 +22,11 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 
 ## Files
 
-- `crates/sim/src/step.rs` (new)
-- `crates/game/src/main.rs`, `crates/game/src/state.rs`, `crates/game/src/in_game.rs`
-- `crates/game/src/menu/instance_creator.rs`
-- `crates/render/src/scene.rs`, `crates/render/src/player.rs`
+- `game/crates/sim/src/step.rs` (new)
+- `game/crates/game/src/main.rs`, `game/crates/game/src/state.rs`, `game/crates/game/src/in_game.rs`
+- `game/crates/game/src/menu/instance_creator.rs`
+- `game/crates/render/src/scene.rs`, `game/crates/render/src/player.rs`
 
 ## Notes
 
-- 2026-12-22: `Player::new` panics until [kinematics-rework](kinematics-rework.md) step 2 lands. The tests can build the player's `Movement` by hand, as `crates/sim/src/movement/tests.rs` does.
+- 2026-12-22: `Player::new` panics until [kinematics-rework](kinematics-rework.md) step 2 lands. The tests can build the player's `Movement` by hand, as `game/crates/sim/src/movement/tests.rs` does.

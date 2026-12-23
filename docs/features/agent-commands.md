@@ -14,7 +14,7 @@ Contributor rules, and the Claude Code command and skills. `AGENTS.md` holds the
 
 **`/resolve <plan file>`** settles a plan's open questions, most consequential first: detailed ones in chat with options and a recommendation, quick ones in a dialog. It writes each answer into the plan's `## Decisions`, updates the docs that mention the question, and commits them together. It never carries out the plan. Use it on `docs/decisions.md` or on a todo that isn't ready to start.
 
-**`/bulk-todo <todos>`** clears several todos. The session orchestrates: one implementing sub-agent at a time, since they share the checkout and `target/`, with read-only research agents planning ahead of it.
+**`/bulk-todo <todos>`** clears several todos. The session orchestrates: one implementing sub-agent at a time, since they share the checkout and `game/target/`, with read-only research agents planning ahead of it.
 
 **`/detailed-complete <todo>`** completes one todo, step by step, with a planner, an implementer and a reviewer for each step.
 
@@ -31,6 +31,7 @@ None yet.
 ## Changes
 
 - 2026-12-22: created. The rules, the command and the skills were adapted from *A Tally of Those Who Died*: the checks are this workspace's, and the skills read the headless tools' status before they rely on one.
+- 2026-12-22: the skills run the checks from `game/`, where the workspace moved.
 
 ## Gotchas
 

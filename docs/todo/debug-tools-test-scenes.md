@@ -11,7 +11,7 @@ Small maps built to ask one question each. The only scene today is a hill from n
 
 - [ ] Add `sim::test_scenes`: a name, a map and a starting position. Write the maps as rows of characters, so they can be read in the code.
 - [ ] The first scenes: `flat`, `wall`, `step` (one block up), `gap` (a jump across), `ceiling` (a low roof over a jump), `corner` (falling along a wall) and `edge` (the map's end).
-- [ ] Move the arena in `crates/sim/src/movement/tests.rs` to these, and add a test for each question the scenes ask.
+- [ ] Move the arena in `game/crates/sim/src/movement/tests.rs` to these, and add a test for each question the scenes ask.
 - [ ] Add `--test-scene NAME` to the command line for both kinds of run. An unknown name lists the ones there are and exits 2.
 - [ ] In a window, `--test-scene` skips the menus.
 - [ ] Mark it built in [the debug-tools spec](../spec/debug-tools.md#test-scenes).
@@ -19,9 +19,9 @@ Small maps built to ask one question each. The only scene today is a hill from n
 
 ## Files
 
-- `crates/sim/src/test_scenes.rs` (new)
-- `crates/sim/src/movement/tests.rs`
-- `crates/game/src/args.rs`, `crates/game/src/headless.rs`, `crates/game/src/main.rs`
+- `game/crates/sim/src/test_scenes.rs` (new)
+- `game/crates/sim/src/movement/tests.rs`
+- `game/crates/game/src/args.rs`, `game/crates/game/src/headless.rs`, `game/crates/game/src/main.rs`
 
 ## Notes
 

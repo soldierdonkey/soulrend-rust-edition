@@ -2,7 +2,7 @@
 
 ## Summary
 
-The game is a Cargo workspace of four crates. The split keeps the rules of the game free of the window, so tests and headless tools can run them.
+The game is a Cargo workspace of four crates, in `game/`. The split keeps the rules of the game free of the window, so tests and headless tools can run them.
 
 ## Decisions
 
@@ -32,7 +32,7 @@ flowchart LR
     macroquad --> game
 ```
 
-An arrow points from a crate to the crate that uses it. The rules, checked by `scripts/check-crate-graph.sh`:
+An arrow points from a crate to the crate that uses it. The rules, checked by `game/scripts/check-crate-graph.sh`:
 
 - `data` depends on none of our crates.
 - `data` and `sim` never depend on a graphics or window library: macroquad and miniquad today, wgpu and winit after [the rewrite](rendering.md#the-wgpu-rewrite-planned). The script checks only the first two so far.

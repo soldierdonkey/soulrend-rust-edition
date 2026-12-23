@@ -21,7 +21,7 @@ The headless mode runs the game from the command line with no player, and writes
 
 ### Status
 
-Update this table in the commit that builds each part.
+Update this table in the commit that builds each part. Commands run from `game/`, and so do the relative paths in them.
 
 | Part | Command (proposed) | Needs a display | Status |
 | --- | --- | --- | --- |

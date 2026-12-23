@@ -22,8 +22,8 @@ Save what a player would see at a tick as a PNG, so an agent can look at a chang
 
 ## Files
 
-- `crates/game/src/headless.rs`, `crates/game/src/main.rs`, `crates/game/src/args.rs`
-- `crates/render/src/canvas.rs` (new)
+- `game/crates/game/src/headless.rs`, `game/crates/game/src/main.rs`, `game/crates/game/src/args.rs`
+- `game/crates/render/src/canvas.rs` (new)
 
 ## Notes
 

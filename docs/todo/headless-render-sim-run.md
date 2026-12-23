@@ -23,8 +23,8 @@ Run the simulation from the command line with no window, and print what happened
 
 ## Files
 
-- `crates/game/src/args.rs`, `crates/game/src/headless.rs` (new), `crates/game/src/main.rs`
-- `crates/sim/src/terrain/hills.rs`, `crates/sim/src/player/inventory.rs`
+- `game/crates/game/src/args.rs`, `game/crates/game/src/headless.rs` (new), `game/crates/game/src/main.rs`
+- `game/crates/sim/src/terrain/hills.rs`, `game/crates/sim/src/player/inventory.rs`
 
 ## Notes
 

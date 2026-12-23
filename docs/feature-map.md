@@ -26,69 +26,69 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 
 | Feature | Path | What it does |
 | --- | --- | --- |
-| architecture | `Cargo.toml` | The virtual workspace, the shared dependency versions, the shared lints |
-| architecture | `Cargo.lock` | The resolved versions |
-| architecture | `rust-toolchain.toml` | The pinned toolchain, with clippy and rustfmt |
-| architecture | `scripts/check-crate-graph.sh` | Checks the crate graph's rules with `cargo tree` |
-| architecture | `crates/data/Cargo.toml`, `crates/sim/Cargo.toml`, `crates/render/Cargo.toml`, `crates/game/Cargo.toml` | Each crate's manifest |
-| architecture | `crates/data/src/lib.rs`, `crates/sim/src/lib.rs`, `crates/render/src/lib.rs` | Each library's module list |
-| data | `crates/data/src/assets.rs` | The embedded folder, keys, `declare_registries!`, `init`, and the tests |
-| data | `crates/data/src/assets/registry.rs` | `Registry<T>` |
-| data | `crates/data/src/debug.rs` | `global_panic!` and the debug flag |
-| data | `crates/data/src/levenshtein.rs` | The distance behind "Did you mean" |
-| data | `crates/data/src/consts.rs` | Sizes that more than one crate uses |
-| data | `assets/` | The content; each kind belongs to the feature that uses it |
-| main-loop | `crates/game/src/main.rs` | Start-up, the frame, the canvas scaled to the window |
-| main-loop | `crates/game/src/config.rs` | The window's settings |
-| main-loop | `crates/game/src/runtime.rs` | `Runtime`, `Inputs` and the mouse position |
-| main-loop | `crates/game/src/state.rs` | `GameState` and `InGameState` |
-| main-loop | `crates/game/src/in_game.rs` | One frame of play: input, movement, drawing |
-| main-loop | `crates/game/src/controls.rs` | The keyboard into `Actions` |
-| movement | `crates/sim/src/movement.rs` | `Movement`: a step and its collisions |
-| movement | `crates/sim/src/movement/tests.rs` | Its tests |
-| movement | `crates/sim/src/rect.rs` | `Rect` |
-| movement | `crates/sim/src/creature.rs` | `Creature`: movement, kinematics and place |
-| movement | `crates/sim/src/player.rs`, `crates/sim/src/player/actions.rs`, `crates/sim/src/player/attributes.rs`, `crates/sim/src/player/stats.rs` | `Player`, its `Actions`, `Attributes` and `Stats` |
-| movement | `crates/sim/src/helper.rs`, `crates/sim/src/helper/approach.rs`, `crates/sim/src/helper/direction.rs` | `Vec2` for serde, `approach`, `Direction` |
-| world | `crates/sim/src/environment.rs`, `crates/sim/src/world.rs` | `Environment` and `World` |
-| world | `crates/sim/src/scene.rs` | `Scene` and `SceneMap`, with collision for any box |
-| world | `crates/sim/src/tile.rs` | `Tile` and `TileData` |
-| world | `crates/sim/src/terrain.rs`, `crates/sim/src/terrain/hills.rs` | `generate_hills` |
-| world | `crates/data/src/tiles.rs` | `TileType` and `TileRegistryData` |
-| world | `assets/test/tiles/`, `assets/utility/tiles/` | The tiles |
-| kinematics | `crates/data/src/kinematics.rs` | The registry types |
-| kinematics | `crates/sim/src/kinematics.rs` | The per-creature state |
-| kinematics | `crates/sim/src/kinematics.rs.disabled` | The version before the rework, commented out and not compiled |
-| kinematics | `assets/soulrend/kinematics/`, `assets/soulrend/pose/`, `assets/test/demo/`, `assets/test/limbs/` | Bodies, poses and limb textures |
-| items | `crates/data/src/items.rs` | `ItemRegistryData` and `ItemType` |
-| items | `crates/data/src/items/affixes.rs`, `crates/data/src/items/armor.rs`, `crates/data/src/items/rarity.rs`, `crates/data/src/items/weapons.rs` | Affixes, armour, rarity, and weapons with their moves |
-| items | `crates/sim/src/item.rs` | `Item`, one held item |
-| items | `crates/sim/src/player/inventory.rs` | `Inventory` and slot swaps |
-| items | `crates/game/src/tooltip.rs` | The tooltip's text and drawing |
-| items | `assets/test/items/` | The test items |
-| menus | `crates/data/src/ui.rs` | The types a screen's JSON parses into, `UiAction` and `SlotBinding` |
-| menus | `crates/game/src/menu.rs` | The module list |
-| menus | `crates/game/src/menu/screen.rs` | `render_screen` and carrying out actions |
-| menus | `crates/game/src/menu/widget.rs` | Drawing widgets and reading the mouse |
-| menus | `crates/game/src/menu/layout.rs` | Where windows and widgets go |
-| menus | `crates/game/src/menu/main_menu.rs`, `crates/game/src/menu/instance_manager.rs`, `crates/game/src/menu/instance_creator.rs` | The three menu states |
-| menus | `assets/soulrend/gui/`, `assets/menu/` | Screens and button textures |
-| rendering | `crates/render/src/sprites.rs` | Textures from the PNGs, baked modular sprites, the font |
-| rendering | `crates/render/src/scene.rs` | `draw_scene`: the tiles in view |
-| rendering | `crates/render/src/player.rs` | `draw_player`, which draws nothing yet |
-| rendering | `crates/render/src/threepatch.rs` | `draw_3_patch_window` |
-| rendering | `crates/render/src/rich_text.rs` | `draw_rich_text` |
-| rendering | `crates/render/src/hex_to_color.rs` | A hex number into a `Color` |
-| rendering | `crates/data/src/palette.rs` | `Palette`, `HexColor` and `ModularSprite` |
-| rendering | `assets/soulrend/palettes/`, `assets/soulrend/window/`, `assets/config/`, `assets/entity/` | Palettes, window skins, the font, an unused player sprite |
+| architecture | `game/Cargo.toml` | The virtual workspace, the shared dependency versions, the shared lints |
+| architecture | `game/Cargo.lock` | The resolved versions |
+| architecture | `game/rust-toolchain.toml` | The pinned toolchain, with clippy and rustfmt |
+| architecture | `game/scripts/check-crate-graph.sh` | Checks the crate graph's rules with `cargo tree` |
+| architecture | `game/crates/data/Cargo.toml`, `game/crates/sim/Cargo.toml`, `game/crates/render/Cargo.toml`, `game/crates/game/Cargo.toml` | Each crate's manifest |
+| architecture | `game/crates/data/src/lib.rs`, `game/crates/sim/src/lib.rs`, `game/crates/render/src/lib.rs` | Each library's module list |
+| data | `game/crates/data/src/assets.rs` | The embedded folder, keys, `declare_registries!`, `init`, and the tests |
+| data | `game/crates/data/src/assets/registry.rs` | `Registry<T>` |
+| data | `game/crates/data/src/debug.rs` | `global_panic!` and the debug flag |
+| data | `game/crates/data/src/levenshtein.rs` | The distance behind "Did you mean" |
+| data | `game/crates/data/src/consts.rs` | Sizes that more than one crate uses |
+| data | `game/assets/` | The content; each kind belongs to the feature that uses it |
+| main-loop | `game/crates/game/src/main.rs` | Start-up, the frame, the canvas scaled to the window |
+| main-loop | `game/crates/game/src/config.rs` | The window's settings |
+| main-loop | `game/crates/game/src/runtime.rs` | `Runtime`, `Inputs` and the mouse position |
+| main-loop | `game/crates/game/src/state.rs` | `GameState` and `InGameState` |
+| main-loop | `game/crates/game/src/in_game.rs` | One frame of play: input, movement, drawing |
+| main-loop | `game/crates/game/src/controls.rs` | The keyboard into `Actions` |
+| movement | `game/crates/sim/src/movement.rs` | `Movement`: a step and its collisions |
+| movement | `game/crates/sim/src/movement/tests.rs` | Its tests |
+| movement | `game/crates/sim/src/rect.rs` | `Rect` |
+| movement | `game/crates/sim/src/creature.rs` | `Creature`: movement, kinematics and place |
+| movement | `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/actions.rs`, `game/crates/sim/src/player/attributes.rs`, `game/crates/sim/src/player/stats.rs` | `Player`, its `Actions`, `Attributes` and `Stats` |
+| movement | `game/crates/sim/src/helper.rs`, `game/crates/sim/src/helper/approach.rs`, `game/crates/sim/src/helper/direction.rs` | `Vec2` for serde, `approach`, `Direction` |
+| world | `game/crates/sim/src/environment.rs`, `game/crates/sim/src/world.rs` | `Environment` and `World` |
+| world | `game/crates/sim/src/scene.rs` | `Scene` and `SceneMap`, with collision for any box |
+| world | `game/crates/sim/src/tile.rs` | `Tile` and `TileData` |
+| world | `game/crates/sim/src/terrain.rs`, `game/crates/sim/src/terrain/hills.rs` | `generate_hills` |
+| world | `game/crates/data/src/tiles.rs` | `TileType` and `TileRegistryData` |
+| world | `game/assets/test/tiles/`, `game/assets/utility/tiles/` | The tiles |
+| kinematics | `game/crates/data/src/kinematics.rs` | The registry types |
+| kinematics | `game/crates/sim/src/kinematics.rs` | The per-creature state |
+| kinematics | `game/crates/sim/src/kinematics.rs.disabled` | The version before the rework, commented out and not compiled |
+| kinematics | `game/assets/soulrend/kinematics/`, `game/assets/soulrend/pose/`, `game/assets/test/demo/`, `game/assets/test/limbs/` | Bodies, poses and limb textures |
+| items | `game/crates/data/src/items.rs` | `ItemRegistryData` and `ItemType` |
+| items | `game/crates/data/src/items/affixes.rs`, `game/crates/data/src/items/armor.rs`, `game/crates/data/src/items/rarity.rs`, `game/crates/data/src/items/weapons.rs` | Affixes, armour, rarity, and weapons with their moves |
+| items | `game/crates/sim/src/item.rs` | `Item`, one held item |
+| items | `game/crates/sim/src/player/inventory.rs` | `Inventory` and slot swaps |
+| items | `game/crates/game/src/tooltip.rs` | The tooltip's text and drawing |
+| items | `game/assets/test/items/` | The test items |
+| menus | `game/crates/data/src/ui.rs` | The types a screen's JSON parses into, `UiAction` and `SlotBinding` |
+| menus | `game/crates/game/src/menu.rs` | The module list |
+| menus | `game/crates/game/src/menu/screen.rs` | `render_screen` and carrying out actions |
+| menus | `game/crates/game/src/menu/widget.rs` | Drawing widgets and reading the mouse |
+| menus | `game/crates/game/src/menu/layout.rs` | Where windows and widgets go |
+| menus | `game/crates/game/src/menu/main_menu.rs`, `game/crates/game/src/menu/instance_manager.rs`, `game/crates/game/src/menu/instance_creator.rs` | The three menu states |
+| menus | `game/assets/soulrend/gui/`, `game/assets/menu/` | Screens and button textures |
+| rendering | `game/crates/render/src/sprites.rs` | Textures from the PNGs, baked modular sprites, the font |
+| rendering | `game/crates/render/src/scene.rs` | `draw_scene`: the tiles in view |
+| rendering | `game/crates/render/src/player.rs` | `draw_player`, which draws nothing yet |
+| rendering | `game/crates/render/src/threepatch.rs` | `draw_3_patch_window` |
+| rendering | `game/crates/render/src/rich_text.rs` | `draw_rich_text` |
+| rendering | `game/crates/render/src/hex_to_color.rs` | A hex number into a `Color` |
+| rendering | `game/crates/data/src/palette.rs` | `Palette`, `HexColor` and `ModularSprite` |
+| rendering | `game/assets/soulrend/palettes/`, `game/assets/soulrend/window/`, `game/assets/config/`, `game/assets/entity/` | Palettes, window skins, the font, an unused player sprite |
 
 ## Planned tools
 
 | Feature | Path | What it does |
 | --- | --- | --- |
-| headless-render | `crates/game/src/args.rs` (planned) | The command line |
-| headless-render | `crates/game/src/headless.rs` (planned) | A run with no player: the state dump and the PNG |
-| debug-tools | `crates/sim/src/test_scenes.rs` (planned) | The named test scenes |
-| debug-tools | `crates/game/src/replay.rs` (planned) | Recording and playing back input |
-| debug-tools | `crates/render/src/overlay.rs` (planned) | Hitboxes and collision state |
-| debug-tools | `crates/game/src/frame_log.rs` (planned) | The frame-time log |
+| headless-render | `game/crates/game/src/args.rs` (planned) | The command line |
+| headless-render | `game/crates/game/src/headless.rs` (planned) | A run with no player: the state dump and the PNG |
+| debug-tools | `game/crates/sim/src/test_scenes.rs` (planned) | The named test scenes |
+| debug-tools | `game/crates/game/src/replay.rs` (planned) | Recording and playing back input |
+| debug-tools | `game/crates/render/src/overlay.rs` (planned) | Hitboxes and collision state |
+| debug-tools | `game/crates/game/src/frame_log.rs` (planned) | The frame-time log |

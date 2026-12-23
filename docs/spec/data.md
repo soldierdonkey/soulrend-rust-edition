@@ -2,7 +2,7 @@
 
 ## Summary
 
-Every file under `assets/` is embedded in the binary and parsed at start into typed, read-only registries. Code finds content by key.
+Every file under `game/assets/` is embedded in the binary and parsed at start into typed, read-only registries. Code finds content by key.
 
 ## Decisions
 
@@ -19,9 +19,9 @@ Every file under `assets/` is embedded in the binary and parsed at start into ty
 
 ### Keys
 
-A file at `assets/<namespace>/<type>/<path>/<name>.<ext>` gets the key `<namespace>:<path>/<name>`. The type folder isn't in the key. A file named `main` or `data` takes its folder's key, so `assets/test/tiles/grass/` holds both the tile `test:grass` (`data.json`) and the sprite `test:grass` (`main.png`).
+A file at `game/assets/<namespace>/<type>/<path>/<name>.<ext>` gets the key `<namespace>:<path>/<name>`. The type folder isn't in the key. A file named `main` or `data` takes its folder's key, so `game/assets/test/tiles/grass/` holds both the tile `test:grass` (`data.json`) and the sprite `test:grass` (`main.png`).
 
-Files fewer than two folders deep are ignored, except the font, which is read from `assets/config/font.ttf`.
+Files fewer than two folders deep are ignored, except the font, which is read from `game/assets/config/font.ttf`.
 
 ### From JSON to RON (planned)
 
@@ -29,7 +29,7 @@ The loader will accept `ron` files ([kinematics-rework](../todo/kinematics-rewor
 
 ### Which registry
 
-The extension decides first: `png` is a sprite (made in `render`), `wav` and `ogg` a sound, `lang` a language file. A `json` file goes by its type folder, and each registry accepts several spellings, listed in `declare_registries!` in `crates/data/src/assets.rs`. JSON in a folder that no registry lists is skipped without a message, as `pose/` is today.
+The extension decides first: `png` is a sprite (made in `render`), `wav` and `ogg` a sound, `lang` a language file. A `json` file goes by its type folder, and each registry accepts several spellings, listed in `declare_registries!` in `game/crates/data/src/assets.rs`. JSON in a folder that no registry lists is skipped without a message, as `pose/` is today.
 
 ### After parsing
 
@@ -52,7 +52,7 @@ The extension decides first: `png` is a sprite (made in `render`), `wav` and `og
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
-| `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `crates/data/src/consts.rs` | The canvas | canvas pixels |
+| `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `game/crates/data/src/consts.rs` | The canvas | canvas pixels |
 | `TILE_SIZE` | same | One block on the canvas | canvas pixels |
 | `ITEM_SIZE` | same | An inventory slot | canvas pixels |
 | `FONT_SIZE` | same | Rich text | canvas pixels |

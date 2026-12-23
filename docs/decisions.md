@@ -21,7 +21,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Fluids | Planned, and completely static |
 | World | Installation > instance > world (dimension) > scene > tiles; one scene loaded at once; tiles can't be destroyed ([world](spec/world.md#model)) |
 | Generation | Noise for now; a structure-based system later ([world](spec/world.md#generation)) |
-| Content | Data files under `assets/`, embedded in the binary, keyed `namespace:path` ([data](spec/data.md#keys)) |
+| Content | Data files under `game/assets/`, embedded in the binary, keyed `namespace:path` ([data](spec/data.md#keys)) |
 | Content format | RON. New files are RON, and an old JSON file is converted when it is next edited (2026-12-22) ([data](spec/data.md#from-json-to-ron-planned)) |
 | Inventory | 9 hotbar slots, 18 inventory slots, 4 armour slots and the mouse slot ([items](spec/items.md#the-inventory)) |
 | Tick | The simulation steps at a fixed 60 Hz (2026-12-22) ([main-loop](spec/main-loop.md#the-tick-planned)) |

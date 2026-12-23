@@ -39,7 +39,7 @@ Sizes and lengths will be in blocks (planned), except those the types give as a 
 
 Only the hitbox is used: `Movement::new` divides `width` and `height` by `TILE_SIZE` to get the body's size in blocks, so they are in canvas pixels.
 
-The version before the rework, with a planted foot and a sliding foot, is kept as comments in `crates/sim/src/kinematics.rs.disabled`. It isn't compiled.
+The version before the rework, with a planted foot and a sliding foot, is kept as comments in `game/crates/sim/src/kinematics.rs.disabled`. It isn't compiled.
 
 ## Interfaces
 
@@ -52,8 +52,8 @@ None.
 ## Edge cases
 
 - **`soulrend:test`,** the player's body, is in the format from before the rework and doesn't parse, so `Movement::new` panics.
-- **`assets/test/demo/kinematics/main.json`** is never loaded: its type folder is `demo`. Its `width` of 1 looks like blocks, where the code expects canvas pixels.
-- **`assets/soulrend/pose/`** holds poses for the old version. No registry reads them.
+- **`game/assets/test/demo/kinematics/main.json`** is never loaded: its type folder is `demo`. Its `width` of 1 looks like blocks, where the code expects canvas pixels.
+- **`game/assets/soulrend/pose/`** holds poses for the old version. No registry reads them.
 
 ## Deferred
 

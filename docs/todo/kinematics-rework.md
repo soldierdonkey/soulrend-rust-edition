@@ -29,22 +29,22 @@ After [rendering-wgpu](rendering-wgpu.md), so that limbs are only ever drawn wit
 - [ ] Solve a limb: from a hip or shoulder, a target and the way it bends, the angles of its upper and lower segments. In `sim`, with tests for a reachable target, one too far and one too close.
 - [ ] Step the legs with the walk, using `walk_speed` and `friction` from `LegSetRegistryData`, in `Creature::update`. Make `Player::move_player` call it. The creature keeps which way it faces, which decides how knees and elbows bend. Arms hang at rest.
 - [ ] Draw the torso, the head on top of it, the segments, and the joints over them, in `draw_player`. It takes the body from the creature's `kinematics_id`; today it always looks up `soulrend:test`.
-- [ ] Decide what happens to `kinematics.rs.disabled`, `assets/soulrend/pose/` and `assets/test/demo/`, with the owner, once nothing is needed from them.
+- [ ] Decide what happens to `kinematics.rs.disabled`, `game/assets/soulrend/pose/` and `game/assets/test/demo/`, with the owner, once nothing is needed from them.
 - [ ] Checked in the running game.
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 
 ## Files
 
-- `Cargo.toml`, `crates/data/Cargo.toml` (`ron`)
-- `crates/data/src/assets.rs`: the loader, the head's registry, `KNOWN_BROKEN`
-- `crates/data/src/kinematics.rs`
-- `crates/sim/src/kinematics.rs`, `crates/sim/src/kinematics.rs.disabled`
-- `crates/sim/src/creature.rs`, `crates/sim/src/player.rs`, `crates/sim/src/movement.rs`
-- `crates/render/src/player.rs`
-- `assets/soulrend/kinematics/`, and `torso/`, `head/`, `legs/`, `arms/`, `limbs/`, `segments/` and `joints/` beside it (new)
+- `game/Cargo.toml`, `game/crates/data/Cargo.toml` (`ron`)
+- `game/crates/data/src/assets.rs`: the loader, the head's registry, `KNOWN_BROKEN`
+- `game/crates/data/src/kinematics.rs`
+- `game/crates/sim/src/kinematics.rs`, `game/crates/sim/src/kinematics.rs.disabled`
+- `game/crates/sim/src/creature.rs`, `game/crates/sim/src/player.rs`, `game/crates/sim/src/movement.rs`
+- `game/crates/render/src/player.rs`
+- `game/assets/soulrend/kinematics/`, and `torso/`, `head/`, `legs/`, `arms/`, `limbs/`, `segments/` and `joints/` beside it (new)
 
 ## Notes
 
 - 2026-12-22: the steps of part 2 are inferred from the types and their comments. Check them against the owner's plan.
 - 2026-12-22: updated for the settled format and split around the wgpu rewrite. The head's fields and its place on top of the torso are proposals.
-- 2026-12-22: `test.json` names sprites that don't exist. The keys of the textures in `assets/test/limbs/` leave the folder out: `test:basalt_top`, `test:deepslate` and `test:acacia_log`. `iron_bars`, `deepslate_bricks` and `reinforced_deepslate_top` aren't in `assets/`.
+- 2026-12-22: `test.json` names sprites that don't exist. The keys of the textures in `game/assets/test/limbs/` leave the folder out: `test:basalt_top`, `test:deepslate` and `test:acacia_log`. `iron_bars`, `deepslate_bricks` and `reinforced_deepslate_top` aren't in `game/assets/`.
