@@ -24,7 +24,9 @@ Embeds `game/assets/` in the binary and parses it into typed registries. Behavio
 | `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `game/crates/data/src/consts.rs` | 1920, 1080 | The canvas |
 | `TILE_SIZE` | `game/crates/data/src/consts.rs` | 128 | Canvas pixels per block |
 | `ITEM_SIZE` | `game/crates/data/src/consts.rs` | 120 | An inventory slot |
-| `FONT_SIZE` | `game/crates/data/src/consts.rs` | 64 | Rich text |
+| `FONT_SIZE` | `game/crates/data/src/consts.rs` | 32 | Rich text |
+| `LINE_HEIGHT` | `game/crates/data/src/consts.rs` | 40 | From one line of rich text to the next |
+| `PROMPT_FONT_SIZE` | `game/crates/data/src/consts.rs` | 64 | The prompts on the instance screens and in play |
 
 ## Tests
 
@@ -33,6 +35,7 @@ Embeds `game/assets/` in the binary and parses it into typed registries. Behavio
 
 ## Changes
 
+- 2026-12-22: `FONT_SIZE` 64 to 32, and `LINE_HEIGHT` and `PROMPT_FONT_SIZE` added, for the new font ([rendering](rendering.md)).
 - 2026-12-22: moved into the workspace from the single crate, with behaviour unchanged. Sprites and the font moved to [rendering](rendering.md), so `init` needs no window and returns its errors.
 
 ## Gotchas

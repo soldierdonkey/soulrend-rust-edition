@@ -1,8 +1,9 @@
 use data::assets;
-use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH, PROMPT_FONT_SIZE};
 use data::debug::{debug_frame, set_debug_frame};
 use macroquad::prelude::*;
 use render::sprites;
+use render::text::draw_line_of_text;
 
 mod config;
 mod controls;
@@ -75,7 +76,13 @@ async fn main() {
                     println!("[Player] => {:#?}", in_game_state.player)
                 }
                 // Call the method defined in states.rs
-                draw_text("Press Escape to exit the instance!", 10.0, 40.0, 80.0, RED);
+                draw_line_of_text(
+                    "Press Escape to exit the instance!",
+                    10.0,
+                    72.0,
+                    PROMPT_FONT_SIZE,
+                    RED,
+                );
                 if is_key_pressed(KeyCode::Escape) {
                     game.current_state = GameState::InstanceManager;
                 }

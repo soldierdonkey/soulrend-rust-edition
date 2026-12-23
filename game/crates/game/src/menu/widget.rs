@@ -3,6 +3,7 @@ use data::consts::{ITEM_SIZE, LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use data::ui::{UiAction, WidgetKind, WidgetList, WindowType};
 use macroquad::prelude::*;
 use render::sprites;
+use render::text::{draw_line_of_text, measure_line_of_text};
 use render::threepatch::draw_3_patch_window;
 
 use crate::menu::layout::{centering_to_coordinates, window_rect};
@@ -56,8 +57,8 @@ impl Runtime {
                         text_color[3],
                     );
                     // Basic vertical center alignment helper math
-                    let text_size = measure_text(text, None, *font_size as u16, 1.0);
-                    draw_text(
+                    let text_size = measure_line_of_text(text, *font_size);
+                    draw_line_of_text(
                         text,
                         global_pos.x + widget.size.0 / 2.0 - text_size.width / 2.0,
                         global_pos.y + widget.size.1 / 2.0 + text_size.height / 2.0,

@@ -46,7 +46,8 @@ pub fn init() {
 
     match assets::file("config/font.ttf") {
         Some(bytes) => match load_ttf_font_from_bytes(bytes) {
-            Ok(font) => {
+            Ok(mut font) => {
+                font.set_filter(FilterMode::Nearest);
                 if FONT.set(font).is_err() {
                     eprintln!("Warning: Font registry layer was initialized twice.");
                 }

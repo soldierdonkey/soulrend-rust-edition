@@ -18,11 +18,12 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 | Shared types | `sim::rect::Rect`, `glam` directly, and our own `Color` in `render` |
 | Colour | Textures and the canvas use non-sRGB formats, so blending gives the numbers macroquad's does |
 | Batching | One draw call per run of quads with the same texture. No atlas, except for letters, until a measurement asks for one |
+| Font | The game's own font for all text, already in place ([rendering](../spec/rendering.md#the-font)). The fallback to macroquad's built-in font goes away with macroquad |
 | winit version | The newest stable release (0.30.13 on 2026-12-22), not the 0.31 beta |
 
 ## Open questions
 
-- **What font do the buttons and the instance screens use?** They draw with macroquad's built-in font (`draw_text`, and `measure_text(…, None, …)`), which goes with it. Recommended: the game's own font, `game/assets/config/font.ttf`, as tooltips use. It is the one visible change. The other way is to add macroquad's font file to `game/assets/`, which keeps the look and needs its licence checked. Blocks the switch.
+None.
 
 ## Steps
 

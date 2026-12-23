@@ -1,4 +1,6 @@
+use data::consts::PROMPT_FONT_SIZE;
 use macroquad::prelude::*;
+use render::text::draw_line_of_text;
 use sim::item::Item;
 use sim::scene::Scene;
 use sim::world::World;
@@ -7,12 +9,18 @@ use crate::runtime::Runtime;
 use crate::state::{GameState, InGameState};
 
 pub fn instance_creator(game: &mut Runtime) {
-    draw_text("Press Space to create an instance!", 0.0, 40.0, 80.0, RED);
-    draw_text(
+    draw_line_of_text(
+        "Press Space to create an instance!",
+        0.0,
+        72.0,
+        PROMPT_FONT_SIZE,
+        RED,
+    );
+    draw_line_of_text(
         "Press Escape to exit to the manager!",
         0.0,
-        150.0,
-        80.0,
+        152.0,
+        PROMPT_FONT_SIZE,
         RED,
     );
     if is_key_pressed(KeyCode::Space) {

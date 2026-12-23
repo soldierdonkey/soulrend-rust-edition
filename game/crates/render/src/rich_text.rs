@@ -1,5 +1,5 @@
 use data::assets;
-use data::consts::FONT_SIZE;
+use data::consts::{FONT_SIZE, LINE_HEIGHT};
 use data::palette::Palette;
 use macroquad::prelude::*;
 
@@ -82,7 +82,7 @@ pub fn draw_rich_text(
     let draw_x_start = x + padding;
     let draw_y_start = y + padding;
 
-    let line_height = FONT_SIZE;
+    let line_height = LINE_HEIGHT;
     let mut all_layout_lines: Vec<LayoutLine> = Vec::new();
 
     // ---------------------------------------------------------

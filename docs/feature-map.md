@@ -78,6 +78,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | rendering | `game/crates/render/src/player.rs` | `draw_player`, which draws nothing yet |
 | rendering | `game/crates/render/src/threepatch.rs` | `draw_3_patch_window` |
 | rendering | `game/crates/render/src/rich_text.rs` | `draw_rich_text` |
+| rendering | `game/crates/render/src/text.rs` | `draw_line_of_text` and `measure_line_of_text` |
 | rendering | `game/crates/render/src/hex_to_color.rs` | A hex number into a `Color` |
 | rendering | `game/crates/data/src/palette.rs` | `Palette`, `HexColor` and `ModularSprite` |
 | rendering | `game/assets/soulrend/palettes/`, `game/assets/soulrend/window/`, `game/assets/config/`, `game/assets/entity/` | Palettes, window skins, the font, an unused player sprite |

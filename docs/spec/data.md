@@ -56,6 +56,8 @@ The extension decides first: `png` is a sprite (made in `render`), `wav` and `og
 | `TILE_SIZE` | same | One block on the canvas | canvas pixels |
 | `ITEM_SIZE` | same | An inventory slot | canvas pixels |
 | `FONT_SIZE` | same | Rich text | canvas pixels |
+| `LINE_HEIGHT` | same | From one line of rich text to the next | canvas pixels |
+| `PROMPT_FONT_SIZE` | same | The prompts on the instance screens and in play | canvas pixels |
 
 ## Edge cases
 

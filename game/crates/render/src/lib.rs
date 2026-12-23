@@ -6,4 +6,5 @@ pub mod player;
 pub mod rich_text;
 pub mod scene;
 pub mod sprites;
+pub mod text;
 pub mod threepatch;

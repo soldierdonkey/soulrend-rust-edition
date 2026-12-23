@@ -36,9 +36,13 @@ Each PNG is a texture under its key. A modular sprite is baked from layers: each
 
 `draw_3_patch_window(id, rect)` stretches `<id>/center`, and draws `<id>/corner` four times and `<id>/side` four times, rotated. The border is `border_size` from the three-patch's JSON, or the textures' own size if it has none.
 
+### The font
+
+All text is in one font, Soulrend MC, in `game/assets/config/font.ttf`. It is a pixel font on a grid of 8 pixels per em, drawn with nearest filtering, so font sizes are multiples of 8 to keep its pixels square. `draw_line_of_text` draws one plain line, for buttons and prompts. If the font doesn't load, that text falls back to macroquad's built-in font, and rich text panics.
+
 ### Rich text
 
-`draw_rich_text` draws lines in the font, wrapped at a width, over an optional three-patch window. Commands sit between `§` signs: `§color:<name>§`, `§hr:<name>§` (a rule), `§centered§`, `§underline§`, `§strikethrough§`, and `§r§` to reset. Names are the palette's colour names.
+`draw_rich_text` draws lines in the font, wrapped at a width and `LINE_HEIGHT` apart, over an optional three-patch window. Commands sit between `§` signs: `§color:<name>§`, `§hr:<name>§` (a rule), `§centered§`, `§underline§`, `§strikethrough§`, and `§r§` to reset. Names are the palette's colour names.
 
 ### The wgpu rewrite (planned)
 
@@ -53,14 +57,14 @@ The rest of this file describes the macroquad version until the rewrite lands.
 ## Interfaces
 
 - **`sprites::init`** after `data::assets::init` and after the window exists. **`sprites::get`, `missing`, `font`**.
-- **`draw_scene`, `draw_player`, `draw_3_patch_window`, `draw_rich_text`**: on the main thread, during a frame.
+- **`draw_scene`, `draw_player`, `draw_3_patch_window`, `draw_rich_text`, `draw_line_of_text`**: on the main thread, during a frame.
 
 ## Tunables
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
 | `border_size`, `padding` | `game/assets/<namespace>/window/<id>/data.json` | A window's border, and the space inside a tooltip | canvas pixels |
-| `TILE_SIZE`, `FONT_SIZE` | `game/crates/data/src/consts.rs` | A block, and rich text | canvas pixels |
+| `TILE_SIZE`, `FONT_SIZE`, `LINE_HEIGHT`, `PROMPT_FONT_SIZE` | `game/crates/data/src/consts.rs` | A block, rich text, the step between its lines, and prompts | canvas pixels |
 
 ## Edge cases
 
