@@ -17,9 +17,12 @@ const RED_BYTES: [u8; 4] = [229, 40, 56, 255];
 const BLACK_BYTES: [u8; 4] = [0, 0, 0, 255];
 const BACKGROUND_BYTES: [u8; 4] = [20, 20, 25, 255];
 
-/// The middle of the play button, and its size, from its screen's file.
+/// The middle of the play button. Its screen's file puts it 300 below the
+/// middle of the canvas.
 const PLAY_BUTTON: Vec2 = vec2(960.0, 840.0);
-const PLAY_BUTTON_SIZE: Vec2 = vec2(960.0, 240.0);
+/// The button's first and last columns and rows: 960x240 about its middle, by
+/// the same file.
+const PLAY_BUTTON_BOUNDS: [u32; 4] = [480, 720, 1439, 959];
 
 const GREEN: Color = Color::from_rgba(0, 255, 0, 255);
 const BLUE: Color = Color::from_rgba(0, 0, 255, 255);
@@ -94,6 +97,11 @@ fn every_state_draws_on_the_whole_canvas() {
         assert!(colours.len() > 1, "nothing was drawn");
         assert!(colours.iter().all(|colour| colour[3] == 255));
     }
+    // The main menu's file gives it a background, which reaches every corner.
+    let menu = frame(&mut Runtime::new(), &Inputs::default());
+    for (x, y) in [(0, 0), (1919, 0), (0, 1079), (1919, 1079)] {
+        assert_ne!(menu.get(x, y), BACKGROUND_BYTES, "{x}, {y}");
+    }
 }
 
 #[test]
@@ -124,17 +132,14 @@ fn the_play_button_follows_the_mouse_and_opens_the_manager() {
     assert!(away == picture(vec2(10.0, 10.0), true));
     let hovered = picture(PLAY_BUTTON, false);
     let pressed = picture(PLAY_BUTTON, true);
-    for (a, b) in [(&away, &hovered), (&hovered, &pressed)] {
-        let [left, top, right, bottom] = bounds(a, |x, y| a.get(x, y) != b.get(x, y)).unwrap();
-        let button = Rect::new(
-            PLAY_BUTTON.x - PLAY_BUTTON_SIZE.x / 2.0,
-            PLAY_BUTTON.y - PLAY_BUTTON_SIZE.y / 2.0,
-            PLAY_BUTTON_SIZE.x,
-            PLAY_BUTTON_SIZE.y,
-        );
-        assert!(button.contains(vec2(left as f32, top as f32)));
-        assert!(button.contains(vec2(right as f32, bottom as f32)));
-    }
+    let changed = |a: &Pixels, b: &Pixels| bounds(a, |x, y| a.get(x, y) != b.get(x, y));
+    // Pressing changes the button's border too, so it shows where the edges are.
+    // Hovering changes only what is inside the border.
+    assert_eq!(changed(&hovered, &pressed), Some(PLAY_BUTTON_BOUNDS));
+    let [left, top, right, bottom] = changed(&away, &hovered).unwrap();
+    let [first_x, first_y, last_x, last_y] = PLAY_BUTTON_BOUNDS;
+    assert!(first_x < left && right < last_x);
+    assert!(first_y < top && bottom < last_y);
 
     let click = |mouse_position| Inputs {
         mouse_position,

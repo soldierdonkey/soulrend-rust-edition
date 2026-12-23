@@ -22,7 +22,9 @@ None.
 
 ## Tests
 
-None. By hand: `cargo run`.
+[main-loop](main-loop.md#tests)'s `frame/tests.rs` draws the three menu states with no window. It tests that the main menu's background reaches the corners, where the play button is drawn, its looks under the mouse, its click, and how high the instance manager's prompts are.
+
+The inventory, its slots and text buttons have no tests, and no key opens it in the game. By hand, with `cargo run`: how the menus look, and the real mouse.
 
 ## Changes
 
