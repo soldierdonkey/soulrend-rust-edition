@@ -92,6 +92,7 @@ fn every_part_is_in_its_place_and_order() {
         (70, 100, STONE, "right knee"),
         (47, 126, STONE, "right foot"),
         (48, 98, SLATE, "right thigh, over the left knee"),
+        (58, 94, STONE, "right hand, over the right thigh"),
         (32, 1, None, "above the head"),
         (4, 101, None, "below the hand"),
     ] {
