@@ -12,7 +12,7 @@ Every file under `game/assets/` is embedded in the binary and parsed at start in
 ## Model
 
 - **`Registry<T>`** (`data`): a map from key to `T`, set once.
-- **`AssetError`** (`data`): the key and message of a JSON file that didn't parse.
+- **`AssetError`** (`data`): the key, path and message of a data file that didn't parse. Files of different types can share a key, so the path says which one.
 - One type per asset kind, all in `data`: `TileRegistryData`, `ItemRegistryData`, `UiScreenRegistryData`, `ThreePatchRegistryData`, `Palette`, `HexColor`, `ModularSprite`, `ModularSpriteLayer`, `SoundRegistryData`, `MovesetRegistryData`, and the kinematics types ([kinematics](kinematics.md#model)).
 
 ## Behaviour
@@ -23,13 +23,15 @@ A file at `game/assets/<namespace>/<type>/<path>/<name>.<ext>` gets the key `<na
 
 Files fewer than two folders deep are ignored, except the font, which is read from `game/assets/config/font.ttf`.
 
-### From JSON to RON (planned)
+### From JSON to RON
 
-The loader will accept `ron` files ([kinematics-rework](../todo/kinematics-rework.md) adds this) beside `json` ones, by the same type folders and keys. Every new data file is RON, and a JSON file is converted when it is next edited. JSON support goes when no JSON file is left. Until the loader reads RON, only JSON is parsed, as the rest of this file describes.
+The loader accepts `ron` files beside `json` ones, by the same type folders and keys. Every new data file is RON, and a JSON file is converted when it is next edited. JSON support goes when no JSON file is left.
+
+In RON, an optional field is written as its plain value, without `Some(...)` (the `implicit_some` extension, on for every file), or left out.
 
 ### Which registry
 
-The extension decides first: `png` is a sprite (made in `render`), `wav` and `ogg` a sound, `lang` a language file. A `json` file goes by its type folder, and each registry accepts several spellings, listed in `declare_registries!` in `game/crates/data/src/assets.rs`. JSON in a folder that no registry lists is skipped without a message, as `pose/` is today.
+The extension decides first: `png` is a sprite (made in `render`), `wav` and `ogg` a sound, `lang` a language file. A data file (`json` or `ron`) goes by its type folder, and each registry accepts several spellings, listed in `declare_registries!` in `game/crates/data/src/assets.rs`. A data file in a folder that no registry lists is skipped without a message, as `pose/` is today.
 
 ### After parsing
 
@@ -44,7 +46,7 @@ The extension decides first: `png` is a sprite (made in `render`), `wav` and `og
 ## Interfaces
 
 - **`assets::init() -> Vec<AssetError>`**: fills every registry. Needs no window.
-- **`assets::<registry>::get`, `iter`, `find_similar`** for JSON registries.
+- **`assets::<registry>::get`, `iter`, `find_similar`** for the data file registries.
 - **`assets::files_with_extension`, `assets::file`**: raw embedded bytes, for `render`.
 - **`debug::debug_frame`, `debug::set_debug_frame`**: whether this frame prints its debug output.
 

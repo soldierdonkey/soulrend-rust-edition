@@ -13,6 +13,8 @@ Embeds `game/assets/` in the binary and parses it into typed registries. Behavio
 
 ## How it works
 
+A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses both.
+
 `declare_registries!` lists every registry once: its type, its module, and the extensions or folders that feed it. It generates a static, a module with `get` and `find_similar`, and its part of `init`. To add a kind of asset, add its type and one entry there.
 
 `init` returns the files that failed to parse; `game` prints them.
@@ -30,11 +32,13 @@ Embeds `game/assets/` in the binary and parses it into typed registries. Behavio
 
 ## Tests
 
-- `embedded_assets_parse`: every JSON file parses except the three in `KNOWN_BROKEN`. Fixing one means taking it off the list.
+- `embedded_assets_parse`: every data file parses except the three in `KNOWN_BROKEN`. Fixing one means taking it off the list.
+- `json_and_ron_parse_to_the_same_value`: one value from both formats, with an optional field present and one left out.
 - `keys_follow_the_path`: how a path becomes a key.
 
 ## Changes
 
+- 2026-12-22: the loader reads RON beside JSON, with the new dependency `ron`. `AssetError` gives the file's path as well as its key.
 - 2026-12-22: `FONT_SIZE` 64 to 32, and `LINE_HEIGHT` and `PROMPT_FONT_SIZE` added, for the new font ([rendering](rendering.md)).
 - 2026-12-22: moved into the workspace from the single crate, with behaviour unchanged. Sprites and the font moved to [rendering](rendering.md), so `init` needs no window and returns its errors.
 

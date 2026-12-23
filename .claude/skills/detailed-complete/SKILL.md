@@ -44,7 +44,7 @@ Write `<scratchpad>/detailed-complete/<todo-slug>/common.md`. Every agent prompt
   - Which headless tools exist. Read the status table in `docs/spec/headless-render.md`: each tool is a todo until it lands, so never write a brief that assumes one. Where a tool exists, pass its output path under the scratchpad so runs don't overwrite each other. Where it doesn't, the substitute is a `sim` or `data` test, and what only the eye can judge goes to the owner's in-game checklist.
   - `cargo run` opens a fullscreen window on the owner's display. Agents don't run it unasked.
   - There is no frame-rate check yet (`docs/todo/debug-tools-frame-log.md`). Say so in reports; don't invent figures.
-  - Content goes in `game/assets/` as JSON. Shared sizes are in `game/crates/data/src/consts.rs` until `docs/todo/data-params-file.md` lands.
+  - Content goes in `game/assets/` as RON; a JSON file is converted when it is edited. Shared sizes are in `game/crates/data/src/consts.rs` until `docs/todo/data-params-file.md` lands.
 - The todo's Decisions table in short, and the decisions you or the user make during the run. Append them as they arrive.
 - The question policy and report formats below, verbatim.
 

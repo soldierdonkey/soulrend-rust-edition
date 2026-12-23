@@ -4,7 +4,7 @@ Finish the kinematics rework that the last commits before the restructure began.
 
 - **Feature:** `kinematics` ([doc](../features/kinematics.md))
 - **Added:** 2026-12-22
-- **Progress:** 1/13 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 2/13 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** creating an instance starts play, and the player is drawn as a body that walks.
 
 ## Steps
@@ -12,7 +12,7 @@ Finish the kinematics rework that the last commits before the restructure began.
 ### Part 1: creating an instance works
 
 - [x] Settle the format, and write it into [the spec](../spec/kinematics.md#the-files): the Kinematics format, Body sizes and Held weapon rows in [decisions](../decisions.md#decisions).
-- [ ] Read RON: the loader takes `.ron` files beside `.json` ones, by the same type folders and keys ([data](../spec/data.md#from-json-to-ron-planned)). Turn on `implicit_some`, so an optional field is written as its plain value. `AssetError` stops saying JSON. A test parses one value from both formats.
+- [x] Read RON: the loader takes `.ron` files beside `.json` ones, by the same type folders and keys ([data](../spec/data.md#from-json-to-ron)). Turn on `implicit_some`, so an optional field is written as its plain value. `AssetError` stops saying JSON. A test parses one value from both formats.
 - [ ] Bring the types up to the spec:
   - Add `HeadRegistryData` (`width`, `height`, `weight`, `sprite`) with its registry and type folder, and `head: Option<String>` on the body.
   - Say in the comments that sizes and lengths are in blocks. `Movement::new` stops dividing by `TILE_SIZE`, and `draw_player` multiplies by it.

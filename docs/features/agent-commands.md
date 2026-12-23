@@ -32,6 +32,7 @@ None yet.
 
 - 2026-12-22: created. The rules, the command and the skills were adapted from *A Tally of Those Who Died*: the checks are this workspace's, and the skills read the headless tools' status before they rely on one.
 - 2026-12-22: the skills run the checks from `game/`, where the workspace moved.
+- 2026-12-22: the skills write new content as RON, now that the loader reads it.
 
 ## Gotchas
 

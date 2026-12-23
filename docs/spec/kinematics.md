@@ -25,7 +25,7 @@ In `sim`, one creature's state: **`KinematicsData`**, `LegSet`, `ArmPair`, `Limb
 
 ### The files
 
-Each registry type in the [model](#model) is its own file, in its own type folder (`kinematics/`, `torso/`, `limbs/` and so on; the accepted spellings are in `declare_registries!`). A file names the parts it uses by key, so creatures can share parts. A part can't be written inline in another's file. New files are RON ([data](data.md#from-json-to-ron-planned)).
+Each registry type in the [model](#model) is its own file, in its own type folder (`kinematics/`, `torso/`, `limbs/` and so on; the accepted spellings are in `declare_registries!`). A file names the parts it uses by key, so creatures can share parts. A part can't be written inline in another's file. New files are RON ([data](data.md#from-json-to-ron)).
 
 The parts marked planned are in [kinematics-rework](../todo/kinematics-rework.md).
 

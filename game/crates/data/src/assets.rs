@@ -5,7 +5,9 @@ use std::collections::HashMap;
 use std::path::Path;
 
 use include_dir::{Dir, include_dir};
+use ron::extensions::Extensions;
 use serde::Deserialize;
+use serde::de::DeserializeOwned;
 
 use crate::items::ItemRegistryData;
 use crate::kinematics::*;
@@ -19,16 +21,51 @@ pub use self::registry::Registry;
 // Embed the unified assets directory at compile time
 static ASSET_DIR: Dir = include_dir!("$CARGO_MANIFEST_DIR/../../assets");
 
-/// A JSON asset that didn't parse as the type its folder asks for.
+/// A data file that didn't parse as the type its folder asks for.
 #[derive(Debug, Clone)]
 pub struct AssetError {
     pub key: String,
+    /// Under `assets/`. Files of different types can share a key.
+    pub path: String,
     pub message: String,
 }
 
 impl std::fmt::Display for AssetError {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        write!(f, "Error parsing JSON [{}]: {}", self.key, self.message)
+        write!(
+            f,
+            "Error parsing [{}] ({}): {}",
+            self.key, self.path, self.message
+        )
+    }
+}
+
+/// The text formats a data file can be in, by extension. JSON goes once every
+/// file is RON (docs/spec/data.md#from-json-to-ron).
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum DataFormat {
+    Json,
+    Ron,
+}
+
+impl DataFormat {
+    fn from_extension(extension: &str) -> Option<Self> {
+        match extension {
+            "json" => Some(Self::Json),
+            "ron" => Some(Self::Ron),
+            _ => None,
+        }
+    }
+
+    fn parse<T: DeserializeOwned>(self, bytes: &[u8]) -> Result<T, String> {
+        match self {
+            Self::Json => serde_json::from_slice(bytes).map_err(|e| e.to_string()),
+            // `implicit_some`: an optional field is written as its plain value.
+            Self::Ron => ron::Options::default()
+                .with_default_extension(Extensions::IMPLICIT_SOME)
+                .from_bytes(bytes)
+                .map_err(|e| e.to_string()),
+        }
     }
 }
 
@@ -105,7 +142,7 @@ macro_rules! declare_registries {
                 }
             ),* $(,)?
         },
-        json_data: {
+        data_files: {
             $(
                 $data_name:ident : $data_type:ty => {
                     static: $data_static:ident,
@@ -221,15 +258,19 @@ macro_rules! declare_registries {
                         }
                     )*
 
-                    if extension != "json" { continue; }
+                    let Some(format) = DataFormat::from_extension(extension) else { continue; };
 
-                    // Structured JSON Data Deserialization Engine
+                    // Structured Data Deserialization Engine
                     match asset_type.as_str() {
                         $(
                             $( $folder )|* => {
-                                match serde_json::from_slice::<$data_type>(bytes) {
+                                match format.parse::<$data_type>(bytes) {
                                     Ok(data) => { ctx.$data_name.insert(registry_key, data); }
-                                    Err(e) => errors.push(AssetError { key: registry_key, message: e.to_string() }),
+                                    Err(e) => errors.push(AssetError {
+                                        key: registry_key,
+                                        path: path.display().to_string(),
+                                        message: e,
+                                    }),
                                 }
                             }
                         )*
@@ -280,7 +321,7 @@ declare_registries! {
         },
     },
 
-    json_data: {
+    data_files: {
         tiles: TileRegistryData => {
             static: TILE_DATA_REGISTRY,
             mod: tiles,
@@ -424,6 +465,34 @@ mod tests {
         assert_eq!(crimson.colors["main"], "soulrend:crimson/main");
         assert_eq!(crimson.get_color("main").hex, 0xFF0000);
         assert_eq!(crimson.brightness_to_level(0.55), "main");
+    }
+
+    #[test]
+    fn json_and_ron_parse_to_the_same_value() {
+        #[derive(Debug, Deserialize, PartialEq)]
+        struct Part {
+            size: (f32, f32),
+            sprite: String,
+            head: Option<String>,
+            weapon: Option<String>,
+        }
+        let json = br#"{"size": [0.5, 1], "sprite": "a:b", "head": "a:c"}"#;
+        let ron = br#"(size: (0.5, 1), sprite: "a:b", head: "a:c")"#;
+        let expected = Part {
+            size: (0.5, 1.0),
+            sprite: "a:b".to_string(),
+            head: Some("a:c".to_string()),
+            weapon: None,
+        };
+        let parse = |extension: &str, bytes: &[u8]| {
+            DataFormat::from_extension(extension)
+                .unwrap()
+                .parse::<Part>(bytes)
+        };
+        assert_eq!(parse("json", json).as_ref(), Ok(&expected));
+        assert_eq!(parse("ron", ron).as_ref(), Ok(&expected));
+        assert!(parse("ron", json).is_err());
+        assert_eq!(DataFormat::from_extension("png"), None);
     }
 
     #[test]

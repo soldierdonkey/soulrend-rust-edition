@@ -36,7 +36,7 @@ Write `<scratchpad>/bulk-todo/common.md`. Every agent prompt points to it, which
   - Which headless tools exist. Read the status table in `docs/spec/headless-render.md`: each tool is a todo until it lands, so never write a brief that assumes one. Where a tool exists, pass its output path under the scratchpad so runs don't overwrite each other. Where it doesn't, the substitute is a `sim` or `data` test, and what only the eye can judge goes to the owner's in-game checklist.
   - `cargo run` opens a fullscreen window on the owner's display. Agents don't run it unasked.
   - There is no frame-rate check yet (`docs/todo/debug-tools-frame-log.md`). Say so in reports; don't invent figures.
-  - Content goes in `game/assets/` as JSON. Shared sizes are in `game/crates/data/src/consts.rs` until `docs/todo/data-params-file.md` lands (rule 9).
+  - Content goes in `game/assets/` as RON; a JSON file is converted when it is edited. Shared sizes are in `game/crates/data/src/consts.rs` until `docs/todo/data-params-file.md` lands (rule 9).
 - Cross-todo decisions you make: shared paths, shared code (for example one data struct or one sim system several todos extend), and the order todos land in.
 - The user's answers that bear on more than one todo. Append them as they arrive.
 - The question policy and report format below, verbatim.

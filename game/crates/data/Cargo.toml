@@ -10,5 +10,6 @@ workspace = true
 
 [dependencies]
 include_dir.workspace = true
+ron.workspace = true
 serde.workspace = true
 serde_json.workspace = true

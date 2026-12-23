@@ -43,7 +43,7 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
    - If a check doesn't exist yet, say so; don't skip it silently.
 8. **Commit once a change works.** When the checks in rule 7 pass, or the owner confirms the change works, commit it without waiting to be asked. Follow rule 5. The first line of the message says what changed; the body says why, and how it was tested.
 9. **Content and tunables are data, in one place.**
-   - Items, tiles, palettes, windows, screens and kinematics are data files under `game/assets/`, parsed into types in `game/crates/data/`. They are moving from JSON to RON: write new files in RON, and convert a JSON file when you edit it, once the loader reads RON ([data](docs/spec/data.md#from-json-to-ron-planned)).
+   - Items, tiles, palettes, windows, screens and kinematics are data files under `game/assets/`, parsed into types in `game/crates/data/`. They are moving from JSON to RON: write new files in RON, and convert a JSON file when you edit it ([data](docs/spec/data.md#from-json-to-ron)).
    - A size that more than one crate uses is a constant in `game/crates/data/src/consts.rs`, never a second copy.
    - Movement and terrain numbers are still literals in `game/crates/sim/`. They move to one params file ([data-params-file](docs/todo/data-params-file.md)). Until then, don't add new literals in other places; name them beside the ones they work with.
    - When you add a tunable, list it in the owning feature doc's **Config / tunables** table.
