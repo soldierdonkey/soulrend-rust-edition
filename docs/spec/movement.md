@@ -1,0 +1,65 @@
+# movement
+
+## Summary
+
+Movement turns the player's actions into velocity and position each step, and stops the body at solid tiles. It is kinematic: no forces between bodies.
+
+## Decisions
+
+- The Units row in [decisions](../decisions.md#decisions).
+- The Physics row in [decisions](../decisions.md#decisions).
+
+## Model
+
+- **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `acceleration` (unused), `kinematics_id`.
+- **`Actions`** (`sim`): what the player asks for: `direction`, `vertical`, `dash`.
+- **`Creature`** (`sim`): a `Movement`, its `KinematicsData`, and which `world` and `scene` it is in. **`Player`** holds one.
+- **`Rect`** (`sim`): an axis-aligned box. Touching edges count as overlapping.
+
+## Behaviour
+
+### A step
+
+`Movement::update(actions, scene_map, dt)`:
+
+1. Left or right sets the horizontal velocity to the walk speed at once. With neither, `friction` brings it to zero.
+2. Up jumps, if grounded: the vertical velocity is set to the jump speed.
+3. Gravity adds to the vertical velocity.
+4. Move on x and resolve collisions, then move on y and resolve them.
+
+A and D together stand still. A held jump jumps again on each landing. `dash` is read from the keyboard and does nothing yet.
+
+### Collision
+
+Each axis is resolved alone. The box is inset by `skin` on the other axis, so a floor's seams don't stop a walk and a wall doesn't ground a fall. When the box overlaps a solid tile it snaps to that tile's face and its velocity on that axis becomes zero. Landing on a top face sets `is_grounded`, which is cleared at each y move.
+
+## Interfaces
+
+- **Reads:** `Actions`, `SceneMap`, the time step; `KinematicsRegistryData` for the size, in `Movement::new`.
+- **Writes:** its own fields only.
+- `SceneMap::handle_collisions` is the same resolution for any box and velocity. Nothing calls it yet; it is there for entities that aren't a `Movement`.
+
+## Tunables
+
+| Key | Where | What it controls | Unit |
+| --- | --- | --- | --- |
+| `gravity` | literal in `Movement::update` | Downward acceleration | blocks/s² |
+| `walk_speed` | same | Walk speed | blocks/s |
+| `jump_force` | same | Vertical speed at a jump | blocks/s |
+| `friction` | `Movement::new` | How fast a walk stops | blocks/s² |
+| `skin` | literal in both `handle_collisions` | The inset | blocks |
+
+They move to the params file ([data-params-file](../todo/data-params-file.md)).
+
+## Edge cases
+
+- **The map's edge isn't solid:** a body walks off it and falls.
+- **A step longer than a tile's width of movement** can pass through a tile; see the long frame in [main-loop](main-loop.md#edge-cases).
+
+## Deferred
+
+None.
+
+## Rationale
+
+None.

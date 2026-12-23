@@ -1,0 +1,59 @@
+# menus
+
+## Summary
+
+A screen is JSON: a window and a list of widgets. The game draws it, finds what the mouse is on, and turns a click into an action.
+
+## Decisions
+
+- The Canvas row in [decisions](../decisions.md#decisions).
+- The Content row in [decisions](../decisions.md#decisions).
+
+## Model
+
+All in `data`:
+
+- **`UiScreenRegistryData`**: `window: WindowType` and `widgets: WidgetList`.
+- **`WindowType`**: `Ui` (a three-patch window with a place and a size), `Background` (a full-canvas sprite) or `None`.
+- **`WidgetElement`**: `position`, `size` and a `WidgetKind`: `TextButton`, `SpriteButton`, `InventorySlot` or `Group`.
+- **`Centering`**: `Center`, `Coordinates(x, y)` or `Mouse`.
+- **`UiAction`**: `CloseCurrentMenu`, `EnterInstanceManager`, `SwitchItemWithMouse`, `OpenMenu`, `Tooltip`.
+
+## Behaviour
+
+### Layout
+
+Positions are of centres. A widget's `Coordinates` are measured from its window's centre, and a group's widgets from the group's centre. Sizes are canvas pixels.
+
+### Widgets
+
+`Runtime::render_screen(id)` draws the window, then the widgets in order. A button or slot picks its skin by state: `<sprite>/normal`, `/hover` or `/pressed`. A release of the left button over a widget is a click. The actions are collected and carried out after everything is drawn, so a tooltip is on top.
+
+`CloseCurrentMenu` and `OpenMenu` aren't handled yet and panic.
+
+### Screens today
+
+`soulrend:background/main_menu` is the main menu. `soulrend:inventory` is complete but its call in `crates/game/src/main.rs` is commented out. The instance manager and creator are plain text and keys, not screens.
+
+## Interfaces
+
+- **Reads:** the screen, item and three-patch registries, `INPUT`, the mouse buttons, and the player's inventory for slots.
+- **Writes:** `Runtime::current_state`, and the inventory on a swap.
+
+## Tunables
+
+None.
+
+## Edge cases
+
+- **An inventory slot or tooltip outside `InGame`** panics.
+- **`Center` on a widget** centres it on the canvas, not on its window. Use `Coordinates` for widgets.
+- **An inventory slot's skin** is always `ITEM_SIZE`, whatever the widget's `size`.
+
+## Deferred
+
+None.
+
+## Rationale
+
+None.

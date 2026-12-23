@@ -1,0 +1,63 @@
+# rendering
+
+## Summary
+
+Everything is drawn with macroquad onto a fixed canvas, which is then scaled to the window. `render` makes the textures and draws scenes, windows and text.
+
+## Decisions
+
+- The Canvas row in [decisions](../decisions.md#decisions).
+- The Camera row in [decisions](../decisions.md#decisions).
+
+## Model
+
+- **The sprite registry** (`render`): `Registry<Texture2D>` in `crates/render/src/sprites.rs`, with the one `Font`.
+- **`Palette`** (`data`): `colors`, and `thresholds` from bright to dark.
+- Everything else is drawn from `sim` and `data` types and keeps nothing.
+
+## Behaviour
+
+### The canvas
+
+A 1920x1080 render target. The window shows it scaled by the largest factor that fits, centred, with black bars. The canvas and the PNG textures use nearest filtering.
+
+### The camera
+
+`draw_scene(scene, centre)` shows the part of the map around `centre`, in blocks. The view is clamped to the map, so near an edge the centre isn't in the middle. Only tiles in view are drawn. A solid tile whose sprite is missing is drawn as a magenta square.
+
+### Sprites
+
+Each PNG is a texture under its key. A modular sprite is baked from layers: each opaque pixel of a greyscale layer takes its palette's colour for that brightness (the first threshold it is above, or else the last colour). Layers must be one size.
+
+### Three-patch windows
+
+`draw_3_patch_window(id, rect)` stretches `<id>/center`, and draws `<id>/corner` four times and `<id>/side` four times, rotated. The border is `border_size` from the three-patch's JSON, or the textures' own size if it has none.
+
+### Rich text
+
+`draw_rich_text` draws lines in the font, wrapped at a width, over an optional three-patch window. Commands sit between `§` signs: `§color:<name>§`, `§hr:<name>§` (a rule), `§centered§`, `§underline§`, `§strikethrough§`, and `§r§` to reset. Names are the palette's colour names.
+
+## Interfaces
+
+- **`sprites::init`** after `data::assets::init` and after the window exists. **`sprites::get`, `missing`, `font`**.
+- **`draw_scene`, `draw_player`, `draw_3_patch_window`, `draw_rich_text`**: on the main thread, during a frame.
+
+## Tunables
+
+| Key | Where | What it controls | Unit |
+| --- | --- | --- | --- |
+| `border_size`, `padding` | `assets/<namespace>/window/<id>/data.json` | A window's border, and the space inside a tooltip | canvas pixels |
+| `TILE_SIZE`, `FONT_SIZE` | `crates/data/src/consts.rs` | A block, and rich text | canvas pixels |
+
+## Edge cases
+
+- **`soulrend:basic`** has no `padding`, so its JSON doesn't parse and it falls back to its textures' size.
+- **A missing corner, side or center** panics, naming all three.
+
+## Deferred
+
+None.
+
+## Rationale
+
+None.

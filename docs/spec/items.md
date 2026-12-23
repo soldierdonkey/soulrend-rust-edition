@@ -1,0 +1,52 @@
+# items
+
+## Summary
+
+Items are defined by JSON and held in the player's inventory by key. An item's tooltip is written from its registry entry.
+
+## Decisions
+
+- The Content row in [decisions](../decisions.md#decisions).
+- The Inventory row in [decisions](../decisions.md#decisions).
+
+## Model
+
+- **`ItemRegistryData`** (`data`): `name`, `sprite`, optional `integrated_sprite`, `item_type`, `rarity`, `palette`.
+- **`ItemType`** (`data`): `Weapon(WeaponType)`, `Armor(ArmorType)` or `Material`.
+- **`WeaponType`** (`data`): `sprite`, `weight_index`, `moveset`. Damage and attack speed come from the weight: 0.5 is a dagger, 1 a sword, 2 a hammer, and damage times speed stays 1.
+- **`Rarity`** (`data`): `Common` to `Esoteric` in order, and `Exotic` outside it.
+- **`Item`** (`sim`): one held item: its `id` (the key) and `ItemData`.
+- **`Inventory`** (`sim`): below. **`SlotBinding`** (`data`) names a slot: `Armor`, `Hotbar`, `Inventory` or `Mouse`.
+
+## Behaviour
+
+### The inventory
+
+Nine hotbar slots, 18 inventory slots, four armour slots (head, chest, legs, feet) and `mouse_slot`, what the pointer is carrying. `swap_slots_safe` exchanges two slots; a click on a slot swaps it with the mouse slot. Any item fits any slot, armour slots included.
+
+### The tooltip
+
+`Runtime::generate_tooltip` writes rich text lines ([rendering](rendering.md#rich-text)): the name, centred, in the palette's colour at brightness 0.55; a rule in its darkest colour; and, for a weapon, its weight. It is drawn at the mouse, over the palette's `background` window.
+
+Weapon moves (`WeaponMoveset`, `WeaponMove`), affixes and `get_next_rarity` are types with nothing using them yet.
+
+## Interfaces
+
+- **Reads:** the items and palette registries.
+- **Driven by:** the inventory screen's slots ([menus](menus.md#widgets)).
+
+## Tunables
+
+None.
+
+## Edge cases
+
+- **An item whose key isn't registered** panics when its slot is drawn. `test:iron_axe`, which the instance creator puts in the head slot, is one: its JSON lacks the weapon's `sprite`.
+
+## Deferred
+
+None.
+
+## Rationale
+
+None.

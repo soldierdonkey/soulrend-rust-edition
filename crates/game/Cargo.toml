@@ -1,0 +1,15 @@
+[package]
+name = "game"
+description = "The window, input, states and menus"
+version.workspace = true
+edition.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true
+
+[dependencies]
+data.workspace = true
+sim.workspace = true
+render.workspace = true
+macroquad.workspace = true

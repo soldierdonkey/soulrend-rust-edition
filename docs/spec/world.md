@@ -1,0 +1,52 @@
+# world
+
+## Summary
+
+The world is the hierarchy from an instance down to its tiles, and the generator that fills a scene. Only one scene is loaded at once.
+
+## Decisions
+
+- The World row in [decisions](../decisions.md#decisions).
+- The Generation row in [decisions](../decisions.md#decisions).
+- The Fluids row in [decisions](../decisions.md#decisions).
+
+## Model
+
+- **`Environment`** (`sim`): an instance's `worlds`.
+- **`World`** (`sim`): a dimension: `name`, `description`, `scenes`.
+- **`Scene`** (`sim`): `scene_id`, `name`, `description`, `starts` (unused), `tiles: SceneMap`.
+- **`SceneMap`** (`sim`): `width`, `height` and `tiles[y][x]`.
+- **`Tile`** (`sim`): `tile_type`, a key into the tiles registry, and `TileData`: `bounds` in canvas pixels, and `is_solid`.
+- **`TileType`** (`data`): `Empty`, `Solid(<sprite key>)` or `Fluid`. Only `Solid` is solid, and `Fluid` has no behaviour yet.
+
+## Behaviour
+
+### Generation
+
+`Scene::new` fills its map with `generate_hills(width, height, seed)`: a line of ground heights from four octaves of OpenSimplex noise, with `test:grass` below it and `utility:air` above. The seed is fixed at 3, so every scene of one size is the same. `HillType` has a second set of numbers, `Hills`, that nothing selects.
+
+The instance creator makes one world with one 100 x 50 scene.
+
+## Interfaces
+
+- **Reads:** the tiles registry, so `data::assets::init` must have run.
+- **Read by:** [movement](movement.md) for solidity, [rendering](rendering.md) for tile types.
+
+## Tunables
+
+| Key | Where | What it controls | Unit |
+| --- | --- | --- | --- |
+| `frequency`, `amplitude`, `base_height` | literals in `generate_hills` | The width, height and mean level of the hills | per block, blocks, blocks |
+
+## Edge cases
+
+- **A tile key that isn't registered** panics with suggestions.
+- **A map smaller than the view** is drawn from its top-left corner.
+
+## Deferred
+
+None.
+
+## Rationale
+
+None.

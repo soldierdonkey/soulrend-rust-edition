@@ -3,17 +3,6 @@
 version = 4
 
 [[package]]
-name = "Soulrend-Rust-Edition"
-version = "0.1.0"
-dependencies = [
- "include_dir",
- "macroquad",
- "noise",
- "serde",
- "serde_json",
-]
-
-[[package]]
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -71,6 +60,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "data"
+version = "0.1.0"
+dependencies = [
+ "include_dir",
+ "serde",
+ "serde_json",
+]
+
+[[package]]
 name = "equivalent"
 version = "1.0.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -109,6 +107,16 @@ checksum = "2e57e16b3fe8ff4364c0661fdaac543fb38b29ea9bc9c2f45612d90adf931d2b"
 dependencies = [
  "hashbrown",
  "ttf-parser",
+]
+
+[[package]]
+name = "game"
+version = "0.1.0"
+dependencies = [
+ "data",
+ "macroquad",
+ "render",
+ "sim",
 ]
 
 [[package]]
@@ -326,6 +334,15 @@ dependencies = [
 ]
 
 [[package]]
+name = "render"
+version = "0.1.0"
+dependencies = [
+ "data",
+ "macroquad",
+ "sim",
+]
+
+[[package]]
 name = "serde"
 version = "1.0.228"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -366,6 +383,16 @@ dependencies = [
  "serde",
  "serde_core",
  "zmij",
+]
+
+[[package]]
+name = "sim"
+version = "0.1.0"
+dependencies = [
+ "data",
+ "glam",
+ "noise",
+ "serde",
 ]
 
 [[package]]

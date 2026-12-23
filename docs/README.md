@@ -1,0 +1,53 @@
+# Contributor docs
+
+Docs for contributors and agents: how the game works and why. Rules: [AGENTS.md](../AGENTS.md). New feature docs start from [_template.md](_template.md).
+
+- **[vision.md](vision.md):** what the game is and what it should feel like. Read this first.
+- **[decisions.md](decisions.md):** settled design decisions, and the open questions with a recommendation for each.
+- **[spec/README.md](spec/README.md):** the systems spec, one file per system with its model, behaviour and interfaces. Read the part for a system before working on it.
+- **[roadmap.md](roadmap.md):** the order of the open work, and what comes later.
+- **[feature-map.md](feature-map.md):** every file and folder in the repo, grouped by feature. Start here to find where something lives.
+- **`features/<feature-name>.md`:** one in-depth doc per feature.
+- **[TODO.md](TODO.md):** open multi-step work, with the date added and progress. Each todo's plan lives in `todo/`; the workflow is in [todo/README.md](todo/README.md).
+
+## Terms
+
+Use these words consistently in code, docs and commits.
+
+| Term | Meaning |
+| --- | --- |
+| block | The unit of length in `sim`: one tile is 1 x 1 blocks. y grows downward |
+| canvas | The fixed 1920x1080 render target everything is drawn on, scaled to fit the window with black bars. Its unit is the canvas pixel; `TILE_SIZE` canvas pixels make a block |
+| instance | One playthrough's world, made in the instance creator |
+| world | A dimension of an instance (`World`); holds scenes |
+| scene | One map of tiles (`Scene`, `SceneMap`). Only one is loaded at once |
+| tile | One cell of a scene, `tiles[y][x]` |
+| namespace | The first folder under `assets/` (`soulrend`, `test`, `utility`) and the part of a key before the colon |
+| key | An asset's registry ID, `namespace:path` ([data](spec/data.md#keys)) |
+| registry | A read-only map from key to parsed asset, filled once at start (`Registry<T>`) |
+| palette | Named colours with brightness thresholds, used to colour greyscale sprites and tooltips |
+| modular sprite | A texture baked at start from greyscale layers, each coloured by a palette |
+| three-patch | A window skin made from a corner, a side and a center texture, rotated to fill a rectangle |
+| screen | A data-driven menu (`UiScreenRegistryData`): a window and its widgets |
+| kinematics | A creature's body: torso, legs, arms and other limbs made of segments and joints |
+| tick | One fixed step of the simulation. Planned: today the step is the frame ([main-loop-fixed-tick](todo/main-loop-fixed-tick.md)) |
+| headless | Run from the command line with no player at the keyboard, for agents and CI ([headless-render](spec/headless-render.md)) |
+
+## Feature index
+
+One row per feature. Name = doc filename = CHANGELOG and commit prefix. Paths and details are in [feature-map.md](feature-map.md).
+
+| Feature | Doc | Main path |
+| --- | --- | --- |
+| agent-commands | [features/agent-commands.md](features/agent-commands.md) | `AGENTS.md`, `CLAUDE.md`, `.claude/` |
+| architecture | [features/architecture.md](features/architecture.md) | `Cargo.toml`, `crates/`, `scripts/check-crate-graph.sh` |
+| data | [features/data.md](features/data.md) | `crates/data/`, `assets/` |
+| main-loop | [features/main-loop.md](features/main-loop.md) | `crates/game/src/main.rs`, `crates/game/src/state.rs` |
+| movement | [features/movement.md](features/movement.md) | `crates/sim/src/movement.rs` |
+| world | [features/world.md](features/world.md) | `crates/sim/src/scene.rs`, `crates/sim/src/terrain/` |
+| kinematics | [features/kinematics.md](features/kinematics.md) | `crates/sim/src/kinematics.rs`, `crates/data/src/kinematics.rs` |
+| items | [features/items.md](features/items.md) | `crates/data/src/items/`, `crates/sim/src/player/inventory.rs` |
+| menus | [features/menus.md](features/menus.md) | `crates/game/src/menu/`, `crates/data/src/ui.rs` |
+| rendering | [features/rendering.md](features/rendering.md) | `crates/render/` |
+
+Not built yet, so no feature doc: [headless-render](spec/headless-render.md) and [debug-tools](spec/debug-tools.md). Each gets its feature doc and a row here in the commit that builds its first part.

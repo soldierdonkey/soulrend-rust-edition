@@ -1,0 +1,40 @@
+# data-asset-check
+
+A command that checks every asset and exits, so an agent that edits JSON learns at once whether it is sound. Today a bad file is one line on stderr, and a bad reference is a panic when something first draws it.
+
+- **Feature:** `data` ([doc](../features/data.md))
+- **Added:** 2026-12-22
+- **Progress:** 0/8 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Done when:** `cargo run -- --check assets` lists every problem, exits 1 if there are any and 0 if not, and opens no window.
+
+## Decisions
+
+Proposed on 2026-12-22 when this was written. Change them here if the plan changes.
+
+| Topic | Decision |
+| --- | --- |
+| Arguments | Parsed by hand in `args.rs`, with no new dependency. It is shared by every headless todo |
+| Exit codes | 0, 1 and 2, as in [the spec](../spec/headless-render.md#exit-codes-planned) |
+
+## Steps
+
+- [ ] Fix `levenshtein`, which can give two equal strings a distance above zero, and test it. The suggestions in the report depend on it.
+- [ ] Add `data::check::check_assets() -> Vec<AssetProblem>` with the parse errors from `init`.
+- [ ] Check references: a tile's sprite, an item's `sprite` and `palette`, a palette's colours, a modular sprite's bases and palettes, a screen's window and widget sprites (each of `normal`, `hover`, `pressed`), a palette's `background`, and the kinematics keys. Sprite keys come from `files_with_extension("png")` and the modular sprites, so no window is needed.
+- [ ] Report JSON in a type folder that no registry reads, two files with one key and kind, and two-part paths, which are ignored today.
+- [ ] Parse the command line before the window opens (below), and add `--check assets`. Print one line per problem: the key, the file, the problem, and the closest keys.
+- [ ] Fix `test:iron_axe` (its weapon needs a `sprite`) and `soulrend:basic` (it needs a `padding`), and take them off `KNOWN_BROKEN`. The owner decides about anything else it finds.
+- [ ] Make the check a test, so `cargo test` fails on a new problem. Add the command to rule 7 of [AGENTS.md](../../AGENTS.md) and mark it built in [the status table](../spec/headless-render.md#status).
+- [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
+
+## Files
+
+- `crates/data/src/check.rs` (new)
+- `crates/data/src/assets.rs`, `crates/data/src/levenshtein.rs`
+- `crates/game/src/args.rs` (new), `crates/game/src/main.rs`
+- `assets/test/items/iron_axe.json`, `assets/soulrend/window/basic/data.json`
+
+## Notes
+
+- 2026-12-22: `#[macroquad::main]` opens the window before `main`'s body runs. `main` has to become a plain function that parses the arguments and calls `macroquad::Window::from_config(window_conf(), game())` only for a windowed run.
+- 2026-12-22: `soulrend:test` stays on `KNOWN_BROKEN` until [kinematics-rework](kinematics-rework.md) lands.

@@ -1,0 +1,83 @@
+# AGENTS.md
+
+Rules for contributors (people and agents) working in this repo. For the project layout, see [README.md](README.md).
+
+**Start with [docs/feature-map.md](docs/feature-map.md).** It maps every file to a feature name, so use it to find what a change touches. Keep it current: when you add, move or remove files, or add a feature, update the map and the index in [docs/README.md](docs/README.md) in the same commit.
+
+**Before working on a system, read its file in [docs/spec/](docs/spec/README.md).** Behaviour lives in the spec; feature docs link to it.
+
+Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a change would contradict one, ask first, then update its row. A row says only what was chosen and links the spec section; the details go in the spec, and a change updates both in the same commit. Open questions are listed there too. Don't build anything that depends on an open question until it's resolved (`/resolve docs/decisions.md`).
+
+## Rules
+
+1. **Document every feature.** Each feature gets `docs/features/<feature-name>.md`, created from [docs/_template.md](docs/_template.md). Feature docs cover files, data flow, tests and changes, for contributors.
+2. **Update docs after every change.** If you touch a feature's files, update its doc in the same commit.
+3. **Map files to changes.** Each feature doc has a **Files** section that lists every relevant path: repo-relative, one per line, in backticks. Add new paths as you touch them.
+4. **Keep it greppable and consistent.**
+   - Use one kebab-case feature name everywhere: the doc filename, the doc title, the `docs/README.md` index row, the CHANGELOG entry and the commit prefix.
+   - Use exact names in docs (type, field and file names), not paraphrases.
+   - Use the terms in [docs/README.md](docs/README.md#terms). Grep for old usages before renaming anything.
+   - Put each fact in one place and link to it.
+5. **Keep commits small.**
+   - One logical change per commit.
+   - Stage only the intended files (`git add <paths>`, never `git add -A`).
+   - Prefix the message with the feature name, for example `movement: snap to the tile face on landing`.
+     - Repo-wide files with no feature: use the file name (`readme:`, `agents:`).
+     - Work spanning several features: `general:`.
+   - Docs go in the same commit as the change they describe.
+6. **Update the changelog.** For every change a player would notice, add a line to the topmost (unreleased) section of [CHANGELOG.md](CHANGELOG.md), starting with the feature name.
+7. **Test before committing.**
+   - Run these before every commit that touches code or assets. `default-members` is `game` alone, so pass `--workspace` to cover every crate:
+
+     | Check | Command |
+     | --- | --- |
+     | Build | `cargo build --workspace` |
+     | Tests | `cargo test --workspace` |
+     | Lints, no warnings | `cargo clippy --workspace --all-targets` |
+     | Formatting | `cargo fmt --all --check` |
+     | Crate graph rules | `./scripts/check-crate-graph.sh` |
+
+   - Put game rules in `sim` and cover them with a `sim` test: it needs no window, so an agent can run it.
+   - If you made a change a player would see (anything drawn, simulated or driven by input), it needs a look in the running game (`cargo run`, which opens fullscreen). Look and feel can't be tested automatically, so say what was checked by hand, or that it wasn't.
+   - The headless tools that let an agent see a frame or run the game with no display aren't built yet. Their status is in [headless-render](docs/spec/headless-render.md#status), and their todos are in [docs/TODO.md](docs/TODO.md). Use each one as it lands.
+   - If a check doesn't exist yet, say so; don't skip it silently.
+8. **Commit once a change works.** When the checks in rule 7 pass, or the owner confirms the change works, commit it without waiting to be asked. Follow rule 5. The first line of the message says what changed; the body says why, and how it was tested.
+9. **Content and tunables are data, in one place.**
+   - Items, tiles, palettes, windows, screens and kinematics are JSON under `assets/`, parsed into types in `crates/data/`.
+   - A size that more than one crate uses is a constant in `crates/data/src/consts.rs`, never a second copy.
+   - Movement and terrain numbers are still literals in `crates/sim/`. They move to one params file ([data-params-file](docs/todo/data-params-file.md)). Until then, don't add new literals in other places; name them beside the ones they work with.
+   - When you add a tunable, list it in the owning feature doc's **Config / tunables** table.
+
+## Checklist before committing
+
+- [ ] Feature doc created or updated; its Files section is current
+- [ ] `docs/README.md` index row exists
+- [ ] CHANGELOG.md updated (if a player would notice)
+- [ ] Only the intended files staged; the commit is one logical change
+- [ ] Rule 7 checks run, or it is stated which didn't apply
+- [ ] New content and tunables follow rule 9
+
+## Conventions
+
+- Commit directly to `master` unless asked otherwise. **The only remote is `origin`, the GitHub repo `soldierdonkey/soulrend-rust-edition`. Push only when the owner asks, and don't add other remotes.**
+- The language and engine are Rust on macroquad (decisions: Engine). The root `Cargo.toml` is a virtual workspace, and each crate lives in `crates/<name>/`. The rules between crates are in [architecture](docs/spec/architecture.md#crate-graph), and `scripts/check-crate-graph.sh` checks them.
+- **`data` and `sim` never depend on macroquad.** That is what lets tests and headless tools run with no window.
+- The textures from Faithful 32x are placeholders for development ([README.md](README.md#credits)).
+
+### Where things go
+
+| What | Where |
+| --- | --- |
+| Asset files (JSON, PNG, the font), embedded in the binary | `assets/<namespace>/<type>/` |
+| Serde types for assets, the registries, `global_panic!`, shared constants | `crates/data/` |
+| The world and its rules (scenes, tiles, movement, player, inventory) | `crates/sim/` |
+| Textures, the font, and everything that draws without knowing the menus | `crates/render/` |
+| The window, input, game states, menus, the main loop, the command line | `crates/game/` |
+| Dev scripts | `scripts/` |
+| The toolchain and dependency versions | `rust-toolchain.toml`, `[workspace.dependencies]` in `Cargo.toml` |
+
+## Todos
+
+The workflow is in [docs/todo/README.md](docs/todo/README.md), and the order is in [docs/roadmap.md](docs/roadmap.md).
+
+- **When given just a todo's path:** first check whether the todo is fleshed out enough to complete: clear steps, decisions made, nothing left to ask. If it is, complete it. If not, run `/resolve` on it.

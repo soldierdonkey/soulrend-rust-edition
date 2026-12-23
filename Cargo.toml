@@ -1,12 +1,33 @@
-[package]
-name = "Soulrend-Rust-Edition"
+# The workspace (architecture: Crate graph). Each crate lives in crates/<name>/;
+# the dependency rules are checked with `cargo tree` (AGENTS.md rule 7).
+[workspace]
+resolver = "3"
+members = ["crates/data", "crates/sim", "crates/render", "crates/game"]
+# So that a plain `cargo run` runs the game. Build and test the whole
+# workspace with `--workspace`.
+default-members = ["crates/game"]
+
+[workspace.package]
 version = "0.1.0"
 edition = "2024"
-exclude = ["*.disabled"]
+publish = false
 
-[dependencies]
-serde = { version = "1.0", features = ["derive"] }
-serde_json = "1.0"
+[workspace.dependencies]
+data = { path = "crates/data" }
+sim = { path = "crates/sim" }
+render = { path = "crates/render" }
+
+# The same glam as macroquad re-exports, so `Vec2` is one type everywhere.
+# When macroquad moves to a newer glam, move this with it.
+glam = "0.27"
 include_dir = "0.7.4"
+# The window, input and drawing. `render` and `game` only.
 macroquad = "0.4.14"
 noise = "0.9.0"
+serde = { version = "1.0", features = ["derive"] }
+serde_json = "1.0"
+
+[workspace.lints.clippy]
+# `new()` is the constructor everywhere, and some (Player, Creature) read the
+# asset registries, which a `Default` shouldn't do.
+new_without_default = "allow"

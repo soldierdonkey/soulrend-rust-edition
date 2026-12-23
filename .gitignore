@@ -1,4 +1,9 @@
-/target
-*/.DS-store
+# Build output (headless runs write under it too)
+/target/
+**/*.rs.bk
+
+# OS / editor
 .DS_Store
+
+# Local scratch
 /unused
