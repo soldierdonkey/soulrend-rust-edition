@@ -14,7 +14,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | agent-commands | `.claude/skills/detailed-complete/SKILL.md` | `/detailed-complete <todo>`: complete one todo step by step with sub-agents |
 | readme | `README.md` | What the project is, its status, how to run it and the workflow |
 | changelog | `CHANGELOG.md` | Changes a player would notice, newest first |
-| — | `LICENSE`, `.gitignore`, `.aiexclude` | The licence, and the paths git and AI tools ignore |
+| — | `.gitignore` | The paths git ignores |
 | — | `docs/README.md` | Docs index, terms and feature index |
 | — | `docs/vision.md`, `docs/decisions.md`, `docs/roadmap.md` | What the game is; decisions and open questions; the order of the work |
 | — | `docs/feature-map.md` | This file |
