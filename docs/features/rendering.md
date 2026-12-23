@@ -10,7 +10,7 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 - `game/crates/render/src/threepatch.rs`: `draw_3_patch_window`
 - `game/crates/render/src/rich_text.rs`: `draw_rich_text`
 - `game/crates/render/src/text.rs`: `draw_line_of_text` and `measure_line_of_text`
-- `game/crates/render/src/gpu.rs`: `Gpu`, the wgpu device and queue, and `GpuError`; not used by the game yet
+- `game/crates/render/src/gpu.rs`: `Gpu`, the wgpu device and queue, reading a texture back, and `GpuError`; not used by the game yet
 - `game/crates/render/src/gpu/tests.rs`: its tests
 - `game/crates/render/src/canvas.rs`: `Canvas`, the 2D layer, and `SpriteParams`; not used by the game yet
 - `game/crates/render/src/canvas.wgsl`: its shader
@@ -27,7 +27,7 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 
 `sprites::init` makes every texture up front, then bakes modular sprites from them. Drawing functions look textures up by key each frame.
 
-The wgpu code is built beside that, and the game doesn't use it yet. A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and makes empty textures to draw onto (`target`). A `Canvas` draws one picture onto one texture: its calls add to a list, and `finish` sends them. Quads next to each other with the same texture are one draw call. Rectangles and lines all use one white pixel, so they join each other.
+The wgpu code is built beside that, and the game doesn't use it yet. A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and makes empty textures to draw onto (`target`). A `Canvas` draws one picture onto one texture: its calls add to a list, and `finish` sends them. `Gpu::read` copies a finished `target` back into `Pixels`. Quads next to each other with the same texture are one draw call. Rectangles and lines all use one white pixel, so they join each other.
 
 ## Config / tunables
 
@@ -37,11 +37,12 @@ The wgpu code is built beside that, and the game doesn't use it yet. A `Painter`
 
 - `color/tests.rs`: a `Color`'s bytes, `hex_to_color`, and that the constants equal macroquad's.
 - `gpu/tests.rs`: `Gpu` opens with no window, and having no adapter, or a window that can't be drawn to, is an error. Opening with a real window isn't tested.
-- `canvas/tests.rs`: which way a turn goes, a line's corners, which calls share a draw call, and drawing onto a window's format. The pixels drawn aren't tested yet.
+- `canvas/tests.rs`: what is sent (a turn, a line's corners, which calls share a draw call, a window's format), and the exact pixels that come back, with no window: sprites, quarter turns, part of a sprite, line thickness, positions between pixels, order, transparency, colours, and one canvas drawn onto another. They also cover `Gpu::read`.
 - By hand, with `cargo run`: all drawing.
 
 ## Changes
 
+- 2026-12-23: `Gpu::read` reads a texture back into `Pixels`, and tests check what `Canvas` draws with no window.
 - 2026-12-23: `Canvas` draws sprites, rectangles and lines with wgpu. The game still draws with macroquad.
 - 2026-12-22: `Gpu` opens a wgpu device, with or without a window. The game still draws with macroquad.
 - 2026-12-22: `Color` and its constants are our own, `Rect` is `sim`'s, and `Vec2` comes from `glam`, in place of macroquad's. Colours are converted at each macroquad call. Values are unchanged.

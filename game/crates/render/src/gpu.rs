@@ -4,10 +4,17 @@
 #[cfg(test)]
 mod tests;
 
+use std::sync::mpsc;
+
 use wgpu::{
-    Backends, DeviceDescriptor, DeviceLostReason, Instance, InstanceDescriptor, Limits,
-    PowerPreference, RequestAdapterOptions, Surface, SurfaceTarget,
+    Backends, BufferDescriptor, BufferUsages, COPY_BYTES_PER_ROW_ALIGNMENT, DeviceDescriptor,
+    DeviceLostReason, Instance, InstanceDescriptor, Limits, MapMode, PollType, PowerPreference,
+    RequestAdapterOptions, Surface, SurfaceTarget, TexelCopyBufferInfo, TexelCopyBufferLayout,
+    Texture,
 };
+
+use crate::painter::FORMAT;
+use crate::pixels::Pixels;
 
 /// An open graphics device, and the queue its work goes to.
 #[derive(Debug, Clone)]
@@ -34,6 +41,57 @@ impl Gpu {
             .map_err(|e| GpuError::Surface(e.to_string()))?;
         let gpu = Self::open(&instance, Some(&surface))?;
         Ok((gpu, surface))
+    }
+
+    /// Waits for the graphics device to finish, and copies the texture out.
+    /// The texture is `painter::FORMAT`, and was made with `COPY_SRC`.
+    pub fn read(&self, texture: &Texture) -> Pixels {
+        assert_eq!(
+            texture.format(),
+            FORMAT,
+            "Graphics Error: Only a {FORMAT:?} texture can be read"
+        );
+        let (width, height) = (texture.width(), texture.height());
+        let row = width * 4;
+        // A copied row takes up a multiple of 256 bytes. The rest is a gap.
+        let padded_row = row.next_multiple_of(COPY_BYTES_PER_ROW_ALIGNMENT);
+        let buffer = self.device.create_buffer(&BufferDescriptor {
+            label: Some("read"),
+            size: u64::from(padded_row) * u64::from(height),
+            usage: BufferUsages::COPY_DST | BufferUsages::MAP_READ,
+            mapped_at_creation: false,
+        });
+        let mut encoder = self.device.create_command_encoder(&Default::default());
+        encoder.copy_texture_to_buffer(
+            texture.as_image_copy(),
+            TexelCopyBufferInfo {
+                buffer: &buffer,
+                layout: TexelCopyBufferLayout {
+                    offset: 0,
+                    bytes_per_row: Some(padded_row),
+                    rows_per_image: None,
+                },
+            },
+            texture.size(),
+        );
+        self.queue.submit([encoder.finish()]);
+
+        let (sender, receiver) = mpsc::channel();
+        buffer.map_async(MapMode::Read, .., move |result| {
+            let _ = sender.send(result);
+        });
+        let failed = "Graphics Error: Could not read a texture";
+        self.device
+            .poll(PollType::wait_indefinitely())
+            .expect(failed);
+        // Another thread's `poll` may be the one that calls back, so wait.
+        receiver.recv().expect(failed).expect(failed);
+        let padded = buffer.get_mapped_range(..).expect(failed);
+        let rows: Vec<&[u8]> = padded
+            .chunks_exact(padded_row as usize)
+            .map(|padded_row| &padded_row[..row as usize])
+            .collect();
+        Pixels::new(width, height, rows.concat())
     }
 
     fn open(instance: &Instance, surface: Option<&Surface<'_>>) -> Result<Self, GpuError> {

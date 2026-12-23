@@ -1,8 +1,8 @@
-use std::f32::consts::FRAC_PI_2;
+use std::f32::consts::{FRAC_PI_2, PI};
 use std::sync::LazyLock;
 
 use super::*;
-use crate::color::{BLACK, RED};
+use crate::color::{BLACK, BLANK, RED};
 use crate::gpu::{Gpu, GpuError};
 use crate::pixels::Pixels;
 use wgpu::{TextureDescriptor, TextureFormat, TextureUsages};
@@ -11,6 +11,7 @@ const R: [u8; 4] = [255, 0, 0, 255];
 const G: [u8; 4] = [0, 255, 0, 255];
 const B: [u8; 4] = [0, 0, 255, 255];
 const W: [u8; 4] = [255, 255, 255, 255];
+const BLUE: Color = Color::new(0.0, 0.0, 1.0, 1.0);
 
 /// Needs a GPU or a software driver. With neither, every test that calls this
 /// fails with `Gpu`'s message.
@@ -32,6 +33,16 @@ fn at(x: f32, y: f32, w: f32, h: f32) -> Rect {
 fn whole() -> SpriteParams {
     SpriteParams::default()
 }
+
+fn turned(rotation: f32, x: f32, y: f32) -> SpriteParams {
+    SpriteParams {
+        rotation,
+        pivot: vec2(x, y),
+        ..Default::default()
+    }
+}
+
+// What is sent to the graphics device.
 
 #[test]
 fn a_turn_is_clockwise_about_the_pivot() {
@@ -93,4 +104,211 @@ fn a_bgra_texture_can_be_drawn_onto() {
 #[should_panic(expected = "wrong number of bytes")]
 fn an_image_needs_four_bytes_a_pixel() {
     Pixels::new(2, 2, vec![0; 15]);
+}
+
+// What comes back. The expected pixels follow from which pixel centres are
+// inside each shape, and which of the sprite's pixels each centre falls in.
+
+fn draw(width: u32, height: u32, draw: impl FnOnce(&mut Canvas)) -> Pixels {
+    let target = painter().target(width, height);
+    let mut canvas = Canvas::new(painter(), &target.texture, BLACK);
+    draw(&mut canvas);
+    canvas.finish();
+    painter().gpu.read(&target.texture)
+}
+
+/// A letter for each pixel: `.` is black, and `?` is any colour not named.
+fn letters(pixels: &Pixels) -> Vec<String> {
+    let letter = |x, y| match pixels.get(x, y) {
+        R => 'R',
+        G => 'G',
+        B => 'B',
+        W => 'W',
+        [0, 0, 0, 255] => '.',
+        _ => '?',
+    };
+    (0..pixels.height)
+        .map(|y| (0..pixels.width).map(|x| letter(x, y)).collect())
+        .collect()
+}
+
+/// Blending may round either way on another graphics device.
+fn assert_near(actual: [u8; 4], expected: [u8; 4]) {
+    let near = (0..4).all(|i| actual[i].abs_diff(expected[i]) <= 1);
+    assert!(near, "{actual:?} isn't {expected:?}");
+}
+
+#[test]
+fn a_sprite_keeps_its_pixels() {
+    let pixels = draw(4, 4, |canvas| {
+        canvas.sprite(&four_colours(), at(1.0, 1.0, 2.0, 2.0), whole());
+    });
+    assert_eq!(letters(&pixels), ["....", ".RG.", ".BW.", "...."]);
+}
+
+#[test]
+fn a_stretched_sprite_has_hard_edges() {
+    let pixels = draw(6, 4, |canvas| {
+        canvas.sprite(&four_colours(), at(0.0, 0.0, 6.0, 4.0), whole());
+    });
+    assert_eq!(letters(&pixels), ["RRRGGG", "RRRGGG", "BBBWWW", "BBBWWW"]);
+}
+
+/// Placed as a three-patch window's corners are.
+#[test]
+fn quarter_turns_point_each_corner_outwards() {
+    let corner = four_colours();
+    let pixels = draw(4, 4, |canvas| {
+        canvas.sprite(&corner, at(0.0, 0.0, 2.0, 2.0), whole());
+        canvas.sprite(&corner, at(4.0, 0.0, 2.0, 2.0), turned(FRAC_PI_2, 4.0, 0.0));
+        canvas.sprite(&corner, at(4.0, 4.0, 2.0, 2.0), turned(PI, 4.0, 4.0));
+        let turn = turned(FRAC_PI_2 * 3.0, 0.0, 4.0);
+        canvas.sprite(&corner, at(0.0, 4.0, 2.0, 2.0), turn);
+    });
+    assert_eq!(letters(&pixels), ["RGBR", "BWWG", "GWWB", "RBGR"]);
+}
+
+#[test]
+fn part_of_a_sprite_in_a_colour() {
+    let pixels = draw(2, 2, |canvas| {
+        let right_half = SpriteParams {
+            source: Some(at(1.0, 0.0, 1.0, 2.0)),
+            color: Color::new(0.0, 1.0, 1.0, 1.0),
+            ..Default::default()
+        };
+        canvas.sprite(&four_colours(), at(0.0, 0.0, 1.0, 2.0), right_half);
+    });
+    // Green stays green, and white takes the colour.
+    assert_eq!(pixels.get(0, 0), G);
+    assert_eq!(pixels.get(0, 1), [0, 255, 255, 255]);
+    assert_eq!(letters(&pixels)[0], "G.");
+}
+
+#[test]
+fn a_line_is_as_thick_as_asked() {
+    let line = |y: f32, thickness: f32| {
+        let pixels = draw(4, 6, |canvas| {
+            canvas.line(vec2(1.0, y), vec2(3.0, y), thickness, WHITE);
+        });
+        letters(&pixels).concat()
+    };
+    let rows = |rows: [&str; 6]| rows.concat();
+    assert_eq!(
+        line(3.0, 2.0),
+        rows(["....", "....", ".WW.", ".WW.", "....", "...."])
+    );
+    assert_eq!(
+        line(3.0, 4.0),
+        rows(["....", ".WW.", ".WW.", ".WW.", ".WW.", "...."])
+    );
+    // From 1.25 to 3.25, then from 1.75 to 3.75.
+    assert_eq!(
+        line(2.25, 2.0),
+        rows(["....", ".WW.", ".WW.", "....", "....", "...."])
+    );
+    assert_eq!(
+        line(2.75, 2.0),
+        rows(["....", "....", ".WW.", ".WW.", "....", "...."])
+    );
+}
+
+#[test]
+fn between_pixels_the_centres_decide() {
+    // x starts after pixel 1's centre, and y before it.
+    let pixels = draw(5, 4, |canvas| {
+        canvas.sprite(&four_colours(), at(1.75, 1.25, 2.0, 2.0), whole());
+    });
+    assert_eq!(letters(&pixels), [".....", "..RG.", "..BW.", "....."]);
+}
+
+#[test]
+fn shapes_that_meet_on_a_centre_share_no_pixel() {
+    let half_white = Color::new(1.0, 1.0, 1.0, 0.5);
+    let pixels = draw(5, 1, |canvas| {
+        canvas.rect(at(0.0, 0.0, 2.5, 1.0), half_white);
+        canvas.rect(at(2.5, 0.0, 2.5, 1.0), half_white);
+    });
+    for x in 0..5 {
+        assert_near(pixels.get(x, 0), [127, 127, 127, 255]);
+    }
+}
+
+#[test]
+fn later_things_cover_earlier_ones() {
+    let pixels = draw(4, 4, |canvas| {
+        canvas.rect(at(0.0, 0.0, 4.0, 4.0), Color::new(1.0, 0.0, 0.0, 1.0));
+        canvas.sprite(&four_colours(), at(1.0, 1.0, 2.0, 2.0), whole());
+        canvas.rect(at(2.0, 2.0, 2.0, 2.0), BLUE);
+    });
+    assert_eq!(letters(&pixels), ["RRRR", "RRGR", "RBBB", "RRBB"]);
+}
+
+#[test]
+fn half_transparent_is_half_of_each() {
+    let see_through = painter().sprite(&Pixels::new(2, 1, [[255, 0, 0, 0], W].concat()));
+    let pixels = draw(3, 1, |canvas| {
+        canvas.rect(at(0.0, 0.0, 3.0, 1.0), BLUE);
+        // An alpha of 0.5 is the byte 127: 127 of red, and 128 of blue stays.
+        canvas.rect(at(0.0, 0.0, 1.0, 1.0), Color::new(1.0, 0.0, 0.0, 0.5));
+        canvas.sprite(&see_through, at(1.0, 0.0, 2.0, 1.0), whole());
+    });
+    // The canvas stays opaque.
+    assert_near(pixels.get(0, 0), [127, 0, 128, 255]);
+    assert_eq!(pixels.get(1, 0), B);
+    assert_eq!(pixels.get(2, 0), W);
+}
+
+/// `RED`'s green is 40.8 of 255: drawn it is 40, and as the clear colour 41.
+#[test]
+fn drawn_colours_drop_the_fraction_and_the_clear_colour_rounds() {
+    let target = painter().target(2, 1);
+    let mut canvas = Canvas::new(painter(), &target.texture, RED);
+    canvas.rect(at(0.0, 0.0, 1.0, 1.0), RED);
+    canvas.finish();
+    let pixels = painter().gpu.read(&target.texture);
+    assert_eq!(pixels.get(0, 0), [229, 40, 56, 255]);
+    assert_eq!(pixels.get(1, 0)[1], 41);
+}
+
+/// Copied rows are padded to 256 bytes, which is 64 pixels.
+#[test]
+fn rows_come_back_without_padding() {
+    for width in [1, 63, 64, 65, 1920] {
+        let pixels = draw(width, 3, |canvas| {
+            canvas.rect(at(width as f32 - 1.0, 1.0, 1.0, 1.0), WHITE);
+        });
+        assert_eq!((pixels.width, pixels.height), (width, 3));
+        let white: Vec<usize> = pixels
+            .bytes
+            .chunks_exact(4)
+            .enumerate()
+            .filter(|(_, pixel)| *pixel == W)
+            .map(|(i, _)| i)
+            .collect();
+        assert_eq!(white, [width as usize * 2 - 1], "{width} wide");
+    }
+}
+
+/// As the window shows the game: one picture is drawn, then another shows it,
+/// larger, with a bar on each side.
+#[test]
+fn a_finished_canvas_can_be_drawn_onto_another() {
+    let small = painter().target(2, 2);
+    let mut canvas = Canvas::new(painter(), &small.texture, BLANK);
+    canvas.sprite(&four_colours(), at(0.0, 0.0, 2.0, 2.0), whole());
+    canvas.finish();
+    let pixels = draw(6, 4, |canvas| {
+        canvas.sprite(&small, at(1.0, 0.0, 4.0, 4.0), whole());
+    });
+    assert_eq!(letters(&pixels), [".RRGG.", ".RRGG.", ".BBWW.", ".BBWW."]);
+}
+
+#[test]
+fn each_canvas_clears_what_was_there() {
+    let target = painter().target(2, 1);
+    let mut canvas = Canvas::new(painter(), &target.texture, BLACK);
+    canvas.rect(at(0.0, 0.0, 2.0, 1.0), WHITE);
+    canvas.finish();
+    Canvas::new(painter(), &target.texture, BLUE).finish();
+    assert_eq!(letters(&painter().gpu.read(&target.texture)), ["BB"]);
 }

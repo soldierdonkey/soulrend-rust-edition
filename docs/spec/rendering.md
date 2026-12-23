@@ -51,7 +51,7 @@ Rendering moves from macroquad to wgpu ([rendering-wgpu](../todo/rendering-wgpu.
 
 A small 2D layer in `render` takes sprites (which can be rotated), solid rectangles and lines, and draws them in the order they were given, onto whichever texture it is handed. `game` draws through it and never calls wgpu to draw.
 
-The layer is `Canvas`. It is built, but the game doesn't use it yet. A pixel is covered when its centre is inside a shape, and edges aren't smoothed. Something half transparent is mixed with what is under it, and an opaque canvas stays opaque.
+The layer is `Canvas`. It is built, but the game doesn't use it yet. A pixel is covered when its centre is inside a shape, and edges aren't smoothed. Something half transparent is mixed with what is under it, and an opaque canvas stays opaque. `Gpu::read` returns the pixels of what was drawn, with no window needed.
 
 `Gpu` holds the graphics device and its queue. It is built, but the game doesn't use it yet. `Gpu::headless` opens it with no window, and `Gpu::with_surface` opens it with the surface that shows a window. When there is no graphics adapter, neither a GPU nor a software driver, both return an error that says so. If the device is lost while running, the game stops with a message.
 

@@ -4,7 +4,7 @@ Replace macroquad with wgpu for drawing and winit for the window and input. A fr
 
 - **Feature:** `rendering` ([doc](../features/rendering.md)), with `main-loop` and `menus`
 - **Added:** 2026-12-22
-- **Progress:** 5/14 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 6/14 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** nothing in the workspace depends on macroquad, the game looks and plays as before, and a test draws the canvas with no window.
 
 ## Decisions
@@ -32,7 +32,7 @@ None.
 - [x] Replace macroquad's `Rect` and `Color` with the shared types. `sim`'s `Rect` needs a `contains` that treats edges as macroquad's does, with a test.
 - [x] Add wgpu to `render`: `Gpu`, holding the device and queue, made with or without a window's surface. When there is no graphics adapter it returns an error that says so.
 - [x] Add the 2D layer: `Canvas`, with `sprite` (a size, and a rotation about a pivot), `rect` and `line`. It draws in call order onto a texture it is handed, with nearest filtering and alpha blending.
-- [ ] Read a texture back into pixels. Test the layer with it and no window: a sprite's pixels, a quarter turn, a line's thickness, one thing drawn over another, and a half-transparent one. On a machine with no adapter these tests fail with a clear message; they don't pass silently.
+- [x] Read a texture back into pixels. Test the layer with it and no window: a sprite's pixels, a quarter turn, a line's thickness, one thing drawn over another, and a half-transparent one. On a machine with no adapter these tests fail with a clear message; they don't pass silently.
 - [ ] Load sprites without macroquad: decode each PNG to RGBA (`game/assets/` has RGB and palette ones too) and make wgpu textures. Bake modular sprites from the decoded images, not from textures read back.
 - [ ] Draw text: fontdue makes each letter once per size, into an atlas, and the 2D layer draws it. Add `measure_text` with macroquad's meaning for `width`, `height` and `offset_y`, since layout depends on them. Test the measurements.
 - [ ] Switch over, in one commit. A winit application opens the borderless fullscreen window and runs the frame; the canvas is drawn and then scaled to the window with black bars. Every drawing function takes the `Canvas`. Handle a resize, a lost surface, the close button, vsync, and keys left held when the window loses focus.
@@ -82,3 +82,5 @@ None.
 - Inferred: `Canvas::sprite` takes a `SpriteParams` with a `Default` (mirrors macroquad's `DrawTextureParams`, which the call sites use now).
 - Inferred: `Canvas::quad` writes its numbers as bytes itself, with no `bytemuck` crate (mirrors `GpuError` in `game/crates/render/src/gpu.rs`, written by hand instead of adding a crate). Panics about drawing start with "Graphics Error:" (mirrors the same file).
 - Inferred: `Canvas`'s tests are in `canvas/tests.rs` (mirrors `game/crates/render/src/gpu/tests.rs`).
+- 2026-12-23: some pixels of inventory items will differ from the "before" frames. A 32-pixel item drawn at 120 has, in every 15th row and column, pixel centres exactly between two of the item's pixels, and rounding noise picks the side. macroquad draws its canvas upside down, so its noise differs. In a scratch copy, 161 of the 14,400 pixels in the first slot of the inventory frame differed. With the same code drawing upside down (`corners[i].y * 2.0 / size.y - 1.0` in `Canvas::quad`, and the rows read bottom up), none did. So this isn't imitated. The comparison of "after" frames can show the cause the same way. The main menu's background and play button matched exactly.
+- 2026-12-23: expect alpha 255 everywhere in the "after" frames, also in the one with a baked sprite. Its lower alpha came from macroquad smoothing the sprite.
