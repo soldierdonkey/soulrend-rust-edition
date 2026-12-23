@@ -7,6 +7,7 @@ Every file under `assets/` is embedded in the binary and parsed at start into ty
 ## Decisions
 
 - The Content row in [decisions](../decisions.md#decisions).
+- The Content format row in [decisions](../decisions.md#decisions).
 
 ## Model
 
@@ -21,6 +22,10 @@ Every file under `assets/` is embedded in the binary and parsed at start into ty
 A file at `assets/<namespace>/<type>/<path>/<name>.<ext>` gets the key `<namespace>:<path>/<name>`. The type folder isn't in the key. A file named `main` or `data` takes its folder's key, so `assets/test/tiles/grass/` holds both the tile `test:grass` (`data.json`) and the sprite `test:grass` (`main.png`).
 
 Files fewer than two folders deep are ignored, except the font, which is read from `assets/config/font.ttf`.
+
+### From JSON to RON (planned)
+
+The loader will accept `ron` files beside `json` ones, by the same type folders and keys. Every new data file is RON, and a JSON file is converted when it is next edited. JSON support goes when no JSON file is left. Until the loader reads RON, only JSON is parsed, as the rest of this file describes.
 
 ### Which registry
 

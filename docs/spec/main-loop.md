@@ -7,6 +7,8 @@ The main loop reads input, updates and draws the current game state on the canva
 ## Decisions
 
 - The Canvas row in [decisions](../decisions.md#decisions).
+- The Window and input row in [decisions](../decisions.md#decisions).
+- The Tick row in [decisions](../decisions.md#decisions).
 
 ## Model
 
@@ -46,7 +48,11 @@ Leaving `InGame` drops the instance: nothing is saved.
 
 ### The tick (planned)
 
-The simulation will step at a fixed rate, apart from drawing ([main-loop-fixed-tick](../todo/main-loop-fixed-tick.md)).
+The simulation will step 60 times a second, each step 1/60 s long, apart from drawing. Drawing goes between the last two ticks, so motion is smooth at any frame rate ([main-loop-fixed-tick](../todo/main-loop-fixed-tick.md)).
+
+### Window and input (planned)
+
+[The wgpu rewrite](rendering.md#the-wgpu-rewrite-planned) replaces macroquad's window, keyboard and mouse with winit's. winit reports key and button events, so `game` keeps which are held and which were just pressed.
 
 ## Interfaces
 
@@ -67,7 +73,7 @@ The simulation will step at a fixed rate, apart from drawing ([main-loop-fixed-t
 
 ## Deferred
 
-- The tick rate: [Q2](../decisions.md#q2-what-is-the-tick-rate).
+None.
 
 ## Rationale
 

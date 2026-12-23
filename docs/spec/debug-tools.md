@@ -6,7 +6,8 @@ The debug tools are the scenes, replays, overlay and logs that show what the sim
 
 ## Decisions
 
-None yet.
+- The Tick row in [decisions](../decisions.md#decisions).
+- The Headless formats row in [decisions](../decisions.md#decisions).
 
 ## Model
 
@@ -51,7 +52,7 @@ None.
 
 ## Deferred
 
-- [Q2](../decisions.md#q2-what-is-the-tick-rate) and [Q3](../decisions.md#q3-what-format-do-headless-runs-read-and-write), for replays.
+None.
 
 ## Rationale
 

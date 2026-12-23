@@ -43,7 +43,7 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
    - If a check doesn't exist yet, say so; don't skip it silently.
 8. **Commit once a change works.** When the checks in rule 7 pass, or the owner confirms the change works, commit it without waiting to be asked. Follow rule 5. The first line of the message says what changed; the body says why, and how it was tested.
 9. **Content and tunables are data, in one place.**
-   - Items, tiles, palettes, windows, screens and kinematics are JSON under `assets/`, parsed into types in `crates/data/`.
+   - Items, tiles, palettes, windows, screens and kinematics are data files under `assets/`, parsed into types in `crates/data/`. They are moving from JSON to RON: write new files in RON, and convert a JSON file when you edit it, once the loader reads RON ([data](docs/spec/data.md#from-json-to-ron-planned)).
    - A size that more than one crate uses is a constant in `crates/data/src/consts.rs`, never a second copy.
    - Movement and terrain numbers are still literals in `crates/sim/`. They move to one params file ([data-params-file](docs/todo/data-params-file.md)). Until then, don't add new literals in other places; name them beside the ones they work with.
    - When you add a tunable, list it in the owning feature doc's **Config / tunables** table.
@@ -60,15 +60,15 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
 ## Conventions
 
 - Commit directly to `master` unless asked otherwise. **The only remote is `origin`, the GitHub repo `soldierdonkey/soulrend-rust-edition`. Push only when the owner asks, and don't add other remotes.**
-- The language and engine are Rust on macroquad (decisions: Engine). The root `Cargo.toml` is a virtual workspace, and each crate lives in `crates/<name>/`. The rules between crates are in [architecture](docs/spec/architecture.md#crate-graph), and `scripts/check-crate-graph.sh` checks them.
-- **`data` and `sim` never depend on macroquad.** That is what lets tests and headless tools run with no window.
+- The language and engine are Rust on macroquad, to be replaced by wgpu and winit (decisions: Engine, Window and input). The root `Cargo.toml` is a virtual workspace, and each crate lives in `crates/<name>/`. The rules between crates are in [architecture](docs/spec/architecture.md#crate-graph), and `scripts/check-crate-graph.sh` checks them.
+- **`data` and `sim` never depend on macroquad, wgpu or a window library.** That is what lets tests and headless tools run with no window.
 - The textures from Faithful 32x are placeholders for development ([README.md](README.md#credits)).
 
 ### Where things go
 
 | What | Where |
 | --- | --- |
-| Asset files (JSON, PNG, the font), embedded in the binary | `assets/<namespace>/<type>/` |
+| Asset files (JSON or RON, PNG, the font), embedded in the binary | `assets/<namespace>/<type>/` |
 | Serde types for assets, the registries, `global_panic!`, shared constants | `crates/data/` |
 | The world and its rules (scenes, tiles, movement, player, inventory) | `crates/sim/` |
 | Textures, the font, and everything that draws without knowing the menus | `crates/render/` |

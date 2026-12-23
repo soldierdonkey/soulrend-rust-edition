@@ -1,6 +1,6 @@
 # headless-render-screens
 
-Save a menu screen as a PNG, with the mouse at a given place, so an agent that edits a screen's JSON or a tooltip can see it.
+Save a menu screen as a PNG, with the mouse at a given place, so an agent that edits a screen's file or a tooltip can see it.
 
 - **Feature:** `headless-render` (no doc yet: this todo's last step creates it from [the template](../_template.md), or adds to it)
 - **Added:** 2026-12-22

@@ -18,7 +18,7 @@ A 2D remake of the Minecraft modpack *Soulrend - Dark Fantasy RPG Soulslike*. In
 
 ## Priorities
 
-- **Data-driven.** Items are defined almost entirely by data, as in the Origins mod, with special behaviour as conditionals inside the JSON. Screens, windows, palettes and tiles already work this way.
+- **Data-driven.** Items are defined almost entirely by data, as in the Origins mod, with special behaviour as conditionals inside the data. Screens, windows, palettes and tiles already work this way.
 
 ## Non-goals
 

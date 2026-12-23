@@ -4,16 +4,12 @@ Run the simulation from the command line with no window, and print what happened
 
 - **Feature:** `headless-render` (no doc yet: this todo's last step creates it from [the template](../_template.md), or adds to it)
 - **Added:** 2026-12-22
-- **Progress:** 0/11 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 1/11 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --headless --ticks 120` prints the state at tick 120 as parseable text, the same on every run, over SSH with no display.
-
-## Open questions
-
-- The output's format: [Q3](../decisions.md#q3-what-format-do-headless-runs-read-and-write). Blocks the dump.
 
 ## Steps
 
-- [ ] Settle [Q3](../decisions.md#q3-what-format-do-headless-runs-read-and-write) with `/resolve`.
+- [x] Settle the output's format: RON (the Headless formats row in [decisions](../decisions.md#decisions)).
 - [ ] Add `--headless`, `--ticks N` (default 60) and `--help` to `args.rs`. A bad command line prints the usage and exits 2.
 - [ ] Add `headless.rs`: init the assets, make the instance, call `sim::step` N times with empty `Actions`, and dump the state.
 - [ ] The dump: the scene, the tick, a digest of the state, and for each creature its position, velocity and `is_grounded`. Give its types `Serialize`.

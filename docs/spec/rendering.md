@@ -6,6 +6,9 @@ Everything is drawn with macroquad onto a fixed canvas, which is then scaled to 
 
 ## Decisions
 
+- The Engine row in [decisions](../decisions.md#decisions).
+- The 2D drawing row in [decisions](../decisions.md#decisions).
+- The Text row in [decisions](../decisions.md#decisions).
 - The Canvas row in [decisions](../decisions.md#decisions).
 - The Camera row in [decisions](../decisions.md#decisions).
 
@@ -36,6 +39,16 @@ Each PNG is a texture under its key. A modular sprite is baked from layers: each
 ### Rich text
 
 `draw_rich_text` draws lines in the font, wrapped at a width, over an optional three-patch window. Commands sit between `§` signs: `§color:<name>§`, `§hr:<name>§` (a rule), `§centered§`, `§underline§`, `§strikethrough§`, and `§r§` to reset. Names are the palette's colour names.
+
+### The wgpu rewrite (planned)
+
+Rendering moves from macroquad to wgpu. The canvas becomes a wgpu texture, drawn by the same code whether a window shows it or a headless run saves it. What the player sees doesn't change.
+
+A small 2D layer in `render` takes sprites (which can be rotated), solid rectangles and lines, and draws them in the order they were given, onto whichever texture it is handed. `game` draws through it and never calls wgpu to draw.
+
+fontdue turns each letter of the font into an image, and the 2D layer draws it as a sprite. macroquad uses fontdue too.
+
+The rest of this file describes the macroquad version until the rewrite lands.
 
 ## Interfaces
 

@@ -4,16 +4,12 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 
 - **Feature:** `main-loop` ([doc](../features/main-loop.md))
 - **Added:** 2026-12-22
-- **Progress:** 0/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 1/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** the same actions give the same positions at any frame rate, a test shows it, and play looks as smooth as before.
-
-## Open questions
-
-- The tick rate: [Q2](../decisions.md#q2-what-is-the-tick-rate). Blocks the steps that run ticks.
 
 ## Steps
 
-- [ ] Settle [Q2](../decisions.md#q2-what-is-the-tick-rate) with `/resolve`.
+- [x] Settle the tick rate: 60 Hz (the Tick row in [decisions](../decisions.md#decisions)).
 - [ ] Add `sim::step`: one tick over a simulation state in `sim` (the player and the environment), given `Actions`. Move that state out of `InGameState`, which keeps it as a field.
 - [ ] Move the making of a new instance out of `instance_creator` into `sim`, so the menu and a headless run make the same one.
 - [ ] Split `in_game` into reading input, stepping, and drawing.

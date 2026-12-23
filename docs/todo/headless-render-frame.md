@@ -4,16 +4,12 @@ Save what a player would see at a tick as a PNG, so an agent can look at a chang
 
 - **Feature:** `headless-render` (no doc yet: this todo's last step creates it from [the template](../_template.md), or adds to it)
 - **Added:** 2026-12-22
-- **Progress:** 0/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 1/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --headless --test-scene wall --ticks 60 --out target/headless/wall.png` writes a 1920x1080 PNG, and an agent that reads it sees the scene.
-
-## Open questions
-
-- How the frame is made: [Q1](../decisions.md#q1-how-does-a-headless-run-get-its-frame). Blocks every other step.
 
 ## Steps
 
-- [ ] Settle [Q1](../decisions.md#q1-how-does-a-headless-run-get-its-frame) with `/resolve`. The steps below assume A, a small real window.
+- [x] Settle how the frame is made: offscreen by wgpu, with no window (the Headless frame row in [decisions](../decisions.md#decisions)). **The steps below still assume a small macroquad window. Rewrite them before starting.**
 - [ ] Move the canvas (making it, its camera, and drawing one frame of a state on it) out of `main` into one function that the loop and the headless run both call.
 - [ ] With `--out`, open a small window that isn't fullscreen, run the ticks, draw one frame on the canvas, save it with `get_texture_data().export_png`, and exit. Create the folders. Without `--out` no window opens, as before.
 - [ ] Add `--camera X,Y`, in blocks, to look somewhere other than at the player.
@@ -32,4 +28,4 @@ Save what a player would see at a tick as a PNG, so an agent can look at a chang
 ## Notes
 
 - 2026-12-22: the restructure's before-and-after check did this in a scratch copy, with macroquad 0.4.14 on macOS: a 320x180 window, `render_target.texture.get_texture_data().export_png(path)` after `set_default_camera()`, then `std::process::exit(0)`. The PNGs were 1920x1080 and the right way up, and two builds gave identical bytes.
-- 2026-12-22: after [headless-render-sim-run](headless-render-sim-run.md).
+- 2026-12-22: after [headless-render-sim-run](headless-render-sim-run.md) and [the wgpu rewrite](../spec/rendering.md#the-wgpu-rewrite-planned).

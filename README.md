@@ -1,6 +1,6 @@
 # Soulrend Rust Edition
 
-A 2D, side-view, roguelite remake of the Minecraft modpack *Soulrend - Dark Fantasy RPG Soulslike*, written in Rust with [macroquad](https://docs.rs/macroquad/latest/macroquad/). What it is and why: [docs/vision.md](docs/vision.md).
+A 2D, side-view, roguelite remake of the Minecraft modpack *Soulrend - Dark Fantasy RPG Soulslike*, written in Rust with [macroquad](https://docs.rs/macroquad/latest/macroquad/), and moving to wgpu ([decisions](docs/decisions.md#decisions)). What it is and why: [docs/vision.md](docs/vision.md).
 
 **Status:** early. The main menu, the instance screens, tile scenes with generated hills, movement and collision, the inventory's data and item tooltips exist. The character's kinematics are partway through a rework, and until it lands, creating an instance stops the game with an error ([kinematics-rework](docs/todo/kinematics-rework.md)).
 
@@ -9,7 +9,7 @@ A 2D, side-view, roguelite remake of the Minecraft modpack *Soulrend - Dark Fant
 | Path | What it is |
 | --- | --- |
 | `Cargo.toml`, `crates/` | The Rust workspace, one crate per folder. What goes where: [AGENTS.md](AGENTS.md#where-things-go). |
-| `assets/` | Textures, the font and the JSON content, embedded in the binary |
+| `assets/` | Textures, the font and the data files (JSON, moving to RON), embedded in the binary |
 | `scripts/` | Dev scripts (`check-crate-graph.sh`) |
 | `docs/` | Contributor docs. See [docs/README.md](docs/README.md). |
 | `.claude/` | Claude Code commands and skills (`/resolve`, `/bulk-todo`, `/detailed-complete`). See [agent-commands](docs/features/agent-commands.md). |
@@ -34,7 +34,7 @@ The build and test commands are in rule 7 of [AGENTS.md](AGENTS.md).
 
 - Commit directly to `master`. Nothing is pushed unless the owner asks.
 - Contributors, both people and agents: read [AGENTS.md](AGENTS.md) for the documentation, testing and commit rules.
-- Open work is in [docs/TODO.md](docs/TODO.md). To settle the open questions, run `/resolve docs/decisions.md`.
+- Open work is in [docs/TODO.md](docs/TODO.md). When there are open questions, settle them with `/resolve docs/decisions.md`.
 
 ## Credits
 

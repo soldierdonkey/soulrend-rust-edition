@@ -6,7 +6,9 @@ Kinematics describe a creature's body as segments and joints, so it can be posed
 
 ## Decisions
 
-None yet; see [Q4](../decisions.md#q4-what-is-the-kinematics-format).
+- The Kinematics format row in [decisions](../decisions.md#decisions).
+- The Body sizes row in [decisions](../decisions.md#decisions).
+- The Held weapon row in [decisions](../decisions.md#decisions).
 
 ## Model
 
@@ -20,6 +22,18 @@ In `data`, what a body is made of. Each refers to the next by key:
 In `sim`, one creature's state: **`KinematicsData`**, `LegSet`, `ArmPair`, `Limb`, `Segment` and `Joint`. They hold angles only; positions follow from the angles, the connection points and the registry data.
 
 ## Behaviour
+
+### The files
+
+Each registry type in the [model](#model) is its own file, in its own type folder (`kinematics/`, `torso/`, `limbs/` and so on; the accepted spellings are in `declare_registries!`). A file names the parts it uses by key, so creatures can share parts. A part can't be written inline in another's file. New files are RON ([data](data.md#from-json-to-ron-planned)).
+
+A body will name an optional `head` (planned): its own type and file, with a size, a weight and a sprite. A creature with no head leaves it out.
+
+Sizes and lengths will be in blocks (planned), except those the types give as a fraction of the hitbox. `Movement::new` will stop dividing by `TILE_SIZE`.
+
+`ArmPairRegistryData` will lose its `weapon` (planned). What each arm pair holds is the creature's own state, so creatures can share a body and carry different weapons.
+
+### What is used today
 
 Only the hitbox is used: `Movement::new` divides `width` and `height` by `TILE_SIZE` to get the body's size in blocks, so they are in canvas pixels.
 
@@ -41,7 +55,7 @@ None.
 
 ## Deferred
 
-- The format: [Q4](../decisions.md#q4-what-is-the-kinematics-format).
+None.
 
 ## Rationale
 

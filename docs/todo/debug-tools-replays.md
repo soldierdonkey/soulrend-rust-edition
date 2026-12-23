@@ -4,16 +4,12 @@ Record the `Actions` of a run and play them back exactly. The owner can record a
 
 - **Feature:** `debug-tools` (no doc yet: this todo's last step creates it from [the template](../_template.md), or adds to it)
 - **Added:** 2026-12-22
-- **Progress:** 0/9 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 1/9 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** a run recorded in a window ends in the same state digest when it is played back headless.
-
-## Open questions
-
-- The file's format: [Q3](../decisions.md#q3-what-format-do-headless-runs-read-and-write). Blocks every other step.
 
 ## Steps
 
-- [ ] Settle [Q3](../decisions.md#q3-what-format-do-headless-runs-read-and-write) with `/resolve`, if it is still open.
+- [x] Settle the file's format: RON (the Headless formats row in [decisions](../decisions.md#decisions)).
 - [ ] Add `Replay`: a version, the build, the scene, the tick count, and `Actions` at each tick where they change. Give `Actions` and `Direction` `Serialize`.
 - [ ] `--record PATH` writes one when a windowed run ends, by Escape or by closing the window.
 - [ ] `--script PATH` plays one, headless or in a window, ignoring live input. A run ends at `--ticks` or the script's end, whichever is later.

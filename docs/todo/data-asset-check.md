@@ -1,6 +1,6 @@
 # data-asset-check
 
-A command that checks every asset and exits, so an agent that edits JSON learns at once whether it is sound. Today a bad file is one line on stderr, and a bad reference is a panic when something first draws it.
+A command that checks every asset and exits, so an agent that edits a data file learns at once whether it is sound. Today a bad file is one line on stderr, and a bad reference is a panic when something first draws it.
 
 - **Feature:** `data` ([doc](../features/data.md))
 - **Added:** 2026-12-22
@@ -21,7 +21,7 @@ Proposed on 2026-12-22 when this was written. Change them here if the plan chang
 - [ ] Fix `levenshtein`, which can give two equal strings a distance above zero, and test it. The suggestions in the report depend on it.
 - [ ] Add `data::check::check_assets() -> Vec<AssetProblem>` with the parse errors from `init`.
 - [ ] Check references: a tile's sprite, an item's `sprite` and `palette`, a palette's colours, a modular sprite's bases and palettes, a screen's window and widget sprites (each of `normal`, `hover`, `pressed`), a palette's `background`, and the kinematics keys. Sprite keys come from `files_with_extension("png")` and the modular sprites, so no window is needed.
-- [ ] Report JSON in a type folder that no registry reads, two files with one key and kind, and two-part paths, which are ignored today.
+- [ ] Report a data file (JSON or RON) in a type folder that no registry reads, two files with one key and kind, and two-part paths, which are ignored today.
 - [ ] Parse the command line before the window opens (below), and add `--check assets`. Print one line per problem: the key, the file, the problem, and the closest keys.
 - [ ] Fix `test:iron_axe` (its weapon needs a `sprite`) and `soulrend:basic` (it needs a `padding`), and take them off `KNOWN_BROKEN`. The owner decides about anything else it finds.
 - [ ] Make the check a test, so `cargo test` fails on a new problem. Add the command to rule 7 of [AGENTS.md](../../AGENTS.md) and mark it built in [the status table](../spec/headless-render.md#status).

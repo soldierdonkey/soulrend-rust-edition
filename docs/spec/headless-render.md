@@ -7,6 +7,7 @@ The headless mode runs the game from the command line with no player, and writes
 ## Decisions
 
 - The Workspace row in [decisions](../decisions.md#decisions).
+- The Headless frame and Headless formats rows in [decisions](../decisions.md#decisions).
 - The Canvas row in [decisions](../decisions.md#decisions).
 
 ## Model
@@ -26,17 +27,25 @@ Update this table in the commit that builds each part.
 | --- | --- | --- | --- |
 | Check the assets | `cargo run -- --check assets` | no | [todo](../todo/data-asset-check.md) |
 | Run the simulation | `cargo run -- --headless --test-scene NAME --ticks N` | no | [todo](../todo/headless-render-sim-run.md) |
-| Save a frame | the same, with `--out PATH` | depends on [Q1](../decisions.md#q1-how-does-a-headless-run-get-its-frame) | [todo](../todo/headless-render-frame.md) |
+| Save a frame | the same, with `--out PATH` | no, but a graphics driver | [todo](../todo/headless-render-frame.md) |
 | Play a script | the same, with `--script PATH` | no, unless with `--out` | [todo](../todo/debug-tools-replays.md) |
 | Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --out PATH` | as a frame | [todo](../todo/headless-render-screens.md) |
 | Draw the debug overlay | `--overlay` with `--out` | as a frame | [todo](../todo/debug-tools-overlay.md) |
 
 ### A run (planned)
 
-1. The command line is parsed before any window exists. `#[macroquad::main]` opens the window before `main`'s body runs, so `main` becomes a plain function that calls `macroquad::Window::from_config` only when a window is wanted.
+1. The command line is parsed before any window exists, and a headless run never opens one. `#[macroquad::main]` opens the window before `main`'s body runs, so until [the wgpu rewrite](rendering.md#the-wgpu-rewrite-planned) `main` becomes a plain function that calls `macroquad::Window::from_config` only when a window is wanted.
 2. `data::assets::init` runs. A file that doesn't parse is a warning on stderr.
 3. The scene is built, and stepped `--ticks` times with no clock: the same `sim` step as the window, with empty `Actions` or the script's.
 4. The state dump goes to stdout. With `--out`, the last tick is also drawn on the canvas by the normal code and saved.
+
+### Formats (planned)
+
+Scripts, replays and state dumps are RON. With one dump per line, each line is a whole RON value.
+
+### The frame (planned)
+
+wgpu draws the canvas to an offscreen texture, with the same code as the window, and the run reads it back and saves it as a PNG. No window opens and no display is needed. It does need a graphics driver, which on a machine with no GPU, such as a CI runner, can be a software one. This waits for [the wgpu rewrite](rendering.md#the-wgpu-rewrite-planned).
 
 ### Determinism (planned)
 
@@ -66,9 +75,7 @@ Command-line defaults, set by the todos that build them.
 
 ## Deferred
 
-- [Q1](../decisions.md#q1-how-does-a-headless-run-get-its-frame): how a frame is made.
-- [Q2](../decisions.md#q2-what-is-the-tick-rate): the tick rate.
-- [Q3](../decisions.md#q3-what-format-do-headless-runs-read-and-write): the format of dumps and scripts.
+None.
 
 ## Rationale
 

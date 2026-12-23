@@ -3,7 +3,7 @@
 Docs for contributors and agents: how the game works and why. Rules: [AGENTS.md](../AGENTS.md). New feature docs start from [_template.md](_template.md).
 
 - **[vision.md](vision.md):** what the game is and what it should feel like. Read this first.
-- **[decisions.md](decisions.md):** settled design decisions, and the open questions with a recommendation for each.
+- **[decisions.md](decisions.md):** settled design decisions, and any open questions with a recommendation for each.
 - **[spec/README.md](spec/README.md):** the systems spec, one file per system with its model, behaviour and interfaces. Read the part for a system before working on it.
 - **[roadmap.md](roadmap.md):** the order of the open work, and what comes later.
 - **[feature-map.md](feature-map.md):** every file and folder in the repo, grouped by feature. Start here to find where something lives.

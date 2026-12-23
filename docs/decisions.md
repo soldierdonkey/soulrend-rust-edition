@@ -12,8 +12,8 @@ A row says only what was chosen, and links the spec section. The details go in t
 | --- | --- |
 | Genre | A 2D side-view roguelite soulslike RPG ([vision](vision.md)) |
 | Multiplayer | None |
-| Engine | Rust on macroquad |
-| Workspace | Four crates, `data`, `sim`, `render` and `game`; `data` and `sim` never depend on macroquad (2026-12-22) ([architecture](spec/architecture.md#crate-graph)) |
+| Engine | Rust, drawing with wgpu. The code is on macroquad until the rewrite (2026-12-22) ([rendering](spec/rendering.md#the-wgpu-rewrite-planned)) |
+| Workspace | Four crates, `data`, `sim`, `render` and `game`; `data` and `sim` never depend on the graphics or window libraries (2026-12-22) ([architecture](spec/architecture.md#crate-graph)) |
 | Units | One block is 1.0; y grows downward ([movement](spec/movement.md#model)) |
 | Canvas | A fixed 1920x1080 canvas scaled to the window with black bars ([rendering](spec/rendering.md#the-canvas)) |
 | Camera | Centred on any given point, not necessarily the player, and clamped to the map ([rendering](spec/rendering.md#the-camera)) |
@@ -21,41 +21,29 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Fluids | Planned, and completely static |
 | World | Installation > instance > world (dimension) > scene > tiles; one scene loaded at once; tiles can't be destroyed ([world](spec/world.md#model)) |
 | Generation | Noise for now; a structure-based system later ([world](spec/world.md#generation)) |
-| Content | JSON under `assets/`, embedded in the binary, keyed `namespace:path` ([data](spec/data.md#keys)) |
+| Content | Data files under `assets/`, embedded in the binary, keyed `namespace:path` ([data](spec/data.md#keys)) |
+| Content format | RON. New files are RON, and an old JSON file is converted when it is next edited (2026-12-22) ([data](spec/data.md#from-json-to-ron-planned)) |
 | Inventory | 9 hotbar slots, 18 inventory slots, 4 armour slots and the mouse slot ([items](spec/items.md#the-inventory)) |
+| Tick | The simulation steps at a fixed 60 Hz (2026-12-22) ([main-loop](spec/main-loop.md#the-tick-planned)) |
+| 2D drawing | Our own small 2D layer in `render`, on wgpu (2026-12-22) ([rendering](spec/rendering.md#the-wgpu-rewrite-planned)) |
+| Window and input | winit, from the wgpu rewrite on (2026-12-22) ([main-loop](spec/main-loop.md#window-and-input-planned)) |
+| Text | fontdue makes the letters, and our 2D layer draws them (2026-12-22) ([rendering](spec/rendering.md#the-wgpu-rewrite-planned)) |
+| Rewrite order | The wgpu rewrite comes after the kinematics asset files, once creating an instance works, and before limbs are solved or drawn (2026-12-22) ([roadmap](roadmap.md)) |
+| Headless frame | Drawn by wgpu to an offscreen texture, with no window (2026-12-22) ([headless-render](spec/headless-render.md#the-frame-planned)) |
+| Headless formats | Replays, scripts and state dumps are RON (2026-12-22) ([headless-render](spec/headless-render.md#formats-planned)) |
+| Kinematics format | A body, torso, head (optional), leg set, arm pair, limb, segment and joint are each their own file, linked by key (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |
+| Body sizes | In blocks (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |
+| Held weapon | Set on the creature, not in its body's files (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |
 
 ## Open questions
 
-Each question has a recommendation. None is settled until the owner answers it.
+None. Give a new question the next free number, Q10, and a recommendation. It isn't settled until the owner answers it.
 
-### Q1: How does a headless run get its frame?
+## Notes
 
-macroquad can't draw without a window: miniquad makes its graphics context with one, and its `Conf` has no hidden-window option.
-
-- **A. A small real window (recommended).** The run opens a small window, draws the canvas with the normal code, saves the canvas as a PNG and exits. The PNG is exactly what the player sees, at 1920x1080 whatever the window's size. It needs a logged-in display, or a virtual one such as Xvfb on Linux CI.
-- **B. A software renderer.** A second drawing backend that writes pixels on the CPU. It needs no display, but it is a second renderer to keep in step with the first, and the frame isn't the player's frame.
-- **C. Patch miniquad** to make an offscreen context. It is the true answer and the most work, on a fork that has to be kept up.
-
-Blocks: [headless-render-frame](todo/headless-render-frame.md), and through it [headless-render-screens](todo/headless-render-screens.md). A was tried by hand in the restructure, comparing frames before and after, and it worked on macOS.
-
-### Q2: What is the tick rate?
-
-The simulation steps by the frame time today, so a run can't be repeated. A fixed tick needs a rate.
-
-- **60 Hz (recommended):** one tick per frame on most displays, and enough for these speeds. A body falling at 60 blocks a second still moves only one block a tick.
-- **120 Hz:** half the input delay, twice the work.
-
-Blocks: [main-loop-fixed-tick](todo/main-loop-fixed-tick.md).
-
-### Q3: What format do headless runs read and write?
-
-- **JSON (recommended):** replays, scenes and state dumps use `serde_json`, already in the workspace, and any script can read them.
-- **RON:** closer to Rust's types, but a new dependency.
-
-Blocks: [headless-render-sim-run](todo/headless-render-sim-run.md), [debug-tools-replays](todo/debug-tools-replays.md).
-
-### Q4: What is the kinematics format?
-
-`assets/soulrend/kinematics/test.json` has the old format, one file with `body`, `head` and `limbs`. The types in `crates/data/src/kinematics.rs` want the new one, with separate files for the torso, leg set, arm pairs, limbs, segments and joints. The new types are the direction the last commits took, so the recommendation is to finish them and write the new files. The owner knows whether the design is settled.
-
-Blocks: [kinematics-rework](todo/kinematics-rework.md).
+- 2026-12-22: Kinematics format (was Q4). Considered separate files linked by key, the same parts by key or inline, and going back to the old single file. Separate files won: the types and registries already exist, and parts can be shared between creatures. Inline parts can be added later without changing any file.
+- 2026-12-22: Tick (was Q2). Considered 60 Hz and 120 Hz. 60 Hz won: combat is deliberate, so timing windows are many ticks long, and it leaves more room for many complex enemies. 120 Hz would halve the input delay for twice the work.
+- 2026-12-22: Engine and Headless frame (was Q1). Considered a small real macroquad window, a software renderer and a patched miniquad. The owner chose a fourth: rewrite rendering in wgpu, a large change. wgpu can draw with no window, so the headless frame comes from the same code as the player's.
+- 2026-12-22: Rewrite order (was Q5). Considered the rewrite first, partway through the kinematics rework, and just before headless frames. Partway won: the whole game can be compared before and after, and limb drawing is written once.
+- 2026-12-22: 2D drawing (was Q7). Considered our own small layer, a vector library such as Vello, and a framework such as ggez. Our own won: the game draws only sprites, rectangles, lines and text, and the window and headless frames are sure to share one path.
+- 2026-12-22: Headless formats and Content (was Q3). Considered JSON, RON, and JSON out with RON in, for headless files. The owner chose RON, and extended it to a large change: all JSON moves to RON over time, so the project ends with one format.

@@ -4,7 +4,9 @@ The order of the open work, and what comes later. Open work is a todo ([todo/REA
 
 ## Now: a game that starts
 
-1. [kinematics-rework](todo/kinematics-rework.md): creating an instance works again, and the player is drawn.
+1. [kinematics-rework](todo/kinematics-rework.md), the asset files and the size test: creating an instance works again.
+2. The wgpu rewrite, with no todo yet: [rendering](spec/rendering.md#the-wgpu-rewrite-planned) moves off macroquad, and looks the same.
+3. The rest of [kinematics-rework](todo/kinematics-rework.md): the player is drawn.
 
 ## Next: the agentic headless tools
 
@@ -21,13 +23,13 @@ They let an agent run the game, see it and check it without a person at the keyb
 9. [debug-tools-frame-log](todo/debug-tools-frame-log.md): measure the frame time.
 10. [general-headless-workflow](todo/general-headless-workflow.md): the rules, skills and CI use the tools.
 
-[data-params-file](todo/data-params-file.md) can go anywhere after the fixed tick.
+[data-params-file](todo/data-params-file.md) can go anywhere after the fixed tick. Moving content [from JSON to RON](spec/data.md#from-json-to-ron-planned) runs alongside everything, a file at a time.
 
 ## Later
 
 From the old readme, with no todo yet:
 
-- Items defined by data alone, with conditionals in the JSON for special behaviour.
+- Items defined by data alone, with conditionals in the data for special behaviour.
 - A structure-based world generator in place of noise.
 - Static fluids.
 - Enemies with their own movesets.
