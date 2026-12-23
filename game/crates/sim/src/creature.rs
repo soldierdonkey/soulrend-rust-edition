@@ -15,11 +15,13 @@ pub struct Creature {
 
 impl Creature {
     pub fn new() -> Self {
+        let movement = Movement::new(4.0, 10.0, "soulrend:test");
+        let kinematics = KinematicsData::new(&movement.kinematics_id);
         Self {
-            movement: Movement::new(4.0, 10.0, "soulrend:test"),
+            movement,
             world: 0,
             scene: 0,
-            kinematics: KinematicsData::default(),
+            kinematics,
         }
     }
 

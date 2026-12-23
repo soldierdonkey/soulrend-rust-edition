@@ -4,7 +4,7 @@ Finish the kinematics rework that the last commits before the restructure began.
 
 - **Feature:** `kinematics` ([doc](../features/kinematics.md))
 - **Added:** 2026-12-22
-- **Progress:** 6/13 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 7/13 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** creating an instance starts play, and the player is drawn as a body that walks.
 
 ## Steps
@@ -25,7 +25,7 @@ Finish the kinematics rework that the last commits before the restructure began.
 
 After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the Rewrite order row in [decisions](../decisions.md#decisions)).
 
-- [ ] Build `KinematicsData` from the registry in `Creature::new`.
+- [x] Build `KinematicsData` from the registry in `Creature::new`.
 - [ ] Solve a limb: from a hip or shoulder, a target and the way it bends, the angles of its upper and lower segments. In `sim`, with tests for a reachable target, one too far and one too close.
 - [ ] Step the legs with the walk, using `walk_speed` and `friction` from `LegSetRegistryData`, in `Creature::update`. Make `Player::move_player` call it. The creature keeps which way it faces, which decides how knees and elbows bend. Arms hang at rest.
 - [ ] Draw the torso, the head on top of it, the segments, and the joints over them, in `draw_player`. It takes the body from the creature's `kinematics_id`; today it always looks up `soulrend:test`.
@@ -38,7 +38,7 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 - `game/Cargo.toml`, `game/crates/data/Cargo.toml` (`ron`)
 - `game/crates/data/src/assets.rs`: the loader, the head's registry, `KNOWN_BROKEN`
 - `game/crates/data/src/kinematics.rs`
-- `game/crates/sim/src/kinematics.rs`, `game/crates/sim/src/kinematics.rs.disabled`
+- `game/crates/sim/src/kinematics.rs`, `game/crates/sim/src/kinematics/tests.rs`, `game/crates/sim/src/kinematics.rs.disabled`
 - `game/crates/sim/src/creature.rs`, `game/crates/sim/src/player.rs`, `game/crates/sim/src/movement.rs`
 - `game/crates/render/src/player.rs`
 - `game/assets/soulrend/kinematics/`, and `torso/`, `head/`, `legs/`, `arms/`, `limbs/`, `segments/` and `joints/` beside it (new)
@@ -50,3 +50,9 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 - 2026-12-22: `test.json` names sprites that don't exist. The keys of the textures in `game/assets/test/limbs/` leave the folder out: `test:basalt_top`, `test:deepslate` and `test:acacia_log`. `iron_bars`, `deepslate_bricks` and `reinforced_deepslate_top` aren't in `game/assets/`.
 - 2026-12-22: part 1 is done. `test.json` gave the sizes and the limbs' weights. The rest of the body's numbers are first guesses to tune when it is drawn: the torso is centred in the hitbox (`vertical_offset` 0), which leaves the head just inside its top; `walk_speed` is 0.2 s and `friction` 1 for each leg; a limb's weight is split between its segments and joints; joints are as wide as their limb. The missing sprites are replaced with `test:acacia_log` (arms), `test:deepslate` (legs) and `test:basalt_top` (joints).
 - 2026-12-22: the legs are 60 canvas pixels long and the hips about 37 above the ground, so the knees are well bent when standing, as in the old version.
+- 2026-12-23, building `KinematicsData`:
+  - Inferred: `LegSet` and `Limb` get a `registry_data` key; `ArmPair` and `KinematicsData` don't (mirrors `Segment` and `Joint` in `game/crates/sim/src/kinematics.rs`, and `Movement::kinematics_id`).
+  - Inferred: each type has `new(key)`, and a missing key stops with `global_panic!` (mirrors `game/crates/sim/src/movement.rs`).
+  - Inferred: no `Default` on the state types (mirrors the `new_without_default` comment in `game/Cargo.toml`).
+  - Inferred: [angles](../spec/kinematics.md#angles) are clockwise radians from hanging straight down, measured from the world (mirrors `SpriteParams::rotation` in `game/crates/render/src/canvas.rs`; the zero is a free choice, taken so that a straight leg and a flat foot are both 0).
+  - Inferred: a new creature is at rest, with a full `walk_speed` before its first leg switch (from "Arms hang at rest" in the step on walking, and the comment on `walk_speed` in `game/crates/data/src/kinematics.rs`).

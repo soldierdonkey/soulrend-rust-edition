@@ -1,12 +1,13 @@
 # kinematics
 
-A creature's body as segments and joints. Partway through a rework: the types and the player's body exist, and nothing poses or draws it. Behaviour is in the spec: [kinematics](../spec/kinematics.md).
+A creature's body as segments and joints. Partway through a rework: a creature's limbs are built from its body's files, and nothing poses or draws them. Behaviour is in the spec: [kinematics](../spec/kinematics.md).
 
 ## Files
 
 - `game/crates/data/src/kinematics.rs`: the registry types
 - `game/crates/data/src/kinematics/tests.rs`: their tests
 - `game/crates/sim/src/kinematics.rs`: the per-creature state
+- `game/crates/sim/src/kinematics/tests.rs`: its tests
 - `game/crates/sim/src/kinematics.rs.disabled`: the version before the rework, commented out and not compiled
 - `game/assets/soulrend/kinematics/`: the player's body, `soulrend:test`
 - `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/`: its parts
@@ -14,7 +15,9 @@ A creature's body as segments and joints. Partway through a rework: the types an
 
 ## How it works
 
-Only `width` and `height` are read, by `Movement::new`. What is left to do is in [kinematics-rework](../todo/kinematics-rework.md).
+`Creature::new` makes a `Movement`, which reads the hitbox's `width` and `height`, then passes its `kinematics_id` to `KinematicsData::new`. From there each type's `new` looks up its own key and makes the parts that entry names, down to the segments and joints. They keep the key and an angle, not the sizes.
+
+Nothing changes the state after that. What is left to do is in [kinematics-rework](../todo/kinematics-rework.md).
 
 ## Config / tunables
 
@@ -34,9 +37,13 @@ The player's body, in `game/assets/soulrend/`. Only the hitbox has an effect yet
 
 - `every_key_the_players_body_names_is_registered`: every part and sprite, from the body down to the joints.
 - `a_new_player_is_half_a_block_wide_and_one_tall` (`game/crates/sim/src/player/tests.rs`): `Player::new` works, and takes its size from the body.
+- `a_new_creature_has_the_limbs_its_body_names`: the keys in a new creature's state are those in the body's files. The player's limbs use one key for both `upper` and `lower`, so it wouldn't notice those two swapped.
+- `a_new_creature_is_at_rest`: the angles and the walk's starting state.
+- `a_limb_that_isnt_registered_panics`, `a_segment_that_isnt_registered_panics`.
 
 ## Changes
 
+- 2026-12-23: `Creature::new` builds `KinematicsData` from the body's files, at rest, in place of an empty one. `LegSet` and `Limb` keep their registry key, and the state types have no `Default`. Nothing a player sees changed, so it wasn't checked in the running game.
 - 2026-12-22: the player's body is in RON, in the new format, so creating an instance works. Added `HeadRegistryData`; sizes are in blocks; the held weapon moved from `ArmPairRegistryData` to `ArmPair`. By hand, in a windowed scratch copy with scripted keys and a fixed 60 Hz step: creating an instance, walking both ways, a jump and its landing, and leaving.
 - 2026-12-22: the rework's types split between `data` (registry) and `sim` (state), with their fields made public. Nothing was finished or fixed.
 

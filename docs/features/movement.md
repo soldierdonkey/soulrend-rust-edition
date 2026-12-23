@@ -35,6 +35,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 ## Changes
 
+- 2026-12-23: `Creature::new` builds the creature's limbs from the same body as its hitbox ([kinematics](kinematics.md)). Movement is unchanged.
 - 2026-12-22: added `Rect::contains`, which the menus use for the mouse ([menus](menus.md)). `overlaps` is unchanged.
 - 2026-12-22: `Movement::new` takes the size in blocks from the body's file, without dividing by `TILE_SIZE` ([kinematics](kinematics.md)).
 - 2026-12-22: moved into the workspace from the single crate, with behaviour unchanged. `sim` has its own `Rect` in place of macroquad's. Added the first tests.

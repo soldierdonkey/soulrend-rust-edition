@@ -2,7 +2,7 @@
 
 ## Summary
 
-Kinematics describe a creature's body as segments and joints, so it can be posed and drawn by inverse kinematics. The system is partway through a rework: the types exist and nothing poses or draws them.
+Kinematics describe a creature's body as segments and joints, so it can be posed and drawn by inverse kinematics. The system is partway through a rework: each creature's state is built from its body's files, and nothing poses or draws it yet.
 
 ## Decisions
 
@@ -19,7 +19,13 @@ In `data`, what a body is made of. Each refers to the next by key:
 - **`LimbRegistryData`**: an `upper` and a `lower` segment, a `bend` joint (elbow or knee) and a `connection` joint (hand or foot). Joints are drawn over segments.
 - **`SegmentRegistryData`**, **`JointRegistryData`** with `JointBalance`: `Flat` as a foot, `Midpoint` between its segments, or `Controlled` for a hand locked to a weapon.
 
-In `sim`, one creature's state: **`KinematicsData`**, `LegSet`, `ArmPair`, `Limb`, `Segment` and `Joint`. `ArmPair` also has its `weapon`, an optional `HeldWeapon`. They hold angles only; positions follow from the angles, the connection points and the registry data.
+In `sim`, one creature's state: **`KinematicsData`**, `LegSet`, `ArmPair`, `Limb`, `Segment` and `Joint`. `ArmPair` also has its `weapon`, an optional `HeldWeapon`. They hold:
+
+- keys: `LegSet`, `Limb`, `Segment` and `Joint` each have the key of their registry entry in `registry_data`. The body's own key is `Movement::kinematics_id`;
+- the `angle` of each segment and joint ([angles](#angles));
+- the walk's `current_leg` and `time_until_next_leg` (in seconds), in `LegSet`.
+
+Positions aren't stored. They follow from the angles, the connection points and the registry data.
 
 ## Behaviour
 
@@ -35,14 +41,23 @@ What each arm pair holds is the creature's own state, not in its body's files, s
 
 The player's body is `soulrend:test`. Its torso, head, leg set and arm pair have the same key, each in its own type folder. Its limbs, segments and joints are under `soulrend:test/`, such as `soulrend:test/arm_left`; both arms share their segments and joints, and so do both legs.
 
+### Angles
+
+The angle of a segment or joint is in radians, clockwise on screen, and measured from the world, not from the part above. At 0 a segment hangs straight down, and a joint's sprite is upright.
+
+A segment of length `l` that starts at `p` ends at `p + l * (-sin(angle), cos(angle))`, since y grows downward.
+
+A new creature is at rest: every angle is 0, `current_leg` is 0, `time_until_next_leg` is the leg set's `walk_speed`, and its arms hold no weapon.
+
 ### What is used today
 
-Only the hitbox is used: `Movement::new` takes the body's size from `width` and `height`. The rest is for [kinematics-rework](../todo/kinematics-rework.md), part 2.
+`Movement::new` takes the body's size from `width` and `height`. `KinematicsData::new` reads the keys of the leg set, the arm pairs, the limbs and their parts, and `walk_speed`. The sizes and weights of the parts, `sprite`, `connection_point`, `friction` and `balance` are still unused, as are the torso and the head. They are for [kinematics-rework](../todo/kinematics-rework.md), part 2.
 
 The version before the rework, with a planted foot and a sliding foot, is kept as comments in `game/crates/sim/src/kinematics.rs.disabled`. It isn't compiled.
 
 ## Interfaces
 
+- **Reads:** the registries ([data](data.md)), in `KinematicsData::new`, which `Creature::new` calls.
 - **Read by:** [movement](movement.md) for the size. `render::player::draw_player` works out the player's place on the canvas and draws nothing.
 
 ## Tunables
@@ -51,7 +66,7 @@ None.
 
 ## Edge cases
 
-- **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A part or sprite that isn't registered goes unnoticed, since nothing reads it yet.
+- **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A torso, head or sprite that isn't registered goes unnoticed, since nothing reads it yet.
 - **`game/assets/test/demo/kinematics/main.json`** is never loaded: its type folder is `demo`. It would not parse either: it has no `other_limbs`.
 - **`game/assets/soulrend/pose/`** holds poses for the old version. No registry reads them.
 
