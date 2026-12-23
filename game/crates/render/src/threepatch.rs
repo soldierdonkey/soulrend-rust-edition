@@ -3,14 +3,15 @@ use std::f32::consts::{FRAC_PI_2, PI};
 use data::assets;
 use data::debug::debug_frame;
 use glam::vec2;
-use macroquad::prelude::{DrawTextureParams, draw_texture_ex};
 use sim::rect::Rect;
 
-use crate::color::WHITE;
+use crate::canvas::{Canvas, SpriteParams};
 use crate::sprites;
 
-pub fn draw_3_patch_window(id: &str, dest_rect: Rect) {
-    let color = WHITE.into();
+#[cfg(test)]
+mod tests;
+
+pub fn draw_3_patch_window(canvas: &mut Canvas, id: &str, dest_rect: Rect) {
     let corner_key = format!("{}/corner", id);
     let side_key = format!("{}/side", id);
     let center_key = format!("{}/center", id);
@@ -55,15 +56,10 @@ pub fn draw_3_patch_window(id: &str, dest_rect: Rect) {
     // 1. DRAW THE CENTER
     // =========================================================================
     if dynamic_w > 0.0 && dynamic_h > 0.0 {
-        draw_texture_ex(
+        canvas.sprite(
             center,
-            x + c_size,
-            y + c_size,
-            color,
-            DrawTextureParams {
-                dest_size: Some(vec2(dynamic_w, dynamic_h)),
-                ..Default::default()
-            },
+            Rect::new(x + c_size, y + c_size, dynamic_w, dynamic_h),
+            SpriteParams::default(),
         );
     }
 
@@ -72,57 +68,31 @@ pub fn draw_3_patch_window(id: &str, dest_rect: Rect) {
     // =========================================================================
 
     // Top-Left (0°)
-    draw_texture_ex(
+    canvas.sprite(
         corner,
-        x,
-        y,
-        color,
-        DrawTextureParams {
-            dest_size: Some(vec2(c_size, c_size)),
-            ..Default::default()
-        },
+        Rect::new(x, y, c_size, c_size),
+        SpriteParams::default(),
     );
 
     // Top-Right (90°)
-    draw_texture_ex(
+    canvas.sprite(
         corner,
-        x + w,
-        y,
-        color,
-        DrawTextureParams {
-            dest_size: Some(vec2(c_size, c_size)),
-            rotation: FRAC_PI_2,
-            pivot: Some(vec2(x + w, y)),
-            ..Default::default()
-        },
+        Rect::new(x + w, y, c_size, c_size),
+        turned(FRAC_PI_2, x + w, y),
     );
 
     // Bottom-Right (180°)
-    draw_texture_ex(
+    canvas.sprite(
         corner,
-        x + w,
-        y + h,
-        color,
-        DrawTextureParams {
-            dest_size: Some(vec2(c_size, c_size)),
-            rotation: PI,
-            pivot: Some(vec2(x + w, y + h)),
-            ..Default::default()
-        },
+        Rect::new(x + w, y + h, c_size, c_size),
+        turned(PI, x + w, y + h),
     );
 
     // Bottom-Left (270°)
-    draw_texture_ex(
+    canvas.sprite(
         corner,
-        x,
-        y + h,
-        color,
-        DrawTextureParams {
-            dest_size: Some(vec2(c_size, c_size)),
-            rotation: FRAC_PI_2 * 3.0,
-            pivot: Some(vec2(x, y + h)),
-            ..Default::default()
-        },
+        Rect::new(x, y + h, c_size, c_size),
+        turned(FRAC_PI_2 * 3.0, x, y + h),
     );
 
     // =========================================================================
@@ -130,31 +100,19 @@ pub fn draw_3_patch_window(id: &str, dest_rect: Rect) {
     // =========================================================================
     if dynamic_w > 0.0 {
         // Top Side (0°)
-        draw_texture_ex(
+        canvas.sprite(
             side,
-            x + c_size,
-            y,
-            color,
-            DrawTextureParams {
-                dest_size: Some(vec2(dynamic_w, s_thick)),
-                ..Default::default()
-            },
+            Rect::new(x + c_size, y, dynamic_w, s_thick),
+            SpriteParams::default(),
         );
 
         // Bottom Side (180°)
         let b_x = x + w - c_size;
         let b_y = y + h;
-        draw_texture_ex(
+        canvas.sprite(
             side,
-            b_x,
-            b_y,
-            color,
-            DrawTextureParams {
-                dest_size: Some(vec2(dynamic_w, s_thick)),
-                rotation: PI,
-                pivot: Some(vec2(b_x, b_y)),
-                ..Default::default()
-            },
+            Rect::new(b_x, b_y, dynamic_w, s_thick),
+            turned(PI, b_x, b_y),
         );
     }
 
@@ -162,33 +120,28 @@ pub fn draw_3_patch_window(id: &str, dest_rect: Rect) {
         // Right Side (90°)
         let r_x = x + w;
         let r_y = y + c_size;
-        draw_texture_ex(
+        canvas.sprite(
             side,
-            r_x,
-            r_y,
-            color,
-            DrawTextureParams {
-                dest_size: Some(vec2(dynamic_h, s_thick)),
-                rotation: FRAC_PI_2,
-                pivot: Some(vec2(r_x, r_y)),
-                ..Default::default()
-            },
+            Rect::new(r_x, r_y, dynamic_h, s_thick),
+            turned(FRAC_PI_2, r_x, r_y),
         );
 
         // Left Side (270°)
         let l_x = x;
         let l_y = y + h - c_size;
-        draw_texture_ex(
+        canvas.sprite(
             side,
-            l_x,
-            l_y,
-            color,
-            DrawTextureParams {
-                dest_size: Some(vec2(dynamic_h, s_thick)),
-                rotation: FRAC_PI_2 * 3.0,
-                pivot: Some(vec2(l_x, l_y)),
-                ..Default::default()
-            },
+            Rect::new(l_x, l_y, dynamic_h, s_thick),
+            turned(FRAC_PI_2 * 3.0, l_x, l_y),
         );
+    }
+}
+
+/// Turned clockwise about a point on the canvas.
+fn turned(rotation: f32, x: f32, y: f32) -> SpriteParams {
+    SpriteParams {
+        rotation,
+        pivot: vec2(x, y),
+        ..Default::default()
     }
 }

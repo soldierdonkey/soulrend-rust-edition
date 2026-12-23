@@ -22,13 +22,17 @@ The main loop reads input, updates and draws the current game state on the canva
 
 ### Start
 
-The window opens fullscreen. The order matters: `data::assets::init` parses the assets and returns the ones that failed, which are printed to stderr; then `render::sprites::init` makes the textures, which needs the graphics context. The registries' contents are then printed to stdout.
+The order matters. `data::assets::init` parses the assets and returns the ones that failed, which are printed to stderr. Then the window opens fullscreen, without changing the display's resolution, and the graphics device with it. `render::sprites::init` makes the textures, which needs the device. The registries' contents are then printed to stdout.
+
+If the window or the graphics device can't be opened, the game prints why on stderr and exits with code 1.
 
 ### The frame
 
-1. Read the keyboard and mouse into an `Inputs`, once, and set the debug flag if Period was pressed. The rest of the frame is handed that `Inputs`.
-2. Point the camera at the canvas and run the current state, which updates and draws in one call.
-3. Draw the canvas to the window, scaled to fit and centred, with black bars.
+1. Turn what the keyboard and mouse did since the last frame into an `Inputs`, once, and set the debug flag if Period was pressed. The rest of the frame is handed that `Inputs`.
+2. Run the current state, which updates and draws on the canvas in one call.
+3. Draw the canvas to the window, scaled to fit and centred, with black bars, and wait for the display to take it (vsync).
+
+The frame time is from the start of the last frame to the start of this one. The first frame counts as a 60th of a second. While the window is hidden, step 3 is left out and the game goes on: a timer starts a frame a 60th of a second after the last one ended.
 
 In game, step 2 is: turn the `Inputs` into `Actions`, move the player by the frame time, draw the scene centred on the player, then the player.
 
@@ -51,13 +55,18 @@ Leaving `InGame` drops the instance: nothing is saved.
 
 The simulation will step 60 times a second, each step 1/60 s long, apart from drawing. Drawing goes between the last two ticks, so motion is smooth at any frame rate ([main-loop-fixed-tick](../todo/main-loop-fixed-tick.md)).
 
-### Window and input (planned)
+### Window and input
 
-[The wgpu rewrite](rendering.md#the-wgpu-rewrite-planned) replaces macroquad's window, keyboard and mouse with winit's. winit reports key and button events, so `game` keeps which are held and which were just pressed. The window is drawn at the display's physical pixels, so the picture is sharp on a high-density display.
+The window, the keyboard and the mouse come from winit. It reports key and button events, so `game` keeps which are held and which were just pressed (`InputState`). A press and release between two frames count in the next one. A held key's repeats don't count as presses. Keys go by their place on the keyboard, whatever the layout.
+
+The window is drawn at the display's physical pixels, so the picture is sharp on a high-density display. On macOS its colours are the display's own, with no conversion.
+
+When the window loses focus, every key and the mouse button are let go, and that isn't a click. The close button ends the game, and so does Cmd+Q on macOS.
 
 ## Interfaces
 
-- **Reads:** the keyboard and mouse, through macroquad, in `Inputs::from_macroquad` only.
+- **Reads:** the keyboard and mouse, through winit's events, in `game/crates/game/src/app.rs` only.
+- **`draw_frame`**, on a canvas from `new_canvas`: one frame of any state, with no window.
 - **Calls:** `sim` to move the player, `render` to draw.
 - **Writes:** `data::debug::set_debug_frame`, once per frame.
 
@@ -71,6 +80,7 @@ The simulation will step 60 times a second, each step 1/60 s long, apart from dr
 
 - **A long frame** moves the player by its whole length in one step. At 60 fps that is small; after a stall a fast body can pass through a tile.
 - **The mouse over a black bar** has a position outside the canvas. It isn't clamped, so a widget at the edge doesn't light up.
+- **A window with no size**, such as a minimised one on Windows, counts as hidden. The mouse keeps its place on the canvas.
 
 ## Deferred
 

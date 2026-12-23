@@ -1,4 +1,4 @@
-//! Drawing with macroquad: textures and the font, the scene, the player,
+//! Drawing with wgpu: textures and the font, the scene, the player,
 //! three-patch windows and rich text. It reads `sim` and never changes it.
 
 pub mod canvas;
@@ -15,3 +15,4 @@ pub mod scene;
 pub mod sprites;
 pub mod text;
 pub mod threepatch;
+pub mod window_surface;

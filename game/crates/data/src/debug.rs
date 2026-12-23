@@ -37,11 +37,6 @@ macro_rules! global_panic {
             panic!("Registry Error: Could not find {} '{}'.\n{}", $kind, $id, suggestion);
         }
     };
-    (font) => {
-        {
-            panic!("Font Error: Font not initialized!");
-        }
-    };
     (palette $scheme:expr => $palette:expr) => {
         {
             let similar = $palette.find_similar($scheme, 3);

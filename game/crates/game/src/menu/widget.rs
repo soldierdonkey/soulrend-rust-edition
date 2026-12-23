@@ -2,8 +2,8 @@ use data::assets;
 use data::consts::{ITEM_SIZE, LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use data::ui::{UiAction, WidgetKind, WidgetList, WindowType};
 use glam::{Vec2, vec2};
-use macroquad::prelude::{DrawTextureParams, draw_texture_ex};
-use render::color::{Color, WHITE};
+use render::canvas::{Canvas, SpriteParams};
+use render::color::Color;
 use render::sprites;
 use render::text::{draw_line_of_text, measure_line_of_text};
 use render::threepatch::draw_3_patch_window;
@@ -16,6 +16,7 @@ use crate::state::GameState::InGame;
 impl Runtime {
     pub fn iter_widgets(
         &mut self,
+        canvas: &mut Canvas,
         window_center: Vec2,
         widget_list: &WidgetList,
         inputs: &Inputs,
@@ -53,6 +54,7 @@ impl Runtime {
                         };
                         // Draw threepatch window
                         draw_3_patch_window(
+                            canvas,
                             &sprite_key,
                             Rect::new(global_pos.x, global_pos.y, widget.size.0, widget.size.1),
                         );
@@ -68,6 +70,7 @@ impl Runtime {
                     // Basic vertical center alignment helper math
                     let text_size = measure_line_of_text(text, *font_size);
                     draw_line_of_text(
+                        canvas,
                         text,
                         global_pos.x + widget.size.0 / 2.0 - text_size.width / 2.0,
                         global_pos.y + widget.size.1 / 2.0 + text_size.height / 2.0,
@@ -91,15 +94,10 @@ impl Runtime {
 
                     // Render dynamic texture button frame
                     if let Some(btn_tex) = sprites::get(&sprite_key) {
-                        draw_texture_ex(
+                        canvas.sprite(
                             btn_tex,
-                            global_pos.x,
-                            global_pos.y,
-                            WHITE.into(),
-                            DrawTextureParams {
-                                dest_size: Some(vec2(widget.size.0, widget.size.1)),
-                                ..Default::default()
-                            },
+                            Rect::new(global_pos.x, global_pos.y, widget.size.0, widget.size.1),
+                            SpriteParams::default(),
                         );
                     }
 
@@ -124,6 +122,7 @@ impl Runtime {
 
                         // Draw threepatch window
                         draw_3_patch_window(
+                            canvas,
                             &slot_tex_key,
                             Rect::new(global_pos.x, global_pos.y, ITEM_SIZE, ITEM_SIZE),
                         );
@@ -136,15 +135,15 @@ impl Runtime {
                             if let Some(item_entry) = assets::items::get(&item.id) {
                                 if let Some(texture) = sprites::get(&item_entry.sprite) {
                                     // Draw Texture
-                                    draw_texture_ex(
+                                    canvas.sprite(
                                         texture,
-                                        global_pos.x,
-                                        global_pos.y,
-                                        WHITE.into(),
-                                        DrawTextureParams {
-                                            dest_size: Some(vec2(widget.size.0, widget.size.1)),
-                                            ..Default::default()
-                                        },
+                                        Rect::new(
+                                            global_pos.x,
+                                            global_pos.y,
+                                            widget.size.0,
+                                            widget.size.1,
+                                        ),
+                                        SpriteParams::default(),
                                     );
                                 } else {
                                     sprites::missing(&item_entry.sprite)
@@ -181,19 +180,14 @@ impl Runtime {
                     // Replace with pub fn or trait on WindowType
                     match background_type {
                         WindowType::Ui(window) => {
-                            draw_3_patch_window(&window.sprite, window_rect(window, mouse));
+                            draw_3_patch_window(canvas, &window.sprite, window_rect(window, mouse));
                         }
                         WindowType::Background(background) => match sprites::get(background) {
                             Some(texture) => {
-                                draw_texture_ex(
+                                canvas.sprite(
                                     texture,
-                                    0.0,
-                                    0.0,
-                                    WHITE.into(),
-                                    DrawTextureParams {
-                                        dest_size: Some(vec2(LOGICAL_WIDTH, LOGICAL_HEIGHT)),
-                                        ..Default::default()
-                                    },
+                                    Rect::new(0.0, 0.0, LOGICAL_WIDTH, LOGICAL_HEIGHT),
+                                    SpriteParams::default(),
                                 );
                             }
                             None => {
@@ -206,6 +200,7 @@ impl Runtime {
                         WindowType::None => {}
                     }
                     let new_actions: Vec<UiAction> = self.iter_widgets(
+                        canvas,
                         vec2(
                             global_pos.x + widget.size.0 / 2.0,
                             global_pos.y + widget.size.1 / 2.0,

@@ -3,6 +3,7 @@ use data::consts::LOGICAL_WIDTH;
 use data::debug::debug_frame;
 use data::items::ItemType;
 use glam::Vec2;
+use render::canvas::Canvas;
 use render::rich_text::draw_rich_text;
 use sim::item::Item;
 
@@ -40,11 +41,12 @@ impl Runtime {
         }
         output
     }
-    pub fn draw_tooltip(&self, item: &Item, mouse: Vec2) {
+    pub fn draw_tooltip(&self, canvas: &mut Canvas, item: &Item, mouse: Vec2) {
         if let Some(item_entry) = assets::items::get(&item.id) {
             let palette = assets::palette::get(&item_entry.palette)
                 .unwrap_or_else(|| data::global_panic!(data palette &item_entry.palette));
             draw_rich_text(
+                canvas,
                 &self.generate_tooltip(item),
                 mouse.x,
                 mouse.y,

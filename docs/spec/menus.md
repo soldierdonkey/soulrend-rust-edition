@@ -27,7 +27,7 @@ Positions are of centres. A widget's `Coordinates` are measured from its window'
 
 ### Widgets
 
-`Runtime::render_screen(id, inputs)` draws the window, then the widgets in order. A button or slot picks its skin by state: `<sprite>/normal`, `/hover` or `/pressed`. A release of the left button over a widget is a click. The actions are collected and carried out after everything is drawn, so a tooltip is on top.
+`Runtime::render_screen(canvas, id, inputs)` draws the window, then the widgets in order. A button or slot picks its skin by state: `<sprite>/normal`, `/hover` or `/pressed`. A release of the left button over a widget is a click. The actions are collected and carried out after everything is drawn, so a tooltip is on top.
 
 `CloseCurrentMenu` and `OpenMenu` aren't handled yet and panic.
 

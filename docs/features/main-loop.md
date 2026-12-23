@@ -4,7 +4,13 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 
 ## Files
 
-- `game/crates/game/src/main.rs`: start-up, the frame, the canvas scaled to the window
+- `game/crates/game/src/main.rs`: start-up, and the exit code
+- `game/crates/game/src/app.rs`: the window, through winit: when to draw a frame, its events, closing
+- `game/crates/game/src/app/tests.rs`: a test of the frame time
+- `game/crates/game/src/frame.rs`: `draw_frame`, one frame of any state on the canvas, and `draw_canvas_on_window`
+- `game/crates/game/src/frame/tests.rs`: tests that draw real states of the game
+- `game/crates/game/src/input_state.rs`: `InputState`, winit's keyboard and mouse events into an `Inputs` for each frame
+- `game/crates/game/src/input_state/tests.rs`: its tests
 - `game/crates/game/src/config.rs`: the window's settings
 - `game/crates/game/src/runtime.rs`: `Runtime`, `Inputs`, `Key`, and where the canvas sits in the window (`letterbox`)
 - `game/crates/game/src/runtime/tests.rs`: tests of window positions on the canvas
@@ -15,7 +21,15 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 
 ## How it works
 
-`main` makes an `Inputs` each frame, then matches on `GameState` and hands it down as `&Inputs`. `Inputs::from_macroquad` is the only place that asks macroquad for input, and a test can build an `Inputs` by hand. Each state's function updates and draws in one call and may replace the state.
+`main` parses the assets and calls `app::run`, which gives winit an `App`. When winit is ready, `App` opens the window and makes everything that needs it (`OpenGame`): the window's surface, the `Painter`, the sprites and the canvas.
+
+After each frame that was shown, `App` asks winit for the next one. Showing the finished picture waits for the display, which sets the pace. After every frame `App` also sets a timer of a 60th of a second, which starts the next frame if nothing else has. That is what paces the game while the window is hidden, and it covers a request that is lost: Windows drops it when the window is minimised.
+
+When the loop ends, `exiting` drops `OpenGame`, and the surface with it, while the event loop still exists.
+
+winit reports keys and the mouse as events. `InputState` collects them, and makes one `Inputs` for each frame, which is handed down as `&Inputs`. A test can build an `Inputs` by hand, or give `InputState` keys and positions.
+
+`draw_frame` matches on `GameState`. Each state's function updates and draws in one call and may replace the state. It needs a `Painter` but no window, so tests and headless runs can call it and read the canvas back with `Gpu::read`.
 
 ## Config / tunables
 
@@ -25,10 +39,14 @@ None.
 
 - `runtime/tests.rs`: window positions on the canvas, with and without black bars.
 - `controls/tests.rs`: which keys give which `Actions`.
-- By hand, with `cargo run`: reading the real keyboard and mouse, the state changes and the drawing.
+- `input_state/tests.rs`: presses, repeats, taps between two frames, losing focus, and a resize with the mouse still.
+- `frame/tests.rs`: every state draws with no window; where the prompts are; the play button's looks and its click; Space and Escape through the states; walking by the frame time; where a tile is drawn; and the canvas upright between black bars. They need a GPU or a software graphics driver.
+- `app/tests.rs`: the frame time.
+- By hand, with `cargo run`: the window itself, when `App` starts a frame, closing, and the real keyboard and mouse.
 
 ## Changes
 
+- 2026-12-23: winit opens the window and reports input, in place of macroquad. Held keys and the mouse button are let go when the window loses focus. The window is drawn at the display's own resolution. `draw_frame` draws a frame of any state with no window. An error at start is a message and exit code 1, not a panic.
 - 2026-12-22: `main` and `runtime` use `render`'s `Color` and `glam`'s `Vec2`; what is still macroquad's is imported by name. Behaviour is unchanged.
 - 2026-12-22: all input goes through `Inputs`, passed down each frame, in place of the static `INPUT` and direct macroquad calls. Behaviour is unchanged.
 - 2026-12-22: moved into the workspace from the single crate, with behaviour unchanged.
@@ -36,4 +54,6 @@ None.
 ## Gotchas
 
 - `in_game` updates and draws together, so it can't run headless as it is ([main-loop-fixed-tick](../todo/main-loop-fixed-tick.md)).
-- `#[macroquad::main]` opens the window before `main`'s body runs.
+- On macOS, Cmd+Q ends the process inside winit, so nothing after `app::run` happens; `exiting` still does. The close button does return from it.
+- On macOS a panic can't pass through the code that calls `resumed`: the process would abort. So `resumed` catches one, and `run` carries it on.
+- Add a key to the list in `keys!` in `runtime.rs`; the enum and its place on the keyboard both come from it.

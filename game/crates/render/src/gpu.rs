@@ -7,14 +7,15 @@ mod tests;
 use std::sync::mpsc;
 
 use wgpu::{
-    Backends, BufferDescriptor, BufferUsages, COPY_BYTES_PER_ROW_ALIGNMENT, DeviceDescriptor,
-    DeviceLostReason, Instance, InstanceDescriptor, Limits, MapMode, PollType, PowerPreference,
-    RequestAdapterOptions, Surface, SurfaceTarget, TexelCopyBufferInfo, TexelCopyBufferLayout,
-    Texture,
+    Adapter, Backends, BufferDescriptor, BufferUsages, COPY_BYTES_PER_ROW_ALIGNMENT,
+    DeviceDescriptor, DeviceLostReason, Instance, InstanceDescriptor, Limits, MapMode, PollType,
+    PowerPreference, RequestAdapterOptions, Surface, SurfaceTarget, TexelCopyBufferInfo,
+    TexelCopyBufferLayout, Texture,
 };
 
 use crate::painter::FORMAT;
 use crate::pixels::Pixels;
+use crate::window_surface::{Connect, WindowSurface};
 
 /// An open graphics device, and the queue its work goes to.
 #[derive(Debug, Clone)]
@@ -26,20 +27,29 @@ pub struct Gpu {
 impl Gpu {
     /// With no window, for tests and headless runs.
     pub fn headless() -> Result<Self, GpuError> {
-        Self::open(&new_instance(Backends::all()), None)
+        let (gpu, _) = Self::open(&new_instance(Backends::all()), None)?;
+        Ok(gpu)
     }
 
     /// With a surface that shows what is drawn in `window`. The surface comes
     /// first, so that the adapter chosen is one that can draw to it. On macOS,
     /// call this on the main thread.
-    pub fn with_surface(
-        window: impl Into<SurfaceTarget<'static>>,
-    ) -> Result<(Self, Surface<'static>), GpuError> {
+    pub fn with_surface<W>(window: W) -> Result<(Self, WindowSurface), GpuError>
+    where
+        W: Into<SurfaceTarget<'static>> + Clone + 'static,
+    {
         let instance = new_instance(Backends::all());
-        let surface = instance
-            .create_surface(window)
-            .map_err(|e| GpuError::Surface(e.to_string()))?;
-        let gpu = Self::open(&instance, Some(&surface))?;
+        let connect: Connect = Box::new({
+            let instance = instance.clone();
+            move || {
+                instance
+                    .create_surface(window.clone())
+                    .map_err(|e| GpuError::Surface(e.to_string()))
+            }
+        });
+        let surface = connect()?;
+        let (gpu, adapter) = Self::open(&instance, Some(&surface))?;
+        let surface = WindowSurface::new(&gpu, &adapter, surface, connect)?;
         Ok((gpu, surface))
     }
 
@@ -94,7 +104,10 @@ impl Gpu {
         Pixels::new(width, height, rows.concat())
     }
 
-    fn open(instance: &Instance, surface: Option<&Surface<'_>>) -> Result<Self, GpuError> {
+    fn open(
+        instance: &Instance,
+        surface: Option<&Surface<'_>>,
+    ) -> Result<(Self, Adapter), GpuError> {
         let adapter = pollster::block_on(instance.request_adapter(&RequestAdapterOptions {
             // Sorts a software driver last, so it is used only if there is no GPU.
             power_preference: PowerPreference::HighPerformance,
@@ -120,7 +133,7 @@ impl Gpu {
             }
         });
 
-        Ok(Self { device, queue })
+        Ok((Self { device, queue }, adapter))
     }
 }
 

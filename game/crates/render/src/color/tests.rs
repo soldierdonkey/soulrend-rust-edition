@@ -28,21 +28,3 @@ fn a_hex_number_is_red_green_blue() {
     assert_eq!(color, Color::from_rgba(0x3C, 0xA7, 0xD5, 255));
     assert_eq!(color.to_bytes(), [0x3C, 0xA7, 0xD5, 255]);
 }
-
-/// Goes away with macroquad.
-#[test]
-fn the_constants_match_macroquads() {
-    use macroquad::color as macroquads;
-
-    for (ours, theirs) in [
-        (WHITE, macroquads::WHITE),
-        (BLACK, macroquads::BLACK),
-        (BLANK, macroquads::BLANK),
-        (RED, macroquads::RED),
-        (MAGENTA, macroquads::MAGENTA),
-    ] {
-        assert_eq!(macroquads::Color::from(ours), theirs);
-        let their_bytes: [u8; 4] = theirs.into();
-        assert_eq!(ours.to_bytes(), their_bytes);
-    }
-}

@@ -2,7 +2,7 @@
 
 ## Summary
 
-Everything is drawn with macroquad onto a fixed canvas, which is then scaled to the window. `render` makes the textures and draws scenes, windows and text.
+Everything is drawn with wgpu onto a fixed canvas, which is then scaled to the window. `render` makes the textures and draws scenes, windows and text.
 
 ## Decisions
 
@@ -14,7 +14,7 @@ Everything is drawn with macroquad onto a fixed canvas, which is then scaled to 
 
 ## Model
 
-- **The sprite registry** (`render`): `Registry<Texture2D>` in `game/crates/render/src/sprites.rs`, with macroquad's copy of the font.
+- **The sprite registry** (`render`): `Registry<Sprite>` in `game/crates/render/src/sprites.rs`.
 - **`Font`** (`render`): the one font, read from the embedded file the first time it is used.
 - **`Palette`** (`data`): `colors`, and `thresholds` from bright to dark.
 - **`Color`** (`render`): red, green, blue and alpha, each from 0 to 1. A drawn colour becomes bytes by dropping the fraction, not rounding.
@@ -52,23 +52,23 @@ A line of text is measured from its own letters. The width is every letter's ste
 
 ### The wgpu rewrite (planned)
 
-Rendering moves from macroquad to wgpu ([rendering-wgpu](../todo/rendering-wgpu.md)). The canvas becomes a wgpu texture, drawn by the same code whether a window shows it or a headless run saves it. What the player sees doesn't change.
+Rendering moved from macroquad to wgpu ([rendering-wgpu](../todo/rendering-wgpu.md)); what is left is to remove macroquad and compare. The canvas is a wgpu texture, drawn by the same code whether a window shows it or a headless run saves it. What the player sees doesn't change, except that the window is drawn at the display's own resolution.
 
 A small 2D layer in `render` takes sprites (which can be rotated), solid rectangles, lines and text, and draws them in the order they were given, onto whichever texture it is handed. `game` draws through it and never calls wgpu to draw.
 
-The layer is `Canvas`. It is built, but the game doesn't use it yet. A pixel is covered when its centre is inside a shape, and edges aren't smoothed. Something half transparent is mixed with what is under it, and an opaque canvas stays opaque. `Gpu::read` returns the pixels of what was drawn, with no window needed.
+The layer is `Canvas`. A pixel is covered when its centre is inside a shape, and edges aren't smoothed. Something half transparent is mixed with what is under it, and an opaque canvas stays opaque. `Gpu::read` returns the pixels of what was drawn, with no window needed.
 
-`Gpu` holds the graphics device and its queue. It is built, but the game doesn't use it yet. `Gpu::headless` opens it with no window, and `Gpu::with_surface` opens it with the surface that shows a window. It uses Metal on macOS, Vulkan on Linux, and Vulkan or DirectX 12 on Windows, where Vulkan comes first for the same kind of GPU. When there is no graphics adapter, neither a GPU nor a software driver, both return an error that says so. If the device is lost while running, the game stops with a message.
+`Gpu` holds the graphics device and its queue. `Gpu::headless` opens it with no window, and `Gpu::with_surface` opens it with the surface that shows a window. It uses Metal on macOS, Vulkan on Linux, and Vulkan or DirectX 12 on Windows, where Vulkan comes first for the same kind of GPU. When there is no graphics adapter, neither a GPU nor a software driver, both return an error that says so. If the device is lost while running, the game stops with a message.
 
-fontdue turns each letter of the font into an image, once per size, and `Canvas::text` draws it as part of a sprite. The images are kept in textures of 512x512, and a new one is added when the last is full. A letter too big for 512x512 gets a texture of its own size. macroquad uses fontdue too. The game already measures text with the new code, but macroquad still draws it.
+fontdue turns each letter of the font into an image, once per size, and `Canvas::text` draws it as part of a sprite. The images are kept in textures of 512x512, and a new one is added when the last is full. A letter too big for 512x512 gets a texture of its own size.
 
-The rest of this file describes the macroquad version until the rewrite lands.
+`WindowSurface` shows a picture in the window. It uses a format that isn't sRGB, so colours are the same numbers as on the canvas. If the surface is lost it is made again, and one frame isn't shown.
 
 ## Interfaces
 
-- **`sprites::init`** after `data::assets::init` and after the window exists. **`sprites::get`, `missing`, `font`**.
+- **`sprites::init`** after `data::assets::init`, with the `Painter` that will draw the sprites. **`sprites::get`, `missing`**.
 - **`Font::measure_text`**, on `font::get()`: at any time, with no window.
-- **`draw_scene`, `draw_player`, `draw_3_patch_window`, `draw_rich_text`, `draw_line_of_text`**: on the main thread, during a frame.
+- **`draw_scene`, `draw_3_patch_window`, `draw_rich_text`, `draw_line_of_text`**: with the `Canvas` to draw on. `draw_player` takes none yet, since it draws nothing.
 
 ## Tunables
 

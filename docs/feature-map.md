@@ -38,13 +38,16 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | data | `game/crates/data/src/levenshtein.rs` | The distance behind "Did you mean" |
 | data | `game/crates/data/src/consts.rs` | Sizes that more than one crate uses |
 | data | `game/assets/` | The content; each kind belongs to the feature that uses it |
-| main-loop | `game/crates/game/src/main.rs` | Start-up, the frame, the canvas scaled to the window |
+| main-loop | `game/crates/game/src/main.rs` | Start-up, and the exit code |
+| main-loop | `game/crates/game/src/app.rs` | The window, through winit: when to draw a frame, its events, closing |
+| main-loop | `game/crates/game/src/frame.rs` | One frame of any state on the canvas, and the canvas on the window |
+| main-loop | `game/crates/game/src/input_state.rs` | winit's keyboard and mouse events into an `Inputs` for each frame |
 | main-loop | `game/crates/game/src/config.rs` | The window's settings |
 | main-loop | `game/crates/game/src/runtime.rs` | `Runtime`, `Inputs`, `Key`, and where the canvas sits in the window |
 | main-loop | `game/crates/game/src/state.rs` | `GameState` and `InGameState` |
 | main-loop | `game/crates/game/src/in_game.rs` | One frame of play: input, movement, drawing |
 | main-loop | `game/crates/game/src/controls.rs` | `Inputs` into `Actions` |
-| main-loop | `game/crates/game/src/runtime/tests.rs`, `game/crates/game/src/controls/tests.rs` | Their tests |
+| main-loop | `game/crates/game/src/app/tests.rs`, `game/crates/game/src/frame/tests.rs`, `game/crates/game/src/input_state/tests.rs`, `game/crates/game/src/runtime/tests.rs`, `game/crates/game/src/controls/tests.rs` | Their tests |
 | movement | `game/crates/sim/src/movement.rs` | `Movement`: a step and its collisions |
 | movement | `game/crates/sim/src/movement/tests.rs` | Its tests |
 | movement | `game/crates/sim/src/rect.rs` | `Rect` |
@@ -77,12 +80,14 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | menus | `game/crates/game/src/menu/layout.rs` | Where windows and widgets go |
 | menus | `game/crates/game/src/menu/main_menu.rs`, `game/crates/game/src/menu/instance_manager.rs`, `game/crates/game/src/menu/instance_creator.rs` | The three menu states |
 | menus | `game/assets/soulrend/gui/`, `game/assets/menu/` | Screens and button textures |
-| rendering | `game/crates/render/src/sprites.rs` | Textures from the PNGs, baked modular sprites, the font |
+| rendering | `game/crates/render/src/sprites.rs` | Textures from the PNGs, baked modular sprites |
 | rendering | `game/crates/render/src/sprites/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/scene.rs` | `draw_scene`: the tiles in view |
 | rendering | `game/crates/render/src/player.rs` | `draw_player`, which draws nothing yet |
 | rendering | `game/crates/render/src/threepatch.rs` | `draw_3_patch_window` |
+| rendering | `game/crates/render/src/threepatch/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/rich_text.rs` | `draw_rich_text` |
+| rendering | `game/crates/render/src/rich_text/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/text.rs` | `draw_line_of_text` and `measure_line_of_text` |
 | rendering | `game/crates/render/src/font.rs` | `Font`, the game's one font, and measuring text |
 | rendering | `game/crates/render/src/font/tests.rs` | Its tests |
@@ -90,6 +95,8 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | rendering | `game/crates/render/src/letters/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/gpu.rs` | `Gpu`, the wgpu device and queue, reading a texture back, and `GpuError` |
 | rendering | `game/crates/render/src/gpu/tests.rs` | Its tests |
+| rendering | `game/crates/render/src/window_surface.rs` | `WindowSurface`, the part of a window that is drawn on |
+| rendering | `game/crates/render/src/window_surface/tests.rs` | Its test |
 | rendering | `game/crates/render/src/canvas.rs` | `Canvas`, the 2D layer: sprites, rectangles, lines and text |
 | rendering | `game/crates/render/src/canvas.wgsl` | Its shader |
 | rendering | `game/crates/render/src/canvas/tests.rs` | Its tests |

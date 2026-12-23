@@ -1,0 +1,247 @@
+use std::collections::HashSet;
+use std::sync::LazyLock;
+
+use super::*;
+use data::assets;
+use data::consts::TILE_SIZE;
+use glam::{Vec2, vec2};
+use render::color::{BLACK, WHITE};
+use render::gpu::{Gpu, GpuError};
+use render::pixels::Pixels;
+use render::scene::draw_scene;
+use render::sprites;
+use sim::scene::{Scene, SceneMap};
+use sim::tile::Tile;
+
+const RED_BYTES: [u8; 4] = [229, 40, 56, 255];
+const BLACK_BYTES: [u8; 4] = [0, 0, 0, 255];
+const BACKGROUND_BYTES: [u8; 4] = [20, 20, 25, 255];
+
+/// The middle of the play button, and its size, from its screen's file.
+const PLAY_BUTTON: Vec2 = vec2(960.0, 840.0);
+const PLAY_BUTTON_SIZE: Vec2 = vec2(960.0, 240.0);
+
+const GREEN: Color = Color::from_rgba(0, 255, 0, 255);
+const BLUE: Color = Color::from_rgba(0, 0, 255, 255);
+
+/// The assets, and a graphics device for the sprites. Needs a GPU or a software
+/// driver. With neither, every test that calls this fails with `Gpu`'s message.
+fn graphics() -> &'static (Gpu, Painter) {
+    static GRAPHICS: LazyLock<Result<(Gpu, Painter), GpuError>> = LazyLock::new(|| {
+        assets::init();
+        let gpu = Gpu::headless()?;
+        let painter = Painter::new(&gpu);
+        sprites::init(&painter);
+        Ok((gpu, painter))
+    });
+    GRAPHICS.as_ref().unwrap_or_else(|e| panic!("{e}"))
+}
+
+/// One frame of `game`, a 60th of a second after the last.
+fn frame(game: &mut Runtime, inputs: &Inputs) -> Pixels {
+    let (gpu, painter) = graphics();
+    let target = new_canvas(painter);
+    draw_frame(game, painter, &target, inputs, 1.0 / 60.0);
+    gpu.read(&target.texture)
+}
+
+fn pressing(key: Key) -> Inputs {
+    Inputs {
+        keys_down: HashSet::from([key]),
+        keys_pressed: HashSet::from([key]),
+        ..Default::default()
+    }
+}
+
+/// In an instance that has just been made.
+fn playing() -> Runtime {
+    let mut game = Runtime {
+        current_state: GameState::InstanceCreator,
+    };
+    frame(&mut game, &pressing(Key::Space));
+    assert!(matches!(game.current_state, GameState::InGame(_)));
+    game
+}
+
+/// The rows and columns that hold every pixel for which `test` is true.
+fn bounds(pixels: &Pixels, test: impl Fn(u32, u32) -> bool) -> Option<[u32; 4]> {
+    let all = (0..pixels.height).flat_map(|y| (0..pixels.width).map(move |x| (x, y)));
+    all.filter(|&(x, y)| test(x, y))
+        .fold(None, |found, (x, y)| {
+            let [left, top, right, bottom] = found.unwrap_or([x, y, x, y]);
+            Some([left.min(x), top.min(y), right.max(x), bottom.max(y)])
+        })
+}
+
+fn colours(pixels: &Pixels) -> HashSet<[u8; 4]> {
+    // Runs of one colour are long, and looking up each pixel would be slow.
+    let runs = pixels.bytes.as_chunks().0.chunk_by(|a, b| a == b);
+    runs.map(|run| run[0]).collect()
+}
+
+#[test]
+fn every_state_draws_on_the_whole_canvas() {
+    let states = [
+        GameState::MainMenu,
+        GameState::InstanceManager,
+        GameState::InstanceCreator,
+        playing().current_state,
+    ];
+    for current_state in states {
+        let picture = frame(&mut Runtime { current_state }, &Inputs::default());
+        assert_eq!((picture.width, picture.height), (1920, 1080));
+        let colours = colours(&picture);
+        assert!(colours.len() > 1, "nothing was drawn");
+        assert!(colours.iter().all(|colour| colour[3] == 255));
+    }
+}
+
+#[test]
+fn the_prompts_are_red_and_near_the_top() {
+    let mut game = Runtime {
+        current_state: GameState::InstanceManager,
+    };
+    let picture = frame(&mut game, &Inputs::default());
+    let expected = HashSet::from([RED_BYTES, BACKGROUND_BYTES]);
+    assert_eq!(colours(&picture), expected);
+    let [_, top, _, bottom] = bounds(&picture, |x, y| picture.get(x, y) == RED_BYTES).unwrap();
+    assert_eq!((top, bottom), (16, 167));
+}
+
+#[test]
+fn the_play_button_follows_the_mouse_and_opens_the_manager() {
+    let mut game = Runtime::new();
+    let mut picture = |mouse_position, mouse_down| {
+        let inputs = Inputs {
+            mouse_position,
+            mouse_down,
+            ..Default::default()
+        };
+        frame(&mut game, &inputs)
+    };
+    let away = picture(vec2(10.0, 10.0), false);
+    // Held somewhere else, the button of the mouse changes nothing.
+    assert!(away == picture(vec2(10.0, 10.0), true));
+    let hovered = picture(PLAY_BUTTON, false);
+    let pressed = picture(PLAY_BUTTON, true);
+    for (a, b) in [(&away, &hovered), (&hovered, &pressed)] {
+        let [left, top, right, bottom] = bounds(a, |x, y| a.get(x, y) != b.get(x, y)).unwrap();
+        let button = Rect::new(
+            PLAY_BUTTON.x - PLAY_BUTTON_SIZE.x / 2.0,
+            PLAY_BUTTON.y - PLAY_BUTTON_SIZE.y / 2.0,
+            PLAY_BUTTON_SIZE.x,
+            PLAY_BUTTON_SIZE.y,
+        );
+        assert!(button.contains(vec2(left as f32, top as f32)));
+        assert!(button.contains(vec2(right as f32, bottom as f32)));
+    }
+
+    let click = |mouse_position| Inputs {
+        mouse_position,
+        mouse_released: true,
+        ..Default::default()
+    };
+    frame(&mut game, &click(vec2(10.0, 10.0)));
+    assert!(matches!(game.current_state, GameState::MainMenu));
+    frame(&mut game, &click(PLAY_BUTTON));
+    assert!(matches!(game.current_state, GameState::InstanceManager));
+}
+
+#[test]
+fn space_and_escape_move_one_state_at_a_time() {
+    let mut game = Runtime {
+        current_state: GameState::InstanceManager,
+    };
+    frame(&mut game, &pressing(Key::Space));
+    assert!(matches!(game.current_state, GameState::InstanceCreator));
+    frame(&mut game, &pressing(Key::Space));
+    assert!(matches!(game.current_state, GameState::InGame(_)));
+    frame(&mut game, &pressing(Key::Escape));
+    assert!(matches!(game.current_state, GameState::InstanceManager));
+    frame(&mut game, &pressing(Key::Escape));
+    assert!(matches!(game.current_state, GameState::MainMenu));
+}
+
+#[test]
+fn the_player_walks_by_the_frame_time() {
+    /// Where the player is after `frames` frames of holding D.
+    fn walk(frames: usize, frame_time: f32) -> f32 {
+        let mut game = playing();
+        let (_, painter) = graphics();
+        let target = new_canvas(painter);
+        for _ in 0..frames {
+            let inputs = pressing(Key::D);
+            draw_frame(&mut game, painter, &target, &inputs, frame_time);
+        }
+        let GameState::InGame(state) = &game.current_state else {
+            panic!("play ended");
+        };
+        state.player.creature.movement.position.x
+    }
+    let start = walk(0, 0.0);
+    assert_eq!(walk(30, 0.0), start);
+    assert!(walk(30, 1.0 / 60.0) > start);
+}
+
+/// The view is 15 blocks wide and a little over 8 high, and stays on the map.
+#[test]
+fn a_tile_is_drawn_at_its_place_in_the_view() {
+    let (gpu, painter) = graphics();
+    let mut scene = Scene::new("a".into(), "b".into(), "c".into(), (20, 12));
+    scene.tiles = SceneMap::new(20, 12);
+    scene.tiles.tiles[6][5] = Tile::new("test:grass".into(), 5, 6, TILE_SIZE);
+    for (centre, expected) in [
+        ((8.5, 6.0), [512, 540, 639, 667]),
+        ((0.0, 0.0), [640, 768, 767, 895]),
+    ] {
+        let target = new_canvas(painter);
+        let mut canvas = Canvas::new(painter, &target.texture, BLACK);
+        draw_scene(&mut canvas, &scene, centre);
+        canvas.finish();
+        let picture = gpu.read(&target.texture);
+        let found = bounds(&picture, |x, y| picture.get(x, y) != BLACK_BYTES);
+        assert_eq!(found, Some(expected), "{centre:?}");
+    }
+}
+
+/// Red and green, over blue and white, in quarters of a canvas; then the pixels
+/// of a window that shows it.
+fn quarters_in_a_window(width: u32, height: u32) -> Pixels {
+    let (gpu, painter) = graphics();
+    let quarters = new_canvas(painter);
+    let mut canvas = Canvas::new(painter, &quarters.texture, WHITE);
+    canvas.rect(Rect::new(0.0, 0.0, 960.0, 540.0), RED);
+    canvas.rect(Rect::new(960.0, 0.0, 960.0, 540.0), GREEN);
+    canvas.rect(Rect::new(0.0, 540.0, 960.0, 540.0), BLUE);
+    canvas.finish();
+
+    let target = painter.target(width, height);
+    let mut window = Canvas::new(painter, &target.texture, BLACK);
+    draw_canvas_on_window(&mut window, &quarters);
+    window.finish();
+    gpu.read(&target.texture)
+}
+
+#[test]
+fn the_canvas_is_upright_and_centred_between_black_bars() {
+    let (green, blue) = (GREEN.to_bytes(), BLUE.to_bytes());
+    // Bars above and below; at the sides; and larger than the canvas, as on a
+    // high-density display.
+    for (size, [left, top, right, bottom]) in [
+        ((960, 600), [0, 30, 959, 569]),
+        ((2560, 1080), [320, 0, 2239, 1079]),
+        ((2560, 1664), [0, 112, 2559, 1551]),
+    ] {
+        let picture = quarters_in_a_window(size.0, size.1);
+        let found = bounds(&picture, |x, y| picture.get(x, y) != BLACK_BYTES);
+        assert_eq!(found, Some([left, top, right, bottom]), "{size:?}");
+        assert_eq!(picture.get(left, top), RED_BYTES, "{size:?}");
+        assert_eq!(picture.get(right, top), green, "{size:?}");
+        assert_eq!(picture.get(left, bottom), blue, "{size:?}");
+        assert_eq!(picture.get(right, bottom), [255; 4], "{size:?}");
+        // The middle of the canvas is the middle of the window.
+        let (x, y) = (size.0 / 2, size.1 / 2);
+        assert_eq!(picture.get(x - 1, y - 1), RED_BYTES, "{size:?}");
+        assert_eq!(picture.get(x, y), [255; 4], "{size:?}");
+    }
+}

@@ -1,21 +1,21 @@
 use data::assets::tiles;
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH, TILE_SIZE};
 use data::tiles::TileType;
-use glam::vec2;
-use macroquad::prelude::{DrawTextureParams, draw_rectangle, draw_texture_ex};
+use sim::rect::Rect;
 use sim::scene::{Scene, SceneMap};
 
-use crate::color::{MAGENTA, WHITE};
+use crate::canvas::{Canvas, SpriteParams};
+use crate::color::MAGENTA;
 use crate::sprites;
 
 /// Entry point to draw the entire scene, centred on `central_coordinates`
 /// (blocks) and clamped to the map.
-pub fn draw_scene(scene: &Scene, central_coordinates: (f32, f32)) {
+pub fn draw_scene(canvas: &mut Canvas, scene: &Scene, central_coordinates: (f32, f32)) {
     // You can add logic here later to draw background layers or parallax
-    draw_tiles(&scene.tiles, central_coordinates);
+    draw_tiles(canvas, &scene.tiles, central_coordinates);
 }
 
-fn draw_tiles(map: &SceneMap, central_coordinates: (f32, f32)) {
+fn draw_tiles(canvas: &mut Canvas, map: &SceneMap, central_coordinates: (f32, f32)) {
     let (camera_x, camera_y) = central_coordinates; // Both are in block units now
 
     // Convert screen width and height constants from pixel space into block units
@@ -72,19 +72,11 @@ fn draw_tiles(map: &SceneMap, central_coordinates: (f32, f32)) {
                 _ => "soulrend:unknown",
             };
 
-            if let Some(texture) = sprites::get(sprite_key) {
-                draw_texture_ex(
-                    texture,
-                    world_x,
-                    world_y,
-                    WHITE.into(),
-                    DrawTextureParams {
-                        dest_size: Some(vec2(TILE_SIZE, TILE_SIZE)),
-                        ..Default::default()
-                    },
-                );
+            let dest = Rect::new(world_x, world_y, TILE_SIZE, TILE_SIZE);
+            if let Some(sprite) = sprites::get(sprite_key) {
+                canvas.sprite(sprite, dest, SpriteParams::default());
             } else {
-                draw_rectangle(world_x, world_y, TILE_SIZE, TILE_SIZE, MAGENTA.into());
+                canvas.rect(dest, MAGENTA);
             }
         }
     }

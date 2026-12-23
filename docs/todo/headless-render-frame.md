@@ -4,13 +4,13 @@ Save what a player would see at a tick as a PNG, so an agent can look at a chang
 
 - **Feature:** `headless-render` (no doc yet: this todo's last step creates it from [the template](../_template.md), or adds to it)
 - **Added:** 2026-12-22
-- **Progress:** 1/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 2/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --headless --test-scene wall --ticks 60 --out target/headless/wall.png` writes a 1920x1080 PNG, and an agent that reads it sees the scene.
 
 ## Steps
 
 - [x] Settle how the frame is made: offscreen by wgpu, with no window (the Headless frame row in [decisions](../decisions.md#decisions)). **The steps below still assume a small macroquad window. Rewrite them before starting.**
-- [ ] Move the canvas (making it, its camera, and drawing one frame of a state on it) out of `main` into one function that the loop and the headless run both call.
+- [x] Move the canvas (making it, and drawing one frame of a state on it) out of `main` into one function that the loop and the headless run both call: `new_canvas` and `draw_frame` in `game/crates/game/src/frame.rs`. `Gpu::read` gives the pixels.
 - [ ] With `--out`, open a small window that isn't fullscreen, run the ticks, draw one frame on the canvas, save it with `get_texture_data().export_png`, and exit. Create the folders. Without `--out` no window opens, as before.
 - [ ] Add `--camera X,Y`, in blocks, to look somewhere other than at the player.
 - [ ] Report a file that can't be written: `export_png` returns nothing and panics on an error.

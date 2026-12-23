@@ -23,7 +23,7 @@ fontdue = "0.9.5"
 # When macroquad moves to a newer glam, move this with it.
 glam = "0.27"
 include_dir = "0.7.4"
-# The window, input and drawing. `render` and `game` only.
+# Not used any more: docs/todo/rendering-wgpu.md removes it.
 macroquad = "0.4.14"
 noise = "0.9.0"
 # Decodes the sprites. macroquad has an older version of it, for its own loader.
@@ -33,10 +33,12 @@ pollster = "1.0"
 ron = "0.12"
 serde = { version = "1.0", features = ["derive"] }
 serde_json = "1.0"
-# Drawing, in place of macroquad (docs/todo/rendering-wgpu.md). `render` only.
+# Drawing. `render` only.
 # Metal on macOS and Vulkan elsewhere, which includes Linux's software driver.
 # DirectX 12 is for Windows machines with no Vulkan driver.
 wgpu = { version = "31.0", default-features = false, features = ["std", "metal", "vulkan", "dx12", "wgsl"] }
+# The window, keyboard and mouse. `game` only.
+winit = "0.30.13"
 
 [workspace.lints.clippy]
 # `new()` is the constructor everywhere, and some (Player, Creature) read the

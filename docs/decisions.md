@@ -26,7 +26,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Inventory | 9 hotbar slots, 18 inventory slots, 4 armour slots and the mouse slot ([items](spec/items.md#the-inventory)) |
 | Tick | The simulation steps at a fixed 60 Hz (2026-12-22) ([main-loop](spec/main-loop.md#the-tick-planned)) |
 | 2D drawing | Our own small 2D layer in `render`, on wgpu (2026-12-22) ([rendering](spec/rendering.md#the-wgpu-rewrite-planned)) |
-| Window and input | winit, from the wgpu rewrite on (2026-12-22) ([main-loop](spec/main-loop.md#window-and-input-planned)) |
+| Window and input | winit (2026-12-22) ([main-loop](spec/main-loop.md#window-and-input)) |
 | Text | fontdue makes the letters, and our 2D layer draws them (2026-12-22) ([rendering](spec/rendering.md#the-wgpu-rewrite-planned)) |
 | Rewrite order | The wgpu rewrite comes after the kinematics asset files, once creating an instance works, and before limbs are solved or drawn (2026-12-22) ([roadmap](roadmap.md)) |
 | Headless frame | Drawn by wgpu to an offscreen texture, with no window (2026-12-22) ([headless-render](spec/headless-render.md#the-frame-planned)) |

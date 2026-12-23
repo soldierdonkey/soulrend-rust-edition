@@ -22,8 +22,8 @@ use crate::pixels::Pixels;
 /// colours are blended as the numbers they are stored as.
 pub const FORMAT: TextureFormat = TextureFormat::Rgba8Unorm;
 
-/// What can be drawn onto. A window usually offers only the second.
-const TARGET_FORMATS: [TextureFormat; 2] = [FORMAT, TextureFormat::Bgra8Unorm];
+/// What can be drawn onto. A window takes the first of these that it offers.
+pub(crate) const TARGET_FORMATS: [TextureFormat; 2] = [TextureFormat::Bgra8Unorm, FORMAT];
 
 /// A texture that a `Canvas` can draw.
 #[derive(Debug, Clone)]

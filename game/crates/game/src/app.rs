@@ -1,0 +1,208 @@
+//! The window, through winit: opening it, drawing a frame whenever the display
+//! is ready for one, passing on the keyboard and mouse, and closing.
+
+#[cfg(test)]
+mod tests;
+
+use std::any::Any;
+use std::fmt::Display;
+use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
+use std::sync::Arc;
+use std::time::{Duration, Instant};
+
+use data::assets;
+use glam::vec2;
+use render::gpu::Gpu;
+use render::painter::{Painter, Sprite};
+use render::sprites;
+use render::window_surface::WindowSurface;
+use winit::application::ApplicationHandler;
+use winit::event::{MouseButton, StartCause, WindowEvent};
+use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
+use winit::keyboard::PhysicalKey;
+use winit::window::{Window, WindowId};
+
+use crate::config::window_attributes;
+use crate::frame::{draw_canvas_on_window, draw_frame, new_canvas};
+use crate::input_state::InputState;
+use crate::runtime::Runtime;
+
+/// How long the first frame counts as, and how long after a frame the next one
+/// starts if the display doesn't start it: the game goes on while the window is
+/// hidden.
+const UNSHOWN_FRAME: Duration = Duration::from_micros(16_667);
+
+/// Runs the game until the player closes it. The error is a message for them.
+/// `data::assets::init` comes first.
+pub fn run() -> Result<(), String> {
+    let mut app = App::default();
+    EventLoop::new()
+        .and_then(|event_loop| event_loop.run_app(&mut app))
+        .map_err(window_error)?;
+    if let Some(panic) = app.panicked {
+        resume_unwind(panic);
+    }
+    app.failed.map_or(Ok(()), Err)
+}
+
+fn window_error(error: impl Display) -> String {
+    format!("Window Error: Could not open the window: {error}")
+}
+
+#[derive(Default)]
+struct App {
+    /// `None` until winit says that a window can be opened.
+    game: Option<OpenGame>,
+    /// Why the game couldn't start.
+    failed: Option<String>,
+    /// A panic while starting, such as a PNG that doesn't decode.
+    panicked: Option<Box<dyn Any + Send>>,
+}
+
+/// The game, once it has a window.
+struct OpenGame {
+    window: Arc<Window>,
+    surface: WindowSurface,
+    painter: Painter,
+    canvas: Sprite,
+    runtime: Runtime,
+    input: InputState,
+    last_frame: Option<Instant>,
+}
+
+impl OpenGame {
+    fn new(event_loop: &ActiveEventLoop) -> Result<Self, String> {
+        let window = event_loop
+            .create_window(window_attributes())
+            .map_err(window_error)?;
+        let window = Arc::new(window);
+        let (gpu, surface) = Gpu::with_surface(window.clone()).map_err(|e| e.to_string())?;
+        let painter = Painter::new(&gpu);
+
+        sprites::init(&painter);
+        assets::print_all();
+        sprites::print_counts();
+        sprites::dump_keys();
+        assets::dump_all_diagnostics();
+
+        Ok(Self {
+            window,
+            surface,
+            canvas: new_canvas(&painter),
+            painter,
+            runtime: Runtime::new(),
+            input: InputState::default(),
+            last_frame: None,
+        })
+    }
+
+    /// False if the window is hidden, so the display wasn't waited for.
+    fn frame(&mut self) -> bool {
+        let now = Instant::now();
+        let frame_time = frame_time(self.last_frame, now);
+        self.last_frame = Some(now);
+        // Asked for every frame, so a resize or another display needs no event.
+        let size = self.window.inner_size();
+        let inputs = self
+            .input
+            .frame(vec2(size.width as f32, size.height as f32));
+        draw_frame(
+            &mut self.runtime,
+            &self.painter,
+            &self.canvas,
+            &inputs,
+            frame_time,
+        );
+        self.surface.show(&self.painter, size.into(), |window| {
+            draw_canvas_on_window(window, &self.canvas)
+        })
+    }
+}
+
+/// In seconds, from the start of the last frame to the start of this one. A
+/// long stall isn't cut short.
+fn frame_time(last: Option<Instant>, now: Instant) -> f32 {
+    last.map_or(UNSHOWN_FRAME, |last| now - last).as_secs_f32()
+}
+
+impl App {
+    /// Draws a frame, and sees to it that there is a next one.
+    fn frame(&mut self, event_loop: &ActiveEventLoop) {
+        let Some(game) = &mut self.game else {
+            return;
+        };
+        if game.frame() {
+            game.window.request_redraw();
+        }
+        // Set after a shown frame too, though the redraw comes long before it.
+        // Windows drops the request if the window is minimised first, and the
+        // game would stand still until it is opened again.
+        let next = Instant::now() + UNSHOWN_FRAME;
+        event_loop.set_control_flow(ControlFlow::WaitUntil(next));
+    }
+}
+
+impl ApplicationHandler for App {
+    /// Once, at the start, on a computer. A panic is carried on in `run`: macOS
+    /// calls this from code that a panic can't pass through, so the game would
+    /// abort, with its message above a page of backtrace.
+    fn resumed(&mut self, event_loop: &ActiveEventLoop) {
+        match catch_unwind(AssertUnwindSafe(|| OpenGame::new(event_loop))) {
+            Ok(Ok(game)) => {
+                game.window.request_redraw();
+                self.game = Some(game);
+                return;
+            }
+            Ok(Err(message)) => self.failed = Some(message),
+            Err(panic) => self.panicked = Some(panic),
+        }
+        event_loop.exit();
+    }
+
+    /// The end of `UNSHOWN_FRAME`. The frame is drawn here because a minimised
+    /// window on Windows never gets a `RedrawRequested`.
+    fn new_events(&mut self, event_loop: &ActiveEventLoop, cause: StartCause) {
+        if matches!(cause, StartCause::ResumeTimeReached { .. }) {
+            self.frame(event_loop);
+        }
+    }
+
+    fn window_event(&mut self, event_loop: &ActiveEventLoop, _: WindowId, event: WindowEvent) {
+        let Some(game) = &mut self.game else {
+            return;
+        };
+        match event {
+            WindowEvent::RedrawRequested => self.frame(event_loop),
+            WindowEvent::CloseRequested => event_loop.exit(),
+            WindowEvent::KeyboardInput {
+                event,
+                is_synthetic,
+                ..
+            } => {
+                if let PhysicalKey::Code(code) = event.physical_key {
+                    // A synthetic press is a key that was held before the
+                    // window got focus.
+                    let repeat = event.repeat || is_synthetic;
+                    game.input.key(code, event.state.is_pressed(), repeat);
+                }
+            }
+            WindowEvent::CursorMoved { position, .. } => {
+                let cursor = vec2(position.x as f32, position.y as f32);
+                game.input.mouse_moved(cursor);
+            }
+            WindowEvent::MouseInput {
+                state,
+                button: MouseButton::Left,
+                ..
+            } => game.input.mouse_button(state.is_pressed()),
+            WindowEvent::Focused(false) => game.input.let_go(),
+            _ => {}
+        }
+    }
+
+    /// The window's surface has to go before the event loop does: on Wayland
+    /// the loop holds the connection that the surface uses.
+    fn exiting(&mut self, _: &ActiveEventLoop) {
+        self.game = None;
+    }
+}

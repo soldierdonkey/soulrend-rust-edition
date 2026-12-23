@@ -2,10 +2,7 @@ use std::collections::HashSet;
 
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use glam::{Vec2, vec2};
-use macroquad::prelude::{
-    KeyCode, MouseButton, is_key_down, is_key_pressed, is_mouse_button_down,
-    is_mouse_button_released, mouse_position, screen_height, screen_width,
-};
+use winit::keyboard::KeyCode;
 
 use crate::state::GameState;
 
@@ -23,30 +20,37 @@ impl Runtime {
     }
 }
 
-/// A key the game uses, named by its place on a US keyboard.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-pub enum Key {
-    W,
-    A,
-    S,
-    D,
-    R,
-    Space,
-    Escape,
-    Period,
+/// Makes `Key` and `Key::from_code` from one list, so that a key can't be added
+/// without saying where it is.
+macro_rules! keys {
+    ($($key:ident => $code:ident,)*) => {
+        /// A key the game uses, named by its place on a US keyboard.
+        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
+        pub enum Key {
+            $($key,)*
+        }
+        impl Key {
+            /// From winit's name for the place. `None` if the game has no use
+            /// for the key.
+            pub fn from_code(code: KeyCode) -> Option<Self> {
+                match code {
+                    $(KeyCode::$code => Some(Self::$key),)*
+                    _ => None,
+                }
+            }
+        }
+    };
 }
-
-/// Each key and macroquad's name for it. A new key needs a row here.
-const KEYS: [(Key, KeyCode); 8] = [
-    (Key::W, KeyCode::W),
-    (Key::A, KeyCode::A),
-    (Key::S, KeyCode::S),
-    (Key::D, KeyCode::D),
-    (Key::R, KeyCode::R),
-    (Key::Space, KeyCode::Space),
-    (Key::Escape, KeyCode::Escape),
-    (Key::Period, KeyCode::Period),
-];
+keys! {
+    W => KeyW,
+    A => KeyA,
+    S => KeyS,
+    D => KeyD,
+    R => KeyR,
+    Space => Space,
+    Escape => Escape,
+    Period => Period,
+}
 
 /// The keyboard and mouse for one frame. Every read in a frame sees the same
 /// values: nothing uses up a press or a click.
@@ -63,25 +67,6 @@ pub struct Inputs {
     pub keys_pressed: HashSet<Key>,
 }
 impl Inputs {
-    /// The only place that asks macroquad for input.
-    pub fn from_macroquad() -> Self {
-        let keys = |test: fn(KeyCode) -> bool| {
-            KEYS.iter()
-                .filter(|(_, code)| test(*code))
-                .map(|(key, _)| *key)
-                .collect()
-        };
-        Self {
-            mouse_position: window_to_canvas(
-                mouse_position().into(),
-                vec2(screen_width(), screen_height()),
-            ),
-            mouse_down: is_mouse_button_down(MouseButton::Left),
-            mouse_released: is_mouse_button_released(MouseButton::Left),
-            keys_down: keys(is_key_down),
-            keys_pressed: keys(is_key_pressed),
-        }
-    }
     pub fn is_down(&self, key: Key) -> bool {
         self.keys_down.contains(&key)
     }

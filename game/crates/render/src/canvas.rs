@@ -86,6 +86,11 @@ impl<'a> Canvas<'a> {
         }
     }
 
+    /// The texture's width and height.
+    pub fn size(&self) -> Vec2 {
+        vec2(self.texture.width() as f32, self.texture.height() as f32)
+    }
+
     /// Stretches `sprite` over `dest`, which is where it is before it turns.
     pub fn sprite(&mut self, sprite: &Sprite, dest: Rect, params: SpriteParams) {
         let size = vec2(sprite.width(), sprite.height());
@@ -184,7 +189,7 @@ impl<'a> Canvas<'a> {
     /// The corners go around the quad, and so do the points of the sprite they
     /// show, from 0 to 1.
     fn quad(&mut self, sprite: &Sprite, corners: [Vec2; 4], uvs: [Vec2; 4], color: Color) {
-        let size = vec2(self.texture.width() as f32, self.texture.height() as f32);
+        let size = self.size();
         let color = color.to_bytes();
         for i in [0, 1, 2, 0, 2, 3] {
             // -1 to 1, with 1 at the top.

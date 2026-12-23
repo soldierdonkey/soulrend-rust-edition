@@ -1,4 +1,5 @@
 use data::consts::PROMPT_FONT_SIZE;
+use render::canvas::Canvas;
 use render::color::RED;
 use render::text::draw_line_of_text;
 use sim::item::Item;
@@ -8,8 +9,9 @@ use sim::world::World;
 use crate::runtime::{Inputs, Key, Runtime};
 use crate::state::{GameState, InGameState};
 
-pub fn instance_creator(game: &mut Runtime, inputs: &Inputs) {
+pub fn instance_creator(game: &mut Runtime, canvas: &mut Canvas, inputs: &Inputs) {
     draw_line_of_text(
+        canvas,
         "Press Space to create an instance!",
         0.0,
         72.0,
@@ -17,6 +19,7 @@ pub fn instance_creator(game: &mut Runtime, inputs: &Inputs) {
         RED,
     );
     draw_line_of_text(
+        canvas,
         "Press Escape to exit to the manager!",
         0.0,
         152.0,

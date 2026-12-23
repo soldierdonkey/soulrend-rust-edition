@@ -27,6 +27,7 @@ None.
 
 ## Changes
 
+- 2026-12-23: `game` depends on winit 0.30. No version already in `game/Cargo.lock` changed. No code uses macroquad any more, but it is still in the manifests.
 - 2026-12-23: `render` depends on `fontdue` 0.9.5, to make the letters. macroquad uses the same one, so it moved from 0.9.3 in `game/Cargo.lock`, with `ttf-parser` from 0.21 to 0.25. The letters are identical.
 - 2026-12-23: `render` depends on `png` 0.18, to decode the sprites. `game/Cargo.lock` keeps 0.17 beside it until macroquad goes, and no other version changed.
 - 2026-12-22: `render` depends on wgpu, and on pollster to wait for its async calls. The versions already in `game/Cargo.lock` are unchanged.

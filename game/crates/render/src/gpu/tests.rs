@@ -3,6 +3,7 @@ use data::consts::LOGICAL_WIDTH;
 use wgpu::rwh::{DisplayHandle, HandleError, HasDisplayHandle, HasWindowHandle, WindowHandle};
 
 /// A window that has no handle to give.
+#[derive(Clone)]
 struct NoWindow;
 
 impl HasWindowHandle for NoWindow {
@@ -34,6 +35,6 @@ fn no_adapter_is_an_error_that_says_so() {
 
 #[test]
 fn a_window_with_no_handle_is_an_error() {
-    let error = Gpu::with_surface(NoWindow).unwrap_err();
+    let error = Gpu::with_surface(NoWindow).err().unwrap();
     assert!(matches!(error, GpuError::Surface(_)), "{error}");
 }

@@ -4,12 +4,12 @@ Replace macroquad with wgpu for drawing and winit for the window and input. A fr
 
 - **Feature:** `rendering` ([doc](../features/rendering.md)), with `main-loop` and `menus`
 - **Added:** 2026-12-22
-- **Progress:** 8/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 9/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** nothing in the workspace depends on macroquad, the game looks and plays as before, and a test draws the canvas with no window.
 
 ## Decisions
 
-The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order rows in [decisions](../decisions.md#decisions), with details in [rendering](../spec/rendering.md#the-wgpu-rewrite-planned) and [main-loop](../spec/main-loop.md#window-and-input-planned). The rows below were proposed when this was written. Change them here if the plan changes.
+The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order rows in [decisions](../decisions.md#decisions), with details in [rendering](../spec/rendering.md#the-wgpu-rewrite-planned) and [main-loop](../spec/main-loop.md#window-and-input). The rows below were proposed when this was written. Change them here if the plan changes.
 
 | Topic | Decision |
 | --- | --- |
@@ -26,7 +26,9 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 
 ## Open questions
 
-None.
+- **On a Mac, should the window's colours stay as vivid as they were, or be converted to standard (sRGB) colours?** Blocks nothing. macroquad's window most likely wasn't colour-managed (not measured), so a wide-gamut screen, such as a MacBook's, shows colours more vivid than an image viewer does.
+  1. As they were (recommended, and built): the game looks as before. Colours vary a little between displays.
+  2. Standard colours: the same on every Mac, and as in a saved PNG, but slightly duller than before on such a screen. To choose it, use `SurfaceColorSpace::Auto` on every system for `color_space` in `game/crates/render/src/window_surface.rs`.
 
 ## Steps
 
@@ -38,7 +40,7 @@ None.
 - [x] Read a texture back into pixels. Test the layer with it and no window: a sprite's pixels, a quarter turn, a line's thickness, one thing drawn over another, and a half-transparent one. On a machine with no adapter these tests fail with a clear message; they don't pass silently.
 - [x] Load sprites without macroquad: decode each PNG to RGBA (`game/assets/` has RGB and palette ones too) and make wgpu textures. Bake modular sprites from the decoded images, not from textures read back.
 - [x] Draw text: fontdue makes each letter once per size, into an atlas, and the 2D layer draws it. Add `measure_text` with macroquad's meaning for `width`, `height` and `offset_y`, since layout depends on them. Test the measurements.
-- [ ] Switch over, in one commit. A winit application opens the borderless fullscreen window and runs the frame; the canvas is drawn and then scaled to the window with black bars. Every drawing function takes the `Canvas`. Handle a resize, a lost surface, the close button, vsync, and keys left held when the window loses focus.
+- [x] Switch over, in one commit. A winit application opens the borderless fullscreen window and runs the frame; the canvas is drawn and then scaled to the window with black bars. Every drawing function takes the `Canvas`. Handle a resize, a lost surface, the close button, vsync, and keys left held when the window loses focus.
 - [ ] Remove macroquad from `game/Cargo.toml`, with the note there that ties `glam` to it, and `#[macroquad::main]`. `main` is now a plain function.
 - [ ] Make `game/scripts/check-crate-graph.sh` forbid wgpu and winit in `data` and `sim`, and check that it catches one added on purpose. Drop macroquad and miniquad from it.
 - [ ] Compare "after" frames with the "before" ones, and explain every difference. Letters may differ slightly: macroquad makes them at the display's pixel density, and the new code at the canvas's.
@@ -49,8 +51,8 @@ None.
 ## Files
 
 - `game/Cargo.toml`, `game/crates/render/Cargo.toml`, `game/crates/game/Cargo.toml`
-- `game/crates/render/src/gpu.rs`, `game/crates/render/src/canvas.rs`, `game/crates/render/src/canvas.wgsl`, `game/crates/render/src/painter.rs`, `game/crates/render/src/pixels.rs`, `game/crates/render/src/font.rs`, `game/crates/render/src/letters.rs`, `game/crates/render/src/color.rs` (new)
-- `game/crates/render/src/color/tests.rs`, `game/crates/render/src/gpu/tests.rs`, `game/crates/render/src/canvas/tests.rs`, `game/crates/render/src/pixels/tests.rs`, `game/crates/render/src/sprites/tests.rs`, `game/crates/render/src/font/tests.rs`, `game/crates/render/src/letters/tests.rs`, `game/crates/sim/src/rect/tests.rs` (new)
+- `game/crates/render/src/gpu.rs`, `game/crates/render/src/canvas.rs`, `game/crates/render/src/canvas.wgsl`, `game/crates/render/src/painter.rs`, `game/crates/render/src/pixels.rs`, `game/crates/render/src/font.rs`, `game/crates/render/src/letters.rs`, `game/crates/render/src/color.rs`, `game/crates/render/src/window_surface.rs`, `game/crates/game/src/app.rs`, `game/crates/game/src/frame.rs`, `game/crates/game/src/input_state.rs` (new)
+- `game/crates/render/src/color/tests.rs`, `game/crates/render/src/gpu/tests.rs`, `game/crates/render/src/canvas/tests.rs`, `game/crates/render/src/pixels/tests.rs`, `game/crates/render/src/sprites/tests.rs`, `game/crates/render/src/font/tests.rs`, `game/crates/render/src/letters/tests.rs`, `game/crates/render/src/window_surface/tests.rs`, `game/crates/render/src/threepatch/tests.rs`, `game/crates/render/src/rich_text/tests.rs`, `game/crates/game/src/app/tests.rs`, `game/crates/game/src/frame/tests.rs`, `game/crates/game/src/input_state/tests.rs`, `game/crates/sim/src/rect/tests.rs` (new)
 - `game/crates/render/src/`: every file there today draws with macroquad
 - `game/crates/sim/src/rect.rs`
 - `game/crates/game/src/main.rs`, `game/crates/game/src/config.rs`, `game/crates/game/src/runtime.rs`, `game/crates/game/src/controls.rs`, `game/crates/game/src/in_game.rs`, `game/crates/game/src/tooltip.rs`, `game/crates/game/src/menu/`
@@ -106,3 +108,14 @@ None.
 - Inferred: `font::get` is a static, as the sprites and the data are (mirrors `game/crates/render/src/sprites.rs`). It holds no graphics resource, so there is still no global drawing context. The letters' textures belong to the `Painter`.
 - Inferred: a full texture of letters is kept and another is added, where macroquad makes a bigger one and copies. Its size, 512, is macroquad's (mirrors `Atlas` in macroquad's `text/atlas.rs`).
 - Inferred: a font size's fraction is dropped, as at the call sites before (mirrors `game/crates/render/src/text.rs` before the change).
+- 2026-12-23: the game draws with wgpu, and winit opens the window. Nothing in the code uses macroquad any more: `#[macroquad::main]` had to go in the same commit, since only one library can run the event loop. The next step only takes it out of the manifests and their comments.
+- 2026-12-23: in a scratch copy, `draw_frame` drew all 13 "before" frames. The ten that a player can reach (menus, instance screens, play) have no pixel different. The inventory ones differ only as the notes above say.
+- 2026-12-23: scratch copies with a small window ran for 200 and 300 frames on the owner's display (2940x1912, 60 Hz, 2 pixels to a point). The surface was `Bgra8Unorm`, though Metal lists `Bgra8UnormSrgb` first. Frames were 16.6 ms apart. A resize, a surface made again, a hidden and a minimised window, and closing all worked. So did quitting as Cmd+Q does (code 0), and a panic while starting or in play gave its message and code 101. Fullscreen, real keys and the mouse weren't tried.
+- Inferred: the colours of the window are the display's own, with no conversion on macOS (mirrors "What the player sees doesn't change" in [rendering](../spec/rendering.md#the-wgpu-rewrite-planned)). wgpu's default would convert them from sRGB, which dulls them on a wide-gamut display. To reverse it, use `SurfaceColorSpace::Auto` in `window_surface.rs`.
+- Inferred: while the window is hidden the game goes on, a little under 60 times a second, without drawing on it (mirrors macroquad on macOS, which does the same).
+- 2026-12-23: winit's Windows code asks for a redraw with a message that a minimised window doesn't get, so the timer runs after every frame, not only after one that wasn't shown. Neither this nor Wayland, where the surface has to be dropped before the event loop, has been run. In the scratch copy, leaving out every tenth request didn't stop the game.
+- Inferred: the first frame lasts a 60th of a second, and a long one isn't cut short (mirrors macroquad's `get_frame_time`, and "A long frame" in [main-loop](../spec/main-loop.md#edge-cases)).
+- Inferred: when the window loses focus, held keys and the mouse button are let go, and that isn't a click. Letting the button go counts as a click only if its press is still held.
+- Inferred: `Key` and its places on the keyboard come from one list, the macro `keys!`, so a key can't be added without its place (mirrors `global_panic!` in `game/crates/data/src/debug.rs`, the repo's other macro).
+- Inferred: the game can't start without a window or a graphics adapter. It prints the message on stderr and exits with 1 (mirrors "Exit codes" in [headless-render](../spec/headless-render.md#exit-codes-planned)).
+- Inferred: `render` keeps the window's surface (`WindowSurface`), so `game` names no wgpu type (mirrors "`game` draws through it and never calls wgpu to draw" in [rendering](../spec/rendering.md#the-wgpu-rewrite-planned)).

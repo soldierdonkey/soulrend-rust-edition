@@ -36,10 +36,3 @@ impl Color {
         [self.r, self.g, self.b, self.a].map(|channel| (channel * 255.0) as u8)
     }
 }
-
-/// For the drawing calls that are still macroquad's. Goes away with them.
-impl From<Color> for macroquad::color::Color {
-    fn from(color: Color) -> Self {
-        Self::new(color.r, color.g, color.b, color.a)
-    }
-}

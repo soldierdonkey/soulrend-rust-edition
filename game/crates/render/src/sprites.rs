@@ -1,26 +1,23 @@
-//! The textures and the font, made from the embedded files. They need the
-//! window's graphics context, so `init` runs after it exists and after
-//! `data::assets::init`.
+//! The textures, made from the embedded files. They need a graphics device, so
+//! `init` runs after there is a `Painter`, and after `data::assets::init`.
 
 #[cfg(test)]
 mod tests;
 
 use std::collections::HashMap;
-use std::sync::OnceLock;
 
 use data::assets::{self, Registry};
 use data::palette::{ModularSprite, Palette};
 use glam::vec2;
-use macroquad::prelude::{FilterMode, Font, Texture2D, load_ttf_font_from_bytes};
 
 use crate::font;
 use crate::hex_to_color::hex_to_color;
+use crate::painter::{Painter, Sprite};
 use crate::pixels::Pixels;
 
-static SPRITES: Registry<Texture2D> = Registry::new();
-static FONT: OnceLock<Font> = OnceLock::new();
+static SPRITES: Registry<Sprite> = Registry::new();
 
-pub fn get(key: &str) -> Option<&'static Texture2D> {
+pub fn get(key: &str) -> Option<&'static Sprite> {
     SPRITES.get(key)
 }
 
@@ -29,43 +26,20 @@ pub fn missing(key: &str) -> ! {
     data::global_panic!(missing "sprites", key, SPRITES.find_similar(key, 3))
 }
 
-/// macroquad's copy of the font, which the game still draws with. It is
-/// measured with `font::get`.
-pub fn font() -> Option<&'static Font> {
-    FONT.get()
-}
-
-pub fn init() {
+/// The sprites can only be drawn with this `Painter`.
+pub fn init(painter: &Painter) {
     let sprites = load()
         .into_iter()
-        .map(|(key, pixels)| (key, texture(&pixels)))
+        .map(|(key, pixels)| (key, painter.sprite(&pixels)))
         .collect();
     SPRITES.init(sprites);
 
     // A missing or broken font stops the game here.
     font::get();
-    match assets::file("config/font.ttf") {
-        Some(bytes) => match load_ttf_font_from_bytes(bytes) {
-            Ok(mut font) => {
-                font.set_filter(FilterMode::Nearest);
-                if FONT.set(font).is_err() {
-                    eprintln!("Warning: Font registry layer was initialized twice.");
-                }
-            }
-            Err(e) => eprintln!("Error: Failed to parse 'config/font.ttf': {e:?}"),
-        },
-        None => eprintln!(
-            "Warning: Font file 'config/font.ttf' was not found inside the assets directory."
-        ),
-    }
 }
 
 pub fn print_counts() {
     println!("  {:<24} {}", "Sprites:", SPRITES.len());
-    println!(
-        "  Font Global:             {}",
-        if FONT.get().is_some() { "✅" } else { "❌" }
-    );
 }
 
 pub fn dump_keys() {
@@ -155,11 +129,4 @@ fn bake(
         }
     }
     baked
-}
-
-/// The one step that is still macroquad's: `Painter::sprite` takes its place.
-fn texture(pixels: &Pixels) -> Texture2D {
-    let texture = Texture2D::from_rgba8(pixels.width as u16, pixels.height as u16, &pixels.bytes);
-    texture.set_filter(FilterMode::Nearest);
-    texture
 }

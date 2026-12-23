@@ -1,14 +1,17 @@
 use data::assets;
 use data::consts::{FONT_SIZE, LINE_HEIGHT};
 use data::palette::Palette;
-use macroquad::prelude::{TextParams, draw_line, draw_text_ex};
+use glam::vec2;
 use sim::rect::Rect;
 
+use crate::canvas::Canvas;
 use crate::color::{Color, WHITE};
 use crate::font;
 use crate::hex_to_color::hex_to_color;
-use crate::sprites;
 use crate::threepatch::draw_3_patch_window;
+
+#[cfg(test)]
+mod tests;
 
 // -------------------------------------------------------------
 // Core Data Structures
@@ -63,6 +66,7 @@ fn tokenize_text(text: &str) -> Vec<&str> {
 // -------------------------------------------------------------
 
 pub fn draw_rich_text(
+    canvas: &mut Canvas,
     lines: &[impl AsRef<str>],
     x: f32,
     y: f32,
@@ -70,7 +74,6 @@ pub fn draw_rich_text(
     threepatch_id: &Option<String>,
     palette: &Palette,
 ) {
-    let macroquad_font = sprites::font().unwrap_or_else(|| data::global_panic!(font));
     let default_color = WHITE;
 
     // 1. Calculate Padding Upfront
@@ -207,6 +210,7 @@ pub fn draw_rich_text(
     if let Some(tp_id) = threepatch_id {
         // Draw the background window at x, y, wrapping the text + padding
         draw_3_patch_window(
+            canvas,
             tp_id,
             Rect::new(
                 x,
@@ -241,37 +245,22 @@ pub fn draw_rich_text(
                     underline,
                     width: chunk_width,
                 } => {
-                    draw_text_ex(
-                        &text,
-                        current_x,
-                        current_y,
-                        TextParams {
-                            font: Some(macroquad_font),
-                            font_size: FONT_SIZE as u16,
-                            font_scale: 1.0,
-                            color: color.into(),
-                            ..Default::default()
-                        },
-                    );
+                    canvas.text(&text, current_x, current_y, FONT_SIZE, color);
 
                     if underline {
-                        draw_line(
-                            current_x,
-                            current_y + 4.0,
-                            current_x + chunk_width,
-                            current_y + 4.0,
+                        canvas.line(
+                            vec2(current_x, current_y + 4.0),
+                            vec2(current_x + chunk_width, current_y + 4.0),
                             2.0,
-                            color.into(),
+                            color,
                         );
                     }
                     if strikethrough {
-                        draw_line(
-                            current_x,
-                            current_y - (ascent * 0.5),
-                            current_x + chunk_width,
-                            current_y - (ascent * 0.5),
+                        canvas.line(
+                            vec2(current_x, current_y - (ascent * 0.5)),
+                            vec2(current_x + chunk_width, current_y - (ascent * 0.5)),
                             2.0,
-                            color.into(),
+                            color,
                         );
                     }
                     current_x += chunk_width;
@@ -281,13 +270,11 @@ pub fn draw_rich_text(
                     width: hr_width,
                 } => {
                     let rule_y = current_y - (ascent * 0.5);
-                    draw_line(
-                        current_x,
-                        rule_y,
-                        current_x + hr_width.min(actual_width),
-                        rule_y,
+                    canvas.line(
+                        vec2(current_x, rule_y),
+                        vec2(current_x + hr_width.min(actual_width), rule_y),
                         4.0,
-                        color.into(),
+                        color,
                     );
                     current_x += hr_width;
                 }

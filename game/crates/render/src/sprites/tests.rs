@@ -4,9 +4,7 @@ use super::*;
 use crate::canvas::{Canvas, SpriteParams};
 use crate::color::BLANK;
 use crate::gpu::Gpu;
-use crate::painter::{Painter, Sprite};
 use data::palette::ModularSpriteLayer;
-use macroquad::prelude::{Image, ImageFormat};
 use sim::rect::Rect;
 
 const CRIMSON: &str = "soulrend:crimson";
@@ -183,10 +181,10 @@ fn a_broken_png_panics_with_its_key() {
 }
 
 /// `init` makes the textures from what `load` returns: every PNG, under its own
-/// key, with the pixels macroquad's own loader gives. No asset has a modular
-/// sprite yet; the first one can add to the number or replace a PNG here.
+/// key. No asset has a modular sprite yet; the first one can add to the number
+/// or replace a PNG here.
 #[test]
-fn every_png_decodes_as_macroquad_does() {
+fn every_png_is_loaded_under_its_key() {
     init_assets();
     let files = assets::files_with_extension("png");
     assert!(!files.is_empty());
@@ -197,12 +195,6 @@ fn every_png_decodes_as_macroquad_does() {
             .get(&key)
             .unwrap_or_else(|| panic!("{key} isn't loaded"));
         assert!(*ours == decode(&key, bytes), "{key} has other pixels");
-
-        // The rest of the loop goes away with macroquad.
-        let theirs = Image::from_file_with_format(bytes, Some(ImageFormat::Png)).unwrap();
-        let size = (u32::from(theirs.width), u32::from(theirs.height));
-        assert_eq!((ours.width, ours.height), size, "{key}");
-        assert!(ours.bytes == theirs.bytes, "{key} isn't as macroquad's");
     }
 }
 

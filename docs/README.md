@@ -17,7 +17,7 @@ Use these words consistently in code, docs and commits.
 | Term | Meaning |
 | --- | --- |
 | block | The unit of length in `sim`: one tile is 1 x 1 blocks. y grows downward |
-| canvas | The fixed 1920x1080 render target everything is drawn on, scaled to fit the window with black bars. Its unit is the canvas pixel; `TILE_SIZE` canvas pixels make a block |
+| canvas | The fixed 1920x1080 render target everything is drawn on, scaled to fit the window with black bars. Its unit is the canvas pixel; `TILE_SIZE` canvas pixels make a block. In code, a `Canvas` is a picture being drawn onto any texture, the window's included |
 | instance | One playthrough's world, made in the instance creator |
 | world | A dimension of an instance (`World`); holds scenes |
 | scene | One map of tiles (`Scene`, `SceneMap`). Only one is loaded at once |
