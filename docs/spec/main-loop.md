@@ -53,7 +53,7 @@ The simulation will step 60 times a second, each step 1/60 s long, apart from dr
 
 ### Window and input (planned)
 
-[The wgpu rewrite](rendering.md#the-wgpu-rewrite-planned) replaces macroquad's window, keyboard and mouse with winit's. winit reports key and button events, so `game` keeps which are held and which were just pressed.
+[The wgpu rewrite](rendering.md#the-wgpu-rewrite-planned) replaces macroquad's window, keyboard and mouse with winit's. winit reports key and button events, so `game` keeps which are held and which were just pressed. The window is drawn at the display's physical pixels, so the picture is sharp on a high-density display.
 
 ## Interfaces
 

@@ -4,7 +4,7 @@ Replace macroquad with wgpu for drawing and winit for the window and input. A fr
 
 - **Feature:** `rendering` ([doc](../features/rendering.md)), with `main-loop` and `menus`
 - **Added:** 2026-12-22
-- **Progress:** 7/14 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 7/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** nothing in the workspace depends on macroquad, the game looks and plays as before, and a test draws the canvas with no window.
 
 ## Decisions
@@ -20,6 +20,9 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 | Batching | One draw call per run of quads with the same texture. No atlas, except for letters, until a measurement asks for one |
 | Font | The game's own font for all text, already in place ([rendering](../spec/rendering.md#the-font)). The fallback to macroquad's built-in font goes away with macroquad |
 | winit version | The newest stable release (0.30.13 on 2026-12-22), not the 0.31 beta |
+| Window resolution | The window is drawn at the display's physical pixels, so on a Retina display it is sharper than macroquad's (2026-12-23) |
+| Tooltip position | Rounded to whole pixels, in its own commit after the "after" frames are compared (2026-12-23) |
+| Graphics backends | Metal on macOS, Vulkan, and DirectX 12 on Windows (2026-12-23) |
 
 ## Open questions
 
@@ -39,6 +42,7 @@ None.
 - [ ] Remove macroquad from `game/Cargo.toml`, with the note there that ties `glam` to it, and `#[macroquad::main]`. `main` is now a plain function.
 - [ ] Make `game/scripts/check-crate-graph.sh` forbid wgpu and winit in `data` and `sim`, and check that it catches one added on purpose. Drop macroquad and miniquad from it.
 - [ ] Compare "after" frames with the "before" ones, and explain every difference. Letters may differ slightly: macroquad makes them at the display's pixel density, and the new code at the canvas's.
+- [ ] Round the tooltip's position to whole pixels, so that its letters stay even at half-pixel mouse positions. Test it with no window.
 - [ ] Checked in the running game, on the owner's display: menus, clicks, walking, resizing, and leaving and returning to the window.
 - [ ] Update the docs. The specs [rendering](../spec/rendering.md), [main-loop](../spec/main-loop.md), [architecture](../spec/architecture.md) and [headless-render](../spec/headless-render.md) describe wgpu as built, and the Engine row in [decisions](../decisions.md#decisions) drops macroquad. Grep for `macroquad` and `miniquad` in the docs, the open todos, `README.md` and `AGENTS.md`. Then the feature docs and their Files sections, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 
@@ -83,7 +87,7 @@ None.
 - Inferred: `Canvas::quad` writes its numbers as bytes itself, with no `bytemuck` crate (mirrors `GpuError` in `game/crates/render/src/gpu.rs`, written by hand instead of adding a crate). Panics about drawing start with "Graphics Error:" (mirrors the same file).
 - Inferred: `Canvas`'s tests are in `canvas/tests.rs` (mirrors `game/crates/render/src/gpu/tests.rs`).
 - 2026-12-23: some pixels of inventory items will differ from the "before" frames. A 32-pixel item drawn at 120 has, in every 15th row and column, pixel centres exactly between two of the item's pixels, and rounding noise picks the side. macroquad draws its canvas upside down, so its noise differs. In a scratch copy, 161 of the 14,400 pixels in the first slot of the inventory frame differed. With the same code drawing upside down (`corners[i].y * 2.0 / size.y - 1.0` in `Canvas::quad`, and the rows read bottom up), none did. So this isn't imitated. The comparison of "after" frames can show the cause the same way. The main menu's background and play button matched exactly.
-- 2026-12-23: a tooltip's letters can also have rows or columns shifted by one pixel when the mouse is at a half-pixel position, since the pixel centres are then exactly between two of a letter's pixels. macroquad does this too, in other places. The "before" frames don't show it, since their mouse is at whole pixels. Rounding the tooltip's position would cure it, but it would change behaviour, so it is the owner's choice. An item picked up with the mouse is drawn at 120 like one in a slot, so it has the difference above wherever the mouse is, and rounding wouldn't help.
+- 2026-12-23: a tooltip's letters can also have rows or columns shifted by one pixel when the mouse is at a half-pixel position, since the pixel centres are then exactly between two of a letter's pixels. macroquad does this too, in other places. The "before" frames don't show it, since their mouse is at whole pixels. Rounding the tooltip's position cures it; it changes behaviour, so it has its own step after the comparison. An item picked up with the mouse is drawn at 120 like one in a slot, so it has the difference above wherever the mouse is, and rounding wouldn't help.
 - 2026-12-23: expect alpha 255 everywhere in the "after" frames, also in the one with a baked sprite. Its lower alpha came from macroquad smoothing the sprite.
 - 2026-12-23: the game already uses the new decoding and baking. Only the last step, from `Pixels` to a texture, is still macroquad's: `texture` in `sprites.rs`. The switch gives `sprites::init` the `Painter`, calls `Painter::sprite` there, makes the registry a `Registry<Sprite>`, and takes the comparison with macroquad out of `every_png_decodes_as_macroquad_does`.
 - 2026-12-23: all 35 PNGs decode to the bytes macroquad's loader gives. 33 are RGBA, `test:acacia_log` is RGB with a gamma and a colour profile, which both ignore, and `test:basalt_top` has a palette. All have 8 bits a channel, and none has partial alpha.
