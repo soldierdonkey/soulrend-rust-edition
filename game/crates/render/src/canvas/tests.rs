@@ -379,21 +379,36 @@ fn text_grows_in_whole_squares() {
     assert_eq!(letters_drawn(&target), expected);
 }
 
-/// What `measure_text` promises: the pixels fill the height exactly.
+/// What `measure_text` promises: the pixels fill the height exactly, and stay
+/// inside the width. The 1 is there because it starts a square, 6 pixels, after
+/// its own left edge.
 #[test]
 fn text_is_inside_its_measured_rectangle() {
     let target = painter().target(256, 96);
     let mut canvas = Canvas::new(painter(), &target.texture, BLACK);
-    canvas.text("Égj-", 8.0, 64.0, 48.0, RED);
+    canvas.text("1Égj-", 8.0, 64.0, 48.0, RED);
     canvas.finish();
-    let size = crate::font::get().measure_text("Égj-", 48.0);
+    let size = crate::font::get().measure_text("1Égj-", 48.0);
     let rows = letters_drawn(&target);
     let drawn: Vec<usize> = (0..rows.len()).filter(|&y| rows[y].contains('#')).collect();
     let top = 64 - size.offset_y as usize;
     assert_eq!(drawn.first(), Some(&top));
     assert_eq!(drawn.last(), Some(&(top + size.height as usize - 1)));
+    let left = rows.iter().filter_map(|row| row.find('#')).min();
+    assert_eq!(left, Some(8 + 6));
     let right = rows.iter().filter_map(|row| row.rfind('#')).max().unwrap();
     assert!(right < 8 + size.width as usize, "{right}");
+}
+
+#[test]
+fn half_transparent_text_is_half_of_each() {
+    let pixels = draw(6, 9, |canvas| {
+        canvas.rect(at(0.0, 0.0, 6.0, 9.0), BLUE);
+        canvas.text("M", 0.0, 8.0, 8.0, Color::new(1.0, 0.0, 0.0, 0.5));
+    });
+    // The M's left stroke, and the gap between its strokes.
+    assert_near(pixels.get(1, 5), [127, 0, 128, 255]);
+    assert_eq!(pixels.get(2, 5), B);
 }
 
 #[test]

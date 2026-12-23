@@ -60,7 +60,7 @@ The layer is `Canvas`. It is built, but the game doesn't use it yet. A pixel is 
 
 `Gpu` holds the graphics device and its queue. It is built, but the game doesn't use it yet. `Gpu::headless` opens it with no window, and `Gpu::with_surface` opens it with the surface that shows a window. It uses Metal on macOS, Vulkan on Linux, and Vulkan or DirectX 12 on Windows, where Vulkan comes first for the same kind of GPU. When there is no graphics adapter, neither a GPU nor a software driver, both return an error that says so. If the device is lost while running, the game stops with a message.
 
-fontdue turns each letter of the font into an image, once per size, and `Canvas::text` draws it as part of a sprite. The images are kept in textures of 512x512, and a new one is added when the last is full. macroquad uses fontdue too. The game already measures text with the new code, but macroquad still draws it.
+fontdue turns each letter of the font into an image, once per size, and `Canvas::text` draws it as part of a sprite. The images are kept in textures of 512x512, and a new one is added when the last is full. A letter too big for 512x512 gets a texture of its own size. macroquad uses fontdue too. The game already measures text with the new code, but macroquad still draws it.
 
 The rest of this file describes the macroquad version until the rewrite lands.
 
