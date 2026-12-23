@@ -29,4 +29,4 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 
 ## Notes
 
-- 2026-12-22: `Player::new` panics until [kinematics-rework](kinematics-rework.md) step 2 lands. The tests can build the player's `Movement` by hand, as `game/crates/sim/src/movement/tests.rs` does.
+- 2026-12-22: `Player::new` works since part 1 of [kinematics-rework](kinematics-rework.md). The tests can also build the player's `Movement` by hand, as `game/crates/sim/src/movement/tests.rs` does.

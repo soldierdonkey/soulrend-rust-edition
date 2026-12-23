@@ -9,6 +9,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 - `game/crates/sim/src/rect.rs`: `Rect`
 - `game/crates/sim/src/creature.rs`: `Creature`: movement, kinematics and place
 - `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/actions.rs`, `game/crates/sim/src/player/attributes.rs`, `game/crates/sim/src/player/stats.rs`: `Player`, its `Actions`, `Attributes` and `Stats`
+- `game/crates/sim/src/player/tests.rs`: its test
 - `game/crates/sim/src/helper.rs`, `game/crates/sim/src/helper/approach.rs`, `game/crates/sim/src/helper/direction.rs`: `Vec2` for serde, `approach`, `Direction`
 
 ## How it works
@@ -27,10 +28,12 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 ## Tests
 
-- `falls_and_lands_on_the_ground`, `walks_into_a_wall_and_stops`, `jumps_only_from_the_ground`, on a small map at 60 steps a second. They build `Movement` by hand, since `Movement::new` can't run until [kinematics-rework](../todo/kinematics-rework.md) lands.
+- `falls_and_lands_on_the_ground`, `walks_into_a_wall_and_stops`, `jumps_only_from_the_ground`, on a small map at 60 steps a second. They build `Movement` by hand, so a change to a body's file doesn't move them.
+- `a_new_player_is_half_a_block_wide_and_one_tall`: `Player::new` works.
 
 ## Changes
 
+- 2026-12-22: `Movement::new` takes the size in blocks from the body's file, without dividing by `TILE_SIZE` ([kinematics](kinematics.md)).
 - 2026-12-22: moved into the workspace from the single crate, with behaviour unchanged. `sim` has its own `Rect` in place of macroquad's. Added the first tests.
 
 ## Gotchas

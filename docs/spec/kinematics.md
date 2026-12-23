@@ -14,12 +14,12 @@ Kinematics describe a creature's body as segments and joints, so it can be posed
 
 In `data`, what a body is made of. Each refers to the next by key:
 
-- **`KinematicsRegistryData`**: `width` and `height` of the hitbox, `torso`, `leg_set`, `arm_pairs`, `other_limbs`.
-- **`TorsoRegistryData`**, **`LegSetRegistryData`** (`walk_speed` is seconds per leg switch), **`ArmPairRegistryData`** (with its `HeldWeapon`).
+- **`KinematicsRegistryData`**: `width` and `height` of the hitbox, `torso`, an optional `head`, `leg_set`, `arm_pairs`, `other_limbs`.
+- **`TorsoRegistryData`**, **`HeadRegistryData`** (`width`, `height`, `weight`, `sprite`), **`LegSetRegistryData`** (`walk_speed` is seconds per leg switch), **`ArmPairRegistryData`**.
 - **`LimbRegistryData`**: an `upper` and a `lower` segment, a `bend` joint (elbow or knee) and a `connection` joint (hand or foot). Joints are drawn over segments.
 - **`SegmentRegistryData`**, **`JointRegistryData`** with `JointBalance`: `Flat` as a foot, `Midpoint` between its segments, or `Controlled` for a hand locked to a weapon.
 
-In `sim`, one creature's state: **`KinematicsData`**, `LegSet`, `ArmPair`, `Limb`, `Segment` and `Joint`. They hold angles only; positions follow from the angles, the connection points and the registry data.
+In `sim`, one creature's state: **`KinematicsData`**, `LegSet`, `ArmPair`, `Limb`, `Segment` and `Joint`. `ArmPair` also has its `weapon`, an optional `HeldWeapon`. They hold angles only; positions follow from the angles, the connection points and the registry data.
 
 ## Behaviour
 
@@ -27,17 +27,17 @@ In `sim`, one creature's state: **`KinematicsData`**, `LegSet`, `ArmPair`, `Limb
 
 Each registry type in the [model](#model) is its own file, in its own type folder (`kinematics/`, `torso/`, `limbs/` and so on; the accepted spellings are in `declare_registries!`). A file names the parts it uses by key, so creatures can share parts. A part can't be written inline in another's file. New files are RON ([data](data.md#from-json-to-ron)).
 
-The parts marked planned are in [kinematics-rework](../todo/kinematics-rework.md).
+A creature with no head leaves `head` out of its body.
 
-A body will name an optional `head` (planned): its own type and file, with a size, a weight and a sprite. A creature with no head leaves it out.
+Sizes and lengths are in blocks, except those the types give as a fraction of the hitbox.
 
-Sizes and lengths will be in blocks (planned), except those the types give as a fraction of the hitbox. `Movement::new` will stop dividing by `TILE_SIZE`.
+What each arm pair holds is the creature's own state, not in its body's files, so creatures can share a body and carry different weapons.
 
-`ArmPairRegistryData` will lose its `weapon` (planned). What each arm pair holds is the creature's own state, so creatures can share a body and carry different weapons.
+The player's body is `soulrend:test`. Its torso, head, leg set and arm pair have the same key, each in its own type folder. Its limbs, segments and joints are under `soulrend:test/`, such as `soulrend:test/arm_left`; both arms share their segments and joints, and so do both legs.
 
 ### What is used today
 
-Only the hitbox is used: `Movement::new` divides `width` and `height` by `TILE_SIZE` to get the body's size in blocks, so they are in canvas pixels.
+Only the hitbox is used: `Movement::new` takes the body's size from `width` and `height`. The rest is for [kinematics-rework](../todo/kinematics-rework.md), part 2.
 
 The version before the rework, with a planted foot and a sliding foot, is kept as comments in `game/crates/sim/src/kinematics.rs.disabled`. It isn't compiled.
 
@@ -51,8 +51,8 @@ None.
 
 ## Edge cases
 
-- **`soulrend:test`,** the player's body, is in the format from before the rework and doesn't parse, so `Movement::new` panics.
-- **`game/assets/test/demo/kinematics/main.json`** is never loaded: its type folder is `demo`. Its `width` of 1 looks like blocks, where the code expects canvas pixels.
+- **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A part or sprite that isn't registered goes unnoticed, since nothing reads it yet.
+- **`game/assets/test/demo/kinematics/main.json`** is never loaded: its type folder is `demo`. It would not parse either: it has no `other_limbs`.
 - **`game/assets/soulrend/pose/`** holds poses for the old version. No registry reads them.
 
 ## Deferred

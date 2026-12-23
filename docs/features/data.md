@@ -32,7 +32,7 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 
 ## Tests
 
-- `embedded_assets_parse`: every data file parses except the three in `KNOWN_BROKEN`. Fixing one means taking it off the list.
+- `embedded_assets_parse`: every data file parses except the two in `KNOWN_BROKEN`. Fixing one means taking it off the list.
 - `json_and_ron_parse_to_the_same_value`: one value from both formats, with an optional field present and one left out.
 - `keys_follow_the_path`: how a path becomes a key.
 
@@ -44,6 +44,6 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 
 ## Gotchas
 
-- **Three files don't parse:** `soulrend:test` ([kinematics-rework](../todo/kinematics-rework.md)), `test:iron_axe` and `soulrend:basic` ([data-asset-check](../todo/data-asset-check.md)).
+- **Two files don't parse:** `test:iron_axe` and `soulrend:basic` ([data-asset-check](../todo/data-asset-check.md)).
 - **`levenshtein` is wrong:** two equal strings can get a distance above zero, because the insertion and substitution costs are swapped. Only the suggestions suffer ([data-asset-check](../todo/data-asset-check.md)).
 - **A new asset file may not be noticed** by cargo, which tracks only the files already embedded. Touch `game/crates/data/src/assets.rs` to rebuild.

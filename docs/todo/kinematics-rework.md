@@ -1,10 +1,10 @@
 # kinematics-rework
 
-Finish the kinematics rework that the last commits before the restructure began. Until it lands, creating an instance panics and the player isn't drawn.
+Finish the kinematics rework that the last commits before the restructure began. Creating an instance works since part 1; until part 2 lands, the player isn't drawn.
 
 - **Feature:** `kinematics` ([doc](../features/kinematics.md))
 - **Added:** 2026-12-22
-- **Progress:** 2/13 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 6/13 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** creating an instance starts play, and the player is drawn as a body that walks.
 
 ## Steps
@@ -13,13 +13,13 @@ Finish the kinematics rework that the last commits before the restructure began.
 
 - [x] Settle the format, and write it into [the spec](../spec/kinematics.md#the-files): the Kinematics format, Body sizes and Held weapon rows in [decisions](../decisions.md#decisions).
 - [x] Read RON: the loader takes `.ron` files beside `.json` ones, by the same type folders and keys ([data](../spec/data.md#from-json-to-ron)). Turn on `implicit_some`, so an optional field is written as its plain value. `AssetError` stops saying JSON. A test parses one value from both formats.
-- [ ] Bring the types up to the spec:
+- [x] Bring the types up to the spec:
   - Add `HeadRegistryData` (`width`, `height`, `weight`, `sprite`) with its registry and type folder, and `head: Option<String>` on the body.
   - Say in the comments that sizes and lengths are in blocks. `Movement::new` stops dividing by `TILE_SIZE`, and `draw_player` multiplies by it.
   - Take `weapon` out of `ArmPairRegistryData`. `ArmPair` in `sim` gets `weapon: Option<HeldWeapon>`.
-- [ ] Write the player's body in RON, all under the key `soulrend:test`: the body, torso, head, leg set and arm pair; four limbs; and the segments and joints they share. Take the sizes from `test.json`, divided by 128, and delete it. Take `soulrend:test` off `KNOWN_BROKEN`, and `embedded_assets_parse` passes.
-- [ ] Tests: `Player::new` works and its size is 0.5 x 1 blocks, and every key the body names is registered.
-- [ ] Checked in the running game: creating an instance starts play, and walking, jumping and landing work. The player is still not drawn. Update the docs that say it panics (`README.md`, [main-loop](../spec/main-loop.md#edge-cases), [kinematics](../spec/kinematics.md)) and CHANGELOG.md.
+- [x] Write the player's body in RON, all under the key `soulrend:test`: the body, torso, head, leg set and arm pair; four limbs; and the segments and joints they share. Take the sizes from `test.json`, divided by 128, and delete it. Take `soulrend:test` off `KNOWN_BROKEN`, and `embedded_assets_parse` passes.
+- [x] Tests: `Player::new` works and its size is 0.5 x 1 blocks, and every key the body names is registered.
+- [x] Checked in the running game: creating an instance starts play, and walking, jumping and landing work. The player is still not drawn. Update the docs that say it panics (`README.md`, [main-loop](../spec/main-loop.md#edge-cases), [kinematics](../spec/kinematics.md)) and CHANGELOG.md.
 
 ### Part 2: the player is drawn
 
@@ -48,3 +48,5 @@ After [rendering-wgpu](rendering-wgpu.md), so that limbs are only ever drawn wit
 - 2026-12-22: the steps of part 2 are inferred from the types and their comments. Check them against the owner's plan.
 - 2026-12-22: updated for the settled format and split around the wgpu rewrite. The head's fields and its place on top of the torso are proposals.
 - 2026-12-22: `test.json` names sprites that don't exist. The keys of the textures in `game/assets/test/limbs/` leave the folder out: `test:basalt_top`, `test:deepslate` and `test:acacia_log`. `iron_bars`, `deepslate_bricks` and `reinforced_deepslate_top` aren't in `game/assets/`.
+- 2026-12-22: part 1 is done. `test.json` gave the sizes and the limbs' weights. The rest of the body's numbers are first guesses to tune when it is drawn: the torso is centred in the hitbox (`vertical_offset` 0), which leaves the head just inside its top; `walk_speed` is 0.2 s and `friction` 1 for each leg; a limb's weight is split between its segments and joints; joints are as wide as their limb. The missing sprites are replaced with `test:acacia_log` (arms), `test:deepslate` (legs) and `test:basalt_top` (joints).
+- 2026-12-22: the legs are 60 canvas pixels long and the hips about 37 above the ground, so the knees are well bent when standing, as in the old version.

@@ -1,7 +1,5 @@
 use serde::Deserialize;
 
-use crate::items::HeldWeapon;
-
 //===========================================================================================================
 //
 //  #####    #####   ####    ##   ####  ######  #####    ##    ##        ####      ###    ######    ###
@@ -12,11 +10,14 @@ use crate::items::HeldWeapon;
 //
 //===========================================================================================================
 
+// Sizes and lengths are in blocks, except those marked as a fraction of the hitbox.
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct KinematicsRegistryData {
-    pub width: f32,
-    pub height: f32,
+    pub width: f32,               // Of the hitbox, in blocks
+    pub height: f32,              // Of the hitbox, in blocks
     pub torso: String,            //TorsoRegistryData
+    pub head: Option<String>,     //HeadRegistryData, left out for a creature with no head
     pub leg_set: String,          //LegSetRegistryData,
     pub arm_pairs: Vec<String>,   //ArmPairRegistryData,
     pub other_limbs: Vec<String>, //LimbRegistryData
@@ -30,6 +31,15 @@ pub struct TorsoRegistryData {
     pub sprite: String,
 }
 
+/// Drawn on top of the torso.
+#[derive(Debug, Clone, Deserialize)]
+pub struct HeadRegistryData {
+    pub width: f32,  // In blocks
+    pub height: f32, // In blocks
+    pub weight: f32,
+    pub sprite: String,
+}
+
 #[derive(Debug, Clone, Deserialize)]
 pub struct LegSetRegistryData {
     pub legs: Vec<String>,  //LimbRegistryData
@@ -40,7 +50,6 @@ pub struct LegSetRegistryData {
 #[derive(Debug, Clone, Deserialize)]
 pub struct ArmPairRegistryData {
     pub arms: (String, String), //(LimbRegistryData, LimbRegistryData),
-    pub weapon: HeldWeapon,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -55,16 +64,16 @@ pub struct LimbRegistryData {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct SegmentRegistryData {
-    pub length: f32,
-    pub width: f32,
+    pub length: f32, // In blocks
+    pub width: f32,  // In blocks
     pub weight: f32,
     pub sprite: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct JointRegistryData {
-    pub length: f32,
-    pub width: f32,
+    pub length: f32, // In blocks
+    pub width: f32,  // In blocks
     pub weight: f32,
     pub sprite: String,
     pub balance: JointBalance,
@@ -76,3 +85,6 @@ pub enum JointBalance {
     Midpoint,   // Midpoint angle between the segment above and the segment below.
     Controlled, // Ignore angle balancing, used for hands because those lock to held weapons.
 }
+
+#[cfg(test)]
+mod tests;

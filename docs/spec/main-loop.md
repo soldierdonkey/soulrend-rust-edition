@@ -69,7 +69,6 @@ The simulation will step 60 times a second, each step 1/60 s long, apart from dr
 ## Edge cases
 
 - **A long frame** moves the player by its whole length in one step. At 60 fps that is small; after a stall a fast body can pass through a tile.
-- **Creating an instance** panics until [kinematics-rework](../todo/kinematics-rework.md) lands, because `Player::new` looks up `soulrend:test`, which doesn't parse.
 
 ## Deferred
 

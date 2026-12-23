@@ -21,8 +21,7 @@ fn arena() -> SceneMap {
     map
 }
 
-/// Built by hand: `Movement::new` reads `soulrend:test`, which doesn't parse
-/// yet (docs/todo/kinematics-rework.md).
+/// Built by hand, so a change to a body's file doesn't move these tests.
 fn body_at(x: f32, y: f32) -> Movement {
     Movement {
         position: Vec2::new(x, y),

@@ -2,7 +2,7 @@
 
 A 2D, side-view, roguelite remake of the Minecraft modpack *Soulrend - Dark Fantasy RPG Soulslike*, written in Rust with [macroquad](https://docs.rs/macroquad/latest/macroquad/), and moving to wgpu ([decisions](docs/decisions.md#decisions)). What it is and why: [docs/vision.md](docs/vision.md).
 
-**Status:** early. The main menu, the instance screens, tile scenes with generated hills, movement and collision, the inventory's data and item tooltips exist. The character's kinematics are partway through a rework, and until it lands, creating an instance stops the game with an error ([kinematics-rework](docs/todo/kinematics-rework.md)).
+**Status:** early. The main menu, the instance screens, tile scenes with generated hills, movement and collision, the inventory's data and item tooltips exist. The character's kinematics are partway through a rework, and until it lands, the player isn't drawn ([kinematics-rework](docs/todo/kinematics-rework.md)).
 
 ## Repository layout
 

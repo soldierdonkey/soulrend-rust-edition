@@ -39,3 +39,6 @@ impl Player {
             .update(&self.actions, scene, delta_time);
     }
 }
+
+#[cfg(test)]
+mod tests;

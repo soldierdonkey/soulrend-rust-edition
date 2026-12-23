@@ -1,0 +1,5 @@
+(
+    legs: ["soulrend:test/leg_left", "soulrend:test/leg_right"],
+    walk_speed: 0.2,
+    friction: [1.0, 1.0],
+)

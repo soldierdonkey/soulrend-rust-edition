@@ -26,8 +26,8 @@ pub fn draw_player(
     let (camera_x, camera_y) = central_coordinates;
 
     // Render target pixel sizes for high-res combat sprite sheets
-    let visual_width = registry.width;
-    let visual_height = registry.height;
+    let visual_width = registry.width * TILE_SIZE;
+    let visual_height = registry.height * TILE_SIZE;
 
     let view_width_blocks = LOGICAL_WIDTH / TILE_SIZE;
     let view_height_blocks = LOGICAL_HEIGHT / TILE_SIZE;
@@ -43,8 +43,8 @@ pub fn draw_player(
     screen_top = screen_top.clamp(0.0, max_screen_top.max(0.0));
 
     // Scale your physics bounding dimensions into matching pixel structures
-    let physics_w_px = registry.width;
-    let physics_h_px = registry.height;
+    let physics_w_px = registry.width * TILE_SIZE;
+    let physics_h_px = registry.height * TILE_SIZE;
 
     // Apply visual buffer offsets so larger combat sprites frame the rigid bounding box accurately
     let waist_offset_x = (visual_width - physics_w_px) / 2.0;

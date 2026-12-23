@@ -1,3 +1,4 @@
+use data::items::HeldWeapon;
 use serde::Deserialize;
 
 //====================================================================================================================
@@ -27,6 +28,7 @@ pub struct LegSet {
 #[derive(Debug, Clone, Deserialize, Default)]
 pub struct ArmPair {
     pub arms: (Limb, Limb),
+    pub weapon: Option<HeldWeapon>, // Held by this creature, not part of its body's files
 }
 
 #[derive(Debug, Clone, Deserialize, Default)]

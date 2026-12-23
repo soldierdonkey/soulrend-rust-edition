@@ -1,0 +1,7 @@
+(
+    connection_point: (0.078, 0.266),
+    upper: "soulrend:test/arm",
+    lower: "soulrend:test/arm",
+    connection: "soulrend:test/hand",
+    bend: "soulrend:test/elbow",
+)

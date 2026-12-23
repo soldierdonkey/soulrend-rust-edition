@@ -1,13 +1,16 @@
 # kinematics
 
-A creature's body as segments and joints. Partway through a rework: types only. Behaviour is in the spec: [kinematics](../spec/kinematics.md).
+A creature's body as segments and joints. Partway through a rework: the types and the player's body exist, and nothing poses or draws it. Behaviour is in the spec: [kinematics](../spec/kinematics.md).
 
 ## Files
 
 - `game/crates/data/src/kinematics.rs`: the registry types
+- `game/crates/data/src/kinematics/tests.rs`: their tests
 - `game/crates/sim/src/kinematics.rs`: the per-creature state
 - `game/crates/sim/src/kinematics.rs.disabled`: the version before the rework, commented out and not compiled
-- `game/assets/soulrend/kinematics/`, `game/assets/soulrend/pose/`, `game/assets/test/demo/`, `game/assets/test/limbs/`: bodies, poses and limb textures
+- `game/assets/soulrend/kinematics/`: the player's body, `soulrend:test`
+- `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/`: its parts
+- `game/assets/soulrend/pose/`, `game/assets/test/demo/`, `game/assets/test/limbs/`: old poses, an unloaded body, and limb textures
 
 ## How it works
 
@@ -15,16 +18,29 @@ Only `width` and `height` are read, by `Movement::new`. What is left to do is in
 
 ## Config / tunables
 
-None.
+The player's body, in `game/assets/soulrend/`. Only the hitbox has an effect yet.
+
+| Key | File | Default | Effect |
+| --- | --- | --- | --- |
+| `width`, `height` | `kinematics/test.ron` | 0.5, 1 blocks | The hitbox |
+| `width`, `height`, `vertical_offset` | `torso/test.ron` | 0.84375, 0.46875, 0 of the hitbox | The torso's size and place |
+| `width`, `height`, `weight` | `head/test.ron` | 0.25, 0.25 blocks, 5 | The head |
+| `walk_speed` | `legs/test.ron` | 0.2 s | Time per leg switch |
+| `friction` | `legs/test.ron` | 1 per leg | Leg drag in the walk |
+| `connection_point` | `limbs/test/*.ron` | per limb, of the hitbox | Shoulders and hips |
+| `length`, `width`, `weight` | `segments/test/*.ron`, `joints/test/*.ron` | per part, blocks | Half limbs, and the joints over them |
 
 ## Tests
 
-None yet.
+- `every_key_the_players_body_names_is_registered`: every part and sprite, from the body down to the joints.
+- `a_new_player_is_half_a_block_wide_and_one_tall` (`game/crates/sim/src/player/tests.rs`): `Player::new` works, and takes its size from the body.
 
 ## Changes
 
+- 2026-12-22: the player's body is in RON, in the new format, so creating an instance works. Added `HeadRegistryData`; sizes are in blocks; the held weapon moved from `ArmPairRegistryData` to `ArmPair`. By hand, in a windowed scratch copy with scripted keys and a fixed 60 Hz step: creating an instance, walking both ways, a jump and its landing, and leaving.
 - 2026-12-22: the rework's types split between `data` (registry) and `sim` (state), with their fields made public. Nothing was finished or fixed.
 
 ## Gotchas
 
-- `soulrend:test` is in the old format, so creating an instance panics. It did before the restructure too.
+- The parts of a body share its key, so search by type folder as well as key.
+- The torso has no weight: its type has no field for the old body's 20.

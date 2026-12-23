@@ -406,6 +406,13 @@ declare_registries! {
             folders: ["torso", "torsos", "body", "bodies", "chest", "chests"],
             dump: dump_detailed("TORSO DATABASE"),
         },
+        head: HeadRegistryData => {
+            static: HEAD_REGISTRY,
+            mod: head,
+            label: "Heads",
+            folders: ["head", "heads"],
+            dump: dump_detailed("HEAD DATABASE"),
+        },
         legset: LegSetRegistryData => {
             static: LEG_SET_REGISTRY,
             mod: legset,
@@ -449,9 +456,9 @@ mod tests {
     use super::*;
 
     /// Files known not to parse, each with an open todo
-    /// (docs/todo/data-asset-check.md, docs/todo/kinematics-rework.md). Take a
-    /// key out when its file is fixed; never add one to get a change through.
-    const KNOWN_BROKEN: [&str; 3] = ["soulrend:basic", "soulrend:test", "test:iron_axe"];
+    /// (docs/todo/data-asset-check.md). Take a key out when its file is fixed;
+    /// never add one to get a change through.
+    const KNOWN_BROKEN: [&str; 2] = ["soulrend:basic", "test:iron_axe"];
 
     #[test]
     fn embedded_assets_parse() {

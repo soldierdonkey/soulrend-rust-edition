@@ -1,5 +1,4 @@
 use data::assets;
-use data::consts::TILE_SIZE;
 use glam::Vec2;
 use serde::Deserialize;
 
@@ -35,10 +34,7 @@ impl Movement {
             is_grounded: false,
             friction: 25.0,
             kinematics_id: kinematics_id.to_string(),
-            size: Vec2::new(
-                kinematics_data.width / TILE_SIZE,
-                kinematics_data.height / TILE_SIZE,
-            ),
+            size: Vec2::new(kinematics_data.width, kinematics_data.height),
         }
     }
 
