@@ -38,7 +38,7 @@ The wgpu code that draws is built beside that, and the game doesn't use it yet. 
 ## Tests
 
 - `color/tests.rs`: a `Color`'s bytes, `hex_to_color`, and that the constants equal macroquad's.
-- `gpu/tests.rs`: `Gpu` opens with no window, and having no adapter, or a window that can't be drawn to, is an error. Opening with a real window isn't tested.
+- `gpu/tests.rs`: `Gpu` opens with no window, and having no adapter, or a window that can't be drawn to, is an error. Opening with a real window isn't tested. The tests have run only on Metal.
 - `canvas/tests.rs`: what is sent (a turn, a line's corners, which calls share a draw call, a window's format), and the exact pixels that come back, with no window: sprites, quarter turns, part of a sprite, the thickness of level and upright lines, positions between pixels, order, transparency, colours, and one canvas drawn onto another. They also cover `Gpu::read`.
 - `pixels/tests.rs`: each PNG colour type becomes RGBA, and a broken file is an error. Interlaced files aren't tested.
 - `sprites/tests.rs`: a baked sprite's exact pixels, each layer in its own palette, and its panics. Baked sprites are added to the PNGs, and replace one with the same key. Every PNG in `game/assets/` is loaded under its key, as macroquad's loader decodes it, and draws its own pixels with `Canvas`. No asset has a modular sprite, so the tests make their own; that `load` passes on the ones in the registry isn't tested. The baking tests use `soulrend:crimson`, so a change to its thresholds changes them.
@@ -46,6 +46,7 @@ The wgpu code that draws is built beside that, and the game doesn't use it yet. 
 
 ## Changes
 
+- 2026-12-23: wgpu can also use DirectX 12, for Windows machines with no Vulkan driver. The game still draws with macroquad.
 - 2026-12-23: PNGs are decoded with the new dependency `png`, and modular sprites are baked from the decoded images, not from textures read back. The game uses both now; the textures are still macroquad's. A broken PNG's panic names its key, and baked sprites are no longer smoothed.
 - 2026-12-23: `Gpu::read` reads a texture back into `Pixels`, and tests check what `Canvas` draws with no window.
 - 2026-12-23: `Canvas` draws sprites, rectangles and lines with wgpu. The game still draws with macroquad.
@@ -57,6 +58,7 @@ The wgpu code that draws is built beside that, and the game doesn't use it yet. 
 ## Gotchas
 
 - The `gpu` and `canvas` tests, and `every_sprite_draws_its_own_pixels`, need a GPU or a software graphics driver, and fail without one.
+- DirectX 12 has never been run, only type-checked for Windows from macOS. On a Windows machine with a Vulkan driver, the tests use Vulkan.
 - A `Color` becomes bytes by dropping the fraction, not rounding ([rendering](../spec/rendering.md#model)).
 - Keep font sizes multiples of 8 ([rendering](../spec/rendering.md#the-font)).
 - `draw_scene` and `draw_player` each work out the view's corner. Keep the two the same.

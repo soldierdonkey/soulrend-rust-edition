@@ -78,7 +78,8 @@ None.
 - 2026-12-22: `Gpu::with_surface` hasn't run with a real window yet, since `cargo test` has none. Its first real run is when the game switches over.
 - Inferred: `GpuError` is an enum with a hand-written `Display` that holds wgpu's message, with no error crate (mirrors `AssetError` in `game/crates/data/src/assets.rs`). Its messages start with "Graphics Error:" (mirrors `game/crates/data/src/debug.rs`).
 - Inferred: a lost device panics with a message instead of being made again (mirrors `global_panic!` in `game/crates/data/src/debug.rs`).
-- Inferred: wgpu's backends are Metal and Vulkan only, for macOS and for Linux in CI (mirrors the platforms in [general-headless-workflow](general-headless-workflow.md)).
+- 2026-12-23: wgpu's backends are Metal, Vulkan and DirectX 12 (the Graphics backends row above). Vulkan is also for Linux in CI ([general-headless-workflow](general-headless-workflow.md)). On Windows, Vulkan is used before DirectX 12 for the same kind of GPU. No DLL has to be shipped: wgpu uses the shader compiler that comes with Windows.
+- 2026-12-23: DirectX 12 has never been run. From macOS, the workspace only type-checks for Windows (`cargo +stable check --target x86_64-pc-windows-msvc`, where that toolchain has the target).
 - Inferred: a real GPU is preferred to a software driver, and a discrete one to an integrated one. Nothing in the repo sets a precedent.
 - Inferred: `Gpu`'s tests are in `gpu/tests.rs` (mirrors `game/crates/render/src/color/tests.rs`).
 - Inferred: `Painter` holds what is made once (the pipelines, the sampler, a white pixel) and makes the sprites, and a `Canvas` lasts for one picture and is sent by `finish` (mirrors the Drawing calls row above).
