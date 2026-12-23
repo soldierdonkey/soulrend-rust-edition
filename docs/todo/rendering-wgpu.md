@@ -29,9 +29,6 @@ The choices are the Engine, 2D drawing, Window and input, Text and Rewrite order
 - **On a Mac, should the window's colours stay as vivid as they were, or be converted to standard (sRGB) colours?** Blocks nothing. macroquad's window most likely wasn't colour-managed (not measured), so a wide-gamut screen, such as a MacBook's, shows colours more vivid than an image viewer does.
   1. As they were (recommended, and built): the game looks as before. Colours vary a little between displays.
   2. Standard colours: the same on every Mac, and as in a saved PNG, but slightly duller than before on such a screen. To choose it, use `SurfaceColorSpace::Auto` on every system for `color_space` in `game/crates/render/src/window_surface.rs`.
-- **`README.md` says "Licensed under the terms in LICENSE", but that file (GPL 3) was deleted in 15c87ae, "removed old files". What should change?** Blocks nothing; until it's settled, the link is broken.
-  1. Restore the file (recommended, since the README still relies on it): `git checkout 15c87ae^ -- LICENSE`, and list it in the [feature map](../feature-map.md) again.
-  2. Take the sentence out of `README.md`. The repo then states no licence.
 
 ## Steps
 

@@ -42,5 +42,3 @@ The build and test commands are in rule 7 of [AGENTS.md](AGENTS.md).
 For now the game uses textures from [Faithful 32x](https://www.curseforge.com/minecraft/texture-packs/faithful-32x). They are for development only.
 
 The font, Soulrend MC, was made by the project owner.
-
-Licensed under the terms in [LICENSE](LICENSE).
