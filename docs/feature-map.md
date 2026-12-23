@@ -83,6 +83,8 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | rendering | `game/crates/render/src/threepatch.rs` | `draw_3_patch_window` |
 | rendering | `game/crates/render/src/rich_text.rs` | `draw_rich_text` |
 | rendering | `game/crates/render/src/text.rs` | `draw_line_of_text` and `measure_line_of_text` |
+| rendering | `game/crates/render/src/gpu.rs` | `Gpu`, the wgpu device and queue, and `GpuError` |
+| rendering | `game/crates/render/src/gpu/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/color.rs` | `Color`, its constants, and its bytes |
 | rendering | `game/crates/render/src/color/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/hex_to_color.rs` | A hex number into a `Color` |
