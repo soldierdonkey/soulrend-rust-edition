@@ -1,5 +1,5 @@
 //! Embedded assets, the serde types they parse into, and the registries that
-//! hold them. No macroquad: textures and fonts are made in `render`.
+//! hold them. It needs no window: textures and the font are made in `render`.
 
 pub mod assets;
 pub mod consts;

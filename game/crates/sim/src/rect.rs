@@ -3,8 +3,7 @@ use glam::Vec2;
 #[cfg(test)]
 mod tests;
 
-/// An axis-aligned box. It behaves as macroquad's `Rect` does (touching edges
-/// overlap), without making `sim` depend on macroquad.
+/// An axis-aligned box: in blocks here, in pixels where it is drawn.
 #[derive(Clone, Copy, Debug, Default, PartialEq)]
 pub struct Rect {
     pub x: f32,
@@ -29,6 +28,7 @@ impl Rect {
     pub fn bottom(&self) -> f32 {
         self.y + self.h
     }
+    /// Boxes that only touch overlap.
     pub fn overlaps(&self, other: &Rect) -> bool {
         self.left() <= other.right()
             && self.right() >= other.left()

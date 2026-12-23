@@ -30,8 +30,8 @@ impl Color {
             a as f32 / 255.0,
         )
     }
-    /// Drops the fraction rather than rounding, as macroquad did: `RED` is
-    /// 229, 40, 56. A colour made by `from_rgba` gives its own bytes back.
+    /// Drops the fraction rather than rounding: `RED` is 229, 40, 56. A colour
+    /// made by `from_rgba` gives its own bytes back.
     pub fn to_bytes(self) -> [u8; 4] {
         [self.r, self.g, self.b, self.a].map(|channel| (channel * 255.0) as u8)
     }
