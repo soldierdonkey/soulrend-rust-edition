@@ -64,8 +64,10 @@ impl WindowSurface {
     /// and shows it. This waits for the display when pictures come faster than
     /// it can show them.
     ///
-    /// False means that nothing was drawn or waited for: the window is hidden,
-    /// or its surface has just been made again. Try again a little later.
+    /// False means that nothing was drawn: the window is hidden, its surface has
+    /// just been set up again, or the display had no room for a picture in time.
+    /// That last one can take a second (on Vulkan); the others don't wait. Try
+    /// again a little later.
     pub fn show(
         &mut self,
         painter: &Painter,
