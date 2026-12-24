@@ -316,7 +316,8 @@ pub struct Playback {
 }
 
 impl Playback {
-    /// Reads the file, and warns on stderr if another build recorded it. It ends with the replay, or at `ticks` if that is later.
+    /// Reads the file, and warns on stderr if another build recorded it. `ticks`
+    /// is as for `new`.
     pub fn load(path: &Path, ticks: Option<u32>) -> Result<Self, String> {
         let replay = fs::read_to_string(path)
             .map_err(|error| error.to_string())

@@ -4,7 +4,7 @@ Record the `Actions` of a run and play them back exactly. The owner can record a
 
 - **Feature:** `debug-tools` ([doc](../features/debug-tools.md))
 - **Added:** 2026-12-22
-- **Progress:** 7/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 9/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** a run recorded in a window ends in the same state digest when it is played back headless.
 
 ## Decisions
@@ -35,20 +35,33 @@ Settled on 2026-12-23. Change them here if the plan changes.
 - [x] Refuse another version, and warn about another build. A script written by hand may leave the build out.
 - [x] Record the slot swaps too, or refuse to record while a screen is open. Say which in [the spec](../spec/debug-tools.md#replays).
 - [x] Tests: a recorded run and its replay end the same, and a hand-written script jumps the `gap` scene.
-- [ ] Document the format in the spec, with a short example an agent can copy, and mark it built.
-- [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
+- [x] Document the format in the spec, with a short example an agent can copy, and mark it built.
+- [x] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 - [ ] Checked by the owner in the running game ([the list](#to-check-in-the-running-game)). An agent can't open the window, and the todo is done when a run recorded in it plays back to the same digest.
 
 ## To check in the running game
 
-Written with the last step that builds something.
+From `game/`. The first two are the todo's done-when. The game opens fullscreen.
+
+- [ ] `cargo run -- --record target/replays/a.ron`. Make an instance, walk, jump, tap W quickly, press R, then press Escape. The terminal says `Recorded … ticks to 'target/replays/a.ron'.`, and the game is still open. Close it.
+- [ ] `cargo run -- --headless --script target/replays/a.ron`. It prints the same `digest` as the one at the end of the file, and there is no `Replay Warning`.
+- [ ] `cargo run -- --script target/replays/a.ron`. The same run plays, W, A, S, D and R do nothing, and the window closes at the end with no warning.
+- [ ] The same, with Escape halfway. The instance manager shows, and a new instance can be made and played with the keys.
+- [ ] `cargo run -- --record target/replays/b.ron --test-scene gap`. Walk, leave fullscreen and use the close button. The terminal says `Recorded`. Play it with `--headless --script`: no warning.
+- [ ] The same, ending with Cmd+Q in place of the close button.
+- [ ] `cargo run -- --record target/replays/c.ron`. Play two instances, one after the other, and then `cargo run -- --script target/replays/c.ron`. It is the second one.
+- [ ] `cargo run -- --script crates/game/tests/scripts/jump_the_gap.ron`. The player runs, jumps the gap and stops, and the window closes.
 
 ## Files
 
-- `game/crates/game/src/replay.rs` (new)
+- `game/crates/game/src/replay.rs`, `game/crates/game/build.rs`, `game/crates/game/tests/scripts/jump_the_gap.ron`
 - `game/crates/sim/src/player/actions.rs`, `game/crates/sim/src/helper/direction.rs`
 - `game/crates/game/src/args.rs`, `game/crates/game/src/headless.rs`, `game/crates/game/src/main.rs`, `game/crates/game/src/app.rs`
+- `game/crates/game/src/runtime.rs`, `game/crates/game/src/state.rs`, `game/crates/game/src/in_game.rs`, `game/crates/game/src/frame.rs`
+- `game/crates/game/src/menu/screen.rs`, `game/crates/data/src/ui.rs`, `game/crates/data/src/items/armor.rs`
 
 ## Notes
 
+- 2026-12-23: only the check in the running game is left. Three recordings, made by a test through the calls the window makes, were played by the program with `--headless --script`, and ended in the same digests.
+- 2026-12-23: a later option that changes what a run does, such as `--data`, has to be in the replay or be refused with `--record`, since the build doesn't cover it.
 - 2026-12-22: after `debug-tools-test-scenes` (done, [debug-tools](../features/debug-tools.md)).

@@ -69,6 +69,7 @@ No numbers to tune. `VERSION` in `replay.rs` is the replay format's version. The
 
 ## Changes
 
+- 2026-12-23: replays are built (`debug-tools-replays`). Not checked in the running game yet ([the list](../todo/debug-tools-replays.md#to-check-in-the-running-game)).
 - 2026-12-23: a replay has the slot swaps too.
 - 2026-12-23: added `--record PATH`. Tested by the calls the window makes, not by opening it.
 - 2026-12-23: `--script` works in the window too. Tested by the calls the window makes, not by opening it.

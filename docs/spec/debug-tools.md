@@ -123,7 +123,7 @@ Planned ([debug-tools-frame-log](../todo/debug-tools-frame-log.md)). The mean an
 
 ## Interfaces
 
-- **Reads:** the state `sim` holds.
+- **Reads:** the state `sim` holds, and a replay file.
 - **Writes:** stdout, the canvas, and the replay file, which only `app.rs` writes. No tool changes the simulation: a run with the tools on ends as one with them off.
 
 ## Tunables
@@ -132,7 +132,8 @@ None.
 
 ## Edge cases
 
-None.
+- **After Escape,** a script's window goes on as an ordinary game, which isn't recorded.
+- **A new instance left at once** is still the last one played, so its recording replaces the one before.
 
 ## Deferred
 
