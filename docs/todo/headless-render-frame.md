@@ -4,20 +4,20 @@ Save what a player would see at a tick as a PNG, so an agent can look at a chang
 
 - **Feature:** `headless-render` ([doc](../features/headless-render.md))
 - **Added:** 2026-12-22
-- **Progress:** 2/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 7/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --headless --test-scene wall --ticks 60 --out target/headless/wall.png` writes a 1920x1080 PNG, and an agent that reads it sees the scene.
 
 ## Steps
 
 - [x] Settle how the frame is made: offscreen by wgpu, with no window (the Headless frame row in [decisions](../decisions.md#decisions)).
 - [x] Move the canvas (making it, and drawing one frame of a state on it) out of `main` into one function that the loop and the headless run both call: `new_canvas` and `draw_frame` in `game/crates/game/src/frame.rs`. `Gpu::read` gives the pixels.
-- [ ] With `--out`, open the graphics device with `Gpu::headless`, run the ticks, draw the last state with `draw_frame`, read it with `Gpu::read`, and save it as a PNG. The `png` crate, which `render` has for decoding, also encodes. Create the folders. Without `--out` no graphics device opens. No window opens either way.
+- [x] With `--out`, open the graphics device with `Gpu::headless`, run the ticks, draw the last state with `draw_frame`, read it with `Gpu::read`, and save it as a PNG. The `png` crate, which `render` has for decoding, also encodes. Create the folders. Without `--out` no graphics device opens. No window opens either way.
 - [ ] Add `--camera X,Y`, in blocks, to look somewhere other than at the player.
-- [ ] Report a file that can't be written: exit 1 with a message that names it.
-- [ ] With no graphics driver, exit 1 with `GpuError`'s message, which says so.
-- [ ] A test that writes a PNG and checks its size and that it isn't one colour. Like the tests in `game/crates/game/src/frame/tests.rs`, it needs a GPU or a software driver but no window, so it isn't `#[ignore]`d.
+- [x] Report a file that can't be written: exit 1 with a message that names it.
+- [x] With no graphics driver, exit 1 with `GpuError`'s message, which says so.
+- [x] A test that writes a PNG and checks its size and that it isn't one colour. Like the tests in `game/crates/game/src/frame/tests.rs`, it needs a GPU or a software driver but no window, so it isn't `#[ignore]`d.
 - [ ] By hand: compare the PNG with the running game.
-- [ ] Mark it built in [the status table](../spec/headless-render.md#status), and add it to rule 7 of [AGENTS.md](../../AGENTS.md).
+- [x] Mark it built in [the status table](../spec/headless-render.md#status), and add it to rule 7 of [AGENTS.md](../../AGENTS.md).
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 
 ## Files
@@ -27,7 +27,10 @@ Save what a player would see at a tick as a PNG, so an agent can look at a chang
 
 ## Notes
 
+- 2026-12-23: Inferred: `--out` needs `--headless` (mirrors `--ticks` in `game/crates/game/src/args.rs`).
+- 2026-12-23: Inferred: the picture includes the red prompt (mirrors `draw_frame`: it is what a player would see).
+- 2026-12-23: Inferred: the graphics device opens before the simulation runs, and the dump is printed even if the PNG can't be written (mirrors the order in the third step, and the dump is right either way).
+- 2026-12-23: Inferred: the file is a PNG whatever its name ends in, and replaces one that is there. No precedent; the simplest rule.
 - 2026-12-23: the steps are rewritten for wgpu. `draw_frame` also runs the ticks due in the frame time it is given; at 0 it runs none, and with a new `InGameState` it draws the instance exactly as it is. The sprites are made by `sprites::init`, which needs a `Painter`; `graphics` in `game/crates/game/src/frame/tests.rs` shows the order.
-- 2026-12-23: until this is built, a test can draw a frame and check its pixels: `frame` in the same file.
 - 2026-12-22: the restructure compared frames in a scratch copy, saved from a small macroquad window. Two builds gave identical bytes.
 - 2026-12-22: after `headless-render-sim-run` and `rendering-wgpu` (both done).

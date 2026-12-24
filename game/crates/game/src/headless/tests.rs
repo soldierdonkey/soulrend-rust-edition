@@ -73,3 +73,12 @@ fn a_panic_is_caught_as_its_message() {
         Err("no axe".to_string())
     );
 }
+
+/// It is found before `quietly` is reached.
+#[test]
+fn no_graphics_driver_is_a_message() {
+    let no_adapter = || Err(GpuError::NoAdapter("None here.".to_string()));
+    let message = Drawing::open(no_adapter).err().unwrap();
+    assert!(message.contains("No graphics adapter found"), "{message}");
+    assert!(message.contains("None here."), "{message}");
+}

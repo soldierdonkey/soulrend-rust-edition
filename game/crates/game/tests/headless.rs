@@ -2,9 +2,15 @@
 //!
 //! Every command line here has `--headless` or `--help`. One with neither can
 //! open the game fullscreen if its parsing breaks: test those in `args/tests.rs`.
+//!
+//! The runs with `--out` need a GPU or a software graphics driver.
 
+use std::collections::HashSet;
+use std::fs;
+use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+use render::pixels::Pixels;
 use serde::Deserialize;
 
 /// A state dump, as a program that reads one would write it.
@@ -127,6 +133,78 @@ fn an_unknown_test_scene_lists_the_ones_there_are() {
     assert!(stderr.contains("'nope'") && stderr.contains(scenes));
 }
 
+const BACKGROUND: [u8; 4] = [20, 20, 25, 255];
+
+/// An empty folder for one test's files.
+fn folder(test: &str) -> PathBuf {
+    let folder = Path::new(env!("CARGO_TARGET_TMPDIR")).join(test);
+    let _ = fs::remove_dir_all(&folder);
+    fs::create_dir_all(&folder).unwrap();
+    folder
+}
+
+/// The state that a run ends in, and the picture it saves at `path`.
+fn picture(args: &[&str], path: &Path) -> (State, Pixels) {
+    let out = ["--headless", "--out", path.to_str().unwrap()];
+    let state = states(&[&out, args].concat()).pop().unwrap();
+    (state, Pixels::from_png(&fs::read(path).unwrap()).unwrap())
+}
+
+#[test]
+fn out_saves_the_last_tick_as_a_png() {
+    // Two folders that aren't there yet.
+    let path = folder("out_saves").join("a/b/wall.png");
+    let (state, picture) = picture(&["--test-scene", "wall"], &path);
+    assert_eq!((state.scene.as_str(), state.tick), ("wall", 60));
+    assert_eq!((picture.width, picture.height), (1920, 1080));
+    let pixels = picture.bytes.as_chunks::<4>().0;
+    let colours: HashSet<&[u8; 4]> = pixels.iter().collect();
+    assert!(colours.len() > 10, "{} colours", colours.len());
+    assert!(colours.iter().all(|colour| colour[3] == 255));
+    // The wall is the map's column 12, and the view starts at column 1.
+    let row = |x| picture.get(x, 300);
+    assert_eq!([row(1407), row(1536)], [BACKGROUND; 2]);
+    assert_ne!(row(1450), BACKGROUND);
+}
+
+/// Not between the last two, as in the window. A tick of walking is 15 pixels.
+#[test]
+fn the_picture_is_of_the_last_tick_itself() {
+    let path = folder("last_tick").join("walk.png");
+    let (state, picture) = picture(&["--ticks", "20", "--hold", "right"], &path);
+    // The view is still at the map's left edge. The head's sprite is 32 pixels
+    // into the hitbox, and nothing else near it is on this row.
+    let hitbox = (state.creatures[0].position.x * 128.0).round() as u32;
+    let head = (700..1000).find(|&x| picture.get(x, 432) != BACKGROUND);
+    assert_eq!(head, Some(hitbox + 32));
+}
+
+#[test]
+fn a_picture_changes_nothing_in_the_dump() {
+    let path = folder("same_dump").join("a.png");
+    let args = ["--headless", "--ticks", "30", "--every", "10"];
+    let out = [&args[..], &["--out", path.to_str().unwrap()]].concat();
+    assert_eq!(text(&game(&out).stdout), text(&game(&args).stdout));
+}
+
+#[test]
+fn a_picture_that_cant_be_written_is_named() {
+    let folder = folder("cant_write");
+    let file = folder.join("file");
+    fs::write(&file, "").unwrap();
+    // In a file as if it were a folder, and in place of a folder.
+    for path in [file.join("a.png"), folder] {
+        let path = path.to_str().unwrap();
+        let output = game(&["--headless", "--ticks", "5", "--out", path]);
+        let stderr = text(&output.stderr);
+        assert_eq!(output.status.code(), Some(1), "{stderr}");
+        assert!(stderr.contains(&format!("Could not write '{path}'")));
+        assert!(!stderr.contains("panicked"), "{stderr}");
+        // The state is right all the same.
+        assert!(text(&output.stdout).contains("tick:5,"));
+    }
+}
+
 #[test]
 fn the_same_run_prints_the_same() {
     let run = || game(&["--headless", "--ticks", "120"]).stdout;
@@ -143,7 +221,7 @@ fn help_goes_to_stdout() {
 
 #[test]
 fn a_bad_command_line_exits_2_with_the_usage_on_stderr() {
-    let cases: [&[&str]; 8] = [
+    let cases: [&[&str]; 9] = [
         &["--headless", "--nonsense"],
         &["--headless", "--ticks"],
         &["--headless", "--ticks", "-1"],
@@ -151,6 +229,7 @@ fn a_bad_command_line_exits_2_with_the_usage_on_stderr() {
         &["--headless", "--every", "0"],
         &["--headless", "--hold", "jump"],
         &["--headless", "--hold", "up,down"],
+        &["--headless", "--out"],
         &["--headless", "--check", "assets"],
     ];
     for args in cases {

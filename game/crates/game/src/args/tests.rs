@@ -92,6 +92,16 @@ fn hold_is_understood() {
 }
 
 #[test]
+fn out_is_understood() {
+    let expected = Args {
+        headless: true,
+        out: Some("some/a.png".into()),
+        ..Args::default()
+    };
+    assert_eq!(parse(&["--headless", "--out", "some/a.png"]), Ok(expected));
+}
+
+#[test]
 fn the_usage_has_the_default_number_of_ticks() {
     assert!(USAGE.contains(&format!("The default is {DEFAULT_TICKS}.")));
 }
@@ -122,7 +132,7 @@ fn the_usage_lists_the_test_scenes() {
 
 #[test]
 fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
-    let cases: [(&[&str], &str); 25] = [
+    let cases: [(&[&str], &str); 30] = [
         (&["--chek", "assets"], "Unknown option '--chek'."),
         (&["assets"], "Unknown option 'assets'."),
         (&["--check"], "'--check' needs a value."),
@@ -170,6 +180,14 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
             "'--hold' can't be 'up,left,down': those are opposite directions.",
         ),
         (&["--hold", "left"], "'--hold' needs '--headless'."),
+        (&["--headless", "--out"], "'--out' needs a value."),
+        (&["--headless", "--out", ""], "'--out' needs a value."),
+        (&["--out", "--headless"], "'--out' needs a value."),
+        (&["--out", "a.png"], "'--out' needs '--headless'."),
+        (
+            &["--check", "assets", "--out", "a.png"],
+            "'--out' needs '--headless'.",
+        ),
         (
             &["--check", "assets", "--headless"],
             "'--check' and '--headless' can't be used together.",

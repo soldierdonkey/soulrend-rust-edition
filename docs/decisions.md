@@ -32,7 +32,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Window resolution | The display's physical pixels (2026-12-23) ([main-loop](spec/main-loop.md#window-and-input)) |
 | Window colours on macOS | Not converted to sRGB, so as vivid as before wgpu (2026-12-23) ([rendering](spec/rendering.md#the-window)) |
 | Rewrite order | The wgpu rewrite comes after the kinematics asset files, once creating an instance works, and before limbs are solved or drawn (2026-12-22) ([roadmap](roadmap.md)) |
-| Headless frame | Drawn by wgpu to an offscreen texture, with no window (2026-12-22) ([headless-render](spec/headless-render.md#the-frame-planned)) |
+| Headless frame | Drawn by wgpu to an offscreen texture, with no window (2026-12-22) ([headless-render](spec/headless-render.md#the-frame)) |
 | Headless formats | Replays, scripts and state dumps are RON (2026-12-22) ([headless-render](spec/headless-render.md#formats)) |
 | Kinematics format | A body, torso, head (optional), leg set, arm pair, limb, segment and joint are each their own file, linked by key (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |
 | Body sizes | In blocks (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |

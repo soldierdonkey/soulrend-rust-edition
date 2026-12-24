@@ -2,7 +2,7 @@
 
 ## Summary
 
-The headless mode runs the game from the command line with no player, and writes what happened: the state as text, or a frame as a PNG. It exists so agents and CI can see and check a change (rule 7 of [AGENTS.md](../../AGENTS.md)). What is built is in [the status table](#status). A frame can already be drawn with no window, though no command does it yet ([the frame](#the-frame-planned)).
+The headless mode runs the game from the command line with no player, and writes what happened: the state as text, or a frame as a PNG. It exists so agents and CI can see and check a change (rule 7 of [AGENTS.md](../../AGENTS.md)). What is built is in [the status table](#status).
 
 ## Decisions
 
@@ -28,7 +28,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 | Check the assets | `cargo run -- --check assets` | no | built ([data](data.md#the-check)) |
 | Run the simulation | `cargo run -- --headless --ticks N --every N --hold KEYS` | no | built ([a run](#a-run)) |
 | Run it in a test scene | the same, with `--test-scene NAME` | no | built ([debug-tools](debug-tools.md#test-scenes)) |
-| Save a frame | the same, with `--out PATH` | no, but a graphics driver | [todo](../todo/headless-render-frame.md) |
+| Save a frame | the same, with `--out PATH` | no, but a graphics driver | built ([the frame](#the-frame)) |
 | Play a script | the same, with `--script PATH` | no, unless with `--out` | [todo](../todo/debug-tools-replays.md) |
 | Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --out PATH` | as a frame | [todo](../todo/headless-render-screens.md) |
 | Draw the debug overlay | `--overlay` with `--out` | as a frame | [todo](../todo/debug-tools-overlay.md) |
@@ -42,7 +42,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 1. The command line is parsed before any window exists, and a headless run never opens one.
 2. `data::assets::init` runs. A file that doesn't parse is a warning on stderr.
 3. A new instance is made ([world](world.md#a-new-instance)), in a [test scene](debug-tools.md#test-scenes) with `--test-scene NAME`, and stepped `--ticks` times with no clock, by the same `sim::step` as the window, with empty `Actions` or those that `--hold` holds. A script's `Actions` are planned.
-4. The dump of the state it ends in goes to stdout. With `--out` (planned), the last tick is also drawn on the canvas by the normal code and saved.
+4. The dump of the state it ends in goes to stdout. With `--out PATH`, the last tick is then drawn and saved ([the frame](#the-frame)).
 
 With `--every N`, each tick that N divides is dumped as well, starting with tick 0, so a path can be followed. The last tick is always the last line, once.
 
@@ -71,11 +71,17 @@ State dumps are RON, and scripts and replays will be. Each line of dumps is a wh
 
 Two runs that end in the same state have the same digest, on the same source, toolchain and system. It isn't for comparing across systems, whose `sin` and `acos` can differ in the last digit, or across a change to a state type, whose field names are part of what is hashed.
 
-### The frame (planned)
+### The frame
 
-`draw_frame` draws a state on the canvas with no window, by the same code as the player's frames ([main-loop](main-loop.md#interfaces)), and `Gpu::read` gives its pixels ([rendering](rendering.md#the-2d-layer)). Both are built, and tests use them. What is left is the command that calls them and saves the pixels as a PNG.
+`--out PATH` saves what a player would see at the last tick, prompt included, as a PNG. `draw_frame` draws it by the same code as the player's frames ([main-loop](main-loop.md#interfaces)). With `--every N` there is still one picture, of the last tick.
 
-No window opens and no display is needed. It does need a graphics driver, which on a machine with no GPU, such as a CI runner, can be a software one.
+- **The picture is the canvas:** 1920x1080 whatever the display is, with the canvas's own numbers and no colour profile. A wide-gamut screen on macOS shows the game's window more vivid ([rendering](rendering.md#the-window)).
+- **It is of the tick itself.** The window draws between two ticks, up to one tick behind.
+- **The path** is relative to the current folder. Its folders are made, a file that is there is replaced, and the file is a PNG whatever its name ends in.
+
+No window opens and no display is needed. It does need a graphics driver, which on a machine with no GPU, such as a CI runner, can be a software one. The graphics device opens before the simulation runs, so with no driver nothing is printed on stdout. Without `--out` no graphics device opens.
+
+The same command gives the same picture on the same machine. Another GPU can differ at the edges of a turned limb, so compare two pictures from one machine, never with a saved one.
 
 ### Determinism
 
@@ -88,7 +94,7 @@ The same command line gives the same dumps on the same build. This rests on the 
 | 0 | The run finished and its output was written, or the check found no problem |
 | 1 | The check found a problem. Or the assets, the scene, the window, the graphics device or a file failed: the message on stderr names which |
 | 2 | Bad command line. What is wrong and the usage go to stderr |
-| 101 | A panic, which is a bug in the game. A headless run turns one into code 1 only while it makes the instance; one in a tick keeps its place in the code and its backtrace |
+| 101 | A panic, which is a bug in the game. A headless run turns one into code 1 only while it makes the instance or the sprites; one in a tick or while drawing keeps its place in the code and its backtrace |
 
 ## Interfaces
 
@@ -103,6 +109,7 @@ The command line's defaults, in the feature doc's [Config / tunables](../feature
 
 - **The start-up registry dump** is long and goes to stdout. A headless run leaves it out, so its output can be parsed.
 - **A new instance's player isn't grounded** until its first tick, though it stands on the ground: `is_grounded` is found by a step.
+- **A picture that can't be written** is an error, but the dump is on stdout by then, and is right.
 - **A headless frame's time isn't a performance figure.**
 
 ## Deferred

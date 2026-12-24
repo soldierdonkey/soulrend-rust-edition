@@ -5,6 +5,7 @@ mod tests;
 
 use std::fmt;
 use std::num::NonZeroU32;
+use std::path::PathBuf;
 use std::str::FromStr;
 
 use sim::helper::direction::Direction;
@@ -25,6 +26,8 @@ Options:
   --every N       Print the state at each Nth tick too, from tick 0. Needs --headless.
   --hold KEYS     Hold directions all through the run: left, right, up (which jumps)
                   or down, with commas between them. Needs --headless.
+  --out PATH      Save what a player would see at the last tick as a PNG. Needs --headless,
+                  and a GPU or a software graphics driver.
   --test-scene NAME
                   Start in a small map made to test movement, in the window or with
                   --headless. The window skips the menus. NAME is one of:
@@ -43,6 +46,8 @@ pub struct Args {
     pub every: Option<NonZeroU32>,
     /// The input held through the whole run.
     pub hold: Option<Actions>,
+    /// Where to save a picture of the last tick.
+    pub out: Option<PathBuf>,
     /// Where the window or the headless run starts, in place of the menus or a
     /// new instance.
     pub test_scene: Option<&'static TestScene>,
@@ -83,6 +88,7 @@ impl Args {
                 "--ticks" => parsed.ticks = Some(whole_number(&option, &mut args, 0)?),
                 "--every" => parsed.every = Some(whole_number(&option, &mut args, 1)?),
                 "--hold" => parsed.hold = Some(held(&value(&option, &mut args)?)?),
+                "--out" => parsed.out = Some(path(&option, &mut args)?),
                 "--test-scene" => {
                     parsed.test_scene = Some(test_scene(&value(&option, &mut args)?)?);
                 }
@@ -111,6 +117,7 @@ impl Args {
             ("--ticks", self.ticks.is_some()),
             ("--every", self.every.is_some()),
             ("--hold", self.hold.is_some()),
+            ("--out", self.out.is_some()),
         ];
         for (option, given) in headless_only {
             if given && !self.headless {
@@ -126,6 +133,16 @@ fn value(option: &str, args: &mut impl Iterator<Item = String>) -> Result<String
     args.next()
         .filter(|value| !value.starts_with("--"))
         .ok_or_else(|| ArgsError(format!("'{option}' needs a value.")))
+}
+
+/// The path after `option`. An empty one, as from an unset variable in a script,
+/// counts as left out.
+fn path(option: &str, args: &mut impl Iterator<Item = String>) -> Result<PathBuf, ArgsError> {
+    let path = value(option, args)?;
+    if path.is_empty() {
+        return Err(ArgsError(format!("'{option}' needs a value.")));
+    }
+    Ok(path.into())
 }
 
 /// The number after `option`. `lowest` is the least that `T` can hold.
