@@ -1,5 +1,6 @@
 use data::assets;
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use data::debug::debug_frame;
 use data::ui::{UiAction, WindowType};
 use glam::{Vec2, vec2};
 use render::canvas::{Canvas, SpriteParams};
@@ -71,9 +72,10 @@ impl Runtime {
                 self.open_instance_manager();
             }
             UiAction::SwitchItemWithMouse(slot) => {
-                println!("Item Switch Request Caught with binding: {:?}", slot);
+                if debug_frame() {
+                    println!("Item Switch Request Caught with binding: {:?}", slot);
+                }
                 if let InGame(in_game_state) = &mut self.current_state {
-                    println!("Item Switch Begun with binding: {:?}", slot);
                     in_game_state.swap_with_mouse(slot);
                 } else {
                     data::global_panic!(gamestate action)

@@ -19,7 +19,7 @@ The debug tools are the scenes, replays, overlay and logs that show what the sim
 
 ### The debug printout
 
-Period prints this frame's debug output to stdout: the player, window sizes, tooltip text, and the two slots of an item swap made in that frame.
+Period prints this frame's debug output to stdout: the player, window sizes, tooltip text, and a click on a slot in that frame, with the two slots it swaps.
 
 ### Test scenes
 

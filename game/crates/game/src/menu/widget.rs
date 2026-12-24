@@ -1,5 +1,6 @@
 use data::assets;
 use data::consts::{ITEM_SIZE, LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use data::debug::debug_frame;
 use data::ui::{UiAction, WidgetKind, WidgetList, WindowType};
 use glam::{Vec2, vec2};
 use render::canvas::{Canvas, SpriteParams};
@@ -168,10 +169,9 @@ impl Runtime {
                     //     Click Behaviour
                     // ===========================
                     if &Some(true) != disabled && is_hovered && mouse_clicked {
-                        println!(
-                            "Item Switch Request Registered with binding: {:?}",
-                            binding.clone()
-                        );
+                        if debug_frame() {
+                            println!("Item Switch Request Registered with binding: {binding:?}");
+                        }
                         click_action.push(UiAction::SwitchItemWithMouse(binding.clone()));
                     }
                 }

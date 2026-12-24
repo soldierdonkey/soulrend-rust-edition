@@ -28,6 +28,7 @@ The inventory, its slots and text buttons have no tests, and no key opens it in 
 
 ## Changes
 
+- 2026-12-23: a click on a slot prints only in a frame of the debug printout, so a headless run's stdout has only its result ([headless-render](headless-render.md)).
 - 2026-12-23: a click on a slot goes through `InGameState::swap_with_mouse`, so that a [replay](debug-tools.md#replays) has it. The swap is the same.
 - 2026-12-23: the instance creator calls `Instance::new` ([world](world.md)) in place of making the world itself. The instance is the same.
 - 2026-12-23: everything here takes the `Canvas` it draws on ([rendering](rendering.md)). The screens look the same.
