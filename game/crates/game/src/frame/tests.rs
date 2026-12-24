@@ -168,7 +168,7 @@ fn space_and_escape_move_one_state_at_a_time() {
 }
 
 #[test]
-fn the_player_walks_by_the_frame_time() {
+fn the_player_walks_only_when_time_passes() {
     /// Where the player is after `frames` frames of holding D.
     fn walk(frames: usize, frame_time: f32) -> f32 {
         let mut game = playing();
@@ -204,6 +204,28 @@ fn the_player_is_drawn_in_play() {
     let left = (state.instance.player.creature.movement.position.x * TILE_SIZE).round();
     let head = picture.get(left as u32 + 64, 412 + 36);
     assert_ne!(head, BACKGROUND_BYTES);
+}
+
+/// Half a tick after the first tick of holding D, the head is halfway along what
+/// the tick moved it.
+#[test]
+fn a_frame_between_two_ticks_draws_the_player_between_them() {
+    let (gpu, painter) = graphics();
+    let mut game = playing();
+    let inputs = pressing(Key::D);
+    let mut head = |frame_time: f32| {
+        let target = new_canvas(painter);
+        draw_frame(&mut game, painter, &target, &inputs, frame_time);
+        let picture = gpu.read(&target.texture);
+        // A row through the head, which nothing else is on near the player.
+        (500..700).find(|&x| picture.get(x, 432) != BACKGROUND_BYTES)
+    };
+    // The hitbox is at 4 blocks, and the head 32 pixels into it.
+    assert_eq!(head(0.0), Some(544));
+    // One tick, and none of the next: still where it was before the tick.
+    assert_eq!(head(1.0 / 60.0), Some(544));
+    // A tick at 7 blocks a second is 15 pixels.
+    assert_eq!(head(1.0 / 120.0), Some(551));
 }
 
 /// A new instance has an axe in the head slot, whose middle is at 400,210. The

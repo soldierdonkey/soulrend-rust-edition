@@ -32,12 +32,26 @@ fn a_and_d_cancel_out() {
 }
 
 #[test]
-fn r_dashes_only_in_the_frame_it_goes_down() {
+fn r_dashes_once_for_each_press() {
     let mut actions = Actions::new();
     update_controls(&mut actions, &inputs(&[Key::R], &[Key::R]));
     assert!(actions.dash);
+    // Another frame before the tick, with R let go.
+    update_controls(&mut actions, &inputs(&[], &[]));
+    assert!(actions.dash);
+    actions.clear_presses();
+    assert!(!actions.dash);
+    // Holding it isn't another press.
     update_controls(&mut actions, &inputs(&[Key::R], &[]));
     assert!(!actions.dash);
+}
+
+#[test]
+fn a_tick_uses_up_presses_and_not_held_keys() {
+    let mut actions = holding(&[Key::W, Key::A]);
+    actions.clear_presses();
+    assert_eq!(actions.vertical, Direction::Up);
+    assert_eq!(actions.direction, Direction::Left);
 }
 
 #[test]

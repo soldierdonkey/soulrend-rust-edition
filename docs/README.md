@@ -30,7 +30,7 @@ Use these words consistently in code, docs and commits.
 | three-patch | A window skin made from a corner, a side and a center texture, rotated to fill a rectangle |
 | screen | A data-driven menu (`UiScreenRegistryData`): a window and its widgets |
 | kinematics | A creature's body: torso, head, and legs, arms and other limbs made of segments and joints |
-| tick | One fixed step of the simulation. Planned: today the step is the frame ([main-loop-fixed-tick](todo/main-loop-fixed-tick.md)) |
+| tick | One fixed step of the simulation, a 60th of a second (`sim::step`). A frame runs none, one or several ([main-loop](spec/main-loop.md#the-tick)) |
 | headless | Run from the command line with no player at the keyboard, for agents and CI ([headless-render](spec/headless-render.md)) |
 
 ## Feature index

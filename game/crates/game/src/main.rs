@@ -15,6 +15,7 @@ mod input_state;
 mod menu;
 mod runtime;
 mod state;
+mod tick_clock;
 mod tooltip;
 
 /// The exit code of a bad command line (docs/spec/headless-render.md#exit-codes).

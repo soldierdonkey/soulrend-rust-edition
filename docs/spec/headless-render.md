@@ -55,7 +55,7 @@ No window opens and no display is needed. It does need a graphics driver, which 
 
 ### Determinism (planned)
 
-The same scene, ticks and script give the same dump on the same build. This needs the fixed tick, fixed seeds, and nothing in `sim` that reads the clock.
+The same scene, ticks and script give the same dump on the same build. This needs the fixed tick, which is built ([main-loop](main-loop.md#the-tick)), fixed seeds, and nothing in `sim` that reads the clock.
 
 ### Exit codes
 

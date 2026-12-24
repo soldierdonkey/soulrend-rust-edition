@@ -182,7 +182,7 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 - **`walk_speed`, `stride` and `pace_change` must be more than 0.** At a `walk_speed` of 0 the update would never end. The game doesn't check; a test does, for every leg set in `game/assets/`.
 - **A `stride` longer than the leg reaches** leaves the leg straight towards the foot's place.
 - **A knee can go below the ground** if the leg is long for the height of its hip, and it is then drawn over the tiles. The player's can't: with a thigh straight down, the lowest corner of the knee's sprite is at most 83 canvas pixels below the hip, and the ground is 102 below it.
-- **A long frame** can pass several landings in one update.
+- **A long step** can pass several landings in one update. Play never has one: its steps are all one [tick](main-loop.md#the-tick).
 - **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A torso, head or sprite that isn't registered makes `draw_player` panic the first time the body is drawn.
 
 ## Deferred

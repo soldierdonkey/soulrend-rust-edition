@@ -12,7 +12,7 @@ Movement turns the player's actions into velocity and position each step, and st
 ## Model
 
 - **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `acceleration` (unused), `kinematics_id`.
-- **`Actions`** (`sim`): what the player asks for: `direction`, `vertical`, `dash`.
+- **`Actions`** (`sim`): what the player asks for in one [tick](main-loop.md#the-tick): `direction`, `vertical`, `dash`.
 - **`Creature`** (`sim`): a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), and which `world` and `scene` it is in. **`Player`** holds one.
 - **`Rect`** (`sim`): an axis-aligned box. Touching edges count as overlapping. A point on the left or top edge is inside; one on the right or bottom edge isn't.
 
@@ -20,7 +20,7 @@ Movement turns the player's actions into velocity and position each step, and st
 
 ### A step
 
-`Movement::update(actions, scene_map, dt)`:
+`Movement::update(actions, scene_map, dt)`, where `dt` is always `TICK_TIME` in play:
 
 1. Left or right sets the horizontal velocity to the walk speed at once. With neither, `friction` brings it to zero.
 2. Up jumps, if grounded: the vertical velocity is set to the jump speed.
@@ -55,8 +55,8 @@ They move to the params file ([data-params-file](../todo/data-params-file.md)).
 
 - **The map's edge isn't solid:** a body walks off it and falls.
 - **A body that starts inside solid tiles** is moved out of them in its first step: upwards, or sideways if it is walking.
-- **A gap as wide as the body:** at 60 steps a second, a body one block wide walks over a gap one block wide. A step can end in line with the gap, but the body then drops by less than `skin`, so the next step carries it on and puts it back on top. The drop in one step is `gravity` × the step's length squared: 0.006 blocks at 60 steps a second, and more than `skin` below about 33, where the body can fall in. Dropped in line with the gap, it falls through.
-- **A step longer than a tile's width of movement** can pass through a tile; see the long frame in [main-loop](main-loop.md#edge-cases).
+- **A gap as wide as the body:** at 60 steps a second, a body one block wide walks over a gap one block wide. A step can end in line with the gap, but the body then drops by less than `skin`, so the next step carries it on and puts it back on top. The drop in one step is `gravity` × the step's length squared: 0.006 blocks at 60 steps a second, and more than `skin` below about 33, where the body could fall in. Play always steps 60 times a second. Dropped in line with the gap, it falls through.
+- **A body that moves further in one step than its own size and a tile's together** can pass through the tile. For the player that is 180 blocks/s down or 120 sideways.
 
 ## Deferred
 

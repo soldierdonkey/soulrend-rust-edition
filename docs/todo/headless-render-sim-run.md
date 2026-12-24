@@ -28,4 +28,4 @@ Run the simulation from the command line with no window, and print what happened
 
 ## Notes
 
-- 2026-12-22: after [main-loop-fixed-tick](main-loop-fixed-tick.md), which gives it `sim::step`. `Player::new` works. `args.rs` exists since 2026-12-23 ([headless-render](../features/headless-render.md)).
+- 2026-12-22: after [main-loop-fixed-tick](main-loop-fixed-tick.md), which gives it `sim::step` and `Instance::new`. `Player::new` works. `args.rs` exists since 2026-12-23 ([headless-render](../features/headless-render.md)).

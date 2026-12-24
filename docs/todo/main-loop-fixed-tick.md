@@ -4,7 +4,7 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 
 - **Feature:** `main-loop` ([doc](../features/main-loop.md))
 - **Added:** 2026-12-22
-- **Progress:** 4/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 9/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** the same actions give the same positions at any frame rate, a test shows it, and play looks as smooth as before.
 
 ## Steps
@@ -13,12 +13,12 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 - [x] Add `sim::step`: one tick over a simulation state in `sim` (the player and the environment), given `Actions`. Move that state out of `InGameState`, which keeps it as a field.
 - [x] Move the making of a new instance out of `instance_creator` into `sim`, so the menu and a headless run make the same one.
 - [x] Split `in_game` into reading input, stepping, and drawing.
-- [ ] Run ticks from an accumulator in the main loop. Cap the ticks in one frame and drop the rest, so a stall doesn't snowball.
-- [ ] Keep a press that falls between two ticks: `dash` is `inputs.is_pressed(Key::R)`, true for one frame only.
-- [ ] Draw between the last two ticks by the accumulator's remainder, so motion is smooth at any frame rate.
-- [ ] Tests: 600 ticks twice give equal states, and one stall of 100 ms doesn't pass the player through a tile.
+- [x] Run ticks from an accumulator in the main loop. Cap the ticks in one frame and drop the rest, so a stall doesn't snowball.
+- [x] Keep a press that falls between two ticks: `dash` is `inputs.is_pressed(Key::R)`, true for one frame only.
+- [x] Draw between the last two ticks by the accumulator's remainder, so motion is smooth at any frame rate.
+- [x] Tests: 600 ticks twice give equal states, and one stall of 100 ms doesn't pass the player through a tile.
 - [ ] Checked in the running game, on the owner's display.
-- [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
+- [x] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 
 ## Files
 
@@ -26,6 +26,7 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 - `game/crates/sim/src/instance.rs`, `game/crates/sim/src/instance/tests.rs`
 - `game/crates/sim/src/environment.rs`, `game/crates/sim/src/creature.rs`, `game/crates/sim/src/kinematics.rs`
 - `game/crates/game/src/app.rs`, `game/crates/game/src/frame.rs`, `game/crates/game/src/state.rs`, `game/crates/game/src/in_game.rs`
+- `game/crates/game/src/tick_clock.rs`, `game/crates/game/src/controls.rs`, `game/crates/sim/src/player/actions.rs`
 - `game/crates/game/src/menu/instance_creator.rs`
 - `game/crates/render/src/scene.rs`, `game/crates/render/src/player.rs`
 
@@ -38,6 +39,14 @@ Neither blocks a step: each is built as recommended.
 
 ## Notes
 
+- 2026-12-23: only the look in the running game is left. It is for the owner:
+  - Walking both ways, starting and stopping look as smooth as before, at 60 Hz and on a faster display.
+  - The ground and the player don't shake against each other once the view follows the player.
+  - Turning at full speed: the knees swap at once, and no foot flicks into the ground.
+  - Planted feet don't slide while running.
+  - Jumps and landings have no judder, and jumps don't feel later than before.
+  - Just after making an instance, the player stands on the ground with bent knees.
+  - After minimising the window in play and bringing it back, the player isn't in the ground.
 - 2026-12-23: Inferred: between two ticks each limb's end is averaged and the limb is bent again to reach it, with the new facing (mirrors `LegSet::update`, which places a foot and then poses the leg, and [facing](../spec/kinematics.md#facing), where the bend swaps at once). Averaged angles fail three of the tests.
 - 2026-12-23: drawing between ticks is built before the accumulator, and both are switched on in one commit, so that motion is even at every commit.
 - 2026-12-23: Inferred: `Instance` counts its ticks (mirrors the state dump in [headless-render](../spec/headless-render.md), which prints the tick).

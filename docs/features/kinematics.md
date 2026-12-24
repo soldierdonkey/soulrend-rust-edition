@@ -88,6 +88,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-23: play draws the player with `Creature::between`. How the legs look in motion hasn't been checked in the running game since.
 - 2026-12-23: added `Creature::between`, for drawing between two ticks. The game doesn't call it yet. `draw_player` takes the player's `Creature`.
 - 2026-12-23: added `Creature::stand`, which poses a new instance's player before its first update. Nothing a player sees changed.
 - 2026-12-23: the rework (`kinematics-rework`) is finished. The owner checked it in the running game, and all of it passed: the start, running both ways, standing, turning, stopping, walls, jumping and landing, and telling the legs from the torso.

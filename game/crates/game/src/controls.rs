@@ -6,6 +6,8 @@ use crate::runtime::{Inputs, Key};
 #[cfg(test)]
 mod tests;
 
+/// Held keys as they are now. A press stays until a tick has had it
+/// (`Actions::clear_presses`), since a frame can have no tick.
 pub fn update_controls(actions: &mut Actions, inputs: &Inputs) {
     if inputs.is_down(Key::W) {
         actions.vertical = Direction::Up;
@@ -23,5 +25,5 @@ pub fn update_controls(actions: &mut Actions, inputs: &Inputs) {
     } else {
         actions.direction = Direction::None;
     }
-    actions.dash = inputs.is_pressed(Key::R);
+    actions.dash |= inputs.is_pressed(Key::R);
 }

@@ -2,7 +2,7 @@ use serde::Deserialize;
 
 use crate::helper::direction::Direction;
 
-/// What the player asks for this frame. `game` fills it from the keyboard.
+/// What the player asks for in one tick. `game` fills it from the keyboard.
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Actions {
     pub direction: Direction,
@@ -17,5 +17,11 @@ impl Actions {
             vertical: Direction::None,
             dash: false,
         }
+    }
+
+    /// For after a tick has had these: a press counts for one tick. Directions
+    /// are held, so they stay.
+    pub fn clear_presses(&mut self) {
+        self.dash = false;
     }
 }

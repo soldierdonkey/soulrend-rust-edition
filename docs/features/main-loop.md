@@ -16,9 +16,12 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 - `game/crates/game/src/runtime/tests.rs`: tests of window positions on the canvas
 - `game/crates/game/src/state.rs`: `GameState` and `InGameState`
 - `game/crates/game/src/in_game.rs`: a frame of play in three calls: `read_inputs`, `advance` and `draw`
+- `game/crates/game/src/in_game/tests.rs`: its tests
+- `game/crates/game/src/tick_clock.rs`: `TickClock`, frame times into ticks
+- `game/crates/game/src/tick_clock/tests.rs`: its tests
 - `game/crates/sim/src/step.rs`: `sim::step`, one tick of the simulation, and `TICK_TIME`
 - `game/crates/sim/src/step/tests.rs`: its tests
-- `game/crates/game/src/controls.rs`: `Inputs` into `Actions`
+- `game/crates/game/src/controls.rs`: `Inputs` into `Actions` (their `clear_presses` is in [movement](movement.md)'s `actions.rs`)
 - `game/crates/game/src/controls/tests.rs`: its tests
 
 ## How it works
@@ -31,26 +34,30 @@ When the loop ends, `exiting` drops `OpenGame`, and the surface with it, while t
 
 winit reports keys and the mouse as events. `InputState` collects them, and makes one `Inputs` for each frame, which is handed down as `&Inputs`. A test can build an `Inputs` by hand, or give `InputState` keys and positions.
 
-`draw_frame` matches on `GameState`. Each menu's function updates and draws in one call and may replace the state. Play is `InGameState::read_inputs`, `advance` and `draw`, in that order. It needs a `Painter` but no window, so tests and headless runs can call it and read the canvas back with `Gpu::read`.
+`draw_frame` matches on `GameState`. Each menu's function updates and draws in one call and may replace the state. Play is `InGameState::read_inputs`, `advance` and `draw`, in that order. `advance` asks `TickClock` how many ticks are due and has the only call to `sim::step` in play. Before each tick it keeps a copy of the player's creature in `previous`, and `draw` shows the creature between that one and the current one. It needs a `Painter` but no window, so tests and headless runs can call it and read the canvas back with `Gpu::read`.
 
 ## Config / tunables
 
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
 | `TICK_TIME` | `game/crates/sim/src/step.rs` | 1/60 s | How long one tick is |
+| `MAX_TICKS` | `game/crates/game/src/tick_clock.rs` | 6 | The most ticks in one frame. Below 10 frames a second play slows down |
 
 ## Tests
 
 - `runtime/tests.rs`: window positions on the canvas, with and without black bars.
-- `controls/tests.rs`: which keys give which `Actions`.
+- `controls/tests.rs`: which keys give which `Actions`, and that a press stays until a tick has had it.
+- `tick_clock/tests.rs`: 60 ticks a second at any frame rate, a stall cut short, and how far it is to the next tick.
+- `in_game/tests.rs`, with no graphics device: the same keys give equal states at five frame times, a stall of 100 ms doesn't pass the player through a tile, a dash waits for a tick and counts once, and what is shown between two ticks.
 - `input_state/tests.rs`: presses, repeats, taps between two frames, losing focus, and a resize with the mouse still.
-- `frame/tests.rs`: every state draws with no window; the main menu's background reaches the corners; how high the instance manager's prompts are; the play button's place, its looks and its click; Space and Escape through the states; walking by the frame time; where a tile is drawn; that the player is drawn in play; the inventory screen's axe and its tooltip; and the canvas upright between black bars. They need a GPU or a software graphics driver.
+- `frame/tests.rs`: every state draws with no window; the main menu's background reaches the corners; how high the instance manager's prompts are; the play button's place, its looks and its click; Space and Escape through the states; walking only when time passes; the player drawn between two ticks; where a tile is drawn; that the player is drawn in play; the inventory screen's axe and its tooltip; and the canvas upright between black bars. They need a GPU or a software graphics driver.
 - `game/crates/sim/src/step/tests.rs`: 600 ticks twice give equal states, one different tick doesn't, and a step moves the player by one tick.
 - `app/tests.rs`: the frame time.
-- By hand, with `cargo run`: the window itself, the click that brings it forward on macOS, when `App` starts a frame, closing, and the real keyboard and mouse.
+- By hand, with `cargo run`: how smooth motion looks, the window itself, the click that brings it forward on macOS, when `App` starts a frame, closing, and the real keyboard and mouse.
 
 ## Changes
 
+- 2026-12-23: play runs in ticks of a 60th of a second, at most 6 in a frame, and is drawn between the last two. A dash waits for the next tick. This cures the fault where the player sank into the ground after a stall. A frame between two ticks was checked by its pixels, in a test. Not checked in the running game yet ([main-loop-fixed-tick](../todo/main-loop-fixed-tick.md)).
 - 2026-12-23: `in_game` is split into `read_inputs`, `advance` and `draw`, so play can go on without drawing. The Period key now prints the player after the frame's movement; its first line used to be from before it. Nothing a player sees changed.
 - 2026-12-23: added `sim::step`, one tick over an `Instance`. The game doesn't call it yet.
 - 2026-12-23: `InGameState` holds an `Instance` ([world](world.md)) in place of a `Player` and an `Environment`. Behaviour is unchanged.
@@ -63,6 +70,8 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Gotchas
 
+- Whatever moves the player's creature at once, such as a change of scene, must also set `InGameState::previous`, or the player is drawn sliding there for a tick. Nothing does yet.
+- `draw_frame` with a frame time of 0 runs no tick. To draw an instance exactly as it is, give it a new `InGameState`, whose `previous` is the current creature. One that has been played is drawn between its last two ticks.
 - The game hasn't been run on Windows or Linux since the move to winit. What `app.rs` does for a minimised window on Windows, and for Wayland, comes from winit's source.
 - On macOS, Cmd+Q ends the process inside winit, so nothing after `app::run` happens; `exiting` still does. The close button does return from it.
 - On macOS a panic can't pass through the code that calls `resumed`: the process would abort. So `resumed` catches one, and `run` carries it on.

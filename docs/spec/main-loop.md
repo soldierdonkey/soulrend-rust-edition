@@ -14,7 +14,8 @@ The main loop reads input, updates and draws the current game state on the canva
 
 - **`Runtime`** (`game`): `current_state: GameState`.
 - **`GameState`** (`game`): `MainMenu`, `InstanceManager`, `InstanceCreator` or `InGame(InGameState)`.
-- **`InGameState`** (`game`): `instance: Instance`, the simulation's whole state ([world](world.md#model)), and `actions: Actions`, what the player asks for.
+- **`InGameState`** (`game`): `instance: Instance`, the simulation's whole state ([world](world.md#model)); `actions: Actions`, what the next tick is given; `clock: TickClock`; and `previous: Creature`, the player's creature one tick ago, which is only for drawing.
+- **`TickClock`** (`game`): the time since the last tick, from which each frame's ticks are counted.
 - **`Inputs`** (`game`): one frame's keyboard and mouse. `mouse_position` is in canvas pixels, `mouse_down` is the left button held and `mouse_released` the left button let go since the last frame. `keys_down` and `keys_pressed` are the `Key`s held and just pressed.
 - **`Key`** (`game`): a key the game uses, named by its place on a US keyboard.
 - **`InputState`** (`game`): the keyboard and mouse between frames, from which each frame's `Inputs` is made.
@@ -35,7 +36,7 @@ If the window or the graphics device can't be opened, the game prints why on std
 
 The frame time is from the start of the last frame to the start of this one. The first frame counts as a 60th of a second. While the window is hidden, step 3 is left out and the game goes on: a timer starts a frame a 60th of a second after the last one ended.
 
-In game, step 2 is three calls on `InGameState`. `read_inputs` turns the `Inputs` into `Actions`. `advance` moves the player by the frame time, and needs no graphics device. `draw` draws the scene centred on the player, then the player, and changes nothing.
+In game, step 2 is three calls on `InGameState`. `read_inputs` turns the `Inputs` into `Actions`. `advance` runs the [ticks](#the-tick) that are due, and needs no graphics device. `draw` draws the scene centred on the player, then the player, and changes nothing.
 
 ### Game states
 
@@ -56,7 +57,13 @@ Leaving `InGame` drops the instance: nothing is saved.
 
 `sim::step(instance, actions)` is one tick: it moves an `Instance` on by `TICK_TIME`, a 60th of a second. It reads no clock and nothing random, so the same instance and `Actions` always give the same result. The `Actions` it was given stay in `Player::actions`, and `Instance::tick` counts the ticks.
 
-Not built yet: play still steps once a frame, by the frame time. The simulation will step 60 times a second, apart from drawing. Drawing goes between the last two ticks, so motion is smooth at any frame rate ([main-loop-fixed-tick](../todo/main-loop-fixed-tick.md)).
+**Which frame runs it.** `TickClock` adds up the frame times, and each frame runs the ticks that are due: none, one or several. So the simulation goes at one speed whatever the frame rate, and the same `Actions` at each tick give the same positions. A frame runs at most `MAX_TICKS`, and the time past those is dropped: after a stall, play goes on from where it was. Menus run no ticks, and a new instance starts with no time owed.
+
+**Keys.** A tick is given the keys held at the last frame before it. A press that counts once, such as `dash`, waits for the next tick, and only that tick gets it (`Actions::clear_presses`). A jump is a held key, so a tap on W that starts and ends between two ticks is lost.
+
+**Drawing** goes between the last two ticks, by the time since the last one, so motion is smooth at any frame rate. The view and the player's body are both drawn from one `Creature::between` ([kinematics](kinematics.md#between-two-ticks)). The picture is up to one tick behind the simulation.
+
+What a screen changes in the inventory happens between ticks, since screens act while they are drawn.
 
 ### Window and input
 
@@ -70,7 +77,7 @@ When the window loses focus, every key and the mouse button are let go, and that
 
 - **Reads:** the keyboard and mouse, through winit's events, in `game/crates/game/src/app.rs` only.
 - **`draw_frame`**, on a canvas from `new_canvas`: one frame of any state, with no window.
-- **Calls:** `sim` to move the player, `render` to draw.
+- **Calls:** `sim::step`, in `InGameState::advance` only, and `render` to draw.
 - **Writes:** `data::debug::set_debug_frame`, once per frame.
 
 ## Tunables
@@ -78,11 +85,12 @@ When the window loses focus, every key and the mouse button are let go, and that
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
 | `TICK_TIME` | `game/crates/sim/src/step.rs` | How long one tick is | s |
+| `MAX_TICKS` | `game/crates/game/src/tick_clock.rs` | The most ticks in one frame | ticks |
 | `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `game/crates/data/src/consts.rs` | The canvas size | canvas pixels |
 
 ## Edge cases
 
-- **A long frame** moves the player by its whole length in one step. At 60 fps that is small; after a stall a fast body can pass through a tile. **Known fault:** on macOS, minimising the window and bringing it back each stop the loop for about 0.6 s. In play, the step after that sinks the player into the ground, and they climb back out over the next few frames. Capping the ticks in one frame will cure it ([main-loop-fixed-tick](../todo/main-loop-fixed-tick.md)).
+- **A long frame** runs several ticks, each a 60th of a second long, so a stall doesn't carry the player through a tile. Below 10 frames a second there are more ticks due than `MAX_TICKS`, and play is slower than real time.
 - **The mouse over a black bar** has a position outside the canvas. It isn't clamped, so a widget at the edge doesn't light up.
 - **A window with no size**, such as a minimised one on Windows, counts as hidden. The mouse keeps its place on the canvas.
 

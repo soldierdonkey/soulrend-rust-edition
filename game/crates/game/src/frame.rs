@@ -27,7 +27,8 @@ pub fn new_canvas(painter: &Painter) -> Sprite {
 }
 
 /// Updates the current state and draws it on `target`, from `new_canvas`.
-/// `frame_time` is how long the last frame took, in seconds.
+/// `frame_time` is how long the last frame took, in seconds. At 0 no tick
+/// runs.
 pub fn draw_frame(
     game: &mut Runtime,
     painter: &Painter,

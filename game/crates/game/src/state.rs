@@ -1,5 +1,8 @@
+use sim::creature::Creature;
 use sim::instance::Instance;
 use sim::player::Actions;
+
+use crate::tick_clock::TickClock;
 
 // The enum must be public, and its variants are automatically public
 // One exists at a time, so the size difference costs nothing.
@@ -13,14 +16,20 @@ pub enum GameState {
 
 pub struct InGameState {
     pub instance: Instance,
-    /// What the player asks for, from the keyboard.
+    /// The player's creature one tick ago, to draw between it and now. It isn't
+    /// part of the instance, since it is only for drawing.
+    pub previous: Creature,
+    pub clock: TickClock,
+    /// What the next tick is given.
     pub actions: Actions,
 }
 
 impl InGameState {
     pub fn new(instance: Instance) -> Self {
         Self {
+            previous: instance.player.creature.clone(),
             instance,
+            clock: TickClock::default(),
             actions: Actions::new(),
         }
     }

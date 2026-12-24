@@ -16,7 +16,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 ## How it works
 
-`game` fills `Player::actions`, then calls `Player::move_player`, which calls `Creature::update`. That calls `Movement::update`, then poses the limbs ([kinematics](kinematics.md#how-it-works)).
+`sim::step` ([main-loop](main-loop.md)) puts the tick's `Actions` in `Player::actions`, then calls `Player::move_player`, which calls `Creature::update`. That calls `Movement::update`, then poses the limbs ([kinematics](kinematics.md#how-it-works)).
 
 ## Config / tunables
 
@@ -38,6 +38,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 ## Changes
 
+- 2026-12-23: in play every step is a 60th of a second, whatever the frame rate ([main-loop](main-loop.md)). Added `Actions::clear_presses`. No movement value changed.
 - 2026-12-23: removed `deserialize_vec2_array` from `helper.rs`. Only the [old kinematics](../spec/kinematics.md#the-version-before-the-rework) used it.
 - 2026-12-23: the player is 1 x 2 blocks ([kinematics](kinematics.md)), and starts at (4, 9), was (4, 10). Its feet stay where they were; from the old place the taller body started inside the ground, and was thrown out of it.
 - 2026-12-23: `Player::move_player` goes through `Creature::update`, which also poses the limbs. Movement is unchanged.

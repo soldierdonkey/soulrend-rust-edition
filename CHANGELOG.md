@@ -4,6 +4,8 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
+- main-loop: the player no longer sinks into the ground after the game stalls, such as when the window is minimised and brought back.
+- main-loop: the player moves in the same way at any frame rate.
 - kinematics: the player is drawn, as a body one block wide and two high whose legs step as it walks.
 - rendering: the game needs a graphics driver for Metal, Vulkan or DirectX 12, where it used OpenGL.
 - main-loop: on macOS, the Dock shows a plain icon in place of the logo of the library the game was built on.
