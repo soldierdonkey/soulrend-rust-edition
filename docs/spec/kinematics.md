@@ -2,7 +2,7 @@
 
 ## Summary
 
-Kinematics describe a creature's body as segments and joints, so it can be posed and drawn by inverse kinematics. Each creature's limbs are built from its body's files and posed every update, with legs that step along with its walk. The player is the only creature drawn. The system is at the end of a rework ([kinematics-rework](../todo/kinematics-rework.md)).
+Kinematics describe a creature's body as segments and joints, so it can be posed and drawn by inverse kinematics. Each creature's limbs are built from its body's files and posed every update, with legs that step along with its walk. The player is the only creature drawn.
 
 ## Decisions
 

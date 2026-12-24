@@ -1,6 +1,6 @@
 # kinematics
 
-A creature's body as segments and joints. A creature's limbs are built from its body's files, its legs step with its walk, and the player is drawn from them. What is left of the rework is in [kinematics-rework](../todo/kinematics-rework.md). Behaviour is in the spec: [kinematics](../spec/kinematics.md).
+A creature's body as segments and joints. A creature's limbs are built from its body's files, its legs step with its walk, and the player is drawn from them. Behaviour is in the spec: [kinematics](../spec/kinematics.md).
 
 ## Files
 
@@ -85,6 +85,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-23: the rework (`kinematics-rework`) is finished. The owner checked it in the running game, and all of it passed: the start, running both ways, standing, turning, stopping, walls, jumping and landing, and telling the legs from the torso.
 - 2026-12-23: deleted the version before the rework, its poses and a body that never loaded. What it had, and where to find it, is in [the spec](../spec/kinematics.md#the-version-before-the-rework). Nothing a player sees changed, so it wasn't checked in the running game.
 - 2026-12-23: the player's hips are higher and its torso shorter from below, so it stands straighter, and `walk_speed` is 0.4 s. The legs keep their length and `stride`; the knees no longer go below the ground. Looked at in frames saved with no window, in a scratch copy: the first frame of play, standing, running and stopping both ways, a turn, a jump and its landing. Not checked in the running game.
 - 2026-12-23: the player is twice as large, 1 x 2 blocks. Every size in blocks doubled, and `stride` and `step_height` with them; fractions of the hitbox, times and weights stay. Looked at in frames saved with no window, in a scratch copy: the first frame of play, standing, walking and stopping both ways, a jump and its landing. Not checked in the running game.

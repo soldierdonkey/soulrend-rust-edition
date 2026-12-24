@@ -30,4 +30,4 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 ## Notes
 
 - 2026-12-23: the player's limbs are drawn from angles that change every tick, so the step that draws between two ticks has to settle what they do. Averaging them isn't always right: both angles of a limb can jump by 2π together ([bending a limb](../spec/kinematics.md#bending-a-limb)), and a turn swaps the bend at once ([facing](../spec/kinematics.md#facing)).
-- 2026-12-22: `Player::new` works since part 1 of [kinematics-rework](kinematics-rework.md). The tests can also build the player's `Movement` by hand, as `game/crates/sim/src/movement/tests.rs` does.
+- 2026-12-22: `Player::new` works. The tests can also build the player's `Movement` by hand, as `game/crates/sim/src/movement/tests.rs` does.
