@@ -7,12 +7,20 @@ Make the headless tools part of how work is done here, once they exist. Each too
 - **Progress:** 0/7 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** rule 7 and both skills tell an agent exactly which command to run for which change, and CI runs the ones that need no display.
 
+## Decisions
+
+Settled on 2026-12-23. Change them here if the plan changes.
+
+| Topic | Decision |
+| --- | --- |
+| CI | On every push to `master`, with minimal checks: nothing that renders, so no graphics driver is installed and the tests that draw don't run there. The owner decides when to add rendering, once the game has settled |
+
 ## Steps
 
 - [ ] Rewrite the headless part of rule 7 in [AGENTS.md](../../AGENTS.md) as a table: the kind of change, and the command to run. An asset: `--check assets`. A rule: a test and a `--headless` run. Something drawn: `--out`, then read the PNG. A menu: `--screen`.
 - [ ] Replace the "which tools exist" lines in the briefs of [bulk-todo](../../.claude/skills/bulk-todo/SKILL.md) and [detailed-complete](../../.claude/skills/detailed-complete/SKILL.md) with the commands.
 - [ ] Add a script that runs every rule 7 check and says which failed.
-- [ ] Add CI, if the owner wants it: the checks and a headless run on Linux. PNGs there need a software graphics driver, and so do the tests in `render` and `game` that draw ([the frame](../spec/headless-render.md#the-frame-planned)).
+- [ ] Add CI, as in the CI row above: a GitHub Actions workflow on Linux, on every push to `master`, that runs the checks that draw nothing. It can't be proven until the owner asks for a push and a run passes.
 - [ ] Decide with the owner whether to keep reference PNGs and compare against them, or leave the look to a reader.
 - [ ] Try it: give an agent a small change and only this repo's docs, and fix what it stumbles on.
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
@@ -21,8 +29,9 @@ Make the headless tools part of how work is done here, once they exist. Each too
 
 - `AGENTS.md`, `.claude/skills/`, `docs/features/agent-commands.md`
 - `game/scripts/check.sh` (new)
-- `.github/workflows/` (new, if wanted)
+- `.github/workflows/` (new)
 
 ## Notes
 
 - 2026-12-22: last of the headless todos. Steps can be done early for the tools that exist.
+- 2026-12-23: CI. Considered every push, by hand only, and none. The owner chose every push, kept minimal, because the game is early in development and many things will change.
