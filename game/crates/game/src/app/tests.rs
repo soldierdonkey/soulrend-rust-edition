@@ -1,4 +1,5 @@
 use data::assets;
+use sim::test_scenes;
 
 use super::*;
 use crate::state::GameState;
@@ -24,6 +25,22 @@ fn the_window_starts_in_the_menu_a_test_scene_or_a_script() {
     assert_eq!(scene(&["--script", script]).as_deref(), Some("gap"));
     let message = start(&["--script", "none.ron"]).err().unwrap();
     assert!(message.contains("Could not read 'none.ron'"), "{message}");
+}
+
+/// The menu comes first, so the choice waits there for an instance.
+#[test]
+fn the_window_starts_with_the_overlay_only_if_it_is_asked_for() {
+    assets::init();
+    for test_scene in [None, test_scenes::get("wall")] {
+        for overlay in [false, true] {
+            let args = Args {
+                overlay,
+                test_scene,
+                ..Args::default()
+            };
+            assert_eq!(first_state(&args).unwrap().overlay, overlay);
+        }
+    }
 }
 
 /// A 60th of a second for the first frame, then the real time, however long.

@@ -7,6 +7,7 @@ pub mod font;
 pub mod gpu;
 pub mod hex_to_color;
 mod letters;
+pub mod overlay;
 pub mod painter;
 pub mod pixels;
 pub mod player;

@@ -442,6 +442,32 @@ fn a_picture_changes_nothing_in_the_dump() {
     assert_eq!(text(&game(&out).stdout), text(&game(&args).stdout));
 }
 
+/// The player stands at 11,6 against the wall. The view's corner is at 4,1.5625.
+#[test]
+fn the_overlay_is_in_the_picture_and_not_in_the_state() {
+    let folder = folder("overlay");
+    let wall = |name: &str, more: &[&str]| {
+        let path = folder.join(name);
+        let start = ["--headless", "--test-scene", "wall", "--hold", "right"];
+        let out = ["--out", path.to_str().unwrap()];
+        let output = game(&[&start[..], &out, more].concat());
+        assert_eq!(output.status.code(), Some(0), "{}", text(&output.stderr));
+        let picture = Pixels::from_png(&fs::read(&path).unwrap()).unwrap();
+        (text(&output.stdout).to_string(), picture)
+    };
+    let (state, without) = wall("without.png", &[]);
+    let (state_with, with) = wall("with.png", &["--overlay"]);
+    assert_eq!(state_with, state);
+    // The corners of the hitbox and of the wall's tile beside its head.
+    let (green, cyan) = ([0, 255, 0, 255], [0, 255, 255, 255]);
+    for (x, colour) in [(896, green), (1024, cyan)] {
+        assert_eq!(with.get(x, 568), colour, "{x}");
+        assert_ne!(without.get(x, 568), colour, "{x}");
+    }
+    // The prompt is over the overlay, and above it.
+    assert_eq!(differences(&with, &without, 0..1920, 0..96), 0);
+}
+
 #[test]
 fn a_picture_that_cant_be_written_is_named() {
     let folder = folder("cant_write");

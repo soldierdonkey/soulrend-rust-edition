@@ -1,5 +1,6 @@
 use data::ui::SlotBinding;
 use render::canvas::Canvas;
+use render::overlay::draw_overlay;
 use render::player::draw_player;
 use render::scene::draw_scene;
 use sim::creature::Creature;
@@ -60,17 +61,21 @@ impl InGameState {
         inventory.swap_slots_safe((slot, &SlotBinding::Mouse));
     }
 
-    /// Draws the instance between its last two ticks, by the time since then.
-    pub fn draw(&self, canvas: &mut Canvas) {
+    /// Draws the instance between its last two ticks, by the time since then, and
+    /// the debug overlay over it if that is on.
+    pub fn draw(&self, canvas: &mut Canvas, overlay: bool) {
         let creature = self.shown();
         let scene = self.instance.scene();
-        // The same creature for both, so that the player and the ground don't
-        // shake against each other.
+        // The same creature for everything, so that the player, the ground and the
+        // overlay don't shake against each other.
         let movement = &creature.movement;
         let player = movement.position + movement.size / 2.0;
         let centre = self.camera.unwrap_or(player).into();
         draw_scene(canvas, scene, centre);
         draw_player(canvas, &creature, scene, centre);
+        if overlay {
+            draw_overlay(canvas, &self.instance, &creature, centre);
+        }
     }
 
     /// The player's creature as this frame shows it.

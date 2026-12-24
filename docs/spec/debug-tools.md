@@ -13,6 +13,7 @@ The debug tools are the scenes, replays, overlay and logs that show what the sim
 
 - **The debug flag** (`data`): `debug_frame()`, true for the frame in which Period was pressed.
 - **`TestScene`** (`sim`): a name, the question it asks, a small map and the player's starting position.
+- **The overlay** (`render`): `draw_overlay`, which draws an `Instance`'s collision state over play. `Runtime::overlay` (`game`) says whether it is on.
 - **`Replay`** (`game`): a version, a scene, a tick count, and `Actions` at the ticks where they change. **`Recording`** makes one, and **`Playback`** plays one.
 
 ## Behaviour
@@ -115,7 +116,23 @@ The build is a hash, made when the game is compiled, of what decides how a run g
 
 ### The overlay
 
-Planned ([debug-tools-overlay](../todo/debug-tools-overlay.md)). Hitboxes, solid tiles near a body, velocity and the grounded state, drawn over the scene.
+Draws what the simulation knows over what it looks like, since a picture alone doesn't show why a body stopped. `--overlay` turns it on: in the window from the start, or in the picture of `--out` ([the frame](headless-render.md#the-frame)).
+
+| What | How it looks |
+| --- | --- |
+| The solid tiles near the player | a cyan outline around each |
+| The player's hitbox | a green outline on the ground, and an orange one in the air |
+| The velocity | a yellow line from the middle of the hitbox. It ends where the body would be 0.2 s later at that speed, and isn't there at rest |
+| The numbers | `tick`, `position`, `velocity` and `is_grounded`, as in [a state dump](headless-render.md#the-state-dump) but to three decimals, white on a dark panel at the top left |
+
+An outline is inside its box: its outer edge is the box's own. The player's limbs can reach out of the hitbox, over a wall for example, and that is only how the body looks.
+
+- **Which tiles.** The ones that `handle_collisions` would look at for a body where the player is after the tick, on either axis ([movement](movement.md#interfaces)). That is up to a block around the hitbox, so a tile with an outline isn't always one that is touched. During the tick the body can have been a little further on, before it was put back, so that search can have reached one tile further. The tile that stopped it is always outlined.
+- **Between two ticks.** The hitbox and the line are drawn where the body is drawn, so they stay on it. The numbers, the colour and the tiles are the last tick's. So for less than a tick, the box can be green a little above the ground it has just landed on.
+- **What is over it.** The overlay is over the scene and the player, and under the prompt and any menu screen. It is drawn in play only.
+- **It changes nothing.** The state, and so its digest, is the same with it and without.
+
+`--overlay` can go with any option that opens the window, and stays on from one instance to the next. With `--headless` it needs `--out`, since nothing else is drawn. It can't go with `--screen`, `--list-screens` or `--check`.
 
 ### The frame log
 
@@ -128,10 +145,16 @@ Planned ([debug-tools-frame-log](../todo/debug-tools-frame-log.md)). The mean an
 
 ## Tunables
 
-None.
+| Key | Where | What it controls | Unit |
+| --- | --- | --- | --- |
+| `VELOCITY_LINE_TIME` | `game/crates/render/src/overlay.rs` | How far ahead the velocity line reaches | s |
+| `LINE` | same | The thickness of the overlay's lines | canvas pixels |
+| `PANEL`, `PANEL_WIDTH`, `PADDING` | same | The panel's corner, its least width, and the space inside it | canvas pixels |
 
 ## Edge cases
 
+- **A player outside the view,** past the map's end, has no hitbox to see in the overlay. The numbers are still right.
+- **At a map's top left** the panel can cover the player.
 - **After Escape,** a script's window goes on as an ordinary game, which isn't recorded.
 - **A new instance left at once** is still the last one played, so its recording replaces the one before.
 

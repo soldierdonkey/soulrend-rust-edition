@@ -51,7 +51,7 @@ A pixel is covered when its centre is inside a shape, and edges aren't smoothed.
 
 `draw_scene(canvas, scene, centre)` shows the part of the map around `centre`, in blocks. The view is clamped to the map, so near an edge the centre isn't in the middle. Only tiles in view are drawn. A solid tile whose sprite is missing is drawn as a magenta square, and so is a `Fluid` one, which has no sprite yet.
 
-`draw_player(canvas, creature, scene, centre)` draws the player's body, from its `Creature`, in the same view, when it is given the same `centre`. How a body is drawn is in [kinematics](kinematics.md#drawing).
+`draw_player(canvas, creature, scene, centre)` draws the player's body, from its `Creature`, in the same view, when it is given the same `centre`. How a body is drawn is in [kinematics](kinematics.md#drawing). `draw_overlay(canvas, instance, shown, centre)` draws the [debug overlay](debug-tools.md#the-overlay) in that view too, around `shown`, the same `Creature`.
 
 ### Sprites
 
@@ -82,7 +82,7 @@ fontdue turns each letter into an image, once per size, and `Canvas::text` draws
 - **`WindowSurface::show`**: once a frame.
 - **`sprites::init`** after `data::assets::init`, with the `Painter` that will draw the sprites. **`sprites::get`, `missing`**.
 - **`Font::measure_text`**, on `font::get()`: at any time, with no window.
-- **`draw_scene`, `draw_player`, `draw_3_patch_window`, `draw_rich_text`, `draw_line_of_text`**: with the `Canvas` to draw on.
+- **`draw_scene`, `draw_player`, `draw_overlay`, `draw_3_patch_window`, `draw_rich_text`, `draw_line_of_text`**: with the `Canvas` to draw on.
 
 ## Tunables
 

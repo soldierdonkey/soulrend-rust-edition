@@ -19,6 +19,8 @@ pub struct Runtime {
     pub recording: bool,
     /// The recording of an instance that has ended, until it is saved.
     pub finished: Option<Replay>,
+    /// Draw the debug overlay over play. It holds from one instance to the next.
+    pub overlay: bool,
 }
 impl Runtime {
     pub fn new() -> Self {
@@ -26,6 +28,7 @@ impl Runtime {
             current_state: GameState::MainMenu,
             recording: false,
             finished: None,
+            overlay: false,
         }
     }
 

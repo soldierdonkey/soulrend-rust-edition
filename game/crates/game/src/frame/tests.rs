@@ -284,6 +284,57 @@ fn the_player_is_drawn_in_play() {
     assert_ne!(head, BACKGROUND_BYTES);
 }
 
+/// Walking, jumping and dashing for a second, at a frame a tick and at more than
+/// two. Behind a `&` the overlay can't change the instance, and this shows it.
+#[test]
+fn the_overlay_changes_the_picture_and_not_the_state() {
+    let (gpu, painter) = graphics();
+    let target = new_canvas(painter);
+    let keys = [Some(Key::D), Some(Key::W), Some(Key::R), None];
+    for frame_time in [1.0 / 60.0, 1.0 / 144.0] {
+        let mut games = [false, true].map(|overlay| Runtime {
+            overlay,
+            ..playing()
+        });
+        for frame in 0..60 {
+            let inputs = keys[frame / 5 % 4].map(pressing).unwrap_or_default();
+            let [without, with] = games.each_mut().map(|game| {
+                draw_frame(game, painter, &target, &inputs, frame_time);
+                let GameState::InGame(state) = &game.current_state else {
+                    panic!("play ended");
+                };
+                state.instance.digest()
+            });
+            assert_eq!(without, with, "frame {frame}");
+        }
+        let [without, with] = games.each_mut().map(|game| {
+            draw_frame(game, painter, &target, &Inputs::default(), 0.0);
+            gpu.read(&target.texture)
+        });
+        assert!(without != with, "no overlay");
+    }
+}
+
+/// The hitbox is around the body between two ticks too.
+#[test]
+fn the_overlay_moves_with_the_drawn_player() {
+    let (gpu, painter) = graphics();
+    let target = new_canvas(painter);
+    let mut game = Runtime {
+        overlay: true,
+        ..playing()
+    };
+    let mut left = |frame_time: f32| {
+        draw_frame(&mut game, painter, &target, &pressing(Key::D), frame_time);
+        let picture = gpu.read(&target.texture);
+        // A row beside the head, below the hitbox's top edge.
+        (0..1920).find(|&x| picture.get(x, 432) == GREEN.to_bytes())
+    };
+    // One tick of walking, then half of the next, which is 15 pixels.
+    assert_eq!(left(1.0 / 60.0), Some(512));
+    assert_eq!(left(1.0 / 120.0), Some(519));
+}
+
 /// Half a tick after the first tick of holding D, the head is halfway along what
 /// the tick moved it.
 #[test]

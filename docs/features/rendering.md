@@ -65,6 +65,7 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 
 ## Changes
 
+- 2026-12-23: added `overlay.rs`, which is [debug-tools](debug-tools.md)'s. Nothing else is drawn differently.
 - 2026-12-23: added `Pixels::to_png`, for [headless-render](headless-render.md).
 - 2026-12-23: `draw_player` takes a `Creature` in place of the `Player`. No pixel changed.
 - 2026-12-23: the window skin `soulrend:basic` has a `padding`, so it parses, and its border is 20 like the others'. Nothing uses it yet. Its file is RON now.

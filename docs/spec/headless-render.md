@@ -32,7 +32,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 | Play a script | the same, with `--script PATH` | no, but as a frame with `--out` | built ([debug-tools](debug-tools.md#replays)) |
 | Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --out PATH`, with `--item SLOT=KEY`, and `--press` or `--click` | as a frame | built ([a menu screen](#a-menu-screen)) |
 | List the menu screens | `cargo run -- --headless --list-screens` | no | built ([a menu screen](#a-menu-screen)) |
-| Draw the debug overlay | `--overlay` with `--out` | as a frame | [todo](../todo/debug-tools-overlay.md) |
+| Draw the debug overlay | the frame's, with `--overlay` | as a frame | built ([debug-tools](debug-tools.md#the-overlay)) |
 
 ### Checking the assets
 
@@ -53,7 +53,7 @@ With `--every N`, each tick that N divides is dumped as well, starting with tick
 
 `--record` is for the window only, so with `--headless` it is an error.
 
-An option that only a headless run has is an error without `--headless`, and `--camera` is one without `--out`.
+An option that only a headless run has is an error without `--headless`, and `--camera` is one without `--out`. `--overlay` is for the window too, but with `--headless` it needs `--out`.
 
 ### The state dump
 
@@ -83,6 +83,7 @@ Two runs that end in the same state have the same digest, on the same source, to
 - **The picture is the canvas:** 1920x1080 whatever the display is, with the canvas's own numbers and no colour profile. A wide-gamut screen on macOS shows the game's window more vivid ([rendering](rendering.md#the-window)).
 - **It is of the tick itself.** The window draws between two ticks, up to one tick behind.
 - **The view** follows the player, as in play. `--camera X,Y` centres it on another point, in blocks, and it stays on the map ([rendering](rendering.md#the-camera)). That is the middle of the view, while a dump's `position` is a hitbox's top-left corner. The view is 15 blocks wide and 8.4 high.
+- **`--overlay`** draws the [debug overlay](debug-tools.md#the-overlay) in it: the hitbox, the solid tiles near it, the velocity and the numbers. The dump is the same.
 - **The path** is relative to the current folder. Its folders are made, a file that is there is replaced, and the file is a PNG whatever its name ends in.
 
 No window opens and no display is needed. It does need a graphics driver, which on a machine with no GPU, such as a CI runner, can be a software one. The graphics device opens before the simulation runs, so with no driver nothing is printed on stdout. Without `--out` no graphics device opens.
@@ -98,7 +99,7 @@ The same command gives the same picture on the same machine. Another GPU can dif
 - **`--press`** holds the left button down at `--mouse`, which it needs, so a button there has its pressed look. Nothing is clicked. A slot has no pressed look.
 - **`--click`** clicks at `--mouse`, which it needs ([below](#a-click)). It can't go with `--press`: a click lets go of the button, and a press holds it.
 - **`--item SLOT=KEY`** puts an item in a slot of the new instance first, over what is there. It can be given more than once. The slots are `armor:head`, `armor:chest`, `armor:legs`, `armor:feet`, `hotbar:0` to `hotbar:8`, `inventory:0` to `inventory:17`, and `mouse`, what the mouse holds. Any item fits any slot ([items](items.md#the-inventory)). On a screen that has no use for the inventory it is an error.
-- **It isn't a run,** so it can't go with `--ticks`, `--every`, `--hold`, `--camera`, `--test-scene` or `--script`. `--record` is for the window only.
+- **It isn't a run,** so it can't go with `--ticks`, `--every`, `--hold`, `--camera`, `--overlay`, `--test-scene` or `--script`. `--record` is for the window only.
 - **A screen or an item that isn't in the registry** is a bad command line: the message has the closest ones. A file that didn't parse isn't in the registry, and the warning about it is above that message.
 - **A screen that can't be drawn,** such as one whose window skin or background isn't there, is a message and exit code 1. No picture is saved. A `SpriteButton` with no texture is only left out of the picture, as in the game: run `--check assets` too, which finds both.
 

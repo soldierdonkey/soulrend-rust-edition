@@ -56,6 +56,7 @@ pub fn run(args: &Args) -> Result<(), String> {
 /// What the window shows first: a script, a test scene or the main menu.
 fn first_state(args: &Args) -> Result<Runtime, String> {
     let mut runtime = Runtime::new();
+    runtime.overlay = args.overlay;
     if let Some(path) = &args.record {
         replay::check_writable(path)?;
         runtime.recording = true;

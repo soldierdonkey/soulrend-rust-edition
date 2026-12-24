@@ -82,6 +82,7 @@ pub fn run(args: &Args) -> Result<(), String> {
         in_game.camera = args.camera;
         let mut game = Runtime {
             current_state: GameState::InGame(in_game),
+            overlay: args.overlay,
             ..Runtime::new()
         };
         save(&drawing.picture(&mut game, &Inputs::default()), path)?;

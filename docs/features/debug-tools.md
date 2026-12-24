@@ -8,8 +8,11 @@ Tools that show what the simulation is doing. Behaviour and what is built are in
 - `game/crates/sim/src/test_scenes/tests.rs`: its tests
 - `game/crates/game/src/replay.rs`: `Replay`, the file's format, its checks and saving it, `Recording`, which makes one, and `Playback`, which plays one
 - `game/crates/game/src/replay/tests.rs`: its tests
-- `game/crates/game/src/in_game.rs`, `game/crates/game/src/in_game/tests.rs`: where a tick is recorded or played, and the tests that record one and play it back (they belong to [main-loop](main-loop.md))
-- `game/crates/game/src/app.rs`, `game/crates/game/src/runtime.rs`: when a recording starts, ends and is saved (they belong to [main-loop](main-loop.md))
+- `game/crates/render/src/overlay.rs`: `draw_overlay`, the overlay
+- `game/crates/render/src/overlay/tests.rs`: its tests
+- `game/crates/sim/src/scene.rs`: `SceneMap::solid_tiles_near`, the tiles it outlines (it belongs to [world](world.md))
+- `game/crates/game/src/in_game.rs`, `game/crates/game/src/in_game/tests.rs`: where the overlay is drawn; where a tick is recorded or played, and the tests that record one and play it back (they belong to [main-loop](main-loop.md))
+- `game/crates/game/src/app.rs`, `game/crates/game/src/runtime.rs`: when a recording starts, ends and is saved, and whether the overlay is on (they belong to [main-loop](main-loop.md))
 - `game/crates/game/build.rs`: names the build a replay was recorded with
 - `game/crates/game/tests/scripts/jump_the_gap.ron`: a script, which the tests play
 - `game/crates/sim/src/player/actions.rs`: `Actions`, as a replay stores them (it belongs to [movement](movement.md))
@@ -50,9 +53,29 @@ To try a jump, copy `jump_the_gap.ron` and run it with a line every 10 ticks:
 cargo run -q -- --headless --script crates/game/tests/scripts/jump_the_gap.ron --every 10
 ```
 
+### The overlay
+
+`InGameState::draw` calls `draw_overlay` last, if `Runtime::overlay` is set, with the same `Creature::between` that the body and the view are drawn from. It places everything with `view_corner` and `to_canvas`, as `draw_scene` and `draw_player` do, so it lines up with both. The tiles come from `SceneMap::solid_tiles_near`, which `handle_collisions` itself uses, once for each axis. It takes the `Instance` by `&`, so it can't change it.
+
+`--overlay` sets `Runtime::overlay`, in `first_state` for the window and in `headless::run` for a picture. To see why a walk stops:
+
+```
+cargo run -q -- --headless --test-scene wall --hold right --overlay --out target/headless/wall.png
+```
+
+`draw_creature` draws one creature's hitbox, tiles and velocity. Another kind of creature needs a call for each one of it in `draw_overlay`.
+
 ## Config / tunables
 
-No numbers to tune. `VERSION` in `replay.rs` is the replay format's version. The maps are sized from the player's body and [movement](movement.md#config--tunables)'s numbers.
+| Key | File | Default | Effect |
+| --- | --- | --- | --- |
+| `VELOCITY_LINE_TIME` | `game/crates/render/src/overlay.rs` | 0.2 s | How far ahead the velocity line reaches: 1.4 blocks for a walk, 2.2 for a jump |
+| `LINE` | `game/crates/render/src/overlay.rs` | 4 canvas pixels | The thickness of the outlines and the line |
+| `PANEL` | `game/crates/render/src/overlay.rs` | 0, 96 | The numbers' corner, under the prompt |
+| `PANEL_WIDTH` | `game/crates/render/src/overlay.rs` | 560 canvas pixels | The panel's least width, so it keeps still while the numbers change |
+| `PADDING` | `game/crates/render/src/overlay.rs` | 10 canvas pixels | The space around the numbers |
+
+The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the replay format's version. The maps are sized from the player's body and [movement](movement.md#config--tunables)'s numbers.
 
 ## Tests
 
@@ -62,6 +85,9 @@ No numbers to tune. `VERSION` in `replay.rs` is the replay format's version. The
 - `replay/tests.rs`: what may be left out, how long an input and a press last, the end of a replay, another version, another build, a different end, when a swap is made, what a recording is written as, that it reads back the same, and the message for each kind of bad file.
 - `game/crates/game/tests/headless.rs`: `jump_the_gap.ron` lands on the far side, and without its jump falls in; a file that can't be read is named, with exit code 1.
 - [main-loop](main-loop.md#tests)'s cover a script in play: it ends as it does headless, whatever the frame times and the keys held; and Escape. They cover recording too: play at uneven frame times, with a tap on W, dashes, two slot swaps and an end on a dash, is saved to a file that plays back to the same digest; the last instance replaces the file; Escape ends a recording; and a click on the inventory screen is in it.
+- `overlay/tests.rs`: where the outlines of a standing player and its ground are, of a wall, the colour in the air, the line's place and length, the hitbox where the player is drawn between two ticks, and the numbers and their panel. They need a GPU or a software graphics driver, except the numbers' text.
+- [main-loop](main-loop.md#tests)'s `frame/tests.rs`: with the overlay and without, the same input gives the same digest after each frame, at two frame rates, and another picture; and the hitbox moves with the drawn player. They need a driver too. `app/tests.rs`: the window starts with it only if asked.
+- `game/crates/game/tests/headless.rs`: `--overlay` changes the picture and not the dump, and the prompt is as without it.
 - By hand: files that those tests recorded, in a new instance and two test scenes, each 290 ticks, were played with `--headless --script`. The digests were the same, with no warning.
 - Not tested, since they need the window: the close button, Cmd+Q, saving after a panic, and the window closing at a script's end.
 - By hand: the build script. With nothing changed, `cargo build` doesn't run it and compiles nothing. It takes 10 ms. A comment added in `sim` changed `BUILD`, and taking it out brought the old one back. A change to `render`, to `main.rs` or to a test in `sim` didn't, and a release build has the same one.
@@ -69,6 +95,7 @@ No numbers to tune. `VERSION` in `replay.rs` is the replay format's version. The
 
 ## Changes
 
+- 2026-12-23: added the overlay and `--overlay`. Pictures of `wall`, `gap`, `corner`, `edge`, `ceiling` and a new instance were looked at: the outlines fit the body and the tiles, the line points the way the body moves, and the numbers are readable and are the dump's. Not checked in the running game.
 - 2026-12-23: replays are built (`debug-tools-replays`). Not checked in the running game yet ([the list](../todo/debug-tools-replays.md#to-check-in-the-running-game)).
 - 2026-12-23: a replay has the slot swaps too.
 - 2026-12-23: added `--record PATH`. Tested by the calls the window makes, not by opening it.

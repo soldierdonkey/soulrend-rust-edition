@@ -315,6 +315,30 @@ fn record_is_understood_with_and_without_a_test_scene() {
     assert_eq!(parse(&args), Ok(expected(test_scenes::get("gap"))));
 }
 
+/// With no `--headless` it is for the window, which no test opens.
+#[test]
+fn the_overlay_is_understood_in_the_window_and_with_out() {
+    let args = |args: &[&str]| parse(&[args, &["--overlay"]].concat()).unwrap();
+    let expected = Args {
+        overlay: true,
+        ..Args::default()
+    };
+    assert_eq!(args(&[]), expected);
+    for more in [
+        &["--test-scene", "wall"][..],
+        &["--script", "a.ron"],
+        &["--record", "a.ron"],
+        &["--headless", "--out", "a.png", "--camera", "1,2"],
+        &["--headless", "--out", "a.png", "--script", "a.ron"],
+    ] {
+        let expected = Args {
+            overlay: true,
+            ..parse(more).unwrap()
+        };
+        assert_eq!(args(more), expected, "{more:?}");
+    }
+}
+
 #[test]
 fn camera_is_understood() {
     for (point, camera) in [
@@ -373,7 +397,7 @@ fn the_usage_lists_the_test_scenes() {
 
 #[test]
 fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
-    let cases: [(&[&str], &str); 59] = [
+    let cases: [(&[&str], &str); 64] = [
         (&["--chek", "assets"], "Unknown option '--chek'."),
         (&["assets"], "Unknown option 'assets'."),
         (&["--check"], "'--check' needs a value."),
@@ -437,6 +461,30 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
             "'--camera' needs '--out'.",
         ),
         (&["--camera", "1,2"], "'--camera' needs '--out'."),
+        (&["--headless", "--overlay"], "'--overlay' needs '--out'."),
+        (
+            &["--overlay", "--out", "a.png"],
+            "'--out' needs '--headless'.",
+        ),
+        (
+            &["--check", "assets", "--overlay"],
+            "'--check' and '--overlay' can't be used together.",
+        ),
+        (
+            &[
+                "--headless",
+                "--out",
+                "a.png",
+                "--screen",
+                "a:b",
+                "--overlay",
+            ],
+            "'--screen' and '--overlay' can't be used together.",
+        ),
+        (
+            &["--headless", "--list-screens", "--overlay"],
+            "'--list-screens' and '--overlay' can't be used together.",
+        ),
         (
             &["--check", "assets", "--out", "a.png"],
             "'--out' needs '--headless'.",

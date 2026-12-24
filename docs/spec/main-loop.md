@@ -12,7 +12,7 @@ The main loop reads input, updates and draws the current game state on the canva
 
 ## Model
 
-- **`Runtime`** (`game`): `current_state: GameState`; and two for [`--record`](debug-tools.md#recording-one): `recording`, true if instances are recorded, and `finished`, the replay of one that has ended, until it is saved.
+- **`Runtime`** (`game`): `current_state: GameState`; `overlay`, whether play is drawn with the [debug overlay](debug-tools.md#the-overlay); and two for [`--record`](debug-tools.md#recording-one): `recording`, true if instances are recorded, and `finished`, the replay of one that has ended, until it is saved.
 - **`GameState`** (`game`): `MainMenu`, `InstanceManager`, `InstanceCreator` or `InGame(InGameState)`.
 - **`InGameState`** (`game`): `instance: Instance`, the simulation's whole state ([world](world.md#model)); `actions: Actions`, what the next tick is given; `clock: TickClock`; and two that are only for drawing: `previous: Creature`, the player's creature one tick ago, and `camera`, a point to look at in place of the player, which only a headless run sets. `tape: Tape` says whether the ticks are given the keyboard's `Actions` or a [script](debug-tools.md#replays)'s, and whether they are recorded.
 - **`TickClock`** (`game`): the time since the last tick, from which each frame's ticks are counted.
@@ -24,7 +24,7 @@ The main loop reads input, updates and draws the current game state on the canva
 
 ### Start
 
-The command line is parsed first. The window opens if it has no options, or with `--test-scene NAME` or `--script PATH`, which start the game in play with no menu first, in a [test scene](debug-tools.md#test-scenes) or as a [replay](debug-tools.md#playing-one) says. `--record PATH` can go with no other option or with `--test-scene`, and changes nothing that is seen. The other options are in [headless-render](headless-render.md). From there the order matters. `data::assets::init` parses the assets and returns the ones that failed, which are printed to stderr. Then the window opens fullscreen, without changing the display's resolution, and the graphics device with it. `render::sprites::init` makes the textures, which needs the device. The registries' contents are then printed to stdout.
+The command line is parsed first. The window opens if it has no options, or only `--overlay`, or with `--test-scene NAME` or `--script PATH`, which start the game in play with no menu first, in a [test scene](debug-tools.md#test-scenes) or as a [replay](debug-tools.md#playing-one) says. `--record PATH` can go with no other option or with `--test-scene`, and changes nothing that is seen. `--overlay` can go with any of these. The other options are in [headless-render](headless-render.md). From there the order matters. `data::assets::init` parses the assets and returns the ones that failed, which are printed to stderr. Then the window opens fullscreen, without changing the display's resolution, and the graphics device with it. `render::sprites::init` makes the textures, which needs the device. The registries' contents are then printed to stdout.
 
 If the window or the graphics device can't be opened, the game prints why on stderr and exits with code 1.
 
@@ -36,7 +36,7 @@ If the window or the graphics device can't be opened, the game prints why on std
 
 The frame time is from the start of the last frame to the start of this one. The first frame counts as a 60th of a second. While the window is hidden, step 3 is left out and the game goes on: a timer starts a frame a 60th of a second after the last one ended.
 
-In game, step 2 is three calls on `InGameState`. `read_inputs` turns the `Inputs` into `Actions`, unless a script plays. `advance` runs the [ticks](#the-tick) that are due, and needs no graphics device. `draw` draws the scene centred on the player, or on `camera` if it is set, then the player, and changes nothing.
+In game, step 2 is three calls on `InGameState`. `read_inputs` turns the `Inputs` into `Actions`, unless a script plays. `advance` runs the [ticks](#the-tick) that are due, and needs no graphics device. `draw` draws the scene centred on the player, or on `camera` if it is set, then the player, then the debug overlay if it is on, and changes nothing.
 
 ### Game states
 

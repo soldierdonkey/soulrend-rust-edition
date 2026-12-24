@@ -38,6 +38,8 @@ Options:
   --camera X,Y    What the picture is centred on, in blocks from the map's top left,
                   such as 12.5,8. It stays on the map. The default is the player.
                   Needs --out.
+  --overlay       Draw hitboxes, the solid tiles near the player, its velocity and its
+                  numbers over play, in the window or in the picture of --out.
   --screen KEY    Draw a menu screen in place of a run, and save it at --out. One with
                   inventory slots is over a new instance. Needs --headless and --out.
   --mouse X,Y     Where the mouse is on the screen, in canvas pixels: 0,0 to 1920,1080.
@@ -77,6 +79,8 @@ pub struct Args {
     pub out: Option<PathBuf>,
     /// The middle of that picture, in blocks. `None` follows the player.
     pub camera: Option<Vec2>,
+    /// Draw the debug overlay over play, in the window or in that picture.
+    pub overlay: bool,
     /// The key of a menu screen to draw, in place of a run.
     pub screen: Option<String>,
     /// Where the mouse is on it, in canvas pixels.
@@ -135,6 +139,7 @@ impl Args {
                 "--hold" => parsed.hold = Some(held(&value(&option, &mut args)?)?),
                 "--out" => parsed.out = Some(path(&option, &mut args)?),
                 "--camera" => parsed.camera = Some(point(&option, &mut args)?),
+                "--overlay" => parsed.overlay = true,
                 "--screen" => parsed.screen = Some(value(&option, &mut args)?),
                 "--mouse" => parsed.mouse = Some(on_canvas(&option, &mut args)?),
                 "--item" => parsed.items.push(item(&value(&option, &mut args)?)?),
@@ -194,6 +199,7 @@ impl Args {
         let hold = ("--hold", self.hold.is_some());
         let out = ("--out", self.out.is_some());
         let camera = ("--camera", self.camera.is_some());
+        let overlay = ("--overlay", self.overlay);
         let screen = ("--screen", self.screen.is_some());
         let mouse = ("--mouse", self.mouse.is_some());
         let item = ("--item", !self.items.is_empty());
@@ -205,6 +211,7 @@ impl Args {
             (check, test_scene),
             (check, script),
             (check, record),
+            (check, overlay),
             // Only what is played in the window is recorded.
             (record, headless),
             (record, script),
@@ -218,6 +225,8 @@ impl Args {
             (screen, camera),
             (screen, script),
             (screen, test_scene),
+            // The overlay is for play, and a screen is what is looked at.
+            (screen, overlay),
             // A click lets go of the button, and a press holds it.
             (press, click),
             // It runs and draws nothing.
@@ -228,6 +237,7 @@ impl Args {
             (list_screens, screen),
             (list_screens, script),
             (list_screens, test_scene),
+            (list_screens, overlay),
         ];
         for ((one, one_given), (other, other_given)) in not_together {
             if one_given && other_given {
@@ -241,8 +251,11 @@ impl Args {
                 "'--ticks' needs '--headless' or '--script'.".to_string(),
             ));
         }
+        // In the window it needs nothing.
+        let headless_overlay = ("--overlay", self.overlay && self.headless);
         let needs = [
             (camera, out),
+            (headless_overlay, out),
             (mouse, screen),
             (item, screen),
             (press, mouse),
