@@ -37,7 +37,8 @@ Each axis is resolved alone. The box is inset by `skin` on the other axis, so a 
 
 - **Reads:** `Actions`, `SceneMap`, the time step; `KinematicsRegistryData` for the size, in `Movement::new`.
 - **Writes:** its own fields only.
-- `SceneMap::handle_collisions` is the same resolution for any box and velocity. Nothing calls it yet; it is there for entities that aren't a `Movement`.
+- `SceneMap::handle_collisions` resolves one axis for any box and velocity. `Movement` calls it with its `hitbox`, and an entity that isn't a `Movement` can too.
+- `SceneMap::solid_tiles_near` is the solid tiles that `handle_collisions` compares a box with on one axis: those in the box and up to a block around it.
 
 ## Tunables
 
@@ -47,7 +48,7 @@ Each axis is resolved alone. The box is inset by `skin` on the other axis, so a 
 | `walk_speed` | same | Walk speed | blocks/s |
 | `jump_force` | same | Vertical speed at a jump | blocks/s |
 | `friction` | `Movement::new` | How fast a walk stops | blocks/s² |
-| `skin` | literal in both `handle_collisions` | The inset | blocks |
+| `skin` | literal in `inset`, in `scene.rs` | The inset | blocks |
 
 They move to the params file ([data-params-file](../todo/data-params-file.md)).
 

@@ -8,6 +8,7 @@ Instances, worlds, scenes and tiles, and the hills generator. Behaviour is in th
 - `game/crates/sim/src/instance/tests.rs`: its tests
 - `game/crates/sim/src/environment.rs`, `game/crates/sim/src/world.rs`: `Environment` and `World`
 - `game/crates/sim/src/scene.rs`: `Scene` and `SceneMap`, with collision for any box ([movement](movement.md))
+- `game/crates/sim/src/scene/tests.rs`: its tests, which are about [movement](movement.md#tests)
 - `game/crates/sim/src/tile.rs`: `Tile` and `TileData`
 - `game/crates/sim/src/terrain.rs`, `game/crates/sim/src/terrain/hills.rs`: `generate_hills`
 - `game/crates/data/src/tiles.rs`: `TileType` and `TileRegistryData`
@@ -32,6 +33,7 @@ Instances, worlds, scenes and tiles, and the hills generator. Behaviour is in th
 
 ## Changes
 
+- 2026-12-23: added `SceneMap::solid_tiles_near`, and `Movement` uses `SceneMap::handle_collisions` ([movement](movement.md)).
 - 2026-12-23: added `Instance::starting_in`, a test scene or a new instance ([debug-tools](debug-tools.md)).
 - 2026-12-23: added `Instance::in_test_scene` ([debug-tools](debug-tools.md)).
 - 2026-12-23: `generate_hills` prints its parameters to stderr, not stdout, which a headless run keeps for its result ([headless-render](headless-render.md)).

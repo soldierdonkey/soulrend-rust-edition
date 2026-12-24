@@ -6,6 +6,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 - `game/crates/sim/src/movement.rs`: `Movement`: a step and its collisions
 - `game/crates/sim/src/movement/tests.rs`: its tests
+- `game/crates/sim/src/scene.rs`, `game/crates/sim/src/scene/tests.rs`: `SceneMap::handle_collisions`, which finds the tiles and snaps the box to them, and its tests (`scene.rs` belongs to [world](world.md))
 - `game/crates/sim/src/rect.rs`: `Rect`
 - `game/crates/sim/src/rect/tests.rs`: its tests
 - `game/crates/sim/src/creature.rs`: `Creature`: movement, kinematics, facing and place
@@ -18,6 +19,8 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 `sim::step` ([main-loop](main-loop.md)) puts the tick's `Actions` in `Player::actions`, then calls `Player::move_player`, which calls `Creature::update`. That calls `Movement::update`, then poses the limbs ([kinematics](kinematics.md#how-it-works)).
 
+`Movement::update` moves its `hitbox` on one axis at a time, and gives it to `SceneMap::handle_collisions` after each. That compares it with the tiles from `solid_tiles_near`, one after the other, by row.
+
 ## Config / tunables
 
 | Key | File | Default | Effect |
@@ -26,7 +29,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 | `walk_speed` | `game/crates/sim/src/movement.rs` | 7 blocks/s | Walk speed |
 | `jump_force` | `game/crates/sim/src/movement.rs` | -11 blocks/s | Jump speed, upward |
 | `friction` | `game/crates/sim/src/movement.rs` | 25 blocks/s² | How fast a walk stops |
-| `skin` | `game/crates/sim/src/movement.rs`, `game/crates/sim/src/scene.rs` | 0.02 blocks | The collision inset |
+| `skin` | `game/crates/sim/src/scene.rs`, in `inset` | 0.02 blocks | The collision inset |
 
 ## Tests
 
@@ -47,10 +50,12 @@ The other tests:
 - `a_new_player_is_one_block_wide_and_two_tall`: `Player::new` works.
 - `a_new_player_starts_on_the_ground_and_not_in_it`: in the instance creator's scene, with no key, D and A.
 - `moving_the_player_moves_only_as_movement_does`: `Player::move_player` moves exactly as `Movement::update` does alone, so posing the limbs changes nothing here.
+- `scene/tests.rs`: which tiles each pass looks at, beside the ground, a little into the next column, and at and past the map's edges.
 - `rect/tests.rs`: which edges and corners `Rect::contains` counts as inside, and that boxes that only touch overlap.
 
 ## Changes
 
+- 2026-12-23: the collision code is in one place. `Movement` calls `SceneMap::handle_collisions`, which was a second copy, and its search for tiles is `SceneMap::solid_tiles_near`. Nothing moves differently: 74 headless runs with a line for each tick (every test scene, held directions and random input) had the same digests before and after, in a debug and a release build.
 - 2026-12-23: `Actions` can be written to a file, and one read from a file may leave fields out, for [replays](debug-tools.md#replays). Movement is unchanged.
 - 2026-12-23: added `Actions::jump`, the press of the jump key, which jumps as a held Up does ([main-loop](main-loop.md)). No movement value changed.
 - 2026-12-23: the tests run in the [test scenes](debug-tools.md), and there is one for each question a scene asks. No movement value changed.
@@ -66,5 +71,4 @@ The other tests:
 ## Gotchas
 
 - **A fault that play doesn't reach today.** A body moving slowly up or down (under about 1.2 blocks/s) can enter a tile's column while it overlaps the tile by less than `skin`, since the x move ignores that much of its top and bottom. The y move then finds the overlap and snaps the body to the tile's far side, up to 3 blocks away. It needs the top of a jump to be within `skin` of a tile's edge. A jump from standing rises 2.66 blocks, so it isn't, but a change to `gravity` or `jump_force` could make it so. Seen by placing a body by hand: from y = 5.015 beside the ledge in `step`, rising at 0.6 blocks/s and walking into it, it went down to y = 8, and from y = 4.985 beside the roof in `ceiling`, falling from rest, it went up to y = 2. No test covers it ([movement-snap-to-far-side](../todo/movement-snap-to-far-side.md)).
-- The collision code exists twice, in `Movement::handle_collisions` and `SceneMap::handle_collisions`. Change both, or make one call the other.
 - `Stats::update` (stamina regeneration) is never called.

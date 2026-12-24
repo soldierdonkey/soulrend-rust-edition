@@ -63,6 +63,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | world | `game/crates/sim/src/instance.rs`, `game/crates/sim/src/instance/tests.rs` | `Instance`, the simulation's whole state, what a new one holds, and its tests |
 | world | `game/crates/sim/src/environment.rs`, `game/crates/sim/src/world.rs` | `Environment` and `World` |
 | world | `game/crates/sim/src/scene.rs` | `Scene` and `SceneMap`, with collision for any box |
+| movement | `game/crates/sim/src/scene/tests.rs` | Which tiles a collision looks at |
 | world | `game/crates/sim/src/tile.rs` | `Tile` and `TileData` |
 | world | `game/crates/sim/src/terrain.rs`, `game/crates/sim/src/terrain/hills.rs` | `generate_hills` |
 | world | `game/crates/data/src/tiles.rs` | `TileType` and `TileRegistryData` |

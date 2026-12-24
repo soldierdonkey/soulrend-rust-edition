@@ -38,10 +38,12 @@ Proposed on 2026-12-23 when this was written. Change them here if the plan chang
 
 ## Files
 
-- `game/crates/sim/src/scene.rs`, `game/crates/sim/src/movement.rs`
-- `game/crates/sim/src/movement/tests.rs`
+- `game/crates/sim/src/scene.rs`: `SceneMap::handle_collisions` picks the face, and `inset` holds `skin`
+- `game/crates/sim/src/movement.rs`: `Movement::update` makes the moves and calls it
+- `game/crates/sim/src/movement/tests.rs`, `game/crates/sim/src/scene/tests.rs`
 
 ## Notes
 
 - 2026-12-23: found while planning the test scenes. A jump from standing rises 2.66 blocks, so its top isn't within `skin` of a tile's edge.
-- 2026-12-23: `handle_collisions` is written twice, in `movement.rs` and `scene.rs`. [debug-tools-overlay](debug-tools-overlay.md) plans to make them one, so this is easier after it. It should come before [data-params-file](data-params-file.md), whose `--data` makes the jump easy to change.
+- 2026-12-23: the collision code is in one place now, `SceneMap::handle_collisions`. It is given the box after the move, and not where it was before, which the fix needs.
+- 2026-12-23: this should come before [data-params-file](data-params-file.md), whose `--data` makes the jump easy to change.

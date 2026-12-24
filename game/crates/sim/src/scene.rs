@@ -85,17 +85,39 @@ impl SceneMap {
         checking_x: bool,
         mut is_grounded: Option<&mut bool>,
     ) {
-        // A tiny floating-point safety buffer in block units (no raw pixels!)
-        let skin = 0.02;
+        for tile_rect in self.solid_tiles_near(*bounds, checking_x) {
+            // Made again for each tile, since the last one can have moved `bounds`.
+            if inset(*bounds, checking_x).overlaps(&tile_rect) {
+                if checking_x {
+                    if velocity.x > 0.0 {
+                        // Snaps right edge of target body against the left block face
+                        bounds.x = tile_rect.left() - bounds.w;
+                    } else if velocity.x < 0.0 {
+                        // Snaps left edge of target body against the right block face
+                        bounds.x = tile_rect.right();
+                    }
+                    velocity.x = 0.0;
+                } else {
+                    if velocity.y > 0.0 {
+                        // Snaps bottom edge of target body against the top block face
+                        bounds.y = tile_rect.top() - bounds.h;
+                        if let Some(ref mut grounded) = is_grounded {
+                            **grounded = true;
+                        }
+                    } else if velocity.y < 0.0 {
+                        // Snaps top edge of target body against the bottom block face
+                        bounds.y = tile_rect.bottom();
+                    }
+                    velocity.y = 0.0;
+                }
+            }
+        }
+    }
 
-        // 1. Inset the OPPOSITE axis of motion to prevent ground/wall cross-talk
-        let search_rect = if checking_x {
-            Rect::new(bounds.x, bounds.y + skin, bounds.w, bounds.h - (skin * 2.0))
-        } else {
-            Rect::new(bounds.x + skin, bounds.y, bounds.w - (skin * 2.0), bounds.h)
-        };
-
-        // 2. Calculate dynamic grid boundaries based on the insulated rect footprint
+    /// The solid tiles that one pass of `handle_collisions` looks at for a body
+    /// at `bounds`, by row: those in its box and up to a block around it.
+    pub fn solid_tiles_near(&self, bounds: Rect, checking_x: bool) -> impl Iterator<Item = Rect> {
+        let search_rect = inset(bounds, checking_x);
         let start_x = search_rect.left().floor() as i32 - 1;
         let end_x = search_rect.right().ceil() as i32 + 1;
         let start_y = search_rect.top().floor() as i32 - 1;
@@ -106,49 +128,24 @@ impl SceneMap {
         let check_start_y = start_y.max(0) as usize;
         let check_end_y = (end_y.max(0) as usize).min(self.height as usize);
 
-        // 3. Scan the insulated block grid path
-        for y in check_start_y..check_end_y {
-            for x in check_start_x..check_end_x {
-                let tile = &self.tiles[y][x];
-                if !tile.tile_data.is_solid {
-                    continue;
-                }
-
-                // Uniform 1.0 x 1.0 static tile bounds
-                let tile_rect = Rect::new(x as f32, y as f32, 1.0, 1.0);
-
-                // 4. Regenerate the checking frame using current target coordinates
-                let current_box = if checking_x {
-                    Rect::new(bounds.x, bounds.y + skin, bounds.w, bounds.h - (skin * 2.0))
-                } else {
-                    Rect::new(bounds.x + skin, bounds.y, bounds.w - (skin * 2.0), bounds.h)
-                };
-
-                if current_box.overlaps(&tile_rect) {
-                    if checking_x {
-                        if velocity.x > 0.0 {
-                            // Snaps right edge of target body against the left block face
-                            bounds.x = tile_rect.left() - bounds.w;
-                        } else if velocity.x < 0.0 {
-                            // Snaps left edge of target body against the right block face
-                            bounds.x = tile_rect.right();
-                        }
-                        velocity.x = 0.0;
-                    } else {
-                        if velocity.y > 0.0 {
-                            // Snaps bottom edge of target body against the top block face
-                            bounds.y = tile_rect.top() - bounds.h;
-                            if let Some(ref mut grounded) = is_grounded {
-                                **grounded = true;
-                            }
-                        } else if velocity.y < 0.0 {
-                            // Snaps top edge of target body against the bottom block face
-                            bounds.y = tile_rect.bottom();
-                        }
-                        velocity.y = 0.0;
-                    }
-                }
-            }
-        }
+        (check_start_y..check_end_y)
+            .flat_map(move |y| (check_start_x..check_end_x).map(move |x| (x, y)))
+            .filter(|&(x, y)| self.tiles[y][x].tile_data.is_solid)
+            .map(|(x, y)| Rect::new(x as f32, y as f32, 1.0, 1.0))
     }
 }
+
+/// The box that one pass compares with the tiles: `bounds`, less a little on the
+/// other axis, so that the ground doesn't stop a walk or a wall a fall.
+fn inset(bounds: Rect, checking_x: bool) -> Rect {
+    // In blocks.
+    let skin = 0.02;
+    if checking_x {
+        Rect::new(bounds.x, bounds.y + skin, bounds.w, bounds.h - (skin * 2.0))
+    } else {
+        Rect::new(bounds.x + skin, bounds.y, bounds.w - (skin * 2.0), bounds.h)
+    }
+}
+
+#[cfg(test)]
+mod tests;

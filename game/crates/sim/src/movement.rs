@@ -72,87 +72,17 @@ impl Movement {
         self.is_grounded = false;
         self.handle_collisions(scene_map, false);
     }
+
+    /// Its box, in blocks.
+    pub fn hitbox(&self) -> Rect {
+        Rect::new(self.position.x, self.position.y, self.size.x, self.size.y)
+    }
+
     fn handle_collisions(&mut self, scene_map: &SceneMap, checking_x: bool) {
-        // A tiny floating-point safety buffer in block units (no raw pixels!)
-        let skin = 0.02;
-
-        // 1. Inset the OPPOSITE axis of motion to prevent ground/wall cross-talk
-        let search_rect = if checking_x {
-            Rect::new(
-                self.position.x,
-                self.position.y + skin,
-                self.size.x,
-                self.size.y - (skin * 2.0),
-            )
-        } else {
-            Rect::new(
-                self.position.x + skin,
-                self.position.y,
-                self.size.x - (skin * 2.0),
-                self.size.y,
-            )
-        };
-
-        // 2. Calculate dynamic grid boundaries based on the insulated rect footprint
-        let start_x = search_rect.left().floor() as i32 - 1;
-        let end_x = search_rect.right().ceil() as i32 + 1;
-        let start_y = search_rect.top().floor() as i32 - 1;
-        let end_y = search_rect.bottom().ceil() as i32 + 1;
-
-        let check_start_x = start_x.max(0) as usize;
-        let check_end_x = (end_x.max(0) as usize).min(scene_map.width as usize);
-        let check_start_y = start_y.max(0) as usize;
-        let check_end_y = (end_y.max(0) as usize).min(scene_map.height as usize);
-
-        // 3. Scan the insulated block grid path
-        for y in check_start_y..check_end_y {
-            for x in check_start_x..check_end_x {
-                let tile = &scene_map.tiles[y][x];
-                if !tile.tile_data.is_solid {
-                    continue;
-                }
-
-                // Uniform 1.0 x 1.0 static tile bounds
-                let tile_rect = Rect::new(x as f32, y as f32, 1.0, 1.0);
-
-                // 4. Regenerate the checking frame using the player's updated position coordinates
-                let current_player_box = if checking_x {
-                    Rect::new(
-                        self.position.x,
-                        self.position.y + skin,
-                        self.size.x,
-                        self.size.y - (skin * 2.0),
-                    )
-                } else {
-                    Rect::new(
-                        self.position.x + skin,
-                        self.position.y,
-                        self.size.x - (skin * 2.0),
-                        self.size.y,
-                    )
-                };
-
-                if current_player_box.overlaps(&tile_rect) {
-                    if checking_x {
-                        if self.velocity.x > 0.0 {
-                            // Snaps left side of player body right against the block face
-                            self.position.x = tile_rect.left() - self.size.x;
-                        } else if self.velocity.x < 0.0 {
-                            self.position.x = tile_rect.right();
-                        }
-                        self.velocity.x = 0.0;
-                    } else {
-                        if self.velocity.y > 0.0 {
-                            self.position.y = tile_rect.top() - self.size.y;
-                            self.is_grounded = true;
-                        } else if self.velocity.y < 0.0 {
-                            self.position.y = tile_rect.bottom();
-                        }
-                        self.velocity.y = 0.0;
-                    }
-                }
-            }
-        }
+        let mut bounds = self.hitbox();
+        let is_grounded = Some(&mut self.is_grounded);
+        scene_map.handle_collisions(&mut bounds, &mut self.velocity, checking_x, is_grounded);
+        self.position = Vec2::new(bounds.x, bounds.y);
     }
 }
 
