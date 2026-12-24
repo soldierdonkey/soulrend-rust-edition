@@ -24,7 +24,7 @@ use winit::keyboard::PhysicalKey;
 use winit::window::{Window, WindowId};
 
 use crate::config::window_attributes;
-use crate::frame::{draw_canvas_on_window, draw_frame, new_canvas};
+use crate::frame::{draw_canvas_on_window, draw_frame, new_canvas, new_painter};
 use crate::input_state::InputState;
 use crate::runtime::Runtime;
 
@@ -83,9 +83,8 @@ impl OpenGame {
             .map_err(window_error)?;
         let window = Arc::new(window);
         let (gpu, surface) = Gpu::with_surface(window.clone()).map_err(|e| e.to_string())?;
-        let painter = Painter::new(&gpu);
+        let painter = new_painter(&gpu);
 
-        sprites::init(&painter);
         assets::print_all();
         sprites::print_counts();
         sprites::dump_keys();

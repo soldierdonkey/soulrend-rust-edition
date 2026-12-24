@@ -7,7 +7,7 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 - `game/crates/game/src/main.rs`: start-up, by the command line ([headless-render](headless-render.md)), and the exit code
 - `game/crates/game/src/app.rs`: the window, through winit: when to draw a frame, its events, closing
 - `game/crates/game/src/app/tests.rs`: a test of the frame time
-- `game/crates/game/src/frame.rs`: `draw_frame`, one frame of any state on the canvas, and `draw_canvas_on_window`
+- `game/crates/game/src/frame.rs`: `new_painter` and `new_canvas`, what a frame needs; `draw_frame`, one frame of any state on the canvas; and `draw_canvas_on_window`
 - `game/crates/game/src/frame/tests.rs`: tests that draw real states of the game
 - `game/crates/game/src/input_state.rs`: `InputState`, winit's keyboard and mouse events into an `Inputs` for each frame
 - `game/crates/game/src/input_state/tests.rs`: its tests
@@ -26,7 +26,7 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 
 ## How it works
 
-`main` parses the command line. With no options, or only `--test-scene`, it parses the assets and calls `app::run` (a headless run never does), which gives winit an `App`. With a test scene, the first `Runtime` is `Runtime::in_test_scene`, already in play. When winit is ready, `App` opens the window and makes everything that needs it (`OpenGame`): the window's surface, the `Painter`, the sprites and the canvas.
+`main` parses the command line. With no options, or only `--test-scene`, it parses the assets and calls `app::run` (a headless run never does), which gives winit an `App`. With a test scene, the first `Runtime` is `Runtime::in_test_scene`, already in play. When winit is ready, `App` opens the window and makes everything that needs it (`OpenGame`): the window's surface, the `Painter` with its sprites (`new_painter`) and the canvas.
 
 After each frame that was shown, `App` asks winit for the next one. Showing the finished picture waits for the display, which sets the pace. After every frame `App` also sets a timer of a 60th of a second, which starts the next frame if nothing else has. That is what paces the game while the window is hidden, and it covers a request that is lost: Windows drops it when the window is minimised.
 
@@ -57,6 +57,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-23: the `Painter` and its sprites are made by `new_painter`, which the window, the tests and headless runs share. Behaviour is unchanged. The window wasn't opened to check.
 - 2026-12-23: a tap on W that starts and ends between two ticks jumps, by the new `Actions::jump` ([movement](movement.md)). Not checked in the running game.
 - 2026-12-23: `--test-scene NAME` starts the window in a [test scene](debug-tools.md), with no menu first. Tested by the state it starts in, not by opening the window.
 - 2026-12-23: with `--headless`, `main` calls `headless::run` in place of `app::run` ([headless-render](headless-render.md)).

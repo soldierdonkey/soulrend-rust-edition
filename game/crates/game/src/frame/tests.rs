@@ -6,10 +6,9 @@ use data::assets;
 use data::consts::TILE_SIZE;
 use glam::{Vec2, vec2};
 use render::color::{BLACK, WHITE};
-use render::gpu::{Gpu, GpuError};
+use render::gpu::GpuError;
 use render::pixels::Pixels;
 use render::scene::draw_scene;
-use render::sprites;
 use sim::scene::{Scene, SceneMap};
 use sim::test_scenes;
 use sim::tile::Tile;
@@ -34,8 +33,7 @@ fn graphics() -> &'static (Gpu, Painter) {
     static GRAPHICS: LazyLock<Result<(Gpu, Painter), GpuError>> = LazyLock::new(|| {
         assets::init();
         let gpu = Gpu::headless()?;
-        let painter = Painter::new(&gpu);
-        sprites::init(&painter);
+        let painter = new_painter(&gpu);
         Ok((gpu, painter))
     });
     GRAPHICS.as_ref().unwrap_or_else(|e| panic!("{e}"))

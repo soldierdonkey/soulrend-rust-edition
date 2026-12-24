@@ -8,7 +8,9 @@ use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH, PROMPT_FONT_SIZE};
 use data::debug::{debug_frame, set_debug_frame};
 use render::canvas::{Canvas, SpriteParams};
 use render::color::{Color, RED};
+use render::gpu::Gpu;
 use render::painter::{Painter, Sprite};
+use render::sprites;
 use render::text::draw_line_of_text;
 use sim::rect::Rect;
 
@@ -20,6 +22,15 @@ use crate::state::GameState;
 
 /// What is on the canvas where nothing is drawn.
 const BACKGROUND: Color = Color::from_rgba(20, 20, 25, 255);
+
+/// What every frame is drawn with, with the sprites and the font ready. Call it
+/// once in a run, after `data::assets::init`: the sprites are kept for the whole
+/// run, and only this `Painter` can draw them.
+pub fn new_painter(gpu: &Gpu) -> Painter {
+    let painter = Painter::new(gpu);
+    sprites::init(&painter);
+    painter
+}
 
 /// The texture that `draw_frame` draws on. One is enough for every frame.
 pub fn new_canvas(painter: &Painter) -> Sprite {

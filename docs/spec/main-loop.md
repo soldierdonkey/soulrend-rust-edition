@@ -77,7 +77,7 @@ When the window loses focus, every key and the mouse button are let go, and that
 ## Interfaces
 
 - **Reads:** the keyboard and mouse, through winit's events, in `game/crates/game/src/app.rs` only.
-- **`draw_frame`**, on a canvas from `new_canvas`: one frame of any state, with no window.
+- **`new_painter`**, once in a run, from a `Gpu` opened with or without a window. Then **`draw_frame`**, on a canvas from `new_canvas`: one frame of any state, with no window.
 - **Calls:** `sim::step`, in `InGameState::advance` only, and `render` to draw.
 - **Writes:** `data::debug::set_debug_frame`, once per frame.
 
