@@ -30,7 +30,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 | Run it in a test scene | the same, with `--test-scene NAME` | no | built ([debug-tools](debug-tools.md#test-scenes)) |
 | Save a frame | the same, with `--out PATH`, and `--camera X,Y` to look elsewhere | no, but a graphics driver | built ([the frame](#the-frame)) |
 | Play a script | the same, with `--script PATH` | no, but as a frame with `--out` | built ([debug-tools](debug-tools.md#replays)) |
-| Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --item SLOT=KEY --out PATH` | as a frame | built ([a menu screen](#a-menu-screen)); `--press` and `--click` are a [todo](../todo/headless-render-screens.md) |
+| Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --item SLOT=KEY --press --out PATH` | as a frame | built ([a menu screen](#a-menu-screen)); `--click` is a [todo](../todo/headless-render-screens.md) |
 | List the menu screens | `cargo run -- --headless --list-screens` | no | built ([a menu screen](#a-menu-screen)) |
 | Draw the debug overlay | `--overlay` with `--out` | as a frame | [todo](../todo/debug-tools-overlay.md) |
 
@@ -95,6 +95,7 @@ The same command gives the same picture on the same machine. Another GPU can dif
 
 - **What it is over.** A screen that uses the inventory ([`needs_instance`](menus.md#screens-today)) is drawn over a new instance, at tick 0, with the prompt of play. Any other is drawn by itself.
 - **The mouse** is at `--mouse X,Y`, in canvas pixels, and at 0,0 without it. What is under it looks hovered, and an item there shows its tooltip. A point off the canvas is an error.
+- **`--press`** holds the left button down at `--mouse`, which it needs, so a button there has its pressed look. Nothing is clicked. A slot has no pressed look.
 - **`--item SLOT=KEY`** puts an item in a slot of the new instance first, over what is there. It can be given more than once. The slots are `armor:head`, `armor:chest`, `armor:legs`, `armor:feet`, `hotbar:0` to `hotbar:8`, `inventory:0` to `inventory:17`, and `mouse`, what the mouse holds. Any item fits any slot ([items](items.md#the-inventory)). On a screen that has no use for the inventory it is an error.
 - **It isn't a run,** so it can't go with `--ticks`, `--every`, `--hold`, `--camera`, `--test-scene` or `--script`. `--record` is for the window only.
 - **A screen or an item that isn't in the registry** is a bad command line: the message has the closest ones. A file that didn't parse isn't in the registry, and the warning about it is above that message.

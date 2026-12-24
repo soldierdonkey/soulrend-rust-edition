@@ -131,6 +131,7 @@ fn show_screen(game: &mut Runtime, painter: &Painter, canvas: &Sprite, screen: &
     let window = vec2(LOGICAL_WIDTH, LOGICAL_HEIGHT);
     let mut input = InputState::default();
     input.mouse_moved(args.mouse.unwrap_or_default());
+    input.mouse_button(args.press);
     draw_screen(game, painter, canvas, screen, &input.frame(window));
 }
 

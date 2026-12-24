@@ -46,6 +46,8 @@ Options:
                   more than once. The slots are armor:head, armor:chest, armor:legs,
                   armor:feet, hotbar:0 to hotbar:8, inventory:0 to inventory:17, and mouse,
                   what the mouse holds. Needs --screen, with a screen that has slots.
+  --press         Hold the left button down at --mouse, for a button's pressed look.
+                  Nothing is clicked. Needs --mouse.
   --list-screens  Print the key of every menu screen, one a line, and exit. Needs --headless.
   --record PATH   Save the input of what is played in the window, as a replay file. The
                   last instance played replaces the one before.
@@ -79,6 +81,8 @@ pub struct Args {
     pub mouse: Option<Vec2>,
     /// The slots to fill before it is drawn, and the keys of the items.
     pub items: Vec<(SlotBinding, String)>,
+    /// Hold the button down there.
+    pub press: bool,
     /// Print every screen's key. Nothing is run.
     pub list_screens: bool,
     /// Where to save what is played in the window.
@@ -130,6 +134,7 @@ impl Args {
                 "--screen" => parsed.screen = Some(value(&option, &mut args)?),
                 "--mouse" => parsed.mouse = Some(on_canvas(&option, &mut args)?),
                 "--item" => parsed.items.push(item(&value(&option, &mut args)?)?),
+                "--press" => parsed.press = true,
                 "--list-screens" => parsed.list_screens = true,
                 "--record" => parsed.record = Some(path(&option, &mut args)?),
                 "--script" => parsed.script = Some(path(&option, &mut args)?),
@@ -187,6 +192,7 @@ impl Args {
         let screen = ("--screen", self.screen.is_some());
         let mouse = ("--mouse", self.mouse.is_some());
         let item = ("--item", !self.items.is_empty());
+        let press = ("--press", self.press);
         let list_screens = ("--list-screens", self.list_screens);
         let not_together = [
             (check, headless),
@@ -231,6 +237,7 @@ impl Args {
             (camera, out),
             (mouse, screen),
             (item, screen),
+            (press, mouse),
             (every, headless),
             (hold, headless),
             (out, headless),

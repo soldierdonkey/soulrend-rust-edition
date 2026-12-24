@@ -4,7 +4,7 @@ Save a menu screen as a PNG, with the mouse at a given place, so an agent that e
 
 - **Feature:** `headless-render` ([doc](../features/headless-render.md))
 - **Added:** 2026-12-22
-- **Progress:** 5/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 6/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --headless --screen soulrend:inventory --mouse 400,210 --out PATH` shows the inventory with the tooltip of the item there.
 
 ## Decisions
@@ -27,7 +27,7 @@ Settled on 2026-12-23. Change them here if the plan changes.
 - [x] Draw a screen over a new instance when it has inventory slots, which panic outside `InGame`, and alone when it doesn't.
 - [x] Add `--item SLOT=KEY`, repeatable, to fill slots, such as `--item hotbar:0=test:iron_axe`.
 - [ ] Add `--click`, which releases the button there, carries out the actions, prints them, and then draws. It shows a swap or a button working.
-- [ ] Add `--press`, which holds the button down at `--mouse` and draws, so the pressed look can be saved.
+- [x] Add `--press`, which holds the button down at `--mouse` and draws, so the pressed look can be saved.
 - [x] Add `--list-screens`, which needs no window.
 - [ ] Tests: `--list-screens`, the bad command lines, and a click on a slot swapping it, which draws, so it needs a GPU or a software driver but no window.
 - [ ] Mark it built in [the status table](../spec/headless-render.md#status).

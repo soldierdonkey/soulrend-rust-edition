@@ -313,6 +313,20 @@ fn a_screen_with_no_slots_is_drawn_by_itself() {
     let hovered = menu(&["--mouse", "960,840"]);
     assert_ne!(differences(&hovered, &away, 480..1440, 720..960), 0);
     assert_eq!(differences(&hovered, &away, 0..1920, 0..720), 0);
+    // Nothing is clicked: that would leave the menu.
+    let pressed = menu(&["--mouse", "960,840", "--press"]);
+    assert_ne!(differences(&pressed, &hovered, 480..1440, 720..960), 0);
+    assert_ne!(differences(&pressed, &away, 480..1440, 720..960), 0);
+    assert_eq!(differences(&pressed, &away, 0..1920, 0..720), 0);
+}
+
+/// A slot has no pressed look, and only letting go swaps.
+#[test]
+fn pressing_on_a_slot_changes_nothing() {
+    let path = folder("press_slot").join("a.png");
+    let hovered = screen("soulrend:inventory", &["--mouse", "400,210"], &path);
+    let args = ["--mouse", "400,210", "--press"];
+    assert!(screen("soulrend:inventory", &args, &path) == hovered);
 }
 
 /// Not between the last two, as in the window. A tick of walking is 15 pixels.

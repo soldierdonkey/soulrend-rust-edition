@@ -121,6 +121,20 @@ fn a_screen_is_understood_with_and_without_the_mouse() {
     }
 }
 
+#[test]
+fn press_is_understood() {
+    let expected = Args {
+        headless: true,
+        out: Some("a.png".into()),
+        screen: Some("a:b".to_string()),
+        mouse: Some(vec2(1.0, 2.0)),
+        press: true,
+        ..Args::default()
+    };
+    let args = [&SCREEN[..], &["--mouse", "1,2", "--press"]].concat();
+    assert_eq!(parse(&args), Ok(expected));
+}
+
 /// `parse` doesn't look for the key: no assets are parsed yet.
 const SCREEN: [&str; 5] = ["--headless", "--out", "a.png", "--screen", "a:b"];
 
@@ -357,7 +371,7 @@ fn the_usage_lists_the_test_scenes() {
 
 #[test]
 fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
-    let cases: [(&[&str], &str); 55] = [
+    let cases: [(&[&str], &str); 57] = [
         (&["--chek", "assets"], "Unknown option '--chek'."),
         (&["assets"], "Unknown option 'assets'."),
         (&["--check"], "'--check' needs a value."),
@@ -474,6 +488,11 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
         (
             &["--headless", "--item", "mouse=a:b"],
             "'--item' needs '--screen'.",
+        ),
+        (&["--press"], "'--press' needs '--mouse'."),
+        (
+            &["--headless", "--out", "a.png", "--screen", "a:b", "--press"],
+            "'--press' needs '--mouse'.",
         ),
         (&["--list-screens"], "'--list-screens' needs '--headless'."),
         (
