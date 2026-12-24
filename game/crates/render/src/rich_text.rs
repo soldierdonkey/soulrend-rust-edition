@@ -1,7 +1,7 @@
 use data::assets;
-use data::consts::{FONT_SIZE, LINE_HEIGHT};
 use data::palette::Palette;
-use glam::vec2;
+use data::params::TextParams;
+use glam::{Vec2, vec2};
 use sim::rect::Rect;
 
 use crate::canvas::Canvas;
@@ -66,21 +66,22 @@ fn tokenize_text(text: &str) -> Vec<&str> {
 // -------------------------------------------------------------
 
 /// Draws the lines from their top-left corner, which is rounded to the nearest
-/// whole pixel, over a three-patch window if one is given.
+/// whole pixel, over a three-patch window if one is given. `style` is the `text`
+/// group of the params.
 pub fn draw_rich_text(
     canvas: &mut Canvas,
     lines: &[impl AsRef<str>],
-    x: f32,
-    y: f32,
+    corner: Vec2,
     max_width: f32,
     threepatch_id: &Option<String>,
     palette: &Palette,
+    style: &TextParams,
 ) {
     let default_color = WHITE;
 
     // At half a pixel, the centres of the canvas's pixels are exactly between
     // two of a letter's, and which one shows differs from row to row.
-    let (x, y) = (x.round(), y.round());
+    let (x, y) = corner.round().into();
 
     // 1. Calculate Padding Upfront
     let mut padding = 0.0;
@@ -94,7 +95,7 @@ pub fn draw_rich_text(
     let draw_x_start = x + padding;
     let draw_y_start = y + padding;
 
-    let line_height = LINE_HEIGHT;
+    let line_height = style.line_height;
     let mut all_layout_lines: Vec<LayoutLine> = Vec::new();
 
     // ---------------------------------------------------------
@@ -146,9 +147,9 @@ pub fn draw_rich_text(
                                 .hex,
                         );
                         let hr_width = if current_chunks.is_empty() {
-                            max_width.min(400.0)
+                            max_width.min(style.rule_width)
                         } else {
-                            100.0
+                            style.inline_rule_width
                         };
                         if current_line_width + hr_width > max_width && current_line_width > 0.0 {
                             all_layout_lines.push(LayoutLine {
@@ -170,7 +171,7 @@ pub fn draw_rich_text(
             } else if !part.is_empty() {
                 for token in tokenize_text(part) {
                     let is_ws = token.chars().next().is_some_and(|c| c.is_whitespace());
-                    let dims = font::get().measure_text(token, FONT_SIZE);
+                    let dims = font::get().measure_text(token, style.size);
                     if current_line_width + dims.width > max_width && current_line_width > 0.0 {
                         all_layout_lines.push(LayoutLine {
                             chunks: current_chunks,
@@ -230,7 +231,7 @@ pub fn draw_rich_text(
     // ---------------------------------------------------------
     // STAGE 3: Final Render Pass
     // ---------------------------------------------------------
-    let ascent = font::get().measure_text("M", FONT_SIZE).offset_y;
+    let ascent = font::get().measure_text("M", style.size).offset_y;
 
     for (i, layout_line) in all_layout_lines.into_iter().enumerate() {
         // Start drawing text at the offset draw_y_start
@@ -251,13 +252,13 @@ pub fn draw_rich_text(
                     underline,
                     width: chunk_width,
                 } => {
-                    canvas.text(&text, current_x, current_y, FONT_SIZE, color);
+                    canvas.text(&text, current_x, current_y, style.size, color);
 
                     if underline {
                         canvas.line(
-                            vec2(current_x, current_y + 4.0),
-                            vec2(current_x + chunk_width, current_y + 4.0),
-                            2.0,
+                            vec2(current_x, current_y + style.underline_offset),
+                            vec2(current_x + chunk_width, current_y + style.underline_offset),
+                            style.line_thickness,
                             color,
                         );
                     }
@@ -265,7 +266,7 @@ pub fn draw_rich_text(
                         canvas.line(
                             vec2(current_x, current_y - (ascent * 0.5)),
                             vec2(current_x + chunk_width, current_y - (ascent * 0.5)),
-                            2.0,
+                            style.line_thickness,
                             color,
                         );
                     }
@@ -279,7 +280,7 @@ pub fn draw_rich_text(
                     canvas.line(
                         vec2(current_x, rule_y),
                         vec2(current_x + hr_width.min(actual_width), rule_y),
-                        4.0,
+                        style.rule_thickness,
                         color,
                     );
                     current_x += hr_width;

@@ -1,4 +1,5 @@
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use data::params::Params;
 use glam::Vec2;
 
 use super::*;
@@ -17,7 +18,9 @@ fn bounds(lines: &[&str], colour: [u8; 4]) -> [u32; 4] {
     let target = painter.target(128, 128);
     let mut canvas = Canvas::new(painter, &target.texture, BLANK);
     let palette = assets::palette::get("soulrend:crimson").unwrap();
-    draw_rich_text(&mut canvas, lines, 10.0, 10.0, 100.0, &None, palette);
+    let corner = vec2(10.0, 10.0);
+    let style = Params::for_tests().text;
+    draw_rich_text(&mut canvas, lines, corner, 100.0, &None, palette, &style);
     canvas.finish();
     let picture = gpu.read(&target.texture);
     let all = (0..128).flat_map(|y| (0..128).map(move |x| (x, y)));
@@ -51,6 +54,42 @@ fn a_rule_is_four_pixels_thick_and_as_wide_as_fits() {
     assert_eq!(bounds(&["§hr:main§"], MAIN), [10, 22, 109, 25]);
 }
 
+/// A size that is still written in the code, or read in place of another, would
+/// give the same picture.
+#[test]
+fn each_text_size_changes_the_picture() {
+    type Change = fn(&mut TextParams);
+    let changes: [(&str, Change); 7] = [
+        ("size", |style| style.size = 24.0),
+        ("line_height", |style| style.line_height = 30.0),
+        ("rule_width", |style| style.rule_width = 60.0),
+        ("inline_rule_width", |style| style.inline_rule_width = 30.0),
+        ("rule_thickness", |style| style.rule_thickness = 6.0),
+        ("line_thickness", |style| style.line_thickness = 4.0),
+        ("underline_offset", |style| style.underline_offset = 6.0),
+    ];
+    let (gpu, painter) = graphics();
+    let draw = |style: &TextParams| {
+        let target = painter.target(256, 256);
+        let mut canvas = Canvas::new(painter, &target.texture, BLANK);
+        let palette = assets::palette::get("soulrend:crimson").unwrap();
+        let lines = ["§underline§M", "§hr:main§", "M§hr:main§"];
+        let corner = vec2(10.0, 10.0);
+        draw_rich_text(&mut canvas, &lines, corner, 200.0, &None, palette, style);
+        canvas.finish();
+        gpu.read(&target.texture)
+    };
+    // Narrow enough for both rules to fit.
+    let mut style = Params::for_tests().text;
+    (style.rule_width, style.inline_rule_width) = (50.0, 20.0);
+    let usual = draw(&style);
+    for (name, change) in changes {
+        let mut style = style.clone();
+        change(&mut style);
+        assert!(draw(&style) != usual, "{name}");
+    }
+}
+
 /// A tooltip as an item's is: a centred name, a rule and a line of text, over
 /// the palette's window. On a picture as big as the canvas, since how a tie is
 /// rounded depends on the size.
@@ -60,9 +99,9 @@ fn tooltip(corner: Vec2) -> Pixels {
     let mut canvas = Canvas::new(painter, &target.texture, BLANK);
     let palette = assets::palette::get("soulrend:crimson").unwrap();
     let lines = ["§centered§§color:main§Iron Axe", "§hr:dark§", "Weight: 1.5"];
-    let (x, y) = corner.into();
     let window = &palette.background;
-    draw_rich_text(&mut canvas, &lines, x, y, 960.0, window, palette);
+    let style = Params::for_tests().text;
+    draw_rich_text(&mut canvas, &lines, corner, 960.0, window, palette, &style);
     canvas.finish();
     gpu.read(&target.texture)
 }

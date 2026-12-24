@@ -4,14 +4,14 @@ Move the tuning numbers to one RON file, so they are found, changed and tried in
 
 - **Feature:** `data` ([doc](../features/data.md))
 - **Added:** 2026-12-22
-- **Progress:** 2/7 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 3/7 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** no gameplay or size number is a literal in `sim`, `render` or `game`, and `--data DIR` tries edited values without a rebuild.
 
 ## Steps
 
 - [x] Add `Params` in `data`, read from `game/assets/config/params.ron`: gravity, walk speed, jump speed, friction, the skin, the terrain's numbers, the start position, `Attributes` and `Stats`. A field that is missing or misspelt is an error that names it.
 - [x] Pass `Params` to `sim::step` and the generator, rather than reading a global, so a test can use its own.
-- [ ] Move the sizes in `consts.rs` that are choices. `TILE_SIZE` and the canvas size may stay constants; say why if they do.
+- [x] Move the sizes in `consts.rs` that are choices. `TILE_SIZE` and the canvas size may stay constants; say why if they do.
 - [ ] Add `--data DIR`, which reads `params.ron` from there over the embedded one.
 - [ ] Tests: the embedded file parses, and today's values are unchanged.
 - [ ] Rewrite rule 9 and the **Config / tunables** tables to point at the file.

@@ -37,7 +37,9 @@ Weapon moves (`WeaponMoveset`, `WeaponMove`), affixes and `get_next_rarity` are 
 
 ## Tunables
 
-None.
+| Key | Where | What it controls | Unit |
+| --- | --- | --- | --- |
+| `tooltip.max_width` | [the params file](data.md#the-params-file) | Where a tooltip's lines wrap | canvas pixels |
 
 ## Edge cases
 

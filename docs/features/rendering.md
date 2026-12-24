@@ -46,7 +46,18 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 
 ## Config / tunables
 
-`FONT_SIZE`, `LINE_HEIGHT` and `PROMPT_FONT_SIZE` are listed in [data](data.md#config--tunables).
+The values are in the file, and only there ([data](data.md#how-it-works)).
+
+| Key | File | Effect |
+| --- | --- | --- |
+| `text.size` | `game/assets/config/params.ron` | Rich text and the debug overlay's numbers |
+| `text.line_height` | `game/assets/config/params.ron` | From one of their lines to the next |
+| `text.rule_width`, `text.inline_rule_width` | `game/assets/config/params.ron` | A rule on a line of its own, and one after other text |
+| `text.rule_thickness` | `game/assets/config/params.ron` | A rule |
+| `text.line_thickness` | `game/assets/config/params.ron` | Underlines and strikethroughs |
+| `text.underline_offset` | `game/assets/config/params.ron` | From the baseline down to an underline |
+
+`prompts` is in [menus](menus.md#config--tunables), `tooltip` in [items](items.md#config--tunables), and `TILE_SIZE` in [data](data.md#config--tunables).
 
 ## Tests
 
@@ -57,7 +68,7 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 - `font/tests.rs`: measurements, worked out by hand from the font's grid of squares; that letters have hard edges at the sizes in use; and the panics for a missing or broken font. They need no graphics driver. That `sprites::init` reads the font at start isn't tested. A change to the font's letters changes them.
 - `letters/tests.rs`: letters never touch each other or the edge of their texture.
 - `threepatch/tests.rs`: a window reaches the edges of its rectangle and no further, and its border is the same on every side.
-- `rich_text/tests.rs`: the place and colour of text, and the place and thickness of lines and rules. A tooltip drawn between two pixels is the same, pixel by pixel, as at the nearest whole one. Wrapping and centring aren't tested. They use `soulrend:crimson`'s colours, and the tooltip its window.
+- `rich_text/tests.rs`: the place and colour of text, and the place and thickness of lines and rules. A tooltip drawn between two pixels is the same, pixel by pixel, as at the nearest whole one. Each `text` value changes a picture. Wrapping and centring aren't tested. They use `soulrend:crimson`'s colours, and the tooltip its window.
 - `player/tests.rs`: the player's body. What each test checks, and what none of them can catch, is in [kinematics](kinematics.md#tests).
 - `pixels/tests.rs`: each PNG colour type becomes RGBA, and a broken file is an error. An image encoded as a PNG comes back the same, and the PNG names no colour profile. Interlaced files aren't tested.
 - `sprites/tests.rs`: a baked sprite's exact pixels, each layer in its own palette, and its panics. Baked sprites are added to the PNGs, and replace one with the same key. Every PNG in `game/assets/` is loaded under its key, and draws its own pixels with `Canvas`. No asset has a modular sprite, so the tests make their own; that `load` passes on the ones in the registry isn't tested. The baking tests use `soulrend:crimson`, so a change to its thresholds changes them.
@@ -65,6 +76,7 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 
 ## Changes
 
+- 2026-12-24: the sizes of rich text and of its rules and lines are in [the params file](../spec/data.md#the-params-file). `draw_rich_text` takes them as `TextParams`, and its corner as a `Vec2`. No pixel changed.
 - 2026-12-23: `Gpu::with_surface` takes `vsync`, for `--no-vsync` ([debug-tools](debug-tools.md#the-frame-log)). With it on, the window is shown as before. Without it, only the choice of the mode is tested: no window was opened.
 - 2026-12-23: `WindowSurface::show` returns how long it waited for the display, for the frame log ([debug-tools](debug-tools.md#the-frame-log)). Nothing is drawn differently.
 - 2026-12-23: added `overlay.rs`, which is [debug-tools](debug-tools.md)'s. Nothing else is drawn differently.
@@ -92,5 +104,5 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 - DirectX 12 has never been run, only type-checked for Windows from macOS. On a Windows machine with a Vulkan driver, the tests use Vulkan.
 - A `Color` becomes bytes by dropping the fraction, not rounding ([rendering](../spec/rendering.md#model)).
 - Keep font sizes multiples of 8 ([rendering](../spec/rendering.md#the-font)).
-- Centred lines start at a whole pixel because `FONT_SIZE` is a multiple of 16, which makes every line's width even. At 24 or 40, `draw_rich_text` would have to round their offset too.
+- Centred lines start at a whole pixel because `text.size` is a multiple of 16, which makes every line's width even. At 24 or 40, `draw_rich_text` would have to round their offset too.
 - `Sprite`s can only be drawn by the `Painter` that made them, so tests in `render` that look sprites up by key share `graphics` in `threepatch/tests.rs`.

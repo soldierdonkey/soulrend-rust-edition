@@ -4,8 +4,8 @@
 #[cfg(test)]
 mod tests;
 
-use data::consts::{FONT_SIZE, LINE_HEIGHT, TILE_SIZE};
-use data::params::Params;
+use data::consts::TILE_SIZE;
+use data::params::{Params, TextParams};
 use glam::Vec2;
 use sim::creature::Creature;
 use sim::instance::Instance;
@@ -53,7 +53,7 @@ pub fn draw_overlay(
     // Only the player exists. Other creatures are drawn in the same way.
     let skin = params.movement.skin;
     draw_creature(canvas, map, corner, &instance.player.creature, shown, skin);
-    draw_numbers(canvas, &numbers(instance));
+    draw_numbers(canvas, &numbers(instance), &params.text);
 }
 
 fn draw_creature(
@@ -113,17 +113,17 @@ fn numbers(instance: &Instance) -> [String; 4] {
     ]
 }
 
-fn draw_numbers(canvas: &mut Canvas, lines: &[String]) {
+fn draw_numbers(canvas: &mut Canvas, lines: &[String], style: &TextParams) {
     let widths = lines
         .iter()
-        .map(|line| measure_line_of_text(line, FONT_SIZE).width + 2.0 * PADDING);
+        .map(|line| measure_line_of_text(line, style.size).width + 2.0 * PADDING);
     let width = widths.fold(PANEL_WIDTH, f32::max);
-    let height = lines.len() as f32 * LINE_HEIGHT + 2.0 * PADDING;
+    let height = lines.len() as f32 * style.line_height + 2.0 * PADDING;
     canvas.rect(Rect::new(PANEL.x, PANEL.y, width, height), PANEL_COLOR);
 
-    let mut baseline = PANEL.y + PADDING + FONT_SIZE;
+    let mut baseline = PANEL.y + PADDING + style.size;
     for line in lines {
-        draw_line_of_text(canvas, line, PANEL.x + PADDING, baseline, FONT_SIZE, WHITE);
-        baseline += LINE_HEIGHT;
+        draw_line_of_text(canvas, line, PANEL.x + PADDING, baseline, style.size, WHITE);
+        baseline += style.line_height;
     }
 }

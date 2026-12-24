@@ -57,7 +57,9 @@ Any screen can be seen without the game: a headless run saves it as a picture ([
 
 ## Tunables
 
-None.
+| Key | Where | What it controls | Unit |
+| --- | --- | --- | --- |
+| `prompts` | [the params file](data.md#the-params-file) | The size and places of the red lines on the instance screens and in play | canvas pixels |
 
 ## Edge cases
 

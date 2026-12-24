@@ -1,16 +1,12 @@
-//! Sizes shared by the simulation, the renderer and the menus. They move to a
-//! data file with the other tunables (docs/todo/data-params-file.md).
+//! Sizes that more than one crate uses and that aren't free to change: other
+//! files are made to fit them. What can be tuned is in `params`.
 
-/// The fixed canvas the game draws on, scaled to fit the window.
+/// The fixed canvas the game draws on, scaled to fit the window. The coordinates
+/// in every screen's file are for this size (docs/decisions.md, Canvas).
 pub const LOGICAL_WIDTH: f32 = 1920.0;
 pub const LOGICAL_HEIGHT: f32 = 1080.0;
-/// Canvas pixels per block. The simulation's unit is the block.
+/// Canvas pixels per block. The simulation's unit is the block. Textures have 32
+/// pixels to a block, so it is a multiple of 32, and the sizes of bodies are
+/// chosen to be whole canvas pixels at it. With the canvas it sets how much of
+/// the map is in view, which the test scenes are made for.
 pub const TILE_SIZE: f32 = 128.0;
-/// Rich text size, in canvas pixels. The font is drawn on a grid of 8 pixels
-/// per em, so every text size is a multiple of 8 to keep its pixels square.
-pub const FONT_SIZE: f32 = 32.0;
-/// From one line of rich text to the next: the font's ascent plus its descent,
-/// 1.25 em, so letters never touch the line below.
-pub const LINE_HEIGHT: f32 = 40.0;
-/// The size of the prompts on the instance screens and in play.
-pub const PROMPT_FONT_SIZE: f32 = 64.0;

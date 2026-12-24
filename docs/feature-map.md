@@ -38,7 +38,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | data | `game/crates/data/src/debug.rs` | `global_panic!` and the debug flag |
 | data | `game/crates/data/src/levenshtein.rs`, `game/crates/data/src/levenshtein/tests.rs` | The distance and the closest keys behind "Did you mean", and their tests |
 | data | `game/crates/data/src/check.rs`, `game/crates/data/src/check/tests.rs` | `check_assets`, every problem in the asset files, and its tests |
-| data | `game/crates/data/src/consts.rs` | Sizes that more than one crate uses |
+| data | `game/crates/data/src/consts.rs` | Sizes that more than one crate uses and that aren't free to change |
 | data | `game/crates/data/src/params.rs`, `game/crates/data/src/params/tests.rs` | `Params`, the numbers in the params file, and its tests |
 | data | `game/assets/config/params.ron` | The params file: the game's own values |
 | data | `game/crates/data/test_values/params.ron` | Fixed values for tests |
@@ -87,6 +87,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | menus | `game/crates/game/src/menu/screen.rs` | `render_screen` and carrying out actions |
 | menus | `game/crates/game/src/menu/widget.rs` | Drawing widgets and reading the mouse |
 | menus | `game/crates/game/src/menu/layout.rs` | Where windows and widgets go |
+| menus | `game/crates/game/src/menu/prompt.rs` | `draw_prompt`: the red lines of the instance screens and of play |
 | menus | `game/crates/game/src/menu/main_menu.rs`, `game/crates/game/src/menu/instance_manager.rs`, `game/crates/game/src/menu/instance_creator.rs` | The three menu states |
 | menus | `game/assets/soulrend/gui/`, `game/assets/menu/` | Screens and button textures |
 | rendering | `game/crates/render/src/sprites.rs` | Textures from the PNGs, baked modular sprites |

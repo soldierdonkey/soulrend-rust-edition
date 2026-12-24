@@ -128,3 +128,9 @@ fn a_folder_without_the_file_is_an_error_with_its_path() {
     let start = format!("Params Error: Could not read '{}': ", path.display());
     assert!(error.starts_with(&start), "{error}");
 }
+
+#[test]
+fn a_field_given_twice_is_named() {
+    let error = error_with("gravity: 22.0,", "gravity: 22.0, gravity: 20.0,");
+    assert!(error.contains("`gravity`"), "{error}");
+}

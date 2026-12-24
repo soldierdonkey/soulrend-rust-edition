@@ -7,7 +7,7 @@ use data::assets;
 use data::consts::TILE_SIZE;
 use data::params::Params;
 use glam::{Vec2, vec2};
-use render::color::{BLACK, WHITE};
+use render::color::{BLACK, RED, WHITE};
 use render::gpu::GpuError;
 use render::pixels::Pixels;
 use render::scene::draw_scene;
@@ -141,6 +141,61 @@ fn the_prompts_are_red_and_near_the_top() {
     assert_eq!(colours(&picture), expected);
     let [_, top, _, bottom] = bounds(&picture, |x, y| picture.get(x, y) == RED_BYTES).unwrap();
     assert_eq!((top, bottom), (16, 167));
+}
+
+/// A size that is still written in the code, or read in place of another, would
+/// give the same picture.
+#[test]
+fn each_prompt_and_tooltip_size_changes_a_picture() {
+    type Change = fn(&mut Params);
+    let (gpu, painter) = graphics();
+    let menu = |params: Params| {
+        let mut game = Runtime {
+            current_state: GameState::InstanceManager,
+            ..Runtime::new(params)
+        };
+        frame(&mut game, &Inputs::default())
+    };
+    // Play with the inventory open, and the mouse on the axe in it.
+    let play = |params: Params| {
+        let mut game = Runtime::new(params);
+        game.start(None);
+        let inputs = Inputs {
+            mouse_position: vec2(400.0, 210.0),
+            ..Default::default()
+        };
+        let target = new_canvas(painter);
+        draw_screen(&mut game, painter, &target, "soulrend:inventory", &inputs);
+        gpu.read(&target.texture)
+    };
+    let usual = Params::for_tests();
+    let (usual_menu, usual_play) = (menu(usual.clone()), play(usual.clone()));
+    // (what, change, whether the instance manager and play look different)
+    let changes: [(&str, Change, (bool, bool)); 6] = [
+        ("size", |params| params.prompts.size = 48.0, (true, true)),
+        ("x", |params| params.prompts.x = 5.0, (true, false)),
+        (
+            "play_x",
+            |params| params.prompts.play_x = 5.0,
+            (false, true),
+        ),
+        ("y", |params| params.prompts.y = 70.0, (true, true)),
+        (
+            "line_height",
+            |p| p.prompts.line_height = 90.0,
+            (true, false),
+        ),
+        ("max_width", |p| p.tooltip.max_width = 100.0, (false, true)),
+    ];
+    for (name, change, expected) in changes {
+        let mut params = usual.clone();
+        change(&mut params);
+        let differs = (
+            menu(params.clone()) != usual_menu,
+            play(params) != usual_play,
+        );
+        assert_eq!(differs, expected, "{name}");
+    }
 }
 
 #[test]

@@ -12,7 +12,7 @@ Embeds `game/assets/` in the binary and parses it into typed registries. Behavio
 - `game/crates/data/src/levenshtein/tests.rs`: its tests
 - `game/crates/data/src/check.rs`: `check_assets`, every problem in the asset files
 - `game/crates/data/src/check/tests.rs`: its tests, on files in memory
-- `game/crates/data/src/consts.rs`: sizes that more than one crate uses
+- `game/crates/data/src/consts.rs`: sizes that more than one crate uses and that aren't free to change
 - `game/crates/data/src/params.rs`: `Params`, the numbers in the params file
 - `game/crates/data/src/params/tests.rs`: its tests
 - `game/assets/config/params.ron`: the game's own values
@@ -42,9 +42,8 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 | --- | --- | --- | --- |
 | `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `game/crates/data/src/consts.rs` | 1920, 1080 | The canvas |
 | `TILE_SIZE` | `game/crates/data/src/consts.rs` | 128 | Canvas pixels per block |
-| `FONT_SIZE` | `game/crates/data/src/consts.rs` | 32 | Rich text |
-| `LINE_HEIGHT` | `game/crates/data/src/consts.rs` | 40 | From one line of rich text to the next |
-| `PROMPT_FONT_SIZE` | `game/crates/data/src/consts.rs` | 64 | The prompts on the instance screens and in play |
+
+These two aren't free to change ([why](../spec/data.md#tunables)). What can be tuned is in `game/assets/config/params.ron`, and each of its values is in the table of the feature that owns it: [movement](movement.md#config--tunables), [world](world.md#config--tunables), [rendering](rendering.md#config--tunables), [menus](menus.md#config--tunables) and [items](items.md#config--tunables).
 
 ## Tests
 
@@ -57,6 +56,7 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 
 ## Changes
 
+- 2026-12-24: the last numbers moved to the params file: text, tooltips and prompts. `FONT_SIZE`, `LINE_HEIGHT`, `PROMPT_FONT_SIZE` and `ITEM_SIZE` are gone from `consts.rs`.
 - 2026-12-24: the simulation uses the `movement` and `player` params ([movement](movement.md)).
 - 2026-12-24: added `Params`, read from `game/assets/config/params.ron`, and the check covers that file. Nothing uses the values yet.
 - 2026-12-23: cargo notices a new asset file, so nothing has to be touched to rebuild.

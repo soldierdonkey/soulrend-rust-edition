@@ -17,7 +17,11 @@ A held `Item` stores only its key and its own data; the name, sprite and type ar
 
 ## Config / tunables
 
-None.
+The values are in the file, and only there ([data](data.md#how-it-works)).
+
+| Key | File | Effect |
+| --- | --- | --- |
+| `tooltip.max_width` | `game/assets/config/params.ron` | Where a tooltip's lines wrap |
 
 ## Tests
 
@@ -25,6 +29,7 @@ None.
 
 ## Changes
 
+- 2026-12-24: a tooltip's width is `tooltip.max_width` in [the params file](../spec/data.md#the-params-file). It is as wide as before.
 - 2026-12-23: added `Inventory::slots`, from which `--item` takes the names of the slots ([headless-render](headless-render.md)).
 - 2026-12-23: `ArmorSlot` can be written to a file, for [replays](debug-tools.md#replays).
 - 2026-12-23: `swap_slots_safe` prints the two slots only in a frame of the debug printout, so a headless run's stdout has only its result ([headless-render](headless-render.md)).

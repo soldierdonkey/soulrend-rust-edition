@@ -58,7 +58,8 @@
     // Tooltips and the numbers of the debug overlay.
     text: (
         // The font is on a grid of 8 pixels per em: at a size that isn't a
-        // multiple of 8, its letters have soft edges.
+        // multiple of 8, its letters have soft edges. At a multiple of 16, every
+        // centred line starts at a whole pixel.
         size: 32.0,
         // 1.25 times `size`, the font's ascent and descent, so that letters
         // never touch the line below.

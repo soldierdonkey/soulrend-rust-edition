@@ -1,5 +1,4 @@
 use data::assets;
-use data::consts::LOGICAL_WIDTH;
 use data::debug::debug_frame;
 use data::items::ItemType;
 use glam::Vec2;
@@ -48,11 +47,11 @@ impl Runtime {
             draw_rich_text(
                 canvas,
                 &self.generate_tooltip(item),
-                mouse.x,
-                mouse.y,
-                LOGICAL_WIDTH / 2.0,
+                mouse,
+                self.params.tooltip.max_width,
                 &palette.background,
                 palette,
+                &self.params.text,
             );
         }
     }

@@ -10,6 +10,7 @@ Data-driven screens, their widgets and actions, and the instance screens. Behavi
 - `game/crates/game/src/menu/screen.rs`: `render_screen` and carrying out actions
 - `game/crates/game/src/menu/widget.rs`: drawing widgets and reading the mouse
 - `game/crates/game/src/menu/layout.rs`: where windows and widgets go
+- `game/crates/game/src/menu/prompt.rs`: `draw_prompt`, the red lines of the instance screens and of play
 - `game/crates/game/src/menu/main_menu.rs`, `game/crates/game/src/menu/instance_manager.rs`, `game/crates/game/src/menu/instance_creator.rs`: the three menu states
 - `game/assets/soulrend/gui/`, `game/assets/menu/`: screens and button textures
 
@@ -21,11 +22,18 @@ Data-driven screens, their widgets and actions, and the instance screens. Behavi
 
 ## Config / tunables
 
-None.
+The values are in the file, and only there ([data](data.md#how-it-works)).
+
+| Key | File | Effect |
+| --- | --- | --- |
+| `prompts.size` | `game/assets/config/params.ron` | The red lines on the instance screens and in play |
+| `prompts.x`, `prompts.play_x` | `game/assets/config/params.ron` | Where they start, on the instance screens and in play |
+| `prompts.y` | `game/assets/config/params.ron` | The first line's baseline |
+| `prompts.line_height` | `game/assets/config/params.ron` | From there to the next |
 
 ## Tests
 
-[main-loop](main-loop.md#tests)'s `frame/tests.rs` draws the three menu states with no window. It tests that the main menu's background reaches the corners, where the play button is drawn, its looks under the mouse, its click, and how high the instance manager's prompts are. It tests a screen open over play too: a click on Close closes the inventory and leaves the instance as it was, play goes on under it, and Escape leaves with it open, after a click in the same frame. And it tests that `OpenMenu`, which nothing carries out, is named by the panic. No end-to-end test covers the message a headless run makes of that, since no screen has the action.
+[main-loop](main-loop.md#tests)'s `frame/tests.rs` draws the three menu states with no window. It tests that the main menu's background reaches the corners, where the play button is drawn, its looks under the mouse, its click, and how high the instance manager's prompts are. `each_prompt_and_tooltip_size_changes_a_picture` changes each value of `prompts` and `tooltip`. It tests a screen open over play too: a click on Close closes the inventory and leaves the instance as it was, play goes on under it, and Escape leaves with it open, after a click in the same frame. And it tests that `OpenMenu`, which nothing carries out, is named by the panic. No end-to-end test covers the message a headless run makes of that, since no screen has the action.
 
 `ui/tests.rs` tests which screens work only in play. [headless-render](headless-render.md#tests)'s tests draw both of today's screens through the program, with the mouse on a slot and on a button, and click on them.
 
@@ -33,6 +41,7 @@ No key opens the inventory in the game. To look at a screen, save it with `--scr
 
 ## Changes
 
+- 2026-12-24: the prompts' size and places are in [the params file](../spec/data.md#the-params-file), and `draw_prompt` draws all of them. No pixel changed on the instance manager or in play. The instance creator's screen has the same code, and wasn't compared: no headless run reaches it.
 - 2026-12-24: an inventory slot's skin is drawn at the widget's `size`, as its item is and its click works, in place of the constant `ITEM_SIZE`. Every slot in the inventory's file is 120x120, as the constant was, so no pixel changed.
 - 2026-12-23: Close in the inventory closes it, where it panicked. `InGameState::open_screen` holds the screen that is open over play, which nothing sets yet but tests and headless runs, so the game looks and behaves as before. Pictures were looked at: play after a click on Close, and the inventory open over a walking player with the debug overlay on. The window wasn't opened.
 - 2026-12-23: `UiAction` can be written as RON, for a headless click ([headless-render](headless-render.md)).

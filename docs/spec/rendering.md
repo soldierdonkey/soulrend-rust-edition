@@ -73,7 +73,7 @@ fontdue turns each letter into an image, once per size, and `Canvas::text` draws
 
 ### Rich text
 
-`draw_rich_text` draws lines in the font, wrapped at a width and `LINE_HEIGHT` apart, over an optional three-patch window. The top-left corner is rounded to the nearest whole canvas pixel, so that every row and column of a letter is the same size. Commands sit between `§` signs: `§color:<name>§`, `§hr:<name>§` (a rule), `§centered§`, `§underline§`, `§strikethrough§`, and `§r§` to reset. Names are the palette's colour names.
+`draw_rich_text` draws lines in the font, wrapped at a width and `text.line_height` apart, over an optional three-patch window. The top-left corner is rounded to the nearest whole canvas pixel, so that every row and column of a letter is the same size. Commands sit between `§` signs: `§color:<name>§`, `§hr:<name>§` (a rule), `§centered§`, `§underline§`, `§strikethrough§`, and `§r§` to reset. A rule on a line of its own is `text.rule_width` wide, or as wide as fits, and one after other text `text.inline_rule_width`. Names are the palette's colour names.
 
 ## Interfaces
 
@@ -89,7 +89,9 @@ fontdue turns each letter into an image, once per size, and `Canvas::text` draws
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
 | `border_size`, `padding` | `game/assets/<namespace>/window/<id>/data.ron` (or `data.json`) | A window's border, and the space inside a tooltip | canvas pixels |
-| `TILE_SIZE`, `FONT_SIZE`, `LINE_HEIGHT`, `PROMPT_FONT_SIZE` | `game/crates/data/src/consts.rs` | A block, rich text, the step between its lines, and prompts | canvas pixels |
+| `text` | [the params file](data.md#the-params-file) | Rich text and the overlay's numbers: the size, the step between lines, and the rules and lines | canvas pixels |
+| `tooltip`, `prompts` | same | In [items](items.md#tunables) and [menus](menus.md#tunables) | canvas pixels |
+| `TILE_SIZE` | `game/crates/data/src/consts.rs` | A block. A constant ([why](data.md#tunables)) | canvas pixels |
 
 ## Edge cases
 

@@ -1,27 +1,24 @@
-use data::consts::PROMPT_FONT_SIZE;
 use render::canvas::Canvas;
-use render::color::RED;
-use render::text::draw_line_of_text;
 
+use crate::menu::prompt::draw_prompt;
 use crate::runtime::{Inputs, Key, Runtime};
 use crate::state::GameState;
 
 pub fn instance_manager(game: &mut Runtime, canvas: &mut Canvas, inputs: &Inputs) {
-    draw_line_of_text(
+    let prompts = &game.params.prompts;
+    draw_prompt(
         canvas,
         "Press Space to enter the instance!",
-        0.0,
-        72.0,
-        PROMPT_FONT_SIZE,
-        RED,
+        prompts.x,
+        0,
+        prompts,
     );
-    draw_line_of_text(
+    draw_prompt(
         canvas,
         "Press Escape to exit to the main menu!",
-        0.0,
-        152.0,
-        PROMPT_FONT_SIZE,
-        RED,
+        prompts.x,
+        1,
+        prompts,
     );
     if inputs.is_pressed(Key::Space) {
         // Initialize the inner state data when transitioning

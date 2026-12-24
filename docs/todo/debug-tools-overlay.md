@@ -17,7 +17,7 @@ Settled on 2026-12-23. Change them here if the plan changes.
 | Which tiles are outlined | Inferred: those that both passes of `handle_collisions` look at from where the body is after the tick. The tick's own search would need a field in the state |
 | Between two ticks | Inferred: the hitbox and the velocity are drawn where the body is; the numbers, the colour and the tiles are the tick's (mirrors `InGameState::draw`, one `Creature::between` for the view and the body) |
 | Order | Inferred: over the scene and the player, under the prompt and the menu screens (mirrors `draw_state` and `draw_screen`) |
-| The numbers | Inferred: top left under the prompt, named as in the state dump (mirrors `StateDump`), in `FONT_SIZE` |
+| The numbers | Inferred: top left under the prompt, named as in the state dump (mirrors `StateDump`), in `text.size` |
 | Colours, `LINE`, `VELOCITY_LINE_TIME`, `PANEL_WIDTH` | Inferred: constants in `overlay.rs` (mirrors `BACKGROUND` in `game/crates/game/src/frame.rs`). Their values have no precedent, so they are for the owner's look |
 | Where the switch is | Inferred: `Runtime::overlay`, so it outlasts an instance (mirrors `Runtime::recording`) |
 | `--overlay` in the window | Inferred: valid (mirrors `--test-scene`). With `--headless` it needs `--out` (mirrors `--camera`), and it can't go with `--screen`, `--list-screens` or `--check` (mirrors `Args::check_together`) |

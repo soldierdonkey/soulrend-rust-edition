@@ -6,21 +6,21 @@ mod tests;
 
 use std::time::Instant;
 
-use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH, PROMPT_FONT_SIZE};
+use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use data::debug::{debug_frame, set_debug_frame};
 use data::ui::UiAction;
 use render::canvas::{Canvas, SpriteParams};
-use render::color::{Color, RED};
+use render::color::Color;
 use render::gpu::Gpu;
 use render::painter::{Painter, Sprite};
 use render::sprites;
-use render::text::draw_line_of_text;
 use sim::rect::Rect;
 
 use crate::frame_log::Parts;
 use crate::menu::instance_creator::instance_creator;
 use crate::menu::instance_manager::instance_manager;
 use crate::menu::main_menu::main_menu;
+use crate::menu::prompt::draw_prompt;
 use crate::runtime::{Inputs, Key, Runtime, letterbox};
 use crate::state::GameState;
 
@@ -120,14 +120,9 @@ fn draw_state(
                 );
                 println!("[Player] => {player:#?}")
             }
-            draw_line_of_text(
-                canvas,
-                "Press Escape to exit the instance!",
-                10.0,
-                72.0,
-                PROMPT_FONT_SIZE,
-                RED,
-            );
+            let prompts = &game.params.prompts;
+            let text = "Press Escape to exit the instance!";
+            draw_prompt(canvas, text, prompts.play_x, 0, prompts);
             // Before Escape, since a screen may need the instance that it leaves.
             let open_screen = in_game_state.open_screen.clone();
             let actions = open_screen.map(|screen| game.render_screen(canvas, screen, inputs));
