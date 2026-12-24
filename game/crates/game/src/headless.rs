@@ -11,6 +11,7 @@ use std::num::NonZeroU32;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::Path;
 
+use data::assets;
 use glam::Vec2;
 use render::gpu::{Gpu, GpuError};
 use render::painter::Painter;
@@ -31,6 +32,10 @@ pub const DEFAULT_TICKS: u32 = 60;
 
 /// `data::assets::init` comes first.
 pub fn run(args: &Args) -> Result<(), String> {
+    if args.list_screens {
+        return list_screens(&mut io::stdout().lock())
+            .map_err(|error| format!("Output Error: Could not write the screens: {error}"));
+    }
     let script = args.script.as_deref();
     let mut playback = script
         .map(|path| Playback::load(path, args.ticks))
@@ -74,6 +79,16 @@ pub fn run(args: &Args) -> Result<(), String> {
         save(&drawing.picture(&mut game, &Inputs::default()), path)?;
     }
     Ok(())
+}
+
+/// Every screen's key, one a line, in alphabetical order.
+fn list_screens(out: &mut impl Write) -> io::Result<()> {
+    let mut keys: Vec<&String> = assets::uiscreen::iter().map(|(key, _)| key).collect();
+    keys.sort_unstable();
+    for key in keys {
+        writeln!(out, "{key}")?;
+    }
+    out.flush()
 }
 
 /// What pictures are drawn with. Only a run that saves one opens it, since it

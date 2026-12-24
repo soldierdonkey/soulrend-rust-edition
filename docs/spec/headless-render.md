@@ -31,6 +31,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 | Save a frame | the same, with `--out PATH`, and `--camera X,Y` to look elsewhere | no, but a graphics driver | built ([the frame](#the-frame)) |
 | Play a script | the same, with `--script PATH` | no, but as a frame with `--out` | built ([debug-tools](debug-tools.md#replays)) |
 | Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --out PATH` | as a frame | [todo](../todo/headless-render-screens.md) |
+| List the menu screens | `cargo run -- --headless --list-screens` | no | built ([a menu screen](#a-menu-screen)) |
 | Draw the debug overlay | `--overlay` with `--out` | as a frame | [todo](../todo/debug-tools-overlay.md) |
 
 ### Checking the assets
@@ -87,6 +88,10 @@ Two runs that end in the same state have the same digest, on the same source, to
 No window opens and no display is needed. It does need a graphics driver, which on a machine with no GPU, such as a CI runner, can be a software one. The graphics device opens before the simulation runs, so with no driver nothing is printed on stdout. Without `--out` no graphics device opens.
 
 The same command gives the same picture on the same machine. Another GPU can differ at the edges of a turned limb, so compare two pictures from one machine, never with a saved one.
+
+### A menu screen
+
+`--list-screens` prints the key of every screen in the registry, one a line, in alphabetical order. It runs and draws nothing, so it needs no graphics driver, and it goes with no other option but `--headless`.
 
 ### Determinism
 

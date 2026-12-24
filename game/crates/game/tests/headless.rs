@@ -199,6 +199,17 @@ fn a_script_that_cant_be_read_is_named() {
     }
 }
 
+#[test]
+fn list_screens_prints_each_key_on_a_line() {
+    let output = game(&["--headless", "--list-screens"]);
+    assert_eq!(output.status.code(), Some(0));
+    let keys: Vec<&str> = text(&output.stdout).lines().collect();
+    assert!(keys.is_sorted(), "{keys:?}");
+    for key in ["soulrend:background/main_menu", "soulrend:inventory"] {
+        assert!(keys.contains(&key), "{key} isn't in {keys:?}");
+    }
+}
+
 const BACKGROUND: [u8; 4] = [20, 20, 25, 255];
 
 /// An empty folder for one test's files.

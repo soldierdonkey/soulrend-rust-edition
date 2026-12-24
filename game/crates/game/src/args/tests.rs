@@ -101,6 +101,33 @@ fn out_is_understood() {
     assert_eq!(parse(&["--headless", "--out", "some/a.png"]), Ok(expected));
 }
 
+#[test]
+fn list_screens_is_understood() {
+    let expected = Args {
+        headless: true,
+        list_screens: true,
+        ..Args::default()
+    };
+    assert_eq!(parse(&["--headless", "--list-screens"]), Ok(expected));
+}
+
+/// It does nothing else, so an option that would be ignored is an error.
+#[test]
+fn list_screens_is_used_by_itself() {
+    for (option, value) in [
+        ("--ticks", "5"),
+        ("--every", "5"),
+        ("--hold", "left"),
+        ("--out", "a.png"),
+        ("--script", "a.ron"),
+        ("--test-scene", "wall"),
+    ] {
+        let message = format!("'--list-screens' and '{option}' can't be used together.");
+        let args = ["--headless", "--list-screens", option, value];
+        assert_eq!(parse(&args), Err(message));
+    }
+}
+
 /// With no `--headless` it is for the window, which no test opens.
 #[test]
 fn a_script_is_understood_with_and_without_headless() {
@@ -194,7 +221,7 @@ fn the_usage_lists_the_test_scenes() {
 
 #[test]
 fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
-    let cases: [(&[&str], &str); 46] = [
+    let cases: [(&[&str], &str); 48] = [
         (&["--chek", "assets"], "Unknown option '--chek'."),
         (&["assets"], "Unknown option 'assets'."),
         (&["--check"], "'--check' needs a value."),
@@ -292,6 +319,11 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
         (
             &["--check", "assets", "--script", "a.ron"],
             "'--check' and '--script' can't be used together.",
+        ),
+        (&["--list-screens"], "'--list-screens' needs '--headless'."),
+        (
+            &["--check", "assets", "--list-screens"],
+            "'--list-screens' needs '--headless'.",
         ),
         (&["--record"], "'--record' needs a value."),
         (&["--record", ""], "'--record' needs a value."),

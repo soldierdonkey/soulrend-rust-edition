@@ -33,6 +33,7 @@ Options:
   --camera X,Y    What the picture is centred on, in blocks from the map's top left,
                   such as 12.5,8. It stays on the map. The default is the player.
                   Needs --out.
+  --list-screens  Print the key of every menu screen, one a line, and exit. Needs --headless.
   --record PATH   Save the input of what is played in the window, as a replay file. The
                   last instance played replaces the one before.
   --script PATH   Play the input in a replay file, in the window or with --headless. The
@@ -59,6 +60,8 @@ pub struct Args {
     pub out: Option<PathBuf>,
     /// The middle of that picture, in blocks. `None` follows the player.
     pub camera: Option<Vec2>,
+    /// Print every screen's key. Nothing is run.
+    pub list_screens: bool,
     /// Where to save what is played in the window.
     pub record: Option<PathBuf>,
     /// A replay to play back.
@@ -105,6 +108,7 @@ impl Args {
                 "--hold" => parsed.hold = Some(held(&value(&option, &mut args)?)?),
                 "--out" => parsed.out = Some(path(&option, &mut args)?),
                 "--camera" => parsed.camera = Some(point(&option, &mut args)?),
+                "--list-screens" => parsed.list_screens = true,
                 "--record" => parsed.record = Some(path(&option, &mut args)?),
                 "--script" => parsed.script = Some(path(&option, &mut args)?),
                 "--test-scene" => {
@@ -125,7 +129,12 @@ impl Args {
         let test_scene = ("--test-scene", self.test_scene.is_some());
         let script = ("--script", self.script.is_some());
         let record = ("--record", self.record.is_some());
+        let ticks = ("--ticks", self.ticks.is_some());
+        let every = ("--every", self.every.is_some());
         let hold = ("--hold", self.hold.is_some());
+        let out = ("--out", self.out.is_some());
+        let camera = ("--camera", self.camera.is_some());
+        let list_screens = ("--list-screens", self.list_screens);
         let not_together = [
             (check, headless),
             (check, test_scene),
@@ -137,6 +146,13 @@ impl Args {
             // The script has its own scene and input.
             (script, test_scene),
             (script, hold),
+            // It runs and draws nothing.
+            (list_screens, ticks),
+            (list_screens, every),
+            (list_screens, hold),
+            (list_screens, out),
+            (list_screens, script),
+            (list_screens, test_scene),
         ];
         for ((one, one_given), (other, other_given)) in not_together {
             if one_given && other_given {
@@ -145,22 +161,21 @@ impl Args {
                 )));
             }
         }
-        if self.camera.is_some() && self.out.is_none() {
-            return Err(ArgsError("'--camera' needs '--out'.".to_string()));
-        }
         if self.ticks.is_some() && !self.headless && self.script.is_none() {
             return Err(ArgsError(
                 "'--ticks' needs '--headless' or '--script'.".to_string(),
             ));
         }
-        let headless_only = [
-            ("--every", self.every.is_some()),
-            hold,
-            ("--out", self.out.is_some()),
+        let needs = [
+            (camera, out),
+            (every, headless),
+            (hold, headless),
+            (out, headless),
+            (list_screens, headless),
         ];
-        for (option, given) in headless_only {
-            if given && !self.headless {
-                return Err(ArgsError(format!("'{option}' needs '--headless'.")));
+        for ((option, given), (needed, needed_given)) in needs {
+            if given && !needed_given {
+                return Err(ArgsError(format!("'{option}' needs '{needed}'.")));
             }
         }
         Ok(())
