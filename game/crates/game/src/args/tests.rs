@@ -102,6 +102,73 @@ fn out_is_understood() {
 }
 
 #[test]
+fn a_screen_is_understood_with_and_without_the_mouse() {
+    let expected = |mouse| Args {
+        headless: true,
+        out: Some("a.png".into()),
+        screen: Some("a:b".to_string()),
+        mouse,
+        ..Args::default()
+    };
+    assert_eq!(parse(&SCREEN), Ok(expected(None)));
+    for (point, mouse) in [
+        ("400,210", vec2(400.0, 210.0)),
+        ("0,0", Vec2::ZERO),
+        ("1920,1080", vec2(1920.0, 1080.0)),
+    ] {
+        let args = [&SCREEN[..], &["--mouse", point]].concat();
+        assert_eq!(parse(&args), Ok(expected(Some(mouse))), "{point}");
+    }
+}
+
+/// `parse` doesn't look for the key: no assets are parsed yet.
+const SCREEN: [&str; 5] = ["--headless", "--out", "a.png", "--screen", "a:b"];
+
+#[test]
+fn a_mouse_off_the_canvas_is_an_error() {
+    for point in ["-1,0", "0,-0.5", "1921,0", "0,1081"] {
+        let message = format!("'--mouse' can't be '{point}': the canvas is from 0,0 to 1920,1080.");
+        let args = [&SCREEN[..], &["--mouse", point]].concat();
+        assert_eq!(parse(&args), Err(message));
+    }
+}
+
+/// It is drawn over a new instance, and no tick is run.
+#[test]
+fn a_screen_isnt_a_run() {
+    for (option, value) in [
+        ("--ticks", "5"),
+        ("--every", "5"),
+        ("--hold", "left"),
+        ("--camera", "1,2"),
+        ("--script", "a.ron"),
+        ("--test-scene", "wall"),
+    ] {
+        let message = format!("'--screen' and '{option}' can't be used together.");
+        let args = [&SCREEN[..], &[option, value]].concat();
+        assert_eq!(parse(&args), Err(message));
+    }
+}
+
+/// The error of `check_keys`, for a command line that `parse` takes.
+fn check_keys(args: &[&str]) -> Result<(), String> {
+    assets::init();
+    parse(args)?.check_keys().map_err(|e| e.to_string())
+}
+
+#[test]
+fn an_unknown_screen_names_the_closest_ones() {
+    let screen = |key| check_keys(&["--headless", "--out", "a.png", "--screen", key]);
+    assert_eq!(screen("soulrend:inventory"), Ok(()));
+    let message = screen("soulrend:inventry").unwrap_err();
+    let expected = "'--screen' can't be 'soulrend:inventry'. \
+                    The closest screens are: soulrend:inventory";
+    assert!(message.starts_with(expected), "{message}");
+    // Anything else has no keys to look for.
+    assert_eq!(check_keys(&["--headless"]), Ok(()));
+}
+
+#[test]
 fn list_screens_is_understood() {
     let expected = Args {
         headless: true,
@@ -119,6 +186,7 @@ fn list_screens_is_used_by_itself() {
         ("--every", "5"),
         ("--hold", "left"),
         ("--out", "a.png"),
+        ("--screen", "a:b"),
         ("--script", "a.ron"),
         ("--test-scene", "wall"),
     ] {
@@ -221,7 +289,7 @@ fn the_usage_lists_the_test_scenes() {
 
 #[test]
 fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
-    let cases: [(&[&str], &str); 48] = [
+    let cases: [(&[&str], &str); 54] = [
         (&["--chek", "assets"], "Unknown option '--chek'."),
         (&["assets"], "Unknown option 'assets'."),
         (&["--check"], "'--check' needs a value."),
@@ -319,6 +387,21 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
         (
             &["--check", "assets", "--script", "a.ron"],
             "'--check' and '--script' can't be used together.",
+        ),
+        (&["--headless", "--screen"], "'--screen' needs a value."),
+        (
+            &["--screen", "a:b", "--out", "a.png"],
+            "'--out' needs '--headless'.",
+        ),
+        (&["--screen", "a:b"], "'--screen' needs '--headless'."),
+        (
+            &["--headless", "--screen", "a:b"],
+            "'--screen' needs '--out'.",
+        ),
+        (&["--mouse", "1,2"], "'--mouse' needs '--screen'."),
+        (
+            &["--headless", "--out", "a.png", "--mouse", "1,2"],
+            "'--mouse' needs '--screen'.",
         ),
         (&["--list-screens"], "'--list-screens' needs '--headless'."),
         (

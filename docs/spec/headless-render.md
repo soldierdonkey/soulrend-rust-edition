@@ -12,7 +12,7 @@ The headless mode runs the game from the command line with no player, and writes
 
 ## Model
 
-- **`Args`** (`game`): the parsed command line, for the window and headless alike.
+- **`Args`** (`game`): the parsed command line, for the window and headless alike. `Args::check_keys` finds the keys in it that no registry has, once the assets are parsed.
 - **What a run starts from** (`sim`): a new `Instance`, or a named `TestScene` ([debug-tools](debug-tools.md#test-scenes)).
 - **A script** (`game`): a replay's `Actions`, one entry per change ([debug-tools](debug-tools.md#replays)).
 - **The state dump** (`game`): what a run prints ([below](#the-state-dump)).
@@ -30,7 +30,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 | Run it in a test scene | the same, with `--test-scene NAME` | no | built ([debug-tools](debug-tools.md#test-scenes)) |
 | Save a frame | the same, with `--out PATH`, and `--camera X,Y` to look elsewhere | no, but a graphics driver | built ([the frame](#the-frame)) |
 | Play a script | the same, with `--script PATH` | no, but as a frame with `--out` | built ([debug-tools](debug-tools.md#replays)) |
-| Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --out PATH` | as a frame | [todo](../todo/headless-render-screens.md) |
+| Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --out PATH` | as a frame | built ([a menu screen](#a-menu-screen)); `--item`, `--press` and `--click` are a [todo](../todo/headless-render-screens.md) |
 | List the menu screens | `cargo run -- --headless --list-screens` | no | built ([a menu screen](#a-menu-screen)) |
 | Draw the debug overlay | `--overlay` with `--out` | as a frame | [todo](../todo/debug-tools-overlay.md) |
 
@@ -91,6 +91,14 @@ The same command gives the same picture on the same machine. Another GPU can dif
 
 ### A menu screen
 
+`--screen KEY` draws a [screen](menus.md) and saves it at `--out`, in place of a run: no tick runs, and no state is dumped. The picture is of the canvas, as [a frame](#the-frame) is, and needs a graphics driver too. The game's own code draws the screen, so it looks as it would in the window.
+
+- **What it is over.** A screen that uses the inventory ([`needs_instance`](menus.md#screens-today)) is drawn over a new instance, at tick 0, with the prompt of play. Any other is drawn by itself.
+- **The mouse** is at `--mouse X,Y`, in canvas pixels, and at 0,0 without it. What is under it looks hovered, and an item there shows its tooltip. A point off the canvas is an error.
+- **It isn't a run,** so it can't go with `--ticks`, `--every`, `--hold`, `--camera`, `--test-scene` or `--script`. `--record` is for the window only.
+- **A key that isn't in the registry** is a bad command line: the message has the closest ones. A file that didn't parse isn't in the registry, and the warning about it is above that message.
+- **A screen that can't be drawn,** such as one that names a sprite that isn't there, is a message and exit code 1. No picture is saved.
+
 `--list-screens` prints the key of every screen in the registry, one a line, in alphabetical order. It runs and draws nothing, so it needs no graphics driver, and it goes with no other option but `--headless`.
 
 ### Determinism
@@ -102,9 +110,9 @@ The same command line gives the same dumps on the same build. This rests on the 
 | Code | Meaning |
 | --- | --- |
 | 0 | The run finished and its output was written, or the check found no problem |
-| 1 | The check found a problem. Or the assets, the scene, the window, the graphics device or a file, such as a script or a recording, failed: the message on stderr names which |
+| 1 | The check found a problem. Or the assets, the scene, a menu screen, the window, the graphics device or a file, such as a script or a recording, failed: the message on stderr names which |
 | 2 | Bad command line. What is wrong and the usage go to stderr |
-| 101 | A panic, which is a bug in the game. A headless run turns one into code 1 only while it makes the instance or the sprites; one in a tick or while drawing keeps its place in the code and its backtrace |
+| 101 | A panic, which is a bug in the game. A headless run turns one into code 1 only while it makes the instance or the sprites, or draws a menu screen; one in a tick or while drawing play for `--out` keeps its place in the code and its backtrace |
 
 ## Interfaces
 

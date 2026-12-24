@@ -7,6 +7,7 @@
 
 use std::collections::HashSet;
 use std::fs;
+use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
@@ -210,6 +211,19 @@ fn list_screens_prints_each_key_on_a_line() {
     }
 }
 
+#[test]
+fn an_unknown_screen_exits_2_with_the_closest_keys() {
+    let path = folder("unknown_screen").join("a.png");
+    let out = path.to_str().unwrap();
+    let output = game(&["--headless", "--out", out, "--screen", "soulrend:inventry"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(text(&output.stdout), "");
+    let stderr = text(&output.stderr);
+    assert!(stderr.contains("screens are: soulrend:inventory, "));
+    assert!(stderr.contains("\n\nUsage: game"));
+    assert!(!path.exists());
+}
+
 const BACKGROUND: [u8; 4] = [20, 20, 25, 255];
 
 /// An empty folder for one test's files.
@@ -242,6 +256,52 @@ fn out_saves_the_last_tick_as_a_png() {
     let row = |x| picture.get(x, 300);
     assert_eq!([row(1407), row(1536)], [BACKGROUND; 2]);
     assert_ne!(row(1450), BACKGROUND);
+}
+
+/// What a run with `--screen` prints, and the picture it saves at `path`.
+fn screen(key: &str, args: &[&str], path: &Path) -> (String, Pixels) {
+    let start = ["--headless", "--out", path.to_str().unwrap()];
+    let output = game(&[&start[..], &["--screen", key], args].concat());
+    let stderr = text(&output.stderr);
+    assert_eq!(output.status.code(), Some(0), "{args:?}: {stderr}");
+    let picture = Pixels::from_png(&fs::read(path).unwrap()).unwrap();
+    assert_eq!((picture.width, picture.height), (1920, 1080));
+    (text(&output.stdout).to_string(), picture)
+}
+
+/// How many pixels differ in these columns and rows.
+fn differences(a: &Pixels, b: &Pixels, columns: Range<u32>, rows: Range<u32>) -> usize {
+    let pixels = rows.flat_map(|y| columns.clone().map(move |x| (x, y)));
+    pixels.filter(|&(x, y)| a.get(x, y) != b.get(x, y)).count()
+}
+
+/// A new instance has an axe in the head slot, whose middle is at 400,210.
+#[test]
+fn a_screen_with_slots_is_drawn_over_a_new_instance() {
+    let path = folder("inventory").join("a.png");
+    let (printed, away) = screen("soulrend:inventory", &[], &path);
+    assert_eq!(printed, "");
+    // Beside the screen's window, which starts at 310, is play.
+    let (_, play) = picture(&["--ticks", "0"], &path);
+    assert_eq!(differences(&away, &play, 0..310, 0..1080), 0);
+    assert_ne!(differences(&away, &play, 310..1610, 120..960), 0);
+    // The tooltip reaches out of the slot, to the right of the mouse.
+    let (_, over) = screen("soulrend:inventory", &["--mouse", "400,210"], &path);
+    assert_ne!(differences(&over, &away, 460..800, 0..1080), 0);
+}
+
+/// The play button is 960x240 about 960,840.
+#[test]
+fn a_screen_with_no_slots_is_drawn_by_itself() {
+    let path = folder("main_menu").join("a.png");
+    let menu = |args: &[&str]| screen("soulrend:background/main_menu", args, &path).1;
+    let away = menu(&[]);
+    for (x, y) in [(0, 0), (1919, 0), (0, 1079), (1919, 1079)] {
+        assert_ne!(away.get(x, y), BACKGROUND, "{x}, {y}");
+    }
+    let hovered = menu(&["--mouse", "960,840"]);
+    assert_ne!(differences(&hovered, &away, 480..1440, 720..960), 0);
+    assert_eq!(differences(&hovered, &away, 0..1920, 0..720), 0);
 }
 
 /// Not between the last two, as in the window. A tick of walking is 15 pixels.

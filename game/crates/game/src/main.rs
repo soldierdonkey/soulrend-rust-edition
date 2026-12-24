@@ -3,7 +3,7 @@ use std::process::ExitCode;
 use data::assets;
 use data::check::check_assets;
 
-use crate::args::{Args, Check, USAGE};
+use crate::args::{Args, ArgsError, Check, USAGE};
 
 mod app;
 mod args;
@@ -27,10 +27,7 @@ fn main() -> ExitCode {
     let args = std::env::args_os().skip(1);
     let args = match Args::parse(args.map(|arg| arg.to_string_lossy().into_owned())) {
         Ok(args) => args,
-        Err(error) => {
-            eprintln!("{error}\n\n{USAGE}");
-            return ExitCode::from(BAD_COMMAND_LINE);
-        }
+        Err(error) => return bad_command_line(&error),
     };
     if args.help {
         println!("{USAGE}");
@@ -42,6 +39,9 @@ fn main() -> ExitCode {
 
     for error in assets::init() {
         eprintln!("{error}");
+    }
+    if let Err(error) = args.check_keys() {
+        return bad_command_line(&error);
     }
     let result = if args.headless {
         headless::run(&args)
@@ -55,6 +55,11 @@ fn main() -> ExitCode {
             ExitCode::FAILURE
         }
     }
+}
+
+fn bad_command_line(error: &ArgsError) -> ExitCode {
+    eprintln!("{error}\n\n{USAGE}");
+    ExitCode::from(BAD_COMMAND_LINE)
 }
 
 /// The problems go to stdout, one a line, and how many there are to stderr.

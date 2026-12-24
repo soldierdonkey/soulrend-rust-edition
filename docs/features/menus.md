@@ -5,6 +5,7 @@ Data-driven screens, their widgets and actions, and the instance screens. Behavi
 ## Files
 
 - `game/crates/data/src/ui.rs`: the types a screen's JSON parses into, `UiAction` and `SlotBinding`
+- `game/crates/data/src/ui/tests.rs`: tests of which screens need an instance
 - `game/crates/game/src/menu.rs`: the module list
 - `game/crates/game/src/menu/screen.rs`: `render_screen` and carrying out actions
 - `game/crates/game/src/menu/widget.rs`: drawing widgets and reading the mouse
@@ -24,10 +25,13 @@ None.
 
 [main-loop](main-loop.md#tests)'s `frame/tests.rs` draws the three menu states with no window. It tests that the main menu's background reaches the corners, where the play button is drawn, its looks under the mouse, its click, and how high the instance manager's prompts are.
 
-The inventory, its slots and text buttons have no tests, and no key opens it in the game. By hand, with `cargo run`: how the menus look, and the real mouse.
+`ui/tests.rs` tests which screens work only in play. [headless-render](headless-render.md#tests)'s tests draw both of today's screens through the program, with the mouse on a slot and on a button.
+
+No key opens the inventory in the game. To look at a screen, save it with `--screen` ([headless-render](../spec/headless-render.md#a-menu-screen)). By hand, with `cargo run`: the real mouse.
 
 ## Changes
 
+- 2026-12-23: added `UiScreenRegistryData::needs_instance`, for a headless run that draws a screen ([headless-render](headless-render.md)).
 - 2026-12-23: a click on a slot prints only in a frame of the debug printout, so a headless run's stdout has only its result ([headless-render](headless-render.md)).
 - 2026-12-23: a click on a slot goes through `InGameState::swap_with_mouse`, so that a [replay](debug-tools.md#replays) has it. The swap is the same.
 - 2026-12-23: the instance creator calls `Instance::new` ([world](world.md)) in place of making the world itself. The instance is the same.

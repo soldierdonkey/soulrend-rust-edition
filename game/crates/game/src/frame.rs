@@ -6,6 +6,7 @@ mod tests;
 
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH, PROMPT_FONT_SIZE};
 use data::debug::{debug_frame, set_debug_frame};
+use data::ui::UiAction;
 use render::canvas::{Canvas, SpriteParams};
 use render::color::{Color, RED};
 use render::gpu::Gpu;
@@ -49,20 +50,46 @@ pub fn draw_frame(
 ) {
     set_debug_frame(inputs.is_pressed(Key::Period));
     let mut canvas = Canvas::new(painter, &target.texture, BACKGROUND);
+    draw_state(game, &mut canvas, inputs, frame_time);
+    canvas.finish();
+}
+
+/// Draws the screen with this key on `target`: over play if that is the current
+/// state, and by itself if not. No time passes. Returns the actions that it
+/// carried out.
+pub fn draw_screen(
+    game: &mut Runtime,
+    painter: &Painter,
+    target: &Sprite,
+    screen: &str,
+    inputs: &Inputs,
+) -> Vec<UiAction> {
+    set_debug_frame(inputs.is_pressed(Key::Period));
+    let mut canvas = Canvas::new(painter, &target.texture, BACKGROUND);
+    if matches!(game.current_state, GameState::InGame(_)) {
+        draw_state(game, &mut canvas, inputs, 0.0);
+    }
+    let actions = game.render_screen(&mut canvas, screen.to_string(), inputs);
+    canvas.finish();
+    actions
+}
+
+/// Updates the current state and draws it.
+fn draw_state(game: &mut Runtime, canvas: &mut Canvas, inputs: &Inputs, frame_time: f32) {
     match &mut game.current_state {
         GameState::MainMenu => {
-            main_menu(game, &mut canvas, inputs);
+            main_menu(game, canvas, inputs);
         }
         GameState::InstanceManager => {
-            instance_manager(game, &mut canvas, inputs);
+            instance_manager(game, canvas, inputs);
         }
         GameState::InstanceCreator => {
-            instance_creator(game, &mut canvas, inputs);
+            instance_creator(game, canvas, inputs);
         }
         GameState::InGame(in_game_state) => {
             in_game_state.read_inputs(inputs);
             in_game_state.advance(frame_time);
-            in_game_state.draw(&mut canvas);
+            in_game_state.draw(canvas);
             if debug_frame() {
                 let player = &in_game_state.instance.player;
                 let movement = &player.creature.movement;
@@ -76,7 +103,7 @@ pub fn draw_frame(
                 println!("[Player] => {player:#?}")
             }
             draw_line_of_text(
-                &mut canvas,
+                canvas,
                 "Press Escape to exit the instance!",
                 10.0,
                 72.0,
@@ -86,10 +113,9 @@ pub fn draw_frame(
             if inputs.is_pressed(Key::Escape) {
                 game.open_instance_manager();
             }
-            // game.render_screen(&mut canvas, "soulrend:inventory".to_string(), inputs);
+            // game.render_screen(canvas, "soulrend:inventory".to_string(), inputs);
         }
     }
-    canvas.finish();
 }
 
 /// Draws the finished canvas as large as fits. What it doesn't cover keeps the

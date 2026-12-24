@@ -4,7 +4,7 @@ Save a menu screen as a PNG, with the mouse at a given place, so an agent that e
 
 - **Feature:** `headless-render` ([doc](../features/headless-render.md))
 - **Added:** 2026-12-22
-- **Progress:** 2/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 4/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --headless --screen soulrend:inventory --mouse 400,210 --out PATH` shows the inventory with the tooltip of the item there.
 
 ## Decisions
@@ -14,12 +14,16 @@ Settled on 2026-12-23. Change them here if the plan changes.
 | Topic | Decision |
 | --- | --- |
 | A button's pressed look | `--press` holds the button down at `--mouse`, so it can be saved |
+| Other options | Inferred: `--screen` can't go with `--ticks`, `--every`, `--hold`, `--camera`, `--test-scene` or `--script`, since it is over a new instance and runs no tick (mirrors `--script` with `--test-scene` in `Args::check_together`). Allowing one later breaks nothing |
+| Unknown keys | Inferred: found by `Args::check_keys` after the assets are parsed, and still exit code 2 with the usage (mirrors an unknown `--test-scene`) |
+| The mouse | Inferred: a point off the canvas is an error, and without `--mouse` it is at 0,0 (mirrors `InputState`, whose mouse starts there) |
+| "Has inventory slots" | Inferred: a button whose action uses the inventory counts too, since it panics outside `InGame` as well (mirrors `process_ui_action`) |
 
 ## Steps
 
 - [x] Give widgets their mouse state from `Inputs` (position, down, released) rather than from macroquad, so a run can set it.
-- [ ] Add `--screen KEY` and `--mouse X,Y`, in canvas pixels. An unknown key lists the closest ones and exits 2.
-- [ ] Draw a screen over a new instance when it has inventory slots, which panic outside `InGame`, and alone when it doesn't.
+- [x] Add `--screen KEY` and `--mouse X,Y`, in canvas pixels. An unknown key lists the closest ones and exits 2.
+- [x] Draw a screen over a new instance when it has inventory slots, which panic outside `InGame`, and alone when it doesn't.
 - [ ] Add `--item SLOT=KEY`, repeatable, to fill slots, such as `--item hotbar:0=test:iron_axe`.
 - [ ] Add `--click`, which releases the button there, carries out the actions, prints them, and then draws. It shows a swap or a button working.
 - [ ] Add `--press`, which holds the button down at `--mouse` and draws, so the pressed look can be saved.

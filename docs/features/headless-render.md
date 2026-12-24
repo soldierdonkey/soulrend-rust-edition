@@ -6,12 +6,12 @@ Runs parts of the game from the command line with no player. Behaviour and what 
 
 - `game/crates/game/src/args.rs`: `Args`, the parsed command line, and `USAGE`
 - `game/crates/game/src/args/tests.rs`: its tests
-- `game/crates/game/src/headless.rs`: `run`, a run with no window, the state dump, and the picture
+- `game/crates/game/src/headless.rs`: `run`, a run with no window, the state dump, the picture, and menu screens
 - `game/crates/game/src/headless/tests.rs`: its tests
 - `game/crates/game/tests/headless.rs`: tests that run the program itself
 - `game/crates/sim/src/digest.rs`: `Instance::digest`, a hash of the simulation's state
 - `game/crates/sim/src/digest/tests.rs`: its tests
-- `game/crates/game/src/frame.rs`: `new_painter`, `new_canvas` and `draw_frame`, which draw the picture (it belongs to [main-loop](main-loop.md))
+- `game/crates/game/src/frame.rs`: `new_painter`, `new_canvas`, `draw_frame` and `draw_screen`, which draw the pictures (it belongs to [main-loop](main-loop.md))
 - `game/crates/render/src/pixels.rs`: `Pixels::to_png` (it belongs to [rendering](rendering.md))
 - `game/crates/game/src/state.rs`: `InGameState::camera` (it belongs to [main-loop](main-loop.md))
 - `game/crates/game/src/main.rs`: what each command line starts, and the exit codes (it belongs to [main-loop](main-loop.md))
@@ -25,6 +25,8 @@ With `--check assets`, `main` prints what `data::check::check_assets` finds ([da
 With `--headless`, `main` parses the assets and calls `headless::run`, which never touches winit, and touches wgpu only with `--out`. It makes an `Instance` ([world](world.md)), in a test scene if `--test-scene` names one ([debug-tools](debug-tools.md)), and `simulate` steps it and writes a `StateDump` ([its fields](../spec/headless-render.md#the-state-dump)). `simulate` writes to any `Write`, so a test can read what it wrote.
 
 With `--out`, `run` opens a `Drawing` first: the graphics device, and the `Painter` with its sprites. After `simulate`, it puts the instance in a new `InGameState`, and `Drawing::picture` draws one frame of it with `draw_frame` and a frame time of 0. No tick runs, and the state before the last tick is the same as the current one, so the instance is drawn exactly as it is. `--camera` goes in `InGameState::camera`. `save` writes the PNG. `Drawing::picture` takes any `Runtime` and `Inputs`, so it can draw a menu too.
+
+With `--screen`, `save_screen` takes the place of all that. It makes a `Runtime` that is in play only if the screen `needs_instance`, gives a real `InputState` the mouse's place, and draws with `draw_screen` ([main-loop](main-loop.md)), which calls the menus' own `render_screen`. All the drawing is in `quietly`, since a wrong key in a screen's file is a panic with a useful message. `main` calls `Args::check_keys` after the assets are parsed, so an unknown screen is a bad command line like any other.
 
 An asset that the instance needs and that is missing or broken is a panic in `sim` (`global_panic!`). `quietly` turns it into a message, and `main` exits with code 1. A sprite or a font that doesn't decode goes the same way.
 
@@ -48,6 +50,14 @@ A picture of the player against a wall, to look at:
 $ cargo run -q -- --headless --test-scene wall --hold right --out target/headless/wall.png
 ```
 
+The inventory with the tooltip of the axe in the head slot:
+
+```
+$ cargo run -q -- --headless --screen soulrend:inventory --mouse 400,210 --out target/headless/inventory.png
+```
+
+To find where a widget is, add up the centres in the screen's file: the canvas's middle is 960,540, a window with `Center` is there, and each group and widget is measured from the centre of what it is in.
+
 With `--script`, the instance and each tick come from a `Playback` ([debug-tools](debug-tools.md#replays)). `simulate` takes the function that runs one tick, so it doesn't know where the `Actions` come from.
 
 To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`, and a line to `USAGE`. If it needs `--headless` or another option, add the pair to `needs` in `Args::check_together`; if it can't go with one, to `not_together`. `point` reads an X,Y.
@@ -64,13 +74,14 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 - `args/tests.rs`: the default, each option, and the message for each kind of bad command line.
 - `headless/tests.rs`: which ticks a run writes, that a closed output is an error, not a panic, that `catch` turns a panic into its message, and that having no graphics driver is a message.
-- `game/crates/game/tests/headless.rs`, on the program itself: the exit codes 0 and 2, what goes to stdout and to stderr, that a dump can be parsed, that two runs print the same, that the player stands on the ground, that held directions move it, and that `--test-scene` starts in that scene. For `--out` and `--camera`: the picture's size, its colours and where the wall is; that it shows the last tick itself; that the camera moves the view and stays on the map; that the dump is the same as without it; and that a file that can't be written is named, with exit code 1. For `--script`, see [debug-tools](debug-tools.md#tests). That `--list-screens` prints the keys. The tests with `--out` need a GPU or a software graphics driver.
+- `game/crates/game/tests/headless.rs`, on the program itself: the exit codes 0 and 2, what goes to stdout and to stderr, that a dump can be parsed, that two runs print the same, that the player stands on the ground, that held directions move it, and that `--test-scene` starts in that scene. For `--out` and `--camera`: the picture's size, its colours and where the wall is; that it shows the last tick itself; that the camera moves the view and stays on the map; that the dump is the same as without it; and that a file that can't be written is named, with exit code 1. For `--script`, see [debug-tools](debug-tools.md#tests). For screens: that `--list-screens` prints the keys, that the inventory is over play and shows a tooltip under the mouse, that the main menu is drawn by itself and its button looks hovered, and that an unknown key exits with code 2. The tests with `--out` that draw need a GPU or a software graphics driver.
 - `game/crates/sim/src/digest/tests.rs`: the hash's published values, equal runs, and one change to each part of the state.
 - By hand: that no graphics device opens without `--out`, and exit code 1 with no driver, on macOS with the GPU denied: `sandbox-exec -p '(version 1)(allow default)(deny mach-lookup)(deny iokit-open)' target/debug/game --headless`, with and without `--out`.
 - By hand: the exit codes of `cargo run -- --check assets`. And exit code 1 of a headless run, since the assets in the program are sound: in a scratch copy, with a wrong key in `Creature::new`, and with a kinematics file that doesn't parse.
 
 ## Changes
 
+- 2026-12-23: added `--screen` and `--mouse`. The inventory with the axe's tooltip, and the main menu with its button normal and hovered, were saved and looked at.
 - 2026-12-23: added `--list-screens`.
 - 2026-12-23: added `--script` ([debug-tools](debug-tools.md)).
 - 2026-12-23: added `--camera`. Pictures of the first scene centred at 10,8 and at 44,12, where its wall at x = 45 shows, were looked at.

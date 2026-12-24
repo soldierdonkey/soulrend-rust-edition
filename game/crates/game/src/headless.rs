@@ -1,5 +1,5 @@
-//! A run of the simulation with no window, and a picture of its end. stdout is
-//! for the result only, so that it can be parsed: messages go to stderr.
+//! A run of the simulation with no window, and a picture of its end or of a menu
+//! screen. stdout is for the result only, so that it can be parsed: messages go to stderr.
 
 #[cfg(test)]
 mod tests;
@@ -12,9 +12,10 @@ use std::panic::{self, AssertUnwindSafe};
 use std::path::Path;
 
 use data::assets;
-use glam::Vec2;
+use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use glam::{Vec2, vec2};
 use render::gpu::{Gpu, GpuError};
-use render::painter::Painter;
+use render::painter::{Painter, Sprite};
 use render::pixels::Pixels;
 use serde::Serialize;
 use sim::creature::Creature;
@@ -22,7 +23,8 @@ use sim::helper::Vec2Def;
 use sim::instance::Instance;
 
 use crate::args::Args;
-use crate::frame::{draw_frame, new_canvas, new_painter};
+use crate::frame::{draw_frame, draw_screen, new_canvas, new_painter};
+use crate::input_state::InputState;
 use crate::replay::{Playback, digest};
 use crate::runtime::{Inputs, Runtime};
 use crate::state::{GameState, InGameState};
@@ -35,6 +37,9 @@ pub fn run(args: &Args) -> Result<(), String> {
     if args.list_screens {
         return list_screens(&mut io::stdout().lock())
             .map_err(|error| format!("Output Error: Could not write the screens: {error}"));
+    }
+    if let (Some(screen), Some(path)) = (&args.screen, &args.out) {
+        return save_screen(screen, args, path);
     }
     let script = args.script.as_deref();
     let mut playback = script
@@ -89,6 +94,37 @@ fn list_screens(out: &mut impl Write) -> io::Result<()> {
         writeln!(out, "{key}")?;
     }
     out.flush()
+}
+
+/// Draws a menu screen and saves the picture. `Args::check_keys` comes first.
+fn save_screen(screen: &str, args: &Args, path: &Path) -> Result<(), String> {
+    let drawing = Drawing::open(Gpu::headless)?;
+    let mut game = game_for(screen)?;
+    let canvas = new_canvas(&drawing.painter);
+    // A key in the screen's file that names nothing is a panic, and whoever has
+    // just edited the file needs its message, not a backtrace.
+    quietly(|| show_screen(&mut game, &drawing.painter, &canvas, screen, args))
+        .map_err(|error| format!("Screen Error: Could not draw '{screen}': {error}"))?;
+    save(&drawing.gpu.read(&canvas.texture), path)
+}
+
+/// What a screen is drawn over: a new instance if it needs one.
+fn game_for(screen: &str) -> Result<Runtime, String> {
+    let mut game = Runtime::new();
+    if assets::uiscreen::get(screen).is_some_and(|screen| screen.needs_instance()) {
+        let instance = make_instance(|| Instance::starting_in(None))?;
+        game.current_state = GameState::InGame(InGameState::new(instance));
+    }
+    Ok(game)
+}
+
+/// Draws the screen on `canvas` with the mouse where the command line says.
+fn show_screen(game: &mut Runtime, painter: &Painter, canvas: &Sprite, screen: &str, args: &Args) {
+    // In a window of the canvas's size, its pixels are the canvas's.
+    let window = vec2(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    let mut input = InputState::default();
+    input.mouse_moved(args.mouse.unwrap_or_default());
+    draw_screen(game, painter, canvas, screen, &input.frame(window));
 }
 
 /// What pictures are drawn with. Only a run that saves one opens it, since it

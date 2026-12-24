@@ -1,3 +1,6 @@
+#[cfg(test)]
+mod tests;
+
 use serde::{Deserialize, Serialize};
 
 use crate::items::ArmorSlot;
@@ -6,6 +9,13 @@ use crate::items::ArmorSlot;
 pub struct UiScreenRegistryData {
     pub window: WindowType,
     pub widgets: WidgetList,
+}
+impl UiScreenRegistryData {
+    /// Whether it works only in play: a widget shows or uses the player's
+    /// inventory.
+    pub fn needs_instance(&self) -> bool {
+        self.widgets.needs_instance()
+    }
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -38,6 +48,17 @@ pub struct UiSliceConfig {
 #[derive(Debug, Deserialize, Clone)]
 pub struct WidgetList {
     pub list: Vec<WidgetElement>,
+}
+impl WidgetList {
+    fn needs_instance(&self) -> bool {
+        self.list.iter().any(|widget| match &widget.kind {
+            WidgetKind::TextButton { action, .. } | WidgetKind::SpriteButton { action, .. } => {
+                action.needs_instance()
+            }
+            WidgetKind::InventorySlot { .. } => true,
+            WidgetKind::Group { widgets, .. } => widgets.needs_instance(),
+        })
+    }
 }
 
 #[derive(Debug, Deserialize, Clone)]
@@ -79,6 +100,14 @@ pub enum UiAction {
     SwitchItemWithMouse(SlotBinding),
     OpenMenu(String),
     Tooltip(SlotBinding),
+}
+impl UiAction {
+    fn needs_instance(&self) -> bool {
+        match self {
+            Self::SwitchItemWithMouse(_) | Self::Tooltip(_) => true,
+            Self::CloseCurrentMenu | Self::EnterInstanceManager | Self::OpenMenu(_) => false,
+        }
+    }
 }
 
 /// Identifiers mapping UI slots straight to actual live player equipment states

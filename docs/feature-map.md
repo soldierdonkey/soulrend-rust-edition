@@ -78,7 +78,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | items | `game/crates/sim/src/player/inventory.rs` | `Inventory` and slot swaps |
 | items | `game/crates/game/src/tooltip.rs` | The tooltip's text and drawing |
 | items | `game/assets/test/items/` | The test items |
-| menus | `game/crates/data/src/ui.rs` | The types a screen's JSON parses into, `UiAction` and `SlotBinding` |
+| menus | `game/crates/data/src/ui.rs`, `game/crates/data/src/ui/tests.rs` | The types a screen's JSON parses into, `UiAction` and `SlotBinding`, and their tests |
 | menus | `game/crates/game/src/menu.rs` | The module list |
 | menus | `game/crates/game/src/menu/screen.rs` | `render_screen` and carrying out actions |
 | menus | `game/crates/game/src/menu/widget.rs` | Drawing widgets and reading the mouse |
@@ -115,7 +115,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | rendering | `game/crates/data/src/palette.rs` | `Palette`, `HexColor` and `ModularSprite` |
 | rendering | `game/assets/soulrend/palettes/`, `game/assets/soulrend/window/`, `game/assets/config/`, `game/assets/entity/` | Palettes, window skins, the font, an unused player sprite |
 | headless-render | `game/crates/game/src/args.rs`, `game/crates/game/src/args/tests.rs` | `Args`, the parsed command line, and its tests |
-| headless-render | `game/crates/game/src/headless.rs`, `game/crates/game/src/headless/tests.rs` | A run with no window, its state dump and its picture, and its tests |
+| headless-render | `game/crates/game/src/headless.rs`, `game/crates/game/src/headless/tests.rs` | A run with no window, its state dump and its picture, pictures of menu screens, and its tests |
 | headless-render | `game/crates/game/tests/headless.rs` | Tests that run the program itself, headless |
 | headless-render | `game/crates/sim/src/digest.rs`, `game/crates/sim/src/digest/tests.rs` | `Instance::digest`, a hash of the simulation's state, and its tests |
 | debug-tools | `game/crates/sim/src/test_scenes.rs`, `game/crates/sim/src/test_scenes/tests.rs` | The named test scenes, and their tests |

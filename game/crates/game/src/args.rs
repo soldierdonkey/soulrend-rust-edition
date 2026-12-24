@@ -8,6 +8,8 @@ use std::num::NonZeroU32;
 use std::path::PathBuf;
 use std::str::FromStr;
 
+use data::assets;
+use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use glam::{Vec2, vec2};
 use sim::helper::direction::Direction;
 use sim::player::Actions;
@@ -33,6 +35,10 @@ Options:
   --camera X,Y    What the picture is centred on, in blocks from the map's top left,
                   such as 12.5,8. It stays on the map. The default is the player.
                   Needs --out.
+  --screen KEY    Draw a menu screen in place of a run, and save it at --out. One with
+                  inventory slots is over a new instance. Needs --headless and --out.
+  --mouse X,Y     Where the mouse is on the screen, in canvas pixels: 0,0 to 1920,1080.
+                  The default is 0,0. Needs --screen.
   --list-screens  Print the key of every menu screen, one a line, and exit. Needs --headless.
   --record PATH   Save the input of what is played in the window, as a replay file. The
                   last instance played replaces the one before.
@@ -60,6 +66,10 @@ pub struct Args {
     pub out: Option<PathBuf>,
     /// The middle of that picture, in blocks. `None` follows the player.
     pub camera: Option<Vec2>,
+    /// The key of a menu screen to draw, in place of a run.
+    pub screen: Option<String>,
+    /// Where the mouse is on it, in canvas pixels.
+    pub mouse: Option<Vec2>,
     /// Print every screen's key. Nothing is run.
     pub list_screens: bool,
     /// Where to save what is played in the window.
@@ -108,6 +118,8 @@ impl Args {
                 "--hold" => parsed.hold = Some(held(&value(&option, &mut args)?)?),
                 "--out" => parsed.out = Some(path(&option, &mut args)?),
                 "--camera" => parsed.camera = Some(point(&option, &mut args)?),
+                "--screen" => parsed.screen = Some(value(&option, &mut args)?),
+                "--mouse" => parsed.mouse = Some(on_canvas(&option, &mut args)?),
                 "--list-screens" => parsed.list_screens = true,
                 "--record" => parsed.record = Some(path(&option, &mut args)?),
                 "--script" => parsed.script = Some(path(&option, &mut args)?),
@@ -119,6 +131,20 @@ impl Args {
         }
         parsed.check_together()?;
         Ok(parsed)
+    }
+
+    /// What only the registries can tell, so `data::assets::init` comes first. It
+    /// is as much a bad command line as anything `parse` finds.
+    pub fn check_keys(&self) -> Result<(), ArgsError> {
+        if let Some(screen) = &self.screen
+            && assets::uiscreen::get(screen).is_none()
+        {
+            return Err(ArgsError(format!(
+                "'--screen' can't be '{screen}'. The closest screens are: {}.",
+                assets::uiscreen::find_similar(screen).join(", ")
+            )));
+        }
+        Ok(())
     }
 
     /// Options that are each right can still be wrong together. Any that is
@@ -134,6 +160,8 @@ impl Args {
         let hold = ("--hold", self.hold.is_some());
         let out = ("--out", self.out.is_some());
         let camera = ("--camera", self.camera.is_some());
+        let screen = ("--screen", self.screen.is_some());
+        let mouse = ("--mouse", self.mouse.is_some());
         let list_screens = ("--list-screens", self.list_screens);
         let not_together = [
             (check, headless),
@@ -146,11 +174,19 @@ impl Args {
             // The script has its own scene and input.
             (script, test_scene),
             (script, hold),
+            // A screen is drawn over a new instance, and no tick is run.
+            (screen, ticks),
+            (screen, every),
+            (screen, hold),
+            (screen, camera),
+            (screen, script),
+            (screen, test_scene),
             // It runs and draws nothing.
             (list_screens, ticks),
             (list_screens, every),
             (list_screens, hold),
             (list_screens, out),
+            (list_screens, screen),
             (list_screens, script),
             (list_screens, test_scene),
         ];
@@ -168,10 +204,13 @@ impl Args {
         }
         let needs = [
             (camera, out),
+            (mouse, screen),
             (every, headless),
             (hold, headless),
             (out, headless),
             (list_screens, headless),
+            (screen, headless),
+            (screen, out),
         ];
         for ((option, given), (needed, needed_given)) in needs {
             if given && !needed_given {
@@ -212,6 +251,19 @@ fn point(option: &str, args: &mut impl Iterator<Item = String>) -> Result<Vec2, 
                 "'{option}' can't be '{value}': it is X,Y, such as 12.5,8."
             ))
         })
+}
+
+/// The point after `option`, which has to be on the canvas.
+fn on_canvas(option: &str, args: &mut impl Iterator<Item = String>) -> Result<Vec2, ArgsError> {
+    let point = point(option, args)?;
+    let size = vec2(LOGICAL_WIDTH, LOGICAL_HEIGHT);
+    if point.cmplt(Vec2::ZERO).any() || point.cmpgt(size).any() {
+        return Err(ArgsError(format!(
+            "'{option}' can't be '{},{}': the canvas is from 0,0 to {},{}.",
+            point.x, point.y, size.x, size.y
+        )));
+    }
+    Ok(point)
 }
 
 /// The number after `option`. `lowest` is the least that `T` can hold.

@@ -35,10 +35,15 @@ Positions are of centres. A widget's `Coordinates` are measured from its window'
 
 `soulrend:background/main_menu` is the main menu. `soulrend:inventory` is complete but its call in `game/crates/game/src/frame.rs` is commented out. The instance manager and creator are plain text and keys, not screens.
 
+`UiScreenRegistryData::needs_instance` says whether a screen works only in play: it has an inventory slot, or a button whose action uses the inventory (`SwitchItemWithMouse` or `Tooltip`), in a group or not. Of today's, only the inventory does.
+
+Any screen can be seen without the game: a headless run saves it as a picture ([headless-render](headless-render.md#a-menu-screen)).
+
 ## Interfaces
 
 - **Reads:** the screen, item and three-patch registries, the frame's [`Inputs`](main-loop.md#model) for the mouse, and the player's inventory for slots.
-- **Writes:** `Runtime::current_state`, and the inventory on a swap.
+- **Writes:** `Runtime::current_state`, and the inventory on a swap. `render_screen` returns the actions it carried out.
+- **Called by:** `main_menu`, and `draw_screen` for a headless run ([main-loop](main-loop.md#interfaces)).
 
 ## Tunables
 

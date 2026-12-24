@@ -7,7 +7,7 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 - `game/crates/game/src/main.rs`: start-up, by the command line ([headless-render](headless-render.md)), and the exit code
 - `game/crates/game/src/app.rs`: the window, through winit: when to draw a frame, its events, closing
 - `game/crates/game/src/app/tests.rs`: tests of the frame time and of what the window starts in
-- `game/crates/game/src/frame.rs`: `new_painter` and `new_canvas`, what a frame needs; `draw_frame`, one frame of any state on the canvas; and `draw_canvas_on_window`
+- `game/crates/game/src/frame.rs`: `new_painter` and `new_canvas`, what a frame needs; `draw_frame`, one frame of any state on the canvas; `draw_screen`, a menu screen on it, for a headless run; and `draw_canvas_on_window`
 - `game/crates/game/src/frame/tests.rs`: tests that draw real states of the game
 - `game/crates/game/src/input_state.rs`: `InputState`, winit's keyboard and mouse events into an `Inputs` for each frame
 - `game/crates/game/src/input_state/tests.rs`: its tests
@@ -59,6 +59,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-23: added `draw_screen`, for headless pictures of menu screens ([headless-render](headless-render.md)). It and `draw_frame` share `draw_state`. The window draws as before, by the tests; it wasn't opened.
 - 2026-12-23: `--record` saves what is played ([debug-tools](debug-tools.md#replays)). Play goes back to the instance manager by `Runtime::open_instance_manager`.
 - 2026-12-23: `--script` plays a [replay](debug-tools.md#replays) in the window, which closes at its end. `Runtime::start` and `Runtime::play` replace `Runtime::in_test_scene`. Not checked by opening the window.
 - 2026-12-23: added `InGameState::camera`, for a headless picture of another place ([headless-render](headless-render.md)). Play never sets it.
