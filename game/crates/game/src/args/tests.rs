@@ -55,13 +55,23 @@ fn a_headless_run_is_understood() {
 }
 
 #[test]
+fn every_is_understood() {
+    let expected = Args {
+        headless: true,
+        every: NonZeroU32::new(5),
+        ..Args::default()
+    };
+    assert_eq!(parse(&["--headless", "--every", "5"]), Ok(expected));
+}
+
+#[test]
 fn the_usage_has_the_default_number_of_ticks() {
     assert!(USAGE.contains(&format!("The default is {DEFAULT_TICKS}.")));
 }
 
 #[test]
 fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
-    let cases: [(&[&str], &str); 12] = [
+    let cases: [(&[&str], &str); 15] = [
         (&["--chek", "assets"], "Unknown option '--chek'."),
         (&["assets"], "Unknown option 'assets'."),
         (&["--check"], "'--check' needs a value."),
@@ -82,6 +92,15 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
         ),
         (&["--headless", "--ticks=5"], "Unknown option '--ticks=5'."),
         (&["--ticks", "5"], "'--ticks' needs '--headless'."),
+        (
+            &["--headless", "--every", "0"],
+            "'--every' can't be '0': it is a whole number from 1 to 4294967295.",
+        ),
+        (
+            &["--headless", "--every", "x"],
+            "'--every' can't be 'x': it is a whole number from 1 to 4294967295.",
+        ),
+        (&["--every", "5"], "'--every' needs '--headless'."),
         (
             &["--check", "assets", "--headless"],
             "'--check' and '--headless' can't be used together.",

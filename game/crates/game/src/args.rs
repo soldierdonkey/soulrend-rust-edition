@@ -4,6 +4,8 @@
 mod tests;
 
 use std::fmt;
+use std::num::NonZeroU32;
+use std::str::FromStr;
 
 pub const USAGE: &str = "\
 Usage: game [OPTIONS]
@@ -15,7 +17,8 @@ Options:
   --check assets  List what is wrong with the asset files, one problem a line, and exit.
                   The exit code is 1 if there are any, and 0 if not. Opens no window.
   --headless      Run the simulation with no window, print the state it ends in, and exit.
-  --ticks N       How many ticks to run, 60 a second. The default is 60. Needs --headless.";
+  --ticks N       How many ticks to run, 60 a second. The default is 60. Needs --headless.
+  --every N       Print the state at each Nth tick too, from tick 0. Needs --headless.";
 
 /// What the command line asks for. The default is to open the game.
 #[derive(Debug, Default, PartialEq)]
@@ -27,6 +30,7 @@ pub struct Args {
     pub headless: bool,
     /// `None` if it wasn't given.
     pub ticks: Option<u32>,
+    pub every: Option<NonZeroU32>,
 }
 
 /// Something to check in place of running the game.
@@ -61,9 +65,8 @@ impl Args {
             match option.as_str() {
                 "--check" => parsed.check = Some(check(&value(&option, &mut args)?)?),
                 "--headless" => parsed.headless = true,
-                "--ticks" => {
-                    parsed.ticks = Some(whole_number(&option, &value(&option, &mut args)?)?)
-                }
+                "--ticks" => parsed.ticks = Some(whole_number(&option, &mut args, 0)?),
+                "--every" => parsed.every = Some(whole_number(&option, &mut args, 1)?),
                 _ => return Err(ArgsError(format!("Unknown option '{option}'."))),
             }
         }
@@ -79,7 +82,10 @@ impl Args {
                 "'--check' and '--headless' can't be used together.".to_string(),
             ));
         }
-        let headless_only = [("--ticks", self.ticks.is_some())];
+        let headless_only = [
+            ("--ticks", self.ticks.is_some()),
+            ("--every", self.every.is_some()),
+        ];
         for (option, given) in headless_only {
             if given && !self.headless {
                 return Err(ArgsError(format!("'{option}' needs '--headless'.")));
@@ -96,10 +102,16 @@ fn value(option: &str, args: &mut impl Iterator<Item = String>) -> Result<String
         .ok_or_else(|| ArgsError(format!("'{option}' needs a value.")))
 }
 
-fn whole_number(option: &str, value: &str) -> Result<u32, ArgsError> {
+/// The number after `option`. `lowest` is the least that `T` can hold.
+fn whole_number<T: FromStr>(
+    option: &str,
+    args: &mut impl Iterator<Item = String>,
+    lowest: u32,
+) -> Result<T, ArgsError> {
+    let value = value(option, args)?;
     value.parse().map_err(|_| {
         ArgsError(format!(
-            "'{option}' can't be '{value}': it is a whole number from 0 to {}.",
+            "'{option}' can't be '{value}': it is a whole number from {lowest} to {}.",
             u32::MAX
         ))
     })

@@ -39,13 +39,14 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 ## Tests
 
 - `args/tests.rs`: the default, each option, and the message for each kind of bad command line.
-- `headless/tests.rs`: that a run writes one line, and that a closed output is an error, not a panic.
+- `headless/tests.rs`: which ticks a run writes, and that a closed output is an error, not a panic.
 - `game/crates/game/tests/headless.rs`, on the program itself: the exit codes 0 and 2, what goes to stdout and to stderr, that a dump can be parsed, that two runs print the same, and that the player stands on the ground.
 - `game/crates/sim/src/digest/tests.rs`: the hash's published values, equal runs, and one change to each part of the state.
 - By hand: the exit codes of `cargo run -- --check assets`.
 
 ## Changes
 
+- 2026-12-23: added `--every`.
 - 2026-12-23: added `--headless`, `--ticks` and `--help`. Two options that don't go together are an error, and so is an option where another's value should be.
 - 2026-12-23: added `Instance::digest`.
 - 2026-12-23: created, with `args.rs` and `--check assets`.

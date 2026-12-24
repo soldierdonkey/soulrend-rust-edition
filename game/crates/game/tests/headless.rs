@@ -83,6 +83,13 @@ fn the_player_stands_where_it_started() {
 }
 
 #[test]
+fn every_nth_tick_is_a_line_of_its_own() {
+    let states = states(&["--headless", "--ticks", "10", "--every", "4"]);
+    let ticks: Vec<u64> = states.iter().map(|state| state.tick).collect();
+    assert_eq!(ticks, [0, 4, 8, 10]);
+}
+
+#[test]
 fn the_same_run_prints_the_same() {
     let run = || game(&["--headless", "--ticks", "120"]).stdout;
     assert_eq!(text(&run()), text(&run()));
@@ -98,11 +105,12 @@ fn help_goes_to_stdout() {
 
 #[test]
 fn a_bad_command_line_exits_2_with_the_usage_on_stderr() {
-    let cases: [&[&str]; 5] = [
+    let cases: [&[&str]; 6] = [
         &["--headless", "--nonsense"],
         &["--headless", "--ticks"],
         &["--headless", "--ticks", "-1"],
         &["--headless", "--ticks", "many"],
+        &["--headless", "--every", "0"],
         &["--headless", "--check", "assets"],
     ];
     for args in cases {

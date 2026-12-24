@@ -5,6 +5,7 @@
 mod tests;
 
 use std::io::{self, Write};
+use std::num::NonZeroU32;
 
 use glam::Vec2;
 use serde::Serialize;
@@ -26,19 +27,25 @@ pub fn run(args: &Args) -> Result<(), String> {
         &mut instance,
         &Actions::new(),
         ticks,
+        args.every,
         &mut io::stdout().lock(),
     )
     .map_err(|error| format!("Output Error: Could not write the state: {error}"))
 }
 
-/// Steps the instance `ticks` times, and writes the state it ends in.
+/// Steps the instance `ticks` times. Writes the state it ends in, and before
+/// that the state at each multiple of `every`, the start included.
 fn simulate(
     instance: &mut Instance,
     actions: &Actions,
     ticks: u32,
+    every: Option<NonZeroU32>,
     out: &mut impl Write,
 ) -> io::Result<()> {
-    for _ in 0..ticks {
+    for tick in 0..ticks {
+        if every.is_some_and(|every| tick % every == 0) {
+            writeln!(out, "{}", dump(instance)?)?;
+        }
         sim::step(instance, actions);
     }
     writeln!(out, "{}", dump(instance)?)?;

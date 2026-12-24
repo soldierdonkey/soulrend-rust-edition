@@ -2,22 +2,48 @@ use data::assets;
 
 use super::*;
 
-/// What a run writes, a line each.
-fn lines(ticks: u32) -> Vec<String> {
+/// What a run writes, a line each. `every` is 0 for none.
+fn lines(ticks: u32, every: u32) -> Vec<String> {
     assets::init();
     let mut out = Vec::new();
-    simulate(&mut Instance::new(), &Actions::new(), ticks, &mut out).unwrap();
+    let every = NonZeroU32::new(every);
+    simulate(
+        &mut Instance::new(),
+        &Actions::new(),
+        ticks,
+        every,
+        &mut out,
+    )
+    .unwrap();
     let text = String::from_utf8(out).unwrap();
     text.lines().map(str::to_string).collect()
 }
 
 #[test]
-fn a_run_writes_one_line_with_the_tick_it_ends_at() {
-    for ticks in [0, 1, 60] {
-        let lines = lines(ticks);
-        assert_eq!(lines.len(), 1);
-        assert!(lines[0].contains(&format!("tick:{ticks},")), "{lines:?}");
+fn a_run_writes_each_nth_tick_and_always_the_last() {
+    // (ticks, every, the ticks written)
+    let cases: [(u32, u32, &[u32]); 8] = [
+        (0, 0, &[0]),
+        (60, 0, &[60]),
+        (0, 1, &[0]),
+        (3, 1, &[0, 1, 2, 3]),
+        (60, 25, &[0, 25, 50, 60]),
+        (60, 30, &[0, 30, 60]),
+        (5, 5, &[0, 5]),
+        (5, 100, &[0, 5]),
+    ];
+    for (ticks, every, expected) in cases {
+        let lines = lines(ticks, every);
+        assert_eq!(lines.len(), expected.len(), "{ticks} by {every}");
+        for (line, tick) in lines.iter().zip(expected) {
+            assert!(line.contains(&format!("tick:{tick},")), "{line}");
+        }
     }
+}
+
+#[test]
+fn writing_more_ticks_doesnt_change_the_last() {
+    assert_eq!(lines(20, 1).last(), lines(20, 0).last());
 }
 
 /// As when the program that reads the output has closed it.
@@ -33,6 +59,6 @@ fn output_that_cant_be_written_is_an_error() {
         }
     }
     assets::init();
-    let result = simulate(&mut Instance::new(), &Actions::new(), 1, &mut Closed);
+    let result = simulate(&mut Instance::new(), &Actions::new(), 1, None, &mut Closed);
     assert_eq!(result.unwrap_err().kind(), io::ErrorKind::BrokenPipe);
 }
