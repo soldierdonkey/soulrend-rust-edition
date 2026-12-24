@@ -42,7 +42,6 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 | --- | --- | --- | --- |
 | `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `game/crates/data/src/consts.rs` | 1920, 1080 | The canvas |
 | `TILE_SIZE` | `game/crates/data/src/consts.rs` | 128 | Canvas pixels per block |
-| `ITEM_SIZE` | `game/crates/data/src/consts.rs` | 120 | An inventory slot |
 | `FONT_SIZE` | `game/crates/data/src/consts.rs` | 32 | Rich text |
 | `LINE_HEIGHT` | `game/crates/data/src/consts.rs` | 40 | From one line of rich text to the next |
 | `PROMPT_FONT_SIZE` | `game/crates/data/src/consts.rs` | 64 | The prompts on the instance screens and in play |

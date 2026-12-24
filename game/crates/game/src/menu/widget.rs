@@ -1,5 +1,5 @@
 use data::assets;
-use data::consts::{ITEM_SIZE, LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use data::debug::debug_frame;
 use data::ui::{UiAction, WidgetKind, WidgetList, WindowType};
 use glam::{Vec2, vec2};
@@ -122,11 +122,7 @@ impl Runtime {
                         };
 
                         // Draw threepatch window
-                        draw_3_patch_window(
-                            canvas,
-                            &slot_tex_key,
-                            Rect::new(global_pos.x, global_pos.y, ITEM_SIZE, ITEM_SIZE),
-                        );
+                        draw_3_patch_window(canvas, &slot_tex_key, widget_rect);
                     }
                     // ===========================
                     //        Item Processing

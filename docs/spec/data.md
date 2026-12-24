@@ -94,7 +94,6 @@ It doesn't decode PNGs or the font: one that is broken still stops the game at s
 | --- | --- | --- | --- |
 | `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `game/crates/data/src/consts.rs` | The canvas | canvas pixels |
 | `TILE_SIZE` | same | One block on the canvas | canvas pixels |
-| `ITEM_SIZE` | same | An inventory slot | canvas pixels |
 | `FONT_SIZE` | same | Rich text | canvas pixels |
 | `LINE_HEIGHT` | same | From one line of rich text to the next | canvas pixels |
 | `PROMPT_FONT_SIZE` | same | The prompts on the instance screens and in play | canvas pixels |

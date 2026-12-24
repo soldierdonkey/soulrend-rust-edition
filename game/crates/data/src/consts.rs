@@ -6,8 +6,6 @@ pub const LOGICAL_WIDTH: f32 = 1920.0;
 pub const LOGICAL_HEIGHT: f32 = 1080.0;
 /// Canvas pixels per block. The simulation's unit is the block.
 pub const TILE_SIZE: f32 = 128.0;
-/// Canvas pixels of an inventory slot.
-pub const ITEM_SIZE: f32 = 120.0;
 /// Rich text size, in canvas pixels. The font is drawn on a grid of 8 pixels
 /// per em, so every text size is a multiple of 8 to keep its pixels square.
 pub const FONT_SIZE: f32 = 32.0;

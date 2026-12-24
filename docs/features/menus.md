@@ -33,6 +33,7 @@ No key opens the inventory in the game. To look at a screen, save it with `--scr
 
 ## Changes
 
+- 2026-12-24: an inventory slot's skin is drawn at the widget's `size`, as its item is and its click works, in place of the constant `ITEM_SIZE`. Every slot in the inventory's file is 120x120, as the constant was, so no pixel changed.
 - 2026-12-23: Close in the inventory closes it, where it panicked. `InGameState::open_screen` holds the screen that is open over play, which nothing sets yet but tests and headless runs, so the game looks and behaves as before. Pictures were looked at: play after a click on Close, and the inventory open over a walking player with the debug overlay on. The window wasn't opened.
 - 2026-12-23: `UiAction` can be written as RON, for a headless click ([headless-render](headless-render.md)).
 - 2026-12-23: added `UiScreenRegistryData::needs_instance`, for a headless run that draws a screen ([headless-render](headless-render.md)).
