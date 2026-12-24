@@ -99,6 +99,7 @@ A recording is written in the same way, with its `build` and `digest`.
 - **One file:** the last instance played in a run replaces the one before.
 - **The path** is relative to the current folder, and its folders are made. That the file can be written is checked before the window opens, and if it can't, no window opens. A file that is there is kept until there is a recording to replace it. A new one is empty until then.
 - **On stderr,** a line says how many ticks were saved and where, or why they weren't, and at the end that nothing was played. A recording that wasn't saved makes the exit code 1, except after Cmd+Q on macOS.
+- **Not with `--data`,** which is an error: a replay doesn't say which [params](data.md#trying-other-values) it was played with.
 
 #### Playing one
 
@@ -106,7 +107,7 @@ A recording is written in the same way, with its `build` and `digest`.
 
 In the window it goes at the speed of play, and the frame rate changes nothing about it: each tick is given what the file says. The keys for play do nothing, and neither does a click on an inventory slot. The others still work: Period prints, Comma shows or hides the overlay, Escape leaves for the instance manager, where the script is over and the game goes on as usual, and closing the window ends the game. At the script's end the window closes.
 
-If the state after the replay's last tick doesn't have the `digest` in the file, there is a warning on stderr. The exit code is still 0.
+If the state after the replay's last tick doesn't have the `digest` in the file, there is a warning on stderr. The exit code is still 0. With [`--data`](data.md#trying-other-values), the same input is played with other params, so that warning is to be expected.
 
 #### The build
 

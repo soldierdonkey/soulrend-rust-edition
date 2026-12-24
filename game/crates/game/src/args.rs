@@ -59,6 +59,9 @@ Options:
   --seconds N     Close the window by itself N seconds after its first frame, 2 or more.
                   The first second isn't in the frame times that are printed then.
   --no-vsync      Don't wait for the display, to measure how fast frames can be made.
+  --data DIR      Use the numbers in DIR/params.ron in place of the game's own, to try some
+                  without a rebuild. Start from a copy of assets/config/params.ron. It
+                  can't go with --record: a replay doesn't say which numbers it had.
   --test-scene NAME
                   Start in a small map made to test movement, in the window or with
                   --headless. The window skips the menus. NAME is one of:
@@ -103,6 +106,8 @@ pub struct Args {
     pub seconds: Option<u32>,
     /// Show frames as fast as they are made.
     pub no_vsync: bool,
+    /// The folder whose `params.ron` replaces the game's own.
+    pub data: Option<PathBuf>,
     /// Where the window or the headless run starts, in place of the menus or a
     /// new instance.
     pub test_scene: Option<&'static TestScene>,
@@ -159,6 +164,7 @@ impl Args {
                     parsed.seconds = Some(whole_number(&option, &mut args, 2)?);
                 }
                 "--no-vsync" => parsed.no_vsync = true,
+                "--data" => parsed.data = Some(path(&option, &mut args)?),
                 "--test-scene" => {
                     parsed.test_scene = Some(test_scene(&value(&option, &mut args)?)?);
                 }
@@ -219,6 +225,7 @@ impl Args {
         let list_screens = ("--list-screens", self.list_screens);
         let seconds = ("--seconds", self.seconds.is_some());
         let no_vsync = ("--no-vsync", self.no_vsync);
+        let data = ("--data", self.data.is_some());
         let not_together = [
             // The frame times are the window's.
             (seconds, headless),
@@ -235,6 +242,10 @@ impl Args {
             // Only what is played in the window is recorded.
             (record, headless),
             (record, script),
+            // Its build says which params the game has, and not these.
+            (record, data),
+            // The check is of the game's own files.
+            (check, data),
             // The script has its own scene and input.
             (script, test_scene),
             (script, hold),
@@ -258,6 +269,7 @@ impl Args {
             (list_screens, script),
             (list_screens, test_scene),
             (list_screens, overlay),
+            (list_screens, data),
         ];
         for ((one, one_given), (other, other_given)) in not_together {
             if one_given && other_given {

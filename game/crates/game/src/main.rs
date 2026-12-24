@@ -45,7 +45,14 @@ fn main() -> ExitCode {
     if let Err(error) = args.check_keys() {
         return bad_command_line(&error);
     }
-    let result = Params::embedded().and_then(|params| {
+    let params = match &args.data {
+        Some(folder) => Params::from_dir(folder).inspect(|_| {
+            let folder = folder.display();
+            eprintln!("Using params.ron in '{folder}', not the game's own.");
+        }),
+        None => Params::embedded(),
+    };
+    let result = params.and_then(|params| {
         if args.headless {
             headless::run(&args, params)
         } else {

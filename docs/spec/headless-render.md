@@ -33,6 +33,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 | Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --out PATH`, with `--item SLOT=KEY`, and `--press` or `--click` | as a frame | built ([a menu screen](#a-menu-screen)) |
 | List the menu screens | `cargo run -- --headless --list-screens` | no | built ([a menu screen](#a-menu-screen)) |
 | Draw the debug overlay | the frame's, with `--overlay` | as a frame | built ([debug-tools](debug-tools.md#the-overlay)) |
+| Try other params | a run, a frame, a script or a menu screen, with `--data DIR` | no, but as a frame with `--out` | built ([data](data.md#trying-other-values)) |
 | Measure the frame time | `cargo run --release -- --script PATH --seconds N`, with `--no-vsync` | **yes**: it isn't headless, and takes over the screen | built, but not tried in a window yet ([debug-tools](debug-tools.md#the-frame-log)) |
 
 ### Checking the assets
@@ -121,20 +122,20 @@ $ cargo run -q -- --headless --screen soulrend:inventory --mouse 400,210 --click
 
 ### Determinism
 
-The same command line gives the same dumps on the same build. This rests on the fixed tick ([main-loop](main-loop.md#the-tick)), fixed seeds, and nothing in `sim` that reads the clock.
+The same command line gives the same dumps on the same build. With `--data`, the values in the folder count too. This rests on the fixed tick ([main-loop](main-loop.md#the-tick)), fixed seeds, and nothing in `sim` that reads the clock.
 
 ### Exit codes
 
 | Code | Meaning |
 | --- | --- |
 | 0 | The run finished and its output was written, or the check found no problem |
-| 1 | The check found a problem. Or the assets, the scene, a menu screen, the window, the graphics device or a file, such as a script or a recording, failed: the message on stderr names which |
+| 1 | The check found a problem. Or the assets, the params file, the scene, a menu screen, the window, the graphics device or a file, such as a script or a recording, failed: the message on stderr names which |
 | 2 | Bad command line. What is wrong and the usage go to stderr |
 | 101 | A panic, which is a bug in the game. A headless run turns one into code 1 only while it makes the instance or the sprites, or draws a menu screen; one in a tick or while drawing play for `--out` keeps its place in the code and its backtrace |
 
 ## Interfaces
 
-- **Reads:** the command line, the embedded assets, a script file.
+- **Reads:** the command line, the embedded assets, a script file, and a params file with `--data`.
 - **Writes:** stdout for the result only, stderr for messages, and the PNG. Never a save.
 
 ## Tunables

@@ -41,8 +41,19 @@ struct Vec2 {
     y: f32,
 }
 
-/// With no display to find, on the systems that name theirs in a variable.
+/// The params that never change, so that tuning the game breaks no test.
+const TEST_VALUES: &str = concat!(env!("CARGO_MANIFEST_DIR"), "/../data/test_values");
+
+/// A headless run with those params.
 fn game(args: &[&str]) -> Output {
+    assert!(args.contains(&"--headless"));
+    game_as_it_is(&[args, &["--data", TEST_VALUES]].concat())
+}
+
+/// With exactly these arguments, so with the game's own params unless they say
+/// otherwise. With no display to find, on the systems that name theirs in a
+/// variable.
+fn game_as_it_is(args: &[&str]) -> Output {
     assert!(args.contains(&"--headless") || args.contains(&"--help"));
     Command::new(env!("CARGO_BIN_EXE_game"))
         .args(args)
@@ -58,7 +69,10 @@ fn text(bytes: &[u8]) -> &str {
 
 /// The state on each line of a run that works.
 fn states(args: &[&str]) -> Vec<State> {
-    let output = game(args);
+    states_in(args, &game(args))
+}
+
+fn states_in(args: &[&str], output: &Output) -> Vec<State> {
     let stderr = text(&output.stderr);
     assert_eq!(output.status.code(), Some(0), "{args:?}: {stderr}");
     let lines = text(&output.stdout).lines();
@@ -149,7 +163,11 @@ fn a_script_jumps_the_gap() {
         let output = game(&["--headless", "--script", path]);
         assert_eq!(output.status.code(), Some(0));
         // It has no build and no digest to warn about.
-        assert_eq!(text(&output.stderr), "");
+        let warnings = text(&output.stderr).lines();
+        assert_eq!(
+            warnings.filter(|line| !line.starts_with("Using ")).count(),
+            0
+        );
         text(&output.stdout).to_string()
     };
     let printed = run(JUMP_THE_GAP);
@@ -174,11 +192,13 @@ fn a_script_jumps_the_gap() {
 }
 
 /// It has to give every frame a scene to draw, and not the same one: the map is
-/// 100 blocks by 50.
+/// 100 blocks by 50. It plays with the game's own params, as it does when frames
+/// are measured. If it fails after tuning, change the ticks in the script.
 #[test]
 fn the_frame_log_script_stays_on_the_map_and_covers_it() {
     let script = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/scripts/frame_log.ron");
-    let states = states(&["--headless", "--script", script, "--every", "10"]);
+    let args = ["--headless", "--script", script, "--every", "10"];
+    let states = states_in(&args, &game_as_it_is(&args));
     let end = states.last().unwrap().tick;
     assert!(end > 30 * 60, "--seconds 30 ends after the script: {end}");
     let places = states.iter().map(|state| &state.creatures[0].position);
@@ -208,7 +228,7 @@ fn a_script_that_cant_be_read_is_named() {
     let reason = "it is version 2, and this build reads version 1.";
     for (path, reason) in [(folder.join("none.ron"), ""), (version_2, reason)] {
         let path = path.to_str().unwrap();
-        let output = game(&["--headless", "--script", path]);
+        let output = game_as_it_is(&["--headless", "--script", path]);
         let stderr = text(&output.stderr);
         assert_eq!(output.status.code(), Some(1), "{stderr}");
         assert_eq!(text(&output.stdout), "");
@@ -218,9 +238,75 @@ fn a_script_that_cant_be_read_is_named() {
     }
 }
 
+/// A copy of the test values in a new folder, with one piece of text in place of
+/// another.
+fn edited(test: &str, from: &str, to: &str) -> PathBuf {
+    let values = fs::read_to_string(Path::new(TEST_VALUES).join("params.ron")).unwrap();
+    assert!(values.contains(from), "{from} isn't in the file");
+    let folder = folder(test);
+    fs::write(folder.join("params.ron"), values.replace(from, to)).unwrap();
+    folder
+}
+
+/// The one program, with no rebuild in between.
+#[test]
+fn data_changes_a_run() {
+    let slow = edited("slow", "walk_speed: 7.0", "walk_speed: 3.5");
+    let walked = |folder: &str| {
+        let args = ["--headless", "--test-scene", "flat", "--hold", "right"];
+        let args = [&args[..], &["--ticks", "20", "--data", folder]].concat();
+        let output = game_as_it_is(&args);
+        let using = format!("Using params.ron in '{folder}', not the game's own.\n");
+        assert_eq!(text(&output.stderr), using);
+        states_in(&args, &output)[0].creatures[0].position.x - 4.0
+    };
+    let (usual, slow) = (walked(TEST_VALUES), walked(slow.to_str().unwrap()));
+    assert!((usual - 7.0 / 3.0).abs() < 1e-4, "{usual}");
+    assert!((slow - usual / 2.0).abs() < 1e-4, "{slow}");
+}
+
+/// And not a run with the game's own values, which would look like an answer
+/// about the ones that were meant.
+#[test]
+fn a_bad_data_folder_is_an_error() {
+    let (gravity, octaves) = ("        gravity: 22.0,\n", "octaves: 4");
+    // (folder, what the message names)
+    let cases = [
+        (folder("no_params"), ""),
+        (folder("no_params").join("none"), ""),
+        (edited("broken", gravity, "gravity 22"), "Expected colon"),
+        (edited("missing", gravity, ""), "`gravity`"),
+        (edited("unknown", "gravity:", "gravty:"), "`gravty`"),
+        (
+            edited("unsound", octaves, "octaves: 0"),
+            "`terrain.octaves`",
+        ),
+    ];
+    for (folder, named) in cases {
+        let data = folder.to_str().unwrap();
+        let output = game_as_it_is(&["--headless", "--ticks", "1", "--data", data]);
+        let stderr = text(&output.stderr);
+        assert_eq!(output.status.code(), Some(1), "{stderr}");
+        assert_eq!(text(&output.stdout), "");
+        let path = folder.join("params.ron");
+        let message = format!("Params Error: Could not read '{}': ", path.display());
+        let reason = stderr.strip_prefix(&message);
+        assert!(reason.is_some_and(|text| text.contains(named)), "{stderr}");
+        assert!(!stderr.contains("panicked"), "{stderr}");
+    }
+}
+
+/// Every other run here has the test values.
+#[test]
+fn the_games_own_params_run() {
+    let args = ["--headless", "--ticks", "60"];
+    let states = states_in(&args, &game_as_it_is(&args));
+    assert_eq!(states[0].tick, 60);
+}
+
 #[test]
 fn list_screens_prints_each_key_on_a_line() {
-    let output = game(&["--headless", "--list-screens"]);
+    let output = game_as_it_is(&["--headless", "--list-screens"]);
     assert_eq!(output.status.code(), Some(0));
     let keys: Vec<&str> = text(&output.stdout).lines().collect();
     assert!(keys.is_sorted(), "{keys:?}");
@@ -505,7 +591,7 @@ fn the_same_run_prints_the_same() {
 
 #[test]
 fn help_goes_to_stdout() {
-    let output = game(&["--help"]);
+    let output = game_as_it_is(&["--help"]);
     assert_eq!(output.status.code(), Some(0));
     assert!(text(&output.stdout).starts_with("Usage: game"));
     assert_eq!(text(&output.stderr), "");
@@ -526,7 +612,7 @@ fn a_bad_command_line_exits_2_with_the_usage_on_stderr() {
         &["--headless", "--check", "assets"],
     ];
     for args in cases {
-        let output = game(args);
+        let output = game_as_it_is(args);
         assert_eq!(output.status.code(), Some(2), "{args:?}");
         assert_eq!(text(&output.stdout), "", "{args:?}");
         assert!(text(&output.stderr).contains("\n\nUsage: game"), "{args:?}");

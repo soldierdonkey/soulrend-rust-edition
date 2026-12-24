@@ -24,6 +24,8 @@ For a map of every file and the feature it belongs to, see **[docs/feature-map.m
 
 `cargo run -- --check assets` lists what is wrong with the asset files, and opens no window.
 
+`cargo run -- --data DIR` plays with the numbers in `DIR/params.ron`, such as the walk speed, in place of those in `game/assets/config/params.ron`, with no rebuild ([data](docs/spec/data.md#trying-other-values)).
+
 When the game closes, it prints how long its frames took ([the frame log](docs/spec/debug-tools.md#the-frame-log)). `--seconds N` closes it by itself, and `--no-vsync` doesn't wait for the display.
 
 | Key | What it does |

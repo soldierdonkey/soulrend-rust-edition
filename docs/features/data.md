@@ -29,7 +29,7 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 
 `check_assets` loads the embedded files again and returns every `AssetProblem` in them. It needs no `init`, and its tests give it files in memory. `load` notes the registry, key and path of every file in `KeySource`s, so the check knows which keys exist, those of files that don't parse included. A type with a new field that holds a key needs a line in `check.rs`.
 
-`Params::embedded` reads [the params file](../spec/data.md#the-params-file) by its path, apart from `load` and `init`. To add a number:
+`Params::embedded` reads [the params file](../spec/data.md#the-params-file) by its path, apart from `load` and `init`. `main` reads it by `Params::from_dir` instead with [`--data`](../spec/data.md#trying-other-values). To add a number:
 
 1. Add a field to its group in `params.rs`, and to `Params::check`, which doesn't compile without it.
 2. Add it to both `params.ron` files, and say in the game's what it does and its unit.
@@ -56,6 +56,7 @@ These two aren't free to change ([why](../spec/data.md#tunables)). What can be t
 
 ## Changes
 
+- 2026-12-24: added `--data DIR`, which runs with other params without a rebuild. A copy with `walk_speed` at 10 was run headless: the player walked 5 blocks in half a second, not 3.5.
 - 2026-12-24: the last numbers moved to the params file: text, tooltips and prompts. `FONT_SIZE`, `LINE_HEIGHT`, `PROMPT_FONT_SIZE` and `ITEM_SIZE` are gone from `consts.rs`.
 - 2026-12-24: the simulation uses the `movement` and `player` params ([movement](movement.md)).
 - 2026-12-24: added `Params`, read from `game/assets/config/params.ron`, and the check covers that file. Nothing uses the values yet.

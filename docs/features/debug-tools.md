@@ -112,6 +112,7 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 
 ## Changes
 
+- 2026-12-24: `--script` can play one input with other params, by `--data` ([data](data.md)). `--record` can't go with it.
 - 2026-12-23: added `--no-vsync`. Whether macOS then goes past the display's pace is for the owner to check ([the list](../todo/debug-tools-frame-log.md#to-measure)).
 - 2026-12-23: added `--seconds N`, and the script `frame_log.ron`. The script was played headless with a line every 60 ticks: the player goes from x 4 to 74, back to 18, to 72 and to 44, on the map all the way.
 - 2026-12-23: the frame times are split into the ticks, the scene, the screen and the rest.

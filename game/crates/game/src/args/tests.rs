@@ -340,6 +340,74 @@ fn the_overlay_is_understood_in_the_window_and_with_out() {
 }
 
 /// Without `--headless` they are for the window, which no test opens.
+/// With each thing that has a use for the params. Several of these open the
+/// window, so they are only parsed here.
+#[test]
+fn data_is_understood_with_what_uses_the_params() {
+    let data = ["--data", "some/dir"];
+    let alone = Args {
+        data: Some("some/dir".into()),
+        ..Args::default()
+    };
+    assert_eq!(parse(&data), Ok(alone));
+    let cases: [&[&str]; 12] = [
+        &["--test-scene", "wall"],
+        &["--overlay"],
+        &["--seconds", "5"],
+        &["--no-vsync"],
+        &["--script", "a.ron"],
+        &["--headless"],
+        &["--headless", "--ticks", "5", "--every", "2"],
+        &["--headless", "--hold", "right"],
+        &["--headless", "--test-scene", "wall"],
+        &["--headless", "--script", "a.ron"],
+        &[
+            "--headless",
+            "--out",
+            "a.png",
+            "--camera",
+            "1,2",
+            "--overlay",
+        ],
+        &[
+            "--headless",
+            "--out",
+            "a.png",
+            "--screen",
+            "a:b",
+            "--mouse",
+            "1,2",
+        ],
+    ];
+    for args in cases {
+        let mut expected = parse(args).unwrap();
+        expected.data = Some("some/dir".into());
+        let before = parse(&[&data[..], args].concat());
+        let after = parse(&[args, &data[..]].concat());
+        assert_eq!(before.as_ref(), Ok(&expected), "{args:?}");
+        assert_eq!(after.as_ref(), Ok(&expected), "{args:?}");
+    }
+}
+
+#[test]
+fn data_is_an_error_with_what_doesnt_use_it_or_cant_say_so() {
+    let cases: [(&[&str], &str); 4] = [
+        (&["--record", "a.ron"], "--record"),
+        (&["--record", "a.ron", "--test-scene", "wall"], "--record"),
+        (&["--check", "assets"], "--check"),
+        (&["--headless", "--list-screens"], "--list-screens"),
+    ];
+    for (args, other) in cases {
+        let args = [args, &["--data", "some/dir"]].concat();
+        let message = format!("'{other}' and '--data' can't be used together.");
+        assert_eq!(parse(&args), Err(message));
+    }
+    for args in [&["--data"][..], &["--data", ""], &["--data", "--headless"]] {
+        let message = "'--data' needs a value.".to_string();
+        assert_eq!(parse(args), Err(message), "{args:?}");
+    }
+}
+
 #[test]
 fn seconds_and_no_vsync_are_understood_with_what_opens_the_window() {
     for more in [

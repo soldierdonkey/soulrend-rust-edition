@@ -55,6 +55,22 @@ Every field is needed. These are errors that name the field:
 
 Any other value is taken, however odd.
 
+`main` reads the file once, after `init`. Without a sound one nothing can run, so an error is a message on stderr that names the file, the place in it and the reason, and exit code 1. No window opens.
+
+#### Trying other values
+
+`--data DIR` uses `DIR/params.ron` in place of the game's own file, in the window or with `--headless`, with no rebuild. Start from a copy of the game's file. From `game/`:
+
+```
+$ mkdir -p target/tuning && cp assets/config/params.ron target/tuning/
+$ cargo run -q -- --headless --test-scene flat --hold right --data target/tuning
+```
+
+- **It replaces the whole file.** The game's own values are never filled in for a field, a file or a folder that is missing: that is an error, since the run would look like an answer about other values.
+- **stderr has a line** that says which folder is used.
+- **To compare two sets of values,** play one [script](debug-tools.md#playing-one) with each.
+- **It can't go with `--record`,** since a replay doesn't say which values it was played with, or with `--check` and `--list-screens`, which don't use them. To record with new values, put them in the game's file and rebuild.
+
 ### Missing keys
 
 `get` returns an `Option`. Code that can't go on without the asset calls `global_panic!`, which names the key and suggests the three closest ones.
@@ -80,7 +96,7 @@ It doesn't decode PNGs or the font: one that is broken still stops the game at s
 ## Interfaces
 
 - **`assets::init() -> Vec<AssetError>`**: fills every registry. Needs no window.
-- **`params::Params::embedded() -> Result<Params, String>`**: the game's own values. Needs neither `init` nor a window. **`Params::for_tests()`**: the tests' values.
+- **`params::Params::embedded() -> Result<Params, String>`**: the game's own values. Needs neither `init` nor a window. **`Params::from_dir(folder)`**: the values in another folder's file. **`Params::for_tests()`**: the tests' values.
 - **`check::check_assets() -> Vec<AssetProblem>`**: every problem in the embedded files. Needs neither `init` nor a window.
 - **`assets::<registry>::get`, `iter`, `find_similar`** for the data file registries.
 - **`assets::files_with_extension`, `assets::file`**: raw embedded bytes, for `render`.
