@@ -39,7 +39,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | data | `game/crates/data/src/check.rs`, `game/crates/data/src/check/tests.rs` | `check_assets`, every problem in the asset files, and its tests |
 | data | `game/crates/data/src/consts.rs` | Sizes that more than one crate uses |
 | data | `game/assets/` | The content; each kind belongs to the feature that uses it |
-| main-loop | `game/crates/game/src/main.rs` | Start-up, and the exit code |
+| main-loop | `game/crates/game/src/main.rs` | Start-up, by the command line, and the exit code |
 | main-loop | `game/crates/game/src/app.rs` | The window, through winit: when to draw a frame, its events, closing |
 | main-loop | `game/crates/game/src/frame.rs` | One frame of any state on the canvas, and the canvas on the window |
 | main-loop | `game/crates/game/src/input_state.rs` | winit's keyboard and mouse events into an `Inputs` for each frame |
@@ -110,12 +110,12 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | rendering | `game/crates/render/src/hex_to_color.rs` | A hex number into a `Color` |
 | rendering | `game/crates/data/src/palette.rs` | `Palette`, `HexColor` and `ModularSprite` |
 | rendering | `game/assets/soulrend/palettes/`, `game/assets/soulrend/window/`, `game/assets/config/`, `game/assets/entity/` | Palettes, window skins, the font, an unused player sprite |
+| headless-render | `game/crates/game/src/args.rs`, `game/crates/game/src/args/tests.rs` | `Args`, the parsed command line, and its tests |
 
 ## Planned tools
 
 | Feature | Path | What it does |
 | --- | --- | --- |
-| headless-render | `game/crates/game/src/args.rs` (planned) | The command line |
 | headless-render | `game/crates/game/src/headless.rs` (planned) | A run with no player: the state dump and the PNG |
 | debug-tools | `game/crates/sim/src/test_scenes.rs` (planned) | The named test scenes |
 | debug-tools | `game/crates/game/src/replay.rs` (planned) | Recording and playing back input |

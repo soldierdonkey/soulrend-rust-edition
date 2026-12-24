@@ -4,7 +4,7 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 
 ## Files
 
-- `game/crates/game/src/main.rs`: start-up, and the exit code
+- `game/crates/game/src/main.rs`: start-up, by the command line ([headless-render](headless-render.md)), and the exit code
 - `game/crates/game/src/app.rs`: the window, through winit: when to draw a frame, its events, closing
 - `game/crates/game/src/app/tests.rs`: a test of the frame time
 - `game/crates/game/src/frame.rs`: `draw_frame`, one frame of any state on the canvas, and `draw_canvas_on_window`
@@ -21,7 +21,7 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 
 ## How it works
 
-`main` parses the assets and calls `app::run`, which gives winit an `App`. When winit is ready, `App` opens the window and makes everything that needs it (`OpenGame`): the window's surface, the `Painter`, the sprites and the canvas.
+`main` parses the command line. With no options, it parses the assets and calls `app::run`, which gives winit an `App`. When winit is ready, `App` opens the window and makes everything that needs it (`OpenGame`): the window's surface, the `Painter`, the sprites and the canvas.
 
 After each frame that was shown, `App` asks winit for the next one. Showing the finished picture waits for the display, which sets the pace. After every frame `App` also sets a timer of a 60th of a second, which starts the next frame if nothing else has. That is what paces the game while the window is hidden, and it covers a request that is lost: Windows drops it when the window is minimised.
 
@@ -46,6 +46,7 @@ None.
 
 ## Changes
 
+- 2026-12-23: `main` parses the command line before anything else ([headless-render](headless-render.md)).
 - 2026-12-23: on macOS, a click that brings the window forward no longer presses what is under the mouse. It didn't with macroquad either.
 - 2026-12-23: winit opens the window and reports input, in place of macroquad. Held keys and the mouse button are let go when the window loses focus. The window is drawn at the display's own resolution. `draw_frame` draws a frame of any state with no window. An error at start is a message and exit code 1, not a panic.
 - 2026-12-22: `main` and `runtime` use `render`'s `Color` and `glam`'s `Vec2`; what is still macroquad's is imported by name. Behaviour is unchanged.

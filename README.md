@@ -22,6 +22,8 @@ For a map of every file and the feature it belongs to, see **[docs/feature-map.m
 
 `cargo run`, from `game/`, opens the game fullscreen. It needs a graphics driver for Metal (macOS), Vulkan (Linux or Windows) or DirectX 12 (Windows). Linux and Windows haven't been tried since it moved to wgpu.
 
+`cargo run -- --check assets` lists what is wrong with the asset files, and opens no window.
+
 | Key | What it does |
 | --- | --- |
 | Space, Escape | Go forward and back through the instance screens; Escape leaves an instance |

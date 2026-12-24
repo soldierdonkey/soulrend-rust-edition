@@ -2,7 +2,7 @@
 
 Run the simulation from the command line with no window, and print what happened. It is the tool an agent uses most: it answers "did it land, did the wall stop it, where did it end up" without a picture.
 
-- **Feature:** `headless-render` (no doc yet: this todo's last step creates it from [the template](../_template.md), or adds to it)
+- **Feature:** `headless-render` ([doc](../features/headless-render.md))
 - **Added:** 2026-12-22
 - **Progress:** 1/11 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --headless --ticks 120` prints the state at tick 120 as parseable text, the same on every run, over SSH with no display.

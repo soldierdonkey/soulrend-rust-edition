@@ -4,7 +4,7 @@ A command that checks every asset and exits, so an agent that edits a data file 
 
 - **Feature:** `data` ([doc](../features/data.md))
 - **Added:** 2026-12-22
-- **Progress:** 4/8 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 5/8 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --check assets` lists every problem, exits 1 if there are any and 0 if not, and opens no window.
 
 ## Decisions
@@ -14,7 +14,7 @@ Proposed on 2026-12-22 when this was written. Change them here if the plan chang
 | Topic | Decision |
 | --- | --- |
 | Arguments | Parsed by hand in `args.rs`, with no new dependency. It is shared by every headless todo |
-| Exit codes | 0, 1 and 2, as in [the spec](../spec/headless-render.md#exit-codes-planned) |
+| Exit codes | 0, 1 and 2, as in [the spec](../spec/headless-render.md#exit-codes) |
 
 ## Steps
 
@@ -22,7 +22,7 @@ Proposed on 2026-12-22 when this was written. Change them here if the plan chang
 - [x] Add `data::check::check_assets() -> Vec<AssetProblem>` with the parse errors from `init`.
 - [x] Check references: a tile's sprite, an item's `sprite` and `palette`, a palette's colours, a modular sprite's bases and palettes, a screen's window and widget sprites (each of `normal`, `hover`, `pressed`), a palette's `background`, and the kinematics keys. Sprite keys come from `files_with_extension("png")` and the modular sprites, so no window is needed.
 - [x] Report a data file (JSON or RON) in a type folder that no registry reads, two files with one key and kind, and two-part paths, which are ignored today.
-- [ ] Parse the command line before the window opens (below), and add `--check assets`. Print one line per problem: the key, the file, the problem, and the closest keys.
+- [x] Parse the command line before the window opens (below), and add `--check assets`. Print one line per problem: the key, the file, the problem, and the closest keys.
 - [ ] Fix `test:iron_axe` (its weapon needs a `sprite`) and `soulrend:basic` (it needs a `padding`), and take them off `KNOWN_BROKEN`. The owner decides about anything else it finds.
 - [ ] Make the check a test, so `cargo test` fails on a new problem. Add the command to rule 7 of [AGENTS.md](../../AGENTS.md) and mark it built in [the status table](../spec/headless-render.md#status).
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
@@ -36,6 +36,8 @@ Proposed on 2026-12-22 when this was written. Change them here if the plan chang
 
 ## Notes
 
+- 2026-12-23: Inferred: the problems go to stdout and their number to stderr (mirrors `docs/spec/headless-render.md#interfaces`).
+- 2026-12-23: Inferred: the feature doc of `headless-render` is created here, since `--check assets` is its first part (mirrors the note under the index in `docs/README.md`).
 - 2026-12-23: Inferred: a file whose name starts with a dot isn't reported, because macOS leaves `.DS_Store` files (mirrors `.gitignore`).
 - 2026-12-23: Inferred: a slot's skin is checked for `normal` and `hover` only, because a slot has no pressed look (mirrors `docs/spec/menus.md#widgets`).
 - 2026-12-23: Inferred: a weapon's `sprite` is checked like an item's, but its `moveset` isn't. `soulrend:movesets/axe` doesn't exist, and nothing reads movesets yet (mirrors `docs/spec/items.md#the-tooltip`, and is in `docs/spec/data.md#deferred`).

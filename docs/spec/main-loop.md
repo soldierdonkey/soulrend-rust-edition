@@ -23,7 +23,7 @@ The main loop reads input, updates and draws the current game state on the canva
 
 ### Start
 
-The order matters. `data::assets::init` parses the assets and returns the ones that failed, which are printed to stderr. Then the window opens fullscreen, without changing the display's resolution, and the graphics device with it. `render::sprites::init` makes the textures, which needs the device. The registries' contents are then printed to stdout.
+The command line is parsed first, and only one with no options opens the game ([headless-render](headless-render.md)). From there the order matters. `data::assets::init` parses the assets and returns the ones that failed, which are printed to stderr. Then the window opens fullscreen, without changing the display's resolution, and the graphics device with it. `render::sprites::init` makes the textures, which needs the device. The registries' contents are then printed to stdout.
 
 If the window or the graphics device can't be opened, the game prints why on stderr and exits with code 1.
 

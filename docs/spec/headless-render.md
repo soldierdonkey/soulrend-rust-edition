@@ -2,7 +2,7 @@
 
 ## Summary
 
-The headless mode runs the game from the command line with no player, and writes what happened: the state as text, or a frame as a PNG. It exists so agents and CI can see and check a change (rule 7 of [AGENTS.md](../../AGENTS.md)). **None of its commands is built yet**, though a frame can already be drawn with no window ([the frame](#the-frame-planned)).
+The headless mode runs the game from the command line with no player, and writes what happened: the state as text, or a frame as a PNG. It exists so agents and CI can see and check a change (rule 7 of [AGENTS.md](../../AGENTS.md)). What is built is in [the status table](#status). A frame can already be drawn with no window, though no command does it yet ([the frame](#the-frame-planned)).
 
 ## Decisions
 
@@ -12,7 +12,7 @@ The headless mode runs the game from the command line with no player, and writes
 
 ## Model
 
-- **`Args`** (`game`, planned): the parsed command line, for the window and headless alike.
+- **`Args`** (`game`): the parsed command line, for the window and headless alike.
 - **A scene** (planned): what the run starts from, a named test scene or a new instance ([debug-tools](debug-tools.md#test-scenes)).
 - **A script** (planned): a replay's `Actions`, one entry per change ([debug-tools](debug-tools.md#replays)).
 - **The state dump** (planned): the tick, and each creature's position, velocity and `is_grounded`.
@@ -25,12 +25,16 @@ Update this table in the commit that builds each part. Commands run from `game/`
 
 | Part | Command (proposed) | Needs a display | Status |
 | --- | --- | --- | --- |
-| Check the assets | `cargo run -- --check assets` | no | [todo](../todo/data-asset-check.md) |
+| Check the assets | `cargo run -- --check assets` | no | built ([data](data.md#the-check)) |
 | Run the simulation | `cargo run -- --headless --test-scene NAME --ticks N` | no | [todo](../todo/headless-render-sim-run.md) |
 | Save a frame | the same, with `--out PATH` | no, but a graphics driver | [todo](../todo/headless-render-frame.md) |
 | Play a script | the same, with `--script PATH` | no, unless with `--out` | [todo](../todo/debug-tools-replays.md) |
 | Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --out PATH` | as a frame | [todo](../todo/headless-render-screens.md) |
 | Draw the debug overlay | `--overlay` with `--out` | as a frame | [todo](../todo/debug-tools-overlay.md) |
+
+### Checking the assets
+
+`--check assets` prints each problem on a line of stdout: the key, the file, the problem, and the closest keys if one is missing. What it looks for is in [data](data.md#the-check). How many there are goes to stderr.
 
 ### A run (planned)
 
@@ -53,13 +57,13 @@ No window opens and no display is needed. It does need a graphics driver, which 
 
 The same scene, ticks and script give the same dump on the same build. This needs the fixed tick, fixed seeds, and nothing in `sim` that reads the clock.
 
-### Exit codes (planned)
+### Exit codes
 
 | Code | Meaning |
 | --- | --- |
-| 0 | The run finished and its output was written |
-| 1 | The assets, the scene, the window, the graphics device or a file failed. The message on stderr names which |
-| 2 | Bad command line. The usage is printed |
+| 0 | The run finished and its output was written, or the check found no problem |
+| 1 | The check found a problem. Or the assets, the scene, the window, the graphics device or a file failed: the message on stderr names which |
+| 2 | Bad command line. What is wrong and the usage go to stderr |
 
 ## Interfaces
 

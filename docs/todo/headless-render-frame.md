@@ -2,7 +2,7 @@
 
 Save what a player would see at a tick as a PNG, so an agent can look at a change it drew.
 
-- **Feature:** `headless-render` (no doc yet: this todo's last step creates it from [the template](../_template.md), or adds to it)
+- **Feature:** `headless-render` ([doc](../features/headless-render.md))
 - **Added:** 2026-12-22
 - **Progress:** 2/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --headless --test-scene wall --ticks 60 --out target/headless/wall.png` writes a 1920x1080 PNG, and an agent that reads it sees the scene.

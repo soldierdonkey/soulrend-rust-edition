@@ -2,7 +2,7 @@
 
 Save a menu screen as a PNG, with the mouse at a given place, so an agent that edits a screen's file or a tooltip can see it.
 
-- **Feature:** `headless-render` (no doc yet: this todo's last step creates it from [the template](../_template.md), or adds to it)
+- **Feature:** `headless-render` ([doc](../features/headless-render.md))
 - **Added:** 2026-12-22
 - **Progress:** 1/9 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --headless --screen soulrend:inventory --mouse 400,210 --out PATH` shows the inventory with the tooltip of the item there.
