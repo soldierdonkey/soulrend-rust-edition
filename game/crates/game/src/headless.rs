@@ -22,10 +22,11 @@ pub const DEFAULT_TICKS: u32 = 60;
 /// `data::assets::init` comes first.
 pub fn run(args: &Args) -> Result<(), String> {
     let mut instance = Instance::new();
+    let actions = args.hold.clone().unwrap_or_else(Actions::new);
     let ticks = args.ticks.unwrap_or(DEFAULT_TICKS);
     simulate(
         &mut instance,
-        &Actions::new(),
+        &actions,
         ticks,
         args.every,
         &mut io::stdout().lock(),

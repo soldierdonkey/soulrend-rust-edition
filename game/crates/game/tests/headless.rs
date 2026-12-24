@@ -90,6 +90,21 @@ fn every_nth_tick_is_a_line_of_its_own() {
 }
 
 #[test]
+fn held_directions_move_the_player() {
+    let end = |hold| {
+        let args = ["--headless", "--ticks", "5", "--every", "5", "--hold", hold];
+        let mut states = states(&args);
+        let mut player = |line: usize| states[line].creatures.remove(0);
+        let (start, end) = (player(0).position, player(1).position);
+        (end.x - start.x, end.y - start.y)
+    };
+    let (x, y) = end("right");
+    assert!(x > 0.0 && y == 0.0, "({x}, {y})");
+    let (x, y) = end("left,up");
+    assert!(x < 0.0 && y < 0.0, "({x}, {y})");
+}
+
+#[test]
 fn the_same_run_prints_the_same() {
     let run = || game(&["--headless", "--ticks", "120"]).stdout;
     assert_eq!(text(&run()), text(&run()));
@@ -105,12 +120,14 @@ fn help_goes_to_stdout() {
 
 #[test]
 fn a_bad_command_line_exits_2_with_the_usage_on_stderr() {
-    let cases: [&[&str]; 6] = [
+    let cases: [&[&str]; 8] = [
         &["--headless", "--nonsense"],
         &["--headless", "--ticks"],
         &["--headless", "--ticks", "-1"],
         &["--headless", "--ticks", "many"],
         &["--headless", "--every", "0"],
+        &["--headless", "--hold", "jump"],
+        &["--headless", "--hold", "up,down"],
         &["--headless", "--check", "assets"],
     ];
     for args in cases {

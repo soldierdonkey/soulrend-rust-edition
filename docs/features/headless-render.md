@@ -26,6 +26,15 @@ $ cargo run -q -- --headless --ticks 120 2>/dev/null
 (scene:"first_scene",tick:120,digest:"27b7a2bd47c8a7f5",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true)])
 ```
 
+Walking right, with a line every 10 ticks:
+
+```
+$ cargo run -q -- --headless --ticks 20 --every 10 --hold right 2>/dev/null
+(scene:"first_scene",tick:0,digest:"a67cc8528b8c6ab8",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false)])
+(scene:"first_scene",tick:10,digest:"10fb9410623d366b",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:20,digest:"35bf9a263dda06b8",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
+```
+
 To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`, and a line to `USAGE`. If it only works with `--headless`, add it to the list in `Args::check_together`.
 
 `Instance::digest` hashes the state, so two runs can be compared by one number ([the digest](../spec/headless-render.md#the-digest)). It names every field of an `Instance`, its scenes and their tiles, so a new field doesn't compile until it is written or left out. The player goes in as its `Debug` text, so a new field there is covered by itself.
@@ -40,12 +49,13 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 - `args/tests.rs`: the default, each option, and the message for each kind of bad command line.
 - `headless/tests.rs`: which ticks a run writes, and that a closed output is an error, not a panic.
-- `game/crates/game/tests/headless.rs`, on the program itself: the exit codes 0 and 2, what goes to stdout and to stderr, that a dump can be parsed, that two runs print the same, and that the player stands on the ground.
+- `game/crates/game/tests/headless.rs`, on the program itself: the exit codes 0 and 2, what goes to stdout and to stderr, that a dump can be parsed, that two runs print the same, that the player stands on the ground, and that held directions move it.
 - `game/crates/sim/src/digest/tests.rs`: the hash's published values, equal runs, and one change to each part of the state.
 - By hand: the exit codes of `cargo run -- --check assets`.
 
 ## Changes
 
+- 2026-12-23: added `--hold`.
 - 2026-12-23: added `--every`.
 - 2026-12-23: added `--headless`, `--ticks` and `--help`. Two options that don't go together are an error, and so is an option where another's value should be.
 - 2026-12-23: added `Instance::digest`.

@@ -65,13 +65,39 @@ fn every_is_understood() {
 }
 
 #[test]
+fn hold_is_understood() {
+    use Direction::{Down, Left, None, Right, Up};
+    let cases = [
+        ("left", Left, None),
+        ("right", Right, None),
+        ("up", None, Up),
+        ("down", None, Down),
+        ("left,up", Left, Up),
+        ("down,right", Right, Down),
+    ];
+    for (names, direction, vertical) in cases {
+        let hold = Actions {
+            direction,
+            vertical,
+            dash: false,
+        };
+        let expected = Args {
+            headless: true,
+            hold: Some(hold),
+            ..Args::default()
+        };
+        assert_eq!(parse(&["--headless", "--hold", names]), Ok(expected));
+    }
+}
+
+#[test]
 fn the_usage_has_the_default_number_of_ticks() {
     assert!(USAGE.contains(&format!("The default is {DEFAULT_TICKS}.")));
 }
 
 #[test]
 fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
-    let cases: [(&[&str], &str); 15] = [
+    let cases: [(&[&str], &str); 21] = [
         (&["--chek", "assets"], "Unknown option '--chek'."),
         (&["assets"], "Unknown option 'assets'."),
         (&["--check"], "'--check' needs a value."),
@@ -101,6 +127,24 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
             "'--every' can't be 'x': it is a whole number from 1 to 4294967295.",
         ),
         (&["--every", "5"], "'--every' needs '--headless'."),
+        (&["--headless", "--hold"], "'--hold' needs a value."),
+        (
+            &["--headless", "--hold", "dash"],
+            "'--hold' can't hold 'dash', only 'left', 'right', 'up' and 'down'.",
+        ),
+        (
+            &["--headless", "--hold", "left,"],
+            "'--hold' can't hold '', only 'left', 'right', 'up' and 'down'.",
+        ),
+        (
+            &["--headless", "--hold", "left,right"],
+            "'--hold' can't be 'left,right': those are opposite directions.",
+        ),
+        (
+            &["--headless", "--hold", "up,left,down"],
+            "'--hold' can't be 'up,left,down': those are opposite directions.",
+        ),
+        (&["--hold", "left"], "'--hold' needs '--headless'."),
         (
             &["--check", "assets", "--headless"],
             "'--check' and '--headless' can't be used together.",

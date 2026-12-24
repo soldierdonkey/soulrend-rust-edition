@@ -26,7 +26,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 | Part | Command (proposed) | Needs a display | Status |
 | --- | --- | --- | --- |
 | Check the assets | `cargo run -- --check assets` | no | built ([data](data.md#the-check)) |
-| Run the simulation | `cargo run -- --headless --ticks N --every N` | no | built ([a run](#a-run)) |
+| Run the simulation | `cargo run -- --headless --ticks N --every N --hold KEYS` | no | built ([a run](#a-run)) |
 | Run it in a test scene | the same, with `--test-scene NAME` | no | [todo](../todo/debug-tools-test-scenes.md) |
 | Save a frame | the same, with `--out PATH` | no, but a graphics driver | [todo](../todo/headless-render-frame.md) |
 | Play a script | the same, with `--script PATH` | no, unless with `--out` | [todo](../todo/debug-tools-replays.md) |
@@ -41,10 +41,12 @@ Update this table in the commit that builds each part. Commands run from `game/`
 
 1. The command line is parsed before any window exists, and a headless run never opens one.
 2. `data::assets::init` runs. A file that doesn't parse is a warning on stderr.
-3. A new instance is made ([world](world.md#a-new-instance)) and stepped `--ticks` times with no clock, by the same `sim::step` as the window, with empty `Actions`. A named scene and a script's `Actions` are planned.
+3. A new instance is made ([world](world.md#a-new-instance)) and stepped `--ticks` times with no clock, by the same `sim::step` as the window, with empty `Actions` or those that `--hold` holds. A named scene and a script's `Actions` are planned.
 4. The dump of the state it ends in goes to stdout. With `--out` (planned), the last tick is also drawn on the canvas by the normal code and saved.
 
 With `--every N`, each tick that N divides is dumped as well, starting with tick 0, so a path can be followed. The last tick is always the last line, once.
+
+`--hold` takes `left`, `right`, `up` (which jumps) and `down`, with commas between them, and holds them from the first tick to the last. Opposite directions are an error. A dash can't be held: it is a press.
 
 `--ticks 0` prints the new instance as it is made. An option that only a headless run has is an error without `--headless`.
 

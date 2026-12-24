@@ -7,6 +7,9 @@ use std::fmt;
 use std::num::NonZeroU32;
 use std::str::FromStr;
 
+use sim::helper::direction::Direction;
+use sim::player::Actions;
+
 pub const USAGE: &str = "\
 Usage: game [OPTIONS]
 
@@ -18,7 +21,9 @@ Options:
                   The exit code is 1 if there are any, and 0 if not. Opens no window.
   --headless      Run the simulation with no window, print the state it ends in, and exit.
   --ticks N       How many ticks to run, 60 a second. The default is 60. Needs --headless.
-  --every N       Print the state at each Nth tick too, from tick 0. Needs --headless.";
+  --every N       Print the state at each Nth tick too, from tick 0. Needs --headless.
+  --hold KEYS     Hold directions all through the run: left, right, up (which jumps)
+                  or down, with commas between them. Needs --headless.";
 
 /// What the command line asks for. The default is to open the game.
 #[derive(Debug, Default, PartialEq)]
@@ -31,6 +36,8 @@ pub struct Args {
     /// `None` if it wasn't given.
     pub ticks: Option<u32>,
     pub every: Option<NonZeroU32>,
+    /// The input held through the whole run.
+    pub hold: Option<Actions>,
 }
 
 /// Something to check in place of running the game.
@@ -67,6 +74,7 @@ impl Args {
                 "--headless" => parsed.headless = true,
                 "--ticks" => parsed.ticks = Some(whole_number(&option, &mut args, 0)?),
                 "--every" => parsed.every = Some(whole_number(&option, &mut args, 1)?),
+                "--hold" => parsed.hold = Some(held(&value(&option, &mut args)?)?),
                 _ => return Err(ArgsError(format!("Unknown option '{option}'."))),
             }
         }
@@ -85,6 +93,7 @@ impl Args {
         let headless_only = [
             ("--ticks", self.ticks.is_some()),
             ("--every", self.every.is_some()),
+            ("--hold", self.hold.is_some()),
         ];
         for (option, given) in headless_only {
             if given && !self.headless {
@@ -124,4 +133,30 @@ fn check(name: &str) -> Result<Check, ArgsError> {
             "'--check' can't check '{name}', only 'assets'."
         ))),
     }
+}
+
+/// Directions with commas between them. A dash isn't one: it is a press, which
+/// counts for one tick.
+fn held(names: &str) -> Result<Actions, ArgsError> {
+    let mut actions = Actions::new();
+    for name in names.split(',') {
+        let (held, direction) = match name {
+            "left" => (&mut actions.direction, Direction::Left),
+            "right" => (&mut actions.direction, Direction::Right),
+            "up" => (&mut actions.vertical, Direction::Up),
+            "down" => (&mut actions.vertical, Direction::Down),
+            _ => {
+                return Err(ArgsError(format!(
+                    "'--hold' can't hold '{name}', only 'left', 'right', 'up' and 'down'."
+                )));
+            }
+        };
+        if *held != Direction::None && *held != direction {
+            return Err(ArgsError(format!(
+                "'--hold' can't be '{names}': those are opposite directions."
+            )));
+        }
+        *held = direction;
+    }
+    Ok(actions)
 }
