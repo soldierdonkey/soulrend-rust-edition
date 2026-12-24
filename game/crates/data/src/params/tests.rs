@@ -21,13 +21,6 @@ fn the_embedded_file_is_sound() {
     assert_eq!(Params::embedded().err(), None);
 }
 
-/// Only until the numbers have all moved from the code: from then on, the game's
-/// file is there to be tuned.
-#[test]
-fn the_file_has_the_values_the_code_had() {
-    assert_eq!(Params::embedded(), Ok(Params::for_tests()));
-}
-
 /// Each name in the file, one at a time: every field, and every group of them.
 #[test]
 fn a_misspelt_field_is_named() {

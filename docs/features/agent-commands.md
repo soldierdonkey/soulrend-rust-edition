@@ -30,6 +30,7 @@ None yet.
 
 ## Changes
 
+- 2026-12-24: rule 9 and the skills say that tunable numbers are in the params file ([data](data.md)).
 - 2026-12-24: the skills say that the game prints its frame times, and that there is still no check for them.
 - 2026-12-23: rule 7 has the asset check, `cargo run -- --check assets`.
 - 2026-12-22: created. The rules, the command and the skills were adapted from *A Tally of Those Who Died*: the checks are this workspace's, and the skills read the headless tools' status before they rely on one.

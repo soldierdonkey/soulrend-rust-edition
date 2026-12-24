@@ -56,6 +56,7 @@ These two aren't free to change ([why](../spec/data.md#tunables)). What can be t
 
 ## Changes
 
+- 2026-12-24: every number that sets how the game plays or how its text is laid out is in the params file, and rule 9 of [AGENTS.md](../../AGENTS.md) says so (`data-params-file`). No value changed. Until the move was done, a test checked that the file had the values that the code had.
 - 2026-12-24: added `--data DIR`, which runs with other params without a rebuild. A copy with `walk_speed` at 10 was run headless: the player walked 5 blocks in half a second, not 3.5.
 - 2026-12-24: the last numbers moved to the params file: text, tooltips and prompts. `FONT_SIZE`, `LINE_HEIGHT`, `PROMPT_FONT_SIZE` and `ITEM_SIZE` are gone from `consts.rs`.
 - 2026-12-24: the simulation uses the `movement` and `player` params ([movement](movement.md)).

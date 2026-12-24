@@ -14,7 +14,7 @@ Settled on 2026-12-23. Change them here if the plan changes.
 | Topic | Decision |
 | --- | --- |
 | A second instance in one `--record` run | The last instance played replaces the file |
-| A field left out of `actions`, or of an input | Inferred: it isn't asked for. An unknown field is an error (mirrors [data-params-file](data-params-file.md): "missing or misspelt is an error") |
+| A field left out of `actions`, or of an input | Inferred: it isn't asked for. An unknown field is an error (mirrors `data-params-file`: "missing or misspelt is an error") |
 | Presses | Inferred: `jump` and `dash` count for their own tick only (mirrors `Actions::clear_presses`) |
 | No `scene` | Inferred: a new instance, as the menus make (mirrors `Instance::new`) |
 | The build | Inferred: a hash of what decides a run, made by `game/crates/game/build.rs`, as the version is always 0.1.0 and a git commit misses edits (mirrors what [the digest](../spec/headless-render.md#the-digest) promises) |

@@ -13,7 +13,6 @@ Progress = done steps / total steps in the todo file (rough).
 | Headless tools: log the frame time, so a slowdown is measured | 2026-12-22 | 5/8 | [todo/debug-tools-frame-log.md](todo/debug-tools-frame-log.md) |
 | Headless tools: the rules, the skills and CI use them | 2026-12-22 | 1/7 | [todo/general-headless-workflow.md](todo/general-headless-workflow.md) |
 | Movement: a body moving slowly beside a tile can snap to its far side, up to 3 blocks away | 2026-12-23 | 5/6 | [todo/movement-snap-to-far-side.md](todo/movement-snap-to-far-side.md) |
-| data params-file: movement, terrain and size numbers move from code to one data file | 2026-12-22 | 4/7 | [todo/data-params-file.md](todo/data-params-file.md) |
 
 <!--
 Row template (copy below the header row):

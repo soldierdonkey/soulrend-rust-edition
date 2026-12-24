@@ -50,9 +50,11 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
 8. **Commit once a change works.** When the checks in rule 7 pass, or the owner confirms the change works, commit it without waiting to be asked. Follow rule 5. The first line of the message says what changed; the body says why, and how it was tested.
 9. **Content and tunables are data, in one place.**
    - Items, tiles, palettes, windows, screens and kinematics are data files under `game/assets/`, parsed into types in `game/crates/data/`. They are moving from JSON to RON: write new files in RON, and convert a JSON file when you edit it ([data](docs/spec/data.md#from-json-to-ron)).
-   - A size that more than one crate uses is a constant in `game/crates/data/src/consts.rs`, never a second copy.
-   - Movement and terrain numbers are still literals in `game/crates/sim/`. They move to one params file ([data-params-file](docs/todo/data-params-file.md)). Until then, don't add new literals in other places; name them beside the ones they work with.
-   - When you add a tunable, list it in the owning feature doc's **Config / tunables** table.
+   - A number that sets how the game plays, or how its text is laid out, is a field in `game/assets/config/params.ron`, parsed into `Params` (`game/crates/data/src/params.rs`) and handed down. Never write one as a literal in `sim`, `render` or `game`, or read it from a global. How to add one is in [data](docs/features/data.md#how-it-works).
+   - To try a value without a rebuild, pass `--data DIR`, a folder with an edited copy of that file ([the params file](docs/spec/data.md#trying-other-values)).
+   - What isn't free to change stays a constant: the canvas and `TILE_SIZE` in `game/crates/data/src/consts.rs`, and `TICK_TIME` in `game/crates/sim/src/step.rs`. So does a tool's own setting, beside its code. Never make a second copy.
+   - Tests use `Params::for_tests()`, so tuning the game breaks none of them. Only a test about the game's own values uses `Params::embedded()`.
+   - When you add a tunable, list it in the owning feature doc's **Config / tunables** table. One in the params file has no default there: the file has it.
 
 ## Checklist before committing
 
@@ -75,7 +77,7 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
 | What | Where |
 | --- | --- |
 | Asset files (JSON or RON, PNG, the font), embedded in the binary | `game/assets/<namespace>/<type>/` |
-| Serde types for assets, the registries, `global_panic!`, shared constants | `game/crates/data/` |
+| Serde types for assets, the registries, `Params`, `global_panic!`, shared constants | `game/crates/data/` |
 | The world and its rules (scenes, tiles, movement, player, inventory) | `game/crates/sim/` |
 | Textures, the font, and everything that draws without knowing the menus | `game/crates/render/` |
 | The window, input, game states, menus, the main loop, the command line | `game/crates/game/` |

@@ -62,6 +62,6 @@ From `game/`. The game opens fullscreen. Nothing should feel different from befo
 
 - 2026-12-23: found while planning the test scenes. A jump from standing rises 2.66 blocks, so its top isn't within `skin` of a tile's edge.
 - 2026-12-23: the collision code is in one place now, `SceneMap::handle_collisions`. It was given only the box after the move; the fix adds the one before it.
-- 2026-12-23: this should come before [data-params-file](data-params-file.md), whose `--data` makes the jump easy to change.
+- 2026-12-23: this should come before `data-params-file`, whose `--data` makes the jump easy to change.
 - 2026-12-23: fixed. The two tests of the cases above failed first, with a body one block tall: it went to y = 8 beside the ledge, and to y = 3, on top of the roof, beside the roof. The 74 headless runs that `debug-tools-overlay` compared are the same line for line before and after.
 - 2026-12-23: CHANGELOG.md has no line, since play doesn't reach the fault. The feature map needed no change: no file was added.
