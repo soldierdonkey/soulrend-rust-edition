@@ -46,6 +46,7 @@ None.
 
 ## Changes
 
+- 2026-12-24: the skills copy rule 7's two tables into their brief, in place of finding out which headless tools exist, and their agents run `check.sh` and the command for the kind of change.
 - 2026-12-24: rule 7 has a table of the command to run for each kind of change, in place of a paragraph for each headless tool.
 - 2026-12-24: added the CI workflow, `check.sh --no-graphics`, and the mark on the tests that draw. `the_numbers_are_the_ticks` in `render` no longer opens a graphics device, which it didn't need.
 - 2026-12-24: added `check.sh`, which runs every rule 7 check. The lints fail on a warning (`-D warnings`): plain `cargo clippy` exits 0 when it finds one. The tests go on after a crate that fails (`--no-fail-fast`).
@@ -58,4 +59,4 @@ None.
 
 ## Gotchas
 
-- The skills name the headless tools through the table in [headless-render](../spec/headless-render.md#status). Keep it current, or agents will miss a tool or assume one.
+- The skills hand on the tables of rule 7, so an agent knows a headless tool only if a row there names it. A new option needs a row, or a word in one, as well as its place in `USAGE` and in [the status table](../spec/headless-render.md#status).

@@ -10,7 +10,7 @@ You are the orchestrator for one todo in this repo. You plan the order, write th
 
 Todo: `$ARGUMENTS`
 
-The argument is a todo file path (`docs/todo/<feature-name>-<slug>.md`) or a slug. A slug matches a file whose name is the slug or ends in `-<slug>.md` (`sim-run` finds `docs/todo/headless-render-sim-run.md`). If nothing matches, or more than one file does, ask which todo, offering the files in `docs/todo/` (except `README.md` and `_template.md`). Take exactly one todo; for several, point the user to `/bulk-todo`.
+The argument is a todo file path (`docs/todo/<feature-name>-<slug>.md`) or a slug. A slug matches a file whose name is the slug or ends in `-<slug>.md` (for a file `docs/todo/<feature-name>-new-thing.md`, `new-thing` finds it). If nothing matches, or more than one file does, ask which todo, offering the files in `docs/todo/` (except `README.md` and `_template.md`). Take exactly one todo; for several, point the user to `/bulk-todo`.
 
 **Sequential means sequential.** Steps run in the order the todo lists them, and only one agent runs at a time, research included. Step N+1 doesn't start until step N is committed and reviewed, or is blocked and later steps don't depend on it (step 3).
 
@@ -40,10 +40,10 @@ Write `<scratchpad>/detailed-complete/<todo-slug>/common.md`. Every agent prompt
 - The repo rules in brief, with `AGENTS.md` and `docs/todo/README.md` named as the authority. In particular: content lives in `game/assets/` and shared sizes in one file (rule 9), docs and CHANGELOG go in the same commit as the change, one logical change per commit with the feature-name prefix, `git add <paths>` only, commit on `master`, never push.
 - The pre-existing working-tree changes and running processes to leave alone.
 - Environment facts agents would otherwise rediscover:
-  - The rule 7 checks, verbatim from `AGENTS.md` (all run from `game/`, the `cargo` ones as written there).
-  - Which headless tools exist. Read the status table in `docs/spec/headless-render.md`: each tool is a todo until it lands, so never write a brief that assumes one. Where a tool exists, pass its output path under the scratchpad so runs don't overwrite each other. Where it doesn't, the substitute is a `sim` or `data` test, and what only the eye can judge goes to the owner's in-game checklist.
-  - `cargo run` opens a fullscreen window on the owner's display. Agents don't run it unasked.
-  - The game prints its frame times when its window closes (`docs/spec/debug-tools.md`, The frame log), but there is no frame-rate check yet: no target is agreed (`docs/todo/debug-tools-frame-log.md`). Say so in reports; don't invent figures.
+  - Both tables of rule 7 in `AGENTS.md`, verbatim: the checks, which `./scripts/check.sh` runs together, and the command to run for each kind of change. All of them run from `game/`.
+  - Give `--out` a path under the scratchpad, one folder per agent, so that runs don't overwrite each other. What a command can't show, such as how the game feels, goes to the owner's in-game checklist.
+  - With neither `--headless` nor `--check`, the game opens fullscreen on the owner's display. Agents never run it that way unasked. When an agent adds or changes an option, it runs the `args` unit tests before the binary: a parser bug could open the window.
+  - The game prints its frame times when its window closes (`docs/spec/debug-tools.md`, The frame log), but there is no frame-rate check yet: no target is agreed (`docs/todo/debug-tools-frame-log.md`). Say so in reports; don't invent figures. Measuring opens the window, so only the owner decides to do it.
   - Content goes in `game/assets/` as RON; a JSON file is converted when it is edited. Tunable numbers are in `game/assets/config/params.ron`, never literals in the code (rule 9 of AGENTS.md).
 - The todo's Decisions table in short, and the decisions you or the user make during the run. Append them as they arrive.
 - The question policy and report formats below, verbatim.
@@ -55,7 +55,7 @@ Update `common.md` whenever a fact changes. Agents read it fresh when they start
 Take the unticked steps in the order the todo lists them. That order is the plan; don't reorder it. Two exceptions, each stated to the user with the reason:
 
 - **Grouping.** Two adjacent steps so tightly coupled that neither builds or tests alone may go to one implementer as a group. Each still gets its own commit and its own tick.
-- **Hands-on steps.** "Checked in the running game" and anything needing the owner's eyes go to the in-game checklist (step 6) instead of an implementer. Agents still do the parts they can: tests, and the headless tools that exist.
+- **Hands-on steps.** "Checked in the running game" and anything needing the owner's eyes go to the in-game checklist (step 6) instead of an implementer. Agents still do the parts they can: tests, and rule 7's headless commands.
 
 Show the queue as a short numbered list, one line per step or group: what it is, and planner + implementer + reviewer, or checklist. Then start without waiting for approval.
 
@@ -68,7 +68,7 @@ For each item in the queue, run these three agents one after another. Each promp
 Give it the step's number and text. It:
 
 - reads the spec sections, feature docs and code the step touches;
-- writes `<scratchpad>/detailed-complete/<todo-slug>/plans/step-<N>.md`: files to change and create, types and functions, asset fields and tunables to add (with the feature doc's Config / tunables rows), tests to write, the commits it expects, how to check the result (which rule 7 checks, which headless runs, if the tool exists), and inferred decisions and open questions under the question policy;
+- writes `<scratchpad>/detailed-complete/<todo-slug>/plans/step-<N>.md`: files to change and create, types and functions, asset fields and tunables to add (with the feature doc's Config / tunables rows), tests to write, the commits it expects, how to check the result (which tests, and the exact headless commands, from rule 7), and inferred decisions and open questions under the question policy;
 - edits nothing in the repo: no commits, no `git stash`, no `git checkout`, no builds, no `cargo` commands that write to `game/target/`. It writes only its plan file.
 
 If the plan comes back with a question that blocks the whole step, queue it (step 5) and go to the next step that doesn't depend on it. If later steps all depend on it, ask now.
@@ -78,14 +78,14 @@ If the plan comes back with a question that blocks the whole step, queue it (ste
 Give it the step, the plan file path, and the answers that apply. It must:
 
 - follow `AGENTS.md` and `docs/todo/README.md` to the letter: tick the step in the todo file and update Progress in the todo and in `docs/TODO.md` in the same commit; update the feature doc and its Files section, `docs/feature-map.md` and the `docs/README.md` index when files or features are added; add a CHANGELOG line for anything a player would notice; list new tunables in the Config / tunables table;
-- run every rule 7 check before each commit, and look at a headless frame for anything drawn if that tool exists; otherwise report an in-game checklist line;
+- run `./scripts/check.sh` before each commit; run rule 7's command for the kind of change, and look at what it gives; report an in-game checklist line for what it can't show;
 - commit each working piece with the feature-name prefix, staging only its own files, with the body saying why and how it was tested;
 - update the plan file if it departs from it, with the reason;
 - stop every process it started before it reports, and only those.
 
 ### c. Reviewer (read-only)
 
-Give it the step, the plan file, and the commit range the implementer reported. It checks the diff against the step text, the spec sections it links, the todo's Decisions and the plan, and against `AGENTS.md`: docs and Files sections current, rule 9 followed, CHANGELOG, tick and Progress in sync, one logical change per commit. It may run the rule 7 checks and the headless tools that exist (with output under the scratchpad) but edits nothing in the repo and commits nothing. It writes `<scratchpad>/detailed-complete/<todo-slug>/reviews/step-<N>.md` and reports findings ranked most severe first, each with file and line, and a verdict: `pass`, or `fix` with the list.
+Give it the step, the plan file, and the commit range the implementer reported. It checks the diff against the step text, the spec sections it links, the todo's Decisions and the plan, and against `AGENTS.md`: docs and Files sections current, rule 9 followed, CHANGELOG, tick and Progress in sync, one logical change per commit. It may run `./scripts/check.sh` and rule 7's headless commands (with output under the scratchpad) but edits nothing in the repo and commits nothing. It writes `<scratchpad>/detailed-complete/<todo-slug>/reviews/step-<N>.md` and reports findings ranked most severe first, each with file and line, and a verdict: `pass`, or `fix` with the list.
 
 If the verdict is `fix`, spawn a fresh implementer with the review file to fix exactly those findings, then review again. After two fix rounds, stop and put what's left to the user.
 
@@ -105,7 +105,7 @@ Run `git status --short` and `git log --oneline` to confirm what the agents clai
 
 > **Planner:** the plan file path; the expected commits; inferred decisions, one line each, with the file each mirrors; open questions, each tagged `detailed` (architecture, scope, data format, tuning with no precedent) or `quick` (names, defaults, wording, file locations), with options and a recommendation.
 >
-> **Implementer:** commits made (hashes and first lines); whether the step is ticked, and if not, what blocks it; each rule 7 check, pass or fail, and any that didn't apply; what the headless frames showed; frame-time figures, or that no check exists; inferred decisions; deferred questions, tagged as above; anything the owner must check in the running game, as checklist lines; facts later agents should know.
+> **Implementer:** commits made (hashes and first lines); whether the step is ticked, and if not, what blocks it; each rule 7 check, pass or fail, and any that didn't apply; the headless commands run, and what they showed; frame-time figures, or that no check exists; inferred decisions; deferred questions, tagged as above; anything the owner must check in the running game, as checklist lines; facts later agents should know.
 >
 > **Reviewer:** verdict (`pass` or `fix`); findings, most severe first, with file and line; checks run and their results.
 

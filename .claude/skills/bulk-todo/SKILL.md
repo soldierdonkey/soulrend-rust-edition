@@ -32,10 +32,10 @@ Write `<scratchpad>/bulk-todo/common.md`. Every agent prompt points to it, which
 - The repo rules in brief, and a pointer to `AGENTS.md` and `docs/todo/README.md` as the authority.
 - The pre-existing working-tree changes to leave alone.
 - Environment facts that agents would otherwise rediscover:
-  - The rule 7 checks, verbatim from `AGENTS.md` (all run from `game/`, the `cargo` ones as written there).
-  - Which headless tools exist. Read the status table in `docs/spec/headless-render.md`: each tool is a todo until it lands, so never write a brief that assumes one. Where a tool exists, pass its output path under the scratchpad so runs don't overwrite each other. Where it doesn't, the substitute is a `sim` or `data` test, and what only the eye can judge goes to the owner's in-game checklist.
-  - `cargo run` opens a fullscreen window on the owner's display. Agents don't run it unasked.
-  - The game prints its frame times when its window closes (`docs/spec/debug-tools.md`, The frame log), but there is no frame-rate check yet: no target is agreed (`docs/todo/debug-tools-frame-log.md`). Say so in reports; don't invent figures.
+  - Both tables of rule 7 in `AGENTS.md`, verbatim: the checks, which `./scripts/check.sh` runs together, and the command to run for each kind of change. All of them run from `game/`.
+  - Give `--out` a path under the scratchpad, one folder per agent, so that runs don't overwrite each other. What a command can't show, such as how the game feels, goes to the owner's in-game checklist.
+  - With neither `--headless` nor `--check`, the game opens fullscreen on the owner's display. Agents never run it that way unasked. When an agent adds or changes an option, it runs the `args` unit tests before the binary: a parser bug could open the window.
+  - The game prints its frame times when its window closes (`docs/spec/debug-tools.md`, The frame log), but there is no frame-rate check yet: no target is agreed (`docs/todo/debug-tools-frame-log.md`). Say so in reports; don't invent figures. Measuring opens the window, so only the owner decides to do it.
   - Content goes in `game/assets/` as RON; a JSON file is converted when it is edited. Tunable numbers are in `game/assets/config/params.ron`, never literals in the code (rule 9 of AGENTS.md).
 - Cross-todo decisions you make: shared paths, shared code (for example one data struct or one sim system several todos extend), and the order todos land in.
 - The user's answers that bear on more than one todo. Append them as they arrive.
@@ -68,7 +68,7 @@ Give each implementer a self-contained prompt (it doesn't see this conversation)
   - update the feature doc and its Files section, `docs/feature-map.md` and the `docs/README.md` index when files or features are added;
   - list new tunables in the feature doc's Config / tunables table;
   - update `CHANGELOG.md` for player-visible changes;
-  - run every rule 7 check before each commit, look at a headless frame for anything drawn if that tool exists, and otherwise add a line to the owner's in-game checklist;
+  - run `./scripts/check.sh` before each commit; run rule 7's command for the kind of change, and look at what it gives; add a line to the owner's in-game checklist for what it can't show;
   - commit each working step with the feature-name prefix, staging only its own files (`git add <paths>`, never `-A`);
   - never push.
 - The answers and plan from step 5 that apply to this todo.
@@ -95,7 +95,7 @@ Use one research agent per todo, up to about 3 at a time. When a plan comes back
 ### Report format (every agent ends with this)
 
 > - Steps done (with commit hashes) and steps left, with what blocks each.
-> - Each rule 7 check, pass or fail, and any that didn't apply; what the headless frames showed; frame-time figures, or that no check exists.
+> - Each rule 7 check, pass or fail, and any that didn't apply; the headless commands run, and what they showed; frame-time figures, or that no check exists.
 > - Inferred decisions, one line each, with the file each mirrors.
 > - Deferred questions, each with options and a recommendation, tagged `detailed` (architecture, scope, data format, tuning with no precedent) or `quick` (names, defaults, wording, file locations).
 > - Anything the owner must check in the running game, as checklist lines.
