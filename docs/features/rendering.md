@@ -26,7 +26,7 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 - `game/crates/render/src/canvas.wgsl`: its shader
 - `game/crates/render/src/canvas/tests.rs`: its tests
 - `game/crates/render/src/painter.rs`: `Painter`, made once, and `Sprite`, a texture that a `Canvas` can draw
-- `game/crates/render/src/pixels.rs`: `Pixels`, an RGBA image in memory, and decoding a PNG into one
+- `game/crates/render/src/pixels.rs`: `Pixels`, an RGBA image in memory, and turning a PNG into one and back
 - `game/crates/render/src/pixels/tests.rs`: its tests
 - `game/crates/render/src/color.rs`: `Color`, its constants, and its bytes
 - `game/crates/render/src/color/tests.rs`: its tests
@@ -59,12 +59,13 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 - `threepatch/tests.rs`: a window reaches the edges of its rectangle and no further, and its border is the same on every side.
 - `rich_text/tests.rs`: the place and colour of text, and the place and thickness of lines and rules. A tooltip drawn between two pixels is the same, pixel by pixel, as at the nearest whole one. Wrapping and centring aren't tested. They use `soulrend:crimson`'s colours, and the tooltip its window.
 - `player/tests.rs`: the player's body. What each test checks, and what none of them can catch, is in [kinematics](kinematics.md#tests).
-- `pixels/tests.rs`: each PNG colour type becomes RGBA, and a broken file is an error. Interlaced files aren't tested.
+- `pixels/tests.rs`: each PNG colour type becomes RGBA, and a broken file is an error. An image encoded as a PNG comes back the same, and the PNG names no colour profile. Interlaced files aren't tested.
 - `sprites/tests.rs`: a baked sprite's exact pixels, each layer in its own palette, and its panics. Baked sprites are added to the PNGs, and replace one with the same key. Every PNG in `game/assets/` is loaded under its key, and draws its own pixels with `Canvas`. No asset has a modular sprite, so the tests make their own; that `load` passes on the ones in the registry isn't tested. The baking tests use `soulrend:crimson`, so a change to its thresholds changes them.
 - The scene, the menus and the prompts are drawn by [main-loop](main-loop.md#tests)'s `frame/tests.rs`. The magenta square for a missing sprite isn't tested. The inventory screen and the rest of a tooltip aren't tested either, and no key opens them in game.
 
 ## Changes
 
+- 2026-12-23: added `Pixels::to_png`, for [headless-render](headless-render.md).
 - 2026-12-23: `draw_player` takes a `Creature` in place of the `Player`. No pixel changed.
 - 2026-12-23: the window skin `soulrend:basic` has a `padding`, so it parses, and its border is 20 like the others'. Nothing uses it yet. Its file is RON now.
 - 2026-12-23: `draw_player` draws the player's body, in the same view as `draw_scene` ([kinematics](kinematics.md#changes)).

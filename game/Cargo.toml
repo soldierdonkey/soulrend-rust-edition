@@ -23,7 +23,7 @@ fontdue = "0.9.5"
 glam = "0.27"
 include_dir = "0.7.4"
 noise = "0.9.0"
-# Decodes the sprites.
+# Decodes the sprites, and encodes saved frames.
 png = "0.18"
 # Waits on wgpu's async calls.
 pollster = "1.0"

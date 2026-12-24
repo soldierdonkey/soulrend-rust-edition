@@ -107,7 +107,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | rendering | `game/crates/render/src/canvas.wgsl` | Its shader |
 | rendering | `game/crates/render/src/canvas/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/painter.rs` | `Painter`, what every `Canvas` draws with, and `Sprite` |
-| rendering | `game/crates/render/src/pixels.rs` | `Pixels`, an image in memory, decoded from a PNG or read from a texture |
+| rendering | `game/crates/render/src/pixels.rs` | `Pixels`, an image in memory: from a PNG or a texture, and into a PNG |
 | rendering | `game/crates/render/src/pixels/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/color.rs` | `Color`, its constants, and its bytes |
 | rendering | `game/crates/render/src/color/tests.rs` | Its tests |

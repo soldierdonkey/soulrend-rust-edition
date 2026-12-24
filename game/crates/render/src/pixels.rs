@@ -5,7 +5,10 @@ mod tests;
 
 use std::io::Cursor;
 
-use png::{ColorType, Decoder, DecodingError, Transformations};
+use png::{
+    BitDepth, ColorType, Compression, Decoder, DecodingError, Encoder, EncodingError,
+    Transformations,
+};
 
 /// An image, as a PNG is decoded to or a texture is read back to.
 #[derive(Clone, PartialEq, Eq)]
@@ -30,6 +33,20 @@ impl Pixels {
             height,
             bytes,
         }
+    }
+
+    /// Encodes as a PNG with 8 bits a channel. The numbers are kept as they are,
+    /// and the file names no gamma or colour profile.
+    pub fn to_png(&self) -> Result<Vec<u8>, EncodingError> {
+        let mut file = Vec::new();
+        let mut encoder = Encoder::new(&mut file, self.width, self.height);
+        encoder.set_color(ColorType::Rgba);
+        encoder.set_depth(BitDepth::Eight);
+        encoder.set_compression(Compression::Fast);
+        let mut writer = encoder.write_header()?;
+        writer.write_image_data(&self.bytes)?;
+        writer.finish()?;
+        Ok(file)
     }
 
     /// Decodes a PNG of any colour type and depth. The numbers are the file's

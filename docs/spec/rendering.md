@@ -18,7 +18,7 @@ Everything is drawn with wgpu onto a fixed canvas, which is then scaled to the w
 - **`Painter`** (`render`): what everything is drawn with, made once from a `Gpu`: the shader, and the letters made so far. It makes each **`Sprite`**, a texture that can be drawn.
 - **`Canvas`** (`render`): one picture being drawn onto a texture.
 - **`WindowSurface`** (`render`): the part of a window that is drawn on.
-- **`Pixels`** (`render`): an image in memory, decoded from a PNG or read back from a texture.
+- **`Pixels`** (`render`): an image in memory, decoded from a PNG or read back from a texture. It can be encoded as a PNG.
 - **The sprite registry** (`render`): `Registry<Sprite>` in `game/crates/render/src/sprites.rs`.
 - **`Font`** (`render`): the one font, read from the embedded file the first time it is used.
 - **`Palette`** (`data`): `colors`, and `thresholds` from bright to dark.
@@ -78,7 +78,7 @@ fontdue turns each letter into an image, once per size, and `Canvas::text` draws
 ## Interfaces
 
 - **`Gpu::headless`, `Gpu::with_surface`**, then **`Painter::new`**: before anything is drawn.
-- **`Painter::target`** makes a texture to draw on, **`Canvas::new`** starts a picture on it, and **`Canvas::finish`** sends the picture. **`Gpu::read`** gives its `Pixels`.
+- **`Painter::target`** makes a texture to draw on, **`Canvas::new`** starts a picture on it, and **`Canvas::finish`** sends the picture. **`Gpu::read`** gives its `Pixels`, and **`Pixels::to_png`** a file with the same numbers in it.
 - **`WindowSurface::show`**: once a frame.
 - **`sprites::init`** after `data::assets::init`, with the `Painter` that will draw the sprites. **`sprites::get`, `missing`**.
 - **`Font::measure_text`**, on `font::get()`: at any time, with no window.

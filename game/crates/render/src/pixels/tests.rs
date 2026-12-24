@@ -1,5 +1,4 @@
 use super::*;
-use png::{BitDepth, Encoder};
 
 /// A PNG of this kind. `data` is its rows as they are stored: packed, with
 /// 16-bit numbers high byte first.
@@ -126,4 +125,29 @@ fn a_broken_file_is_an_error() {
     // Cut off in the middle of the pixels: 8 bytes of signature, 25 of header,
     // 8 before the data.
     assert!(Pixels::from_png(&file[..45]).is_err());
+}
+
+#[test]
+fn a_png_gives_back_the_same_pixels() {
+    // Every kind of alpha. The see-through pixel keeps its colour.
+    let data = vec![
+        1, 2, 3, 255, 4, 5, 6, 0, 7, 8, 9, 128, 10, 11, 12, 1, 255, 0, 255, 255, 0, 0, 0, 0,
+    ];
+    let pixels = Pixels::new(3, 2, data);
+    let file = pixels.to_png().unwrap();
+    assert!(Pixels::from_png(&file).unwrap() == pixels);
+}
+
+/// A viewer would change the colours by one.
+#[test]
+fn a_png_names_no_colour_profile() {
+    let file = Pixels::new(1, 1, vec![9; 4]).to_png().unwrap();
+    let reader = Decoder::new(Cursor::new(&file)).read_info().unwrap();
+    let info = reader.info();
+    assert!(info.srgb.is_none() && info.gama_chunk.is_none() && info.icc_profile.is_none());
+}
+
+#[test]
+fn an_image_with_no_size_is_an_error() {
+    assert!(Pixels::new(0, 0, Vec::new()).to_png().is_err());
 }
