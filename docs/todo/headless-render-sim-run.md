@@ -4,7 +4,7 @@ Run the simulation from the command line with no window, and print what happened
 
 - **Feature:** `headless-render` ([doc](../features/headless-render.md))
 - **Added:** 2026-12-22
-- **Progress:** 1/11 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 2/11 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --headless --ticks 120` prints the state at tick 120 as parseable text, the same on every run, over SSH with no display.
 
 ## Steps
@@ -15,7 +15,7 @@ Run the simulation from the command line with no window, and print what happened
 - [ ] The dump: the scene, the tick, a digest of the state, and for each creature its position, velocity and `is_grounded`. Give its types `Serialize`.
 - [ ] Add `--every N`, which dumps each Nth tick, one line each, so a path can be followed.
 - [ ] Add `--hold left,up` for simple input held through the run, so no script file is needed for "walk right for a second".
-- [ ] Keep stdout for the result: the `println!`s in `generate_hills` and `swap_slots_safe` move behind the debug flag or to stderr. The registry dump at start-up is in `app.rs`, which a headless run doesn't reach.
+- [x] Keep stdout for the result: the `println!`s in `generate_hills` and `swap_slots_safe` move behind the debug flag or to stderr. The registry dump at start-up is in `app.rs`, which a headless run doesn't reach.
 - [ ] Exit 1 with a message, not a panic's backtrace, when the assets or the instance fail.
 - [ ] Tests: the default run's exit code and output, two runs equal, and each bad command line exits 2.
 - [ ] Mark it built in [the status table](../spec/headless-render.md#status).
@@ -28,4 +28,5 @@ Run the simulation from the command line with no window, and print what happened
 
 ## Notes
 
+- 2026-12-23: Inferred: `generate_hills` prints to stderr, and a slot swap prints behind the debug flag (mirrors `game/crates/game/src/tooltip.rs`). Behind the flag, the generator's line would never show: the flag is set only while a frame is drawn. So a headless run always has that line on stderr.
 - 2026-12-22: after [main-loop-fixed-tick](main-loop-fixed-tick.md), which gives it `sim::step` and `Instance::new`. `Player::new` works. `args.rs` exists since 2026-12-23 ([headless-render](../features/headless-render.md)).

@@ -1,3 +1,4 @@
+use data::debug::debug_frame;
 use data::items::slot_to_index;
 use data::ui::SlotBinding;
 use serde::Deserialize;
@@ -53,20 +54,23 @@ impl Inventory {
         // This is safer but slightly more complex because you must handle
         // moving values out of the enum/array fields.
         // Although this is slower, this function will likely only be run a couple times per hour
-        println!(
-            "{:#?}, {:#?}",
-            self.read_slot(slots.0),
-            self.read_slot(slots.1)
-        );
+        self.print_slots(slots);
         let val_a = self.get_slot(slots.0).take();
         let val_b = self.get_slot(slots.1).take();
 
         self.set_slot(slots.0, val_b);
         self.set_slot(slots.1, val_a);
-        println!(
-            "{:#?}, {:#?}",
-            self.read_slot(slots.0),
-            self.read_slot(slots.1)
-        );
+        self.print_slots(slots);
+    }
+
+    /// Part of the debug printout.
+    fn print_slots(&self, slots: (&SlotBinding, &SlotBinding)) {
+        if debug_frame() {
+            println!(
+                "{:#?}, {:#?}",
+                self.read_slot(slots.0),
+                self.read_slot(slots.1)
+            );
+        }
     }
 }

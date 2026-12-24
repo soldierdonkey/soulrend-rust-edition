@@ -49,7 +49,8 @@ pub fn generate_hills(width: usize, height: usize, seed: u32) -> SceneMap {
             }
         }
     }
-    println!(
+    // Not stdout: a headless run keeps that for its result.
+    eprintln!(
         "Generated hills with parameters: frequency={}, amplitude={}, base_height={}",
         frequency, amplitude, base_height
     );

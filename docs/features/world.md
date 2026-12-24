@@ -32,6 +32,7 @@ Instances, worlds, scenes and tiles, and the hills generator. Behaviour is in th
 
 ## Changes
 
+- 2026-12-23: `generate_hills` prints its parameters to stderr, not stdout, which a headless run keeps for its result ([headless-render](headless-render.md)).
 - 2026-12-23: added `Instance`, which holds the player and the environment, and makes a new one. The instance creator did that before. Nothing a player sees changed.
 - 2026-12-22: moved into the workspace from the single crate, with behaviour unchanged.
 
