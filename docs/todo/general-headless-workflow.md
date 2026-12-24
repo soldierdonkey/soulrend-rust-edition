@@ -4,7 +4,7 @@ Make the headless tools part of how work is done here, once they exist. Each too
 
 - **Feature:** `general`
 - **Added:** 2026-12-22
-- **Progress:** 2/7 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 3/7 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** rule 7 and both skills tell an agent exactly which command to run for which change, and CI runs the ones that need no display.
 
 ## Decisions
@@ -18,7 +18,7 @@ Settled on 2026-12-23. Change them here if the plan changes.
 
 ## Steps
 
-- [ ] Rewrite the headless part of rule 7 in [AGENTS.md](../../AGENTS.md) as a table: the kind of change, and the command to run. An asset: `--check assets`. A rule: a test and a `--headless` run. Something drawn: `--out`, then read the PNG. A menu: `--screen`.
+- [x] Rewrite the headless part of rule 7 in [AGENTS.md](../../AGENTS.md) as a table: the kind of change, and the command to run. An asset: `--check assets`. A rule: a test and a `--headless` run. Something drawn: `--out`, then read the PNG. A menu: `--screen`.
 - [ ] Replace the "which tools exist" lines in the briefs of [bulk-todo](../../.claude/skills/bulk-todo/SKILL.md) and [detailed-complete](../../.claude/skills/detailed-complete/SKILL.md) with the commands.
 - [x] Add a script that runs every rule 7 check and says which failed.
 - [ ] Add CI, as in the CI row above: a GitHub Actions workflow on Linux, on every push to `master`, that runs the checks that draw nothing. It can't be proven until the owner asks for a push and a run passes.
@@ -41,5 +41,6 @@ Settled on 2026-12-23. Change them here if the plan changes.
 - 2026-12-24: Inferred: the lints run with `-D warnings`, in the script and in rule 7 (mirrors rule 7: "Lints, no warnings").
 - 2026-12-24: CI. The workflow is written, but its step stays open until the owner asks for a push and the run passes. What was tried here is in [agent-commands](../features/agent-commands.md#tests). A first run could still fail on linking on Linux, on a test that expects an exact number (`sin` and `acos` can differ there in the last digit), or on the 30 minute limit.
 - 2026-12-24: Inferred: the tests that draw have a mark beside them, not a list of names in the script or the workflow (mirrors `#[ignore]`, and rule 4: each fact in one place).
+- 2026-12-24: Inferred: each command in rule 7's table is whole and runs as it stands (mirrors the todo's Done when: "exactly which command to run"). The one for the frame time hasn't been run, since it opens the window.
 - 2026-12-24: Inferred: no cache, no path filter and no button in the workflow (mirrors the CI row above: every push, minimal).
 - 2026-12-24: Inferred: `check.sh` and the CI workflow belong to `agent-commands` (mirrors this todo's Files list).

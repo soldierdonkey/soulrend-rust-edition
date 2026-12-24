@@ -46,6 +46,7 @@ None.
 
 ## Changes
 
+- 2026-12-24: rule 7 has a table of the command to run for each kind of change, in place of a paragraph for each headless tool.
 - 2026-12-24: added the CI workflow, `check.sh --no-graphics`, and the mark on the tests that draw. `the_numbers_are_the_ticks` in `render` no longer opens a graphics device, which it didn't need.
 - 2026-12-24: added `check.sh`, which runs every rule 7 check. The lints fail on a warning (`-D warnings`): plain `cargo clippy` exits 0 when it finds one. The tests go on after a crate that fails (`--no-fail-fast`).
 - 2026-12-24: rule 9 and the skills say that tunable numbers are in the params file ([data](data.md)).

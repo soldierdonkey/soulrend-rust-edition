@@ -2,7 +2,7 @@
 
 ## Summary
 
-The debug tools are the scenes, replays, overlay and logs that show what the simulation is doing. What isn't built yet is marked as planned.
+The debug tools are the scenes, replays, overlay and logs that show what the simulation is doing.
 
 ## Decisions
 

@@ -38,15 +38,25 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
      | Crate graph rules | `./scripts/check-crate-graph.sh` |
      | Assets | `cargo run -- --check assets` |
 
-   - The asset check lists every problem in the files under `game/assets/` and opens no window. `cargo test` fails on the same problems. Leave `--check assets` out and the game opens fullscreen.
+   - Then run the command for what you changed, from `game/`, and look at what it gives. Swap in the scene, the keys and the path that show your change:
+
+     | Change | Command | Then |
+     | --- | --- | --- |
+     | An asset file | `cargo run -- --check assets` | Fix each line it prints. If the asset is drawn, do that row too |
+     | A rule in `sim` | `cargo run -- --headless --test-scene wall --hold right --ticks 60 --every 10` | Read where the player goes ([the dump](docs/spec/headless-render.md#the-state-dump), [the scenes](docs/spec/debug-tools.md#test-scenes)). Write a `sim` test too |
+     | A rule that needs timed input, such as a jump | `cargo run -- --headless --script crates/game/tests/scripts/jump_the_gap.ron --every 10` | The same, with [a script](docs/spec/debug-tools.md#the-format) of your own. What the owner recorded with `--record` plays in the same way |
+     | A number in the params file | `cargo run -- --headless --script crates/game/tests/scripts/jump_the_gap.ron --data target/headless` | Before it, `mkdir -p target/headless && cp assets/config/params.ron target/headless/`, and edit the copy. Compare with the same run without `--data` |
+     | Anything drawn in play | `cargo run -- --headless --test-scene wall --ticks 60 --out target/headless/wall.png` | Open the PNG and say what it shows. `--camera X,Y` looks elsewhere ([the frame](docs/spec/headless-render.md#the-frame)) |
+     | Movement or collision, seen | `cargo run -- --headless --test-scene wall --hold right --ticks 60 --overlay --out target/headless/overlay.png` | The same. [The overlay](docs/spec/debug-tools.md#the-overlay) shows the hitbox, the solid tiles near it and the velocity |
+     | A menu screen, a widget or a tooltip | `cargo run -- --headless --screen soulrend:inventory --mouse 400,210 --out target/headless/inventory.png` | The same. `--press`, `--click` and `--item` are in [a menu screen](docs/spec/headless-render.md#a-menu-screen). `cargo run -- --headless --list-screens` lists the keys |
+     | How long a frame takes | `cargo run --release -- --script crates/game/tests/scripts/frame_log.ron --seconds 30` | **Opens the game fullscreen: ask the owner first.** It prints [the frame times](docs/spec/debug-tools.md#the-frame-log) when it closes. No target is agreed yet, so there is nothing to pass or fail |
+
+   - **With neither `--headless` nor `--check`, the game opens fullscreen on the owner's display.** Agents never run it that way unasked.
+   - If a change shouldn't alter a picture, save it before and after to two paths, and compare them with `cmp`. That holds on one machine only.
+   - `--out` and the tests that draw need a GPU or a software graphics driver, but no display. Every option: `cargo run -- --help`.
    - Put game rules in `sim` and cover them with a `sim` test: it needs no window, so an agent can run it.
    - **Mark a test that opens a graphics device** with `#[cfg_attr(no_graphics, ignore = "draws")]`, under `#[test]`. CI has no graphics driver and leaves those out; an unmarked one fails there. `./scripts/check.sh` runs them all ([CI](docs/features/agent-commands.md#how-it-works)).
-   - If you made a change a player would see (anything drawn, simulated or driven by input), it needs a look in the running game (`cargo run` from `game/`, which opens fullscreen). Look and feel can't be tested automatically, so say what was checked by hand, or that it wasn't.
-   - To see where a rule or a movement change leaves the player, run the simulation with no window: `cargo run -- --headless --ticks N` prints the state after N ticks ([headless-render](docs/features/headless-render.md)). Without `--headless`, the game can open fullscreen.
-   - If you change anything drawn, save a frame that shows it, open the PNG and say what it showed: `cargo run -- --headless --test-scene wall --ticks 60 --out target/headless/wall.png` ([the frame](docs/spec/headless-render.md#the-frame)). It opens no window. Add `--overlay` to see hitboxes, solid tiles and the velocity in it ([the overlay](docs/spec/debug-tools.md#the-overlay)).
-   - If you change a menu screen, a widget or a tooltip, save the screen and look at the PNG: `cargo run -- --headless --screen soulrend:inventory --mouse 400,210 --out target/headless/inventory.png`. `--press` and `--click` press and click there, and `--item` fills a slot ([a menu screen](docs/spec/headless-render.md#a-menu-screen)).
-   - To test a jump or another sequence of input, write a script and play it: `cargo run -- --headless --script crates/game/tests/scripts/jump_the_gap.ron` ([replays](docs/spec/debug-tools.md#replays)). A bug that the owner recorded with `--record` plays back in the same way.
-   - The other headless tools aren't built yet. Their status is in [headless-render](docs/spec/headless-render.md#status), and their todos are in [docs/TODO.md](docs/TODO.md). Use each one as it lands. A test can also draw a frame with no window and check its pixels (`game/crates/game/src/frame/tests.rs`). Drawing needs a GPU or a software graphics driver, in a test and with `--out`.
+   - A change that a player would see (anything drawn, simulated or driven by input) still needs a look in the running game (`cargo run` from `game/`, by the owner). A PNG can't show how the game feels or moves, so say what was checked by hand, or that it wasn't.
    - If a check doesn't exist yet, say so; don't skip it silently.
 8. **Commit once a change works.** When the checks in rule 7 pass, or the owner confirms the change works, commit it without waiting to be asked. Follow rule 5. The first line of the message says what changed; the body says why, and how it was tested.
 9. **Content and tunables are data, in one place.**
@@ -63,7 +73,7 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
 - [ ] `docs/README.md` index row exists
 - [ ] CHANGELOG.md updated (if a player would notice)
 - [ ] Only the intended files staged; the commit is one logical change
-- [ ] `./scripts/check.sh` passes, or it is stated which checks didn't apply
+- [ ] `./scripts/check.sh` passes, and rule 7's command for this kind of change was run, or it is stated which didn't apply
 - [ ] New content and tunables follow rule 9
 
 ## Conventions

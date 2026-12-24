@@ -2,7 +2,7 @@
 
 ## Summary
 
-The headless mode runs the game from the command line with no player, and writes what happened: the state as text, or a frame as a PNG. It exists so agents and CI can see and check a change (rule 7 of [AGENTS.md](../../AGENTS.md)). What is built is in [the status table](#status).
+The headless mode runs the game from the command line with no player, and writes what happened: the state as text, or a frame as a PNG. It exists so agents can see and check a change with no window. Which command to run for which change is in rule 7 of [AGENTS.md](../../AGENTS.md), and every part is in [the status table](#status).
 
 ## Decisions
 
@@ -23,7 +23,7 @@ The headless mode runs the game from the command line with no player, and writes
 
 Update this table in the commit that builds each part. Commands run from `game/`, and so do the relative paths in them.
 
-| Part | Command (proposed) | Needs a display | Status |
+| Part | Command | Needs a display | Status |
 | --- | --- | --- | --- |
 | Check the assets | `cargo run -- --check assets` | no | built ([data](data.md#the-check)) |
 | Run the simulation | `cargo run -- --headless --ticks N --every N --hold KEYS` | no | built ([a run](#a-run)) |
