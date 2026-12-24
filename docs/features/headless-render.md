@@ -21,6 +21,8 @@ With `--check assets`, `main` prints what `data::check::check_assets` finds ([da
 
 With `--headless`, `main` parses the assets and calls `headless::run`, which never touches winit or wgpu. It makes an `Instance` ([world](world.md)), and `simulate` steps it and writes a `StateDump` ([its fields](../spec/headless-render.md#the-state-dump)). `simulate` writes to any `Write`, so a test can read what it wrote.
 
+An asset that the instance needs and that is missing or broken is a panic in `sim` (`global_panic!`). `make_instance` turns it into a message, and `main` exits with code 1.
+
 ```
 $ cargo run -q -- --headless --ticks 120 2>/dev/null
 (scene:"first_scene",tick:120,digest:"27b7a2bd47c8a7f5",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true)])
@@ -48,13 +50,14 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 ## Tests
 
 - `args/tests.rs`: the default, each option, and the message for each kind of bad command line.
-- `headless/tests.rs`: which ticks a run writes, and that a closed output is an error, not a panic.
+- `headless/tests.rs`: which ticks a run writes, that a closed output is an error, not a panic, and that `catch` turns a panic into its message.
 - `game/crates/game/tests/headless.rs`, on the program itself: the exit codes 0 and 2, what goes to stdout and to stderr, that a dump can be parsed, that two runs print the same, that the player stands on the ground, and that held directions move it.
 - `game/crates/sim/src/digest/tests.rs`: the hash's published values, equal runs, and one change to each part of the state.
-- By hand: the exit codes of `cargo run -- --check assets`.
+- By hand: the exit codes of `cargo run -- --check assets`. And exit code 1 of a headless run, since the assets in the program are sound: in a scratch copy, with a wrong key in `Creature::new`, and with a kinematics file that doesn't parse.
 
 ## Changes
 
+- 2026-12-23: a headless run whose instance can't be made prints why and exits with code 1. Checked by hand in a scratch copy, both ways.
 - 2026-12-23: added `--hold`.
 - 2026-12-23: added `--every`.
 - 2026-12-23: added `--headless`, `--ticks` and `--help`. Two options that don't go together are an error, and so is an option where another's value should be.
@@ -63,6 +66,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Gotchas
 
+- `make_instance` relies on panics unwinding. With `panic = "abort"` in a profile, it would stop working.
 - Never save a state's digest in a test or a file: a new field, or another system, changes it. Compare two runs.
 - A command line with no options opens the game fullscreen. So a test that runs the program always passes `--headless` or `--help`, and what happens without them is tested in `args/tests.rs`.
 - Every headless run has one line on stderr from `generate_hills`.

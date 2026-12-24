@@ -88,6 +88,7 @@ The same command line gives the same dumps on the same build. This rests on the 
 | 0 | The run finished and its output was written, or the check found no problem |
 | 1 | The check found a problem. Or the assets, the scene, the window, the graphics device or a file failed: the message on stderr names which |
 | 2 | Bad command line. What is wrong and the usage go to stderr |
+| 101 | A panic, which is a bug in the game. A headless run turns one into code 1 only while it makes the instance; one in a tick keeps its place in the code and its backtrace |
 
 ## Interfaces
 

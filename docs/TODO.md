@@ -7,7 +7,7 @@ Progress = done steps / total steps in the todo file (rough).
 | Todo | Added | Progress | File |
 | --- | --- | --- | --- |
 | Headless tools: the simulation steps at a fixed tick, apart from input and drawing, so a run can be repeated | 2026-12-22 | 9/10 | [todo/main-loop-fixed-tick.md](todo/main-loop-fixed-tick.md) |
-| Headless tools: `--headless --ticks N` runs the simulation with no window and prints the state | 2026-12-22 | 8/11 | [todo/headless-render-sim-run.md](todo/headless-render-sim-run.md) |
+| Headless tools: `--headless --ticks N` runs the simulation with no window and prints the state | 2026-12-22 | 10/11 | [todo/headless-render-sim-run.md](todo/headless-render-sim-run.md) |
 | Headless tools: small named test scenes, shared by tests, headless runs and the window | 2026-12-22 | 0/7 | [todo/debug-tools-test-scenes.md](todo/debug-tools-test-scenes.md) |
 | Headless tools: `--out PATH` saves the last tick's frame as a PNG an agent can read | 2026-12-22 | 2/10 | [todo/headless-render-frame.md](todo/headless-render-frame.md) |
 | Headless tools: record the player's input, and play it back in a window or headless | 2026-12-22 | 1/9 | [todo/debug-tools-replays.md](todo/debug-tools-replays.md) |

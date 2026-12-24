@@ -4,7 +4,7 @@ Run the simulation from the command line with no window, and print what happened
 
 - **Feature:** `headless-render` ([doc](../features/headless-render.md))
 - **Added:** 2026-12-22
-- **Progress:** 8/11 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 10/11 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --headless --ticks 120` prints the state at tick 120 as parseable text, the same on every run, over SSH with no display.
 
 ## Steps
@@ -16,8 +16,8 @@ Run the simulation from the command line with no window, and print what happened
 - [x] Add `--every N`, which dumps each Nth tick, one line each, so a path can be followed.
 - [x] Add `--hold left,up` for simple input held through the run, so no script file is needed for "walk right for a second".
 - [x] Keep stdout for the result: the `println!`s in `generate_hills` and `swap_slots_safe` move behind the debug flag or to stderr. The registry dump at start-up is in `app.rs`, which a headless run doesn't reach.
-- [ ] Exit 1 with a message, not a panic's backtrace, when the assets or the instance fail.
-- [ ] Tests: the default run's exit code and output, two runs equal, and each bad command line exits 2.
+- [x] Exit 1 with a message, not a panic's backtrace, when the assets or the instance fail.
+- [x] Tests: the default run's exit code and output, two runs equal, and each bad command line exits 2.
 - [x] Mark it built in [the status table](../spec/headless-render.md#status).
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 
@@ -29,6 +29,7 @@ Run the simulation from the command line with no window, and print what happened
 
 ## Notes
 
+- 2026-12-23: Inferred: only making the instance is caught (mirrors `game/crates/game/src/app.rs`, which catches a panic while the window opens). A panic in a tick is a bug, so it keeps its backtrace and exits 101.
 - 2026-12-23: Inferred: `--hold` takes `left`, `right`, `up` and `down`, and no dash, which `game/crates/game/src/controls.rs` sets on the press only. Opposite directions are an error, though A and D together cancel out in the game: on a command line they are a mistake.
 - 2026-12-23: Inferred: `--every N` prints tick 0, each multiple of N, and always the last tick (from this todo's "so a path can be followed"; nothing in the repo to mirror).
 - 2026-12-23: Inferred: only the dump's own types, in `headless.rs`, derive `Serialize` (mirrors `sim`'s manifest, which has no `ron`). `creatures` names the player by `Player::name`.

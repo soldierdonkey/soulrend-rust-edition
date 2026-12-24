@@ -62,3 +62,14 @@ fn output_that_cant_be_written_is_an_error() {
     let result = simulate(&mut Instance::new(), &Actions::new(), 1, None, &mut Closed);
     assert_eq!(result.unwrap_err().kind(), io::ErrorKind::BrokenPipe);
 }
+
+#[test]
+fn a_panic_is_caught_as_its_message() {
+    let name = "axe";
+    assert_eq!(catch(|| 5), Ok(5));
+    assert_eq!(catch::<()>(|| panic!("no")), Err("no".to_string()));
+    assert_eq!(
+        catch::<()>(|| panic!("no {name}")),
+        Err("no axe".to_string())
+    );
+}

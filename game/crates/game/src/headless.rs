@@ -6,6 +6,7 @@ mod tests;
 
 use std::io::{self, Write};
 use std::num::NonZeroU32;
+use std::panic::{self, AssertUnwindSafe};
 
 use glam::Vec2;
 use serde::Serialize;
@@ -21,7 +22,7 @@ pub const DEFAULT_TICKS: u32 = 60;
 
 /// `data::assets::init` comes first.
 pub fn run(args: &Args) -> Result<(), String> {
-    let mut instance = Instance::new();
+    let mut instance = make_instance()?;
     let actions = args.hold.clone().unwrap_or_else(Actions::new);
     let ticks = args.ticks.unwrap_or(DEFAULT_TICKS);
     simulate(
@@ -32,6 +33,31 @@ pub fn run(args: &Args) -> Result<(), String> {
         &mut io::stdout().lock(),
     )
     .map_err(|error| format!("Output Error: Could not write the state: {error}"))
+}
+
+/// A new instance, or why it can't be made: an asset it needs is missing or
+/// didn't parse. In the window that is a panic (`global_panic!`).
+fn make_instance() -> Result<Instance, String> {
+    // The message is printed by `main`, with no backtrace.
+    let hook = panic::take_hook();
+    panic::set_hook(Box::new(|_| {}));
+    let instance = catch(Instance::new);
+    panic::set_hook(hook);
+    instance.map_err(|error| format!("Instance Error: Could not make the instance: {error}"))
+}
+
+/// What `make` returns, or the message of its panic. Tests call this and not
+/// `make_instance`, whose hook would hide the panics of tests beside them.
+fn catch<T>(make: impl FnOnce() -> T) -> Result<T, String> {
+    panic::catch_unwind(AssertUnwindSafe(make)).map_err(|panic| {
+        if let Some(message) = panic.downcast_ref::<String>() {
+            message.clone()
+        } else if let Some(message) = panic.downcast_ref::<&str>() {
+            message.to_string()
+        } else {
+            "a panic with no message".to_string()
+        }
+    })
 }
 
 /// Steps the instance `ticks` times. Writes the state it ends in, and before
