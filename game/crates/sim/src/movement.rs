@@ -54,7 +54,8 @@ impl Movement {
         }
 
         // --- Jump Input Handling ---
-        if actions.vertical == Direction::Up && self.is_grounded {
+        let wants_to_jump = actions.jump || actions.vertical == Direction::Up;
+        if wants_to_jump && self.is_grounded {
             self.velocity.y = jump_force;
             self.is_grounded = false;
         }

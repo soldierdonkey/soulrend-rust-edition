@@ -4,7 +4,7 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 
 - **Feature:** `main-loop` ([doc](../features/main-loop.md))
 - **Added:** 2026-12-22
-- **Progress:** 9/11 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 10/11 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** the same actions give the same positions at any frame rate, a test shows it, and play looks as smooth as before.
 
 ## Decisions
@@ -26,7 +26,7 @@ Settled on 2026-12-23. Change them here if the plan changes.
 - [x] Keep a press that falls between two ticks: `dash` is `inputs.is_pressed(Key::R)`, true for one frame only.
 - [x] Draw between the last two ticks by the accumulator's remainder, so motion is smooth at any frame rate.
 - [x] Tests: 600 ticks twice give equal states, and one stall of 100 ms doesn't pass the player through a tile.
-- [ ] Keep a tap on W that starts and ends between two ticks, so that the next tick jumps. Test it, and correct the Keys paragraph in [the spec](../spec/main-loop.md#the-tick).
+- [x] Keep a tap on W that starts and ends between two ticks, so that the next tick jumps. Test it, and correct the Keys paragraph in [the spec](../spec/main-loop.md#the-tick).
 - [ ] Checked in the running game, on the owner's display.
 - [x] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 
@@ -42,12 +42,13 @@ Settled on 2026-12-23. Change them here if the plan changes.
 
 ## Notes
 
+- 2026-12-23: Inferred: the kept press of W is a field of its own, `Actions::jump` (mirrors `Actions::dash`). `vertical` stays what is held, so a tap followed by S gives the tick both, and `--hold up` works as before.
 - 2026-12-23: only the look in the running game is left. It is for the owner:
   - Walking both ways, starting and stopping look as smooth as before, at 60 Hz and on a faster display.
   - The ground and the player don't shake against each other once the view follows the player.
   - Turning at full speed: the knees swap at once, and no foot flicks into the ground.
   - Planted feet don't slide while running.
-  - Jumps and landings have no judder, and jumps don't feel later than before.
+  - Jumps and landings have no judder, and jumps don't feel later than before. Quick taps on W all jump.
   - Just after making an instance, the player stands on the ground with bent knees.
   - After minimising the window in play and bringing it back, the player isn't in the ground.
 - 2026-12-23: Inferred: between two ticks each limb's end is averaged and the limb is bent again to reach it, with the new facing (mirrors `LegSet::update`, which places a foot and then poses the leg, and [facing](../spec/kinematics.md#facing), where the bend swaps at once). Averaged angles fail three of the tests.

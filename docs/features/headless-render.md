@@ -25,16 +25,16 @@ An asset that the instance needs and that is missing or broken is a panic in `si
 
 ```
 $ cargo run -q -- --headless --ticks 120 2>/dev/null
-(scene:"first_scene",tick:120,digest:"27b7a2bd47c8a7f5",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:120,digest:"035f8ae97b49413e",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true)])
 ```
 
 Walking right, with a line every 10 ticks:
 
 ```
 $ cargo run -q -- --headless --ticks 20 --every 10 --hold right 2>/dev/null
-(scene:"first_scene",tick:0,digest:"a67cc8528b8c6ab8",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false)])
-(scene:"first_scene",tick:10,digest:"10fb9410623d366b",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
-(scene:"first_scene",tick:20,digest:"35bf9a263dda06b8",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:0,digest:"c617deb2ac6b79d1",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false)])
+(scene:"first_scene",tick:10,digest:"825322615629641a",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:20,digest:"3cf8cd244fc4db17",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
 ```
 
 To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`, and a line to `USAGE`. If it only works with `--headless`, add it to the list in `Args::check_together`.

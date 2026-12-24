@@ -79,6 +79,7 @@ fn hold_is_understood() {
         let hold = Actions {
             direction,
             vertical,
+            jump: false,
             dash: false,
         };
         let expected = Args {

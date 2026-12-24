@@ -25,5 +25,6 @@ pub fn update_controls(actions: &mut Actions, inputs: &Inputs) {
     } else {
         actions.direction = Direction::None;
     }
+    actions.jump |= inputs.is_pressed(Key::W);
     actions.dash |= inputs.is_pressed(Key::R);
 }

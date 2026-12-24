@@ -12,7 +12,7 @@ Movement turns the player's actions into velocity and position each step, and st
 ## Model
 
 - **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `acceleration` (unused), `kinematics_id`.
-- **`Actions`** (`sim`): what the player asks for in one [tick](main-loop.md#the-tick): `direction`, `vertical`, `dash`.
+- **`Actions`** (`sim`): what the player asks for in one [tick](main-loop.md#the-tick): `direction` and `vertical`, which are held, and `jump` and `dash`, which are presses.
 - **`Creature`** (`sim`): a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), and which `world` and `scene` it is in. **`Player`** holds one.
 - **`Rect`** (`sim`): an axis-aligned box. Touching edges count as overlapping. A point on the left or top edge is inside; one on the right or bottom edge isn't.
 
@@ -23,11 +23,11 @@ Movement turns the player's actions into velocity and position each step, and st
 `Movement::update(actions, scene_map, dt)`, where `dt` is always `TICK_TIME` in play:
 
 1. Left or right sets the horizontal velocity to the walk speed at once. With neither, `friction` brings it to zero.
-2. Up jumps, if grounded: the vertical velocity is set to the jump speed.
+2. Up or `jump` jumps, if grounded: the vertical velocity is set to the jump speed.
 3. Gravity adds to the vertical velocity.
 4. Move on x and resolve collisions, then move on y and resolve them.
 
-A and D together stand still. A held jump jumps again on each landing. `dash` is read from the keyboard and does nothing yet.
+A and D together stand still. A held Up jumps again on each landing. A `jump` in the air does nothing, and isn't kept for the landing. `dash` is read from the keyboard and does nothing yet.
 
 ### Collision
 

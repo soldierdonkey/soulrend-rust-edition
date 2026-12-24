@@ -4,6 +4,7 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
+- main-loop: a very quick tap on W always jumps when the player is on the ground, where it could be missed.
 - main-loop: the player no longer sinks into the ground after the game stalls, such as when the window is minimised and brought back.
 - main-loop: the player moves in the same way at any frame rate.
 - kinematics: the player is drawn, as a body one block wide and two high whose legs step as it walks.

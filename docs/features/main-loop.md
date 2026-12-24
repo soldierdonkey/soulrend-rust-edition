@@ -48,15 +48,16 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 - `runtime/tests.rs`: window positions on the canvas, with and without black bars.
 - `controls/tests.rs`: which keys give which `Actions`, and that a press stays until a tick has had it.
 - `tick_clock/tests.rs`: 60 ticks a second at any frame rate, a stall cut short, and how far it is to the next tick.
-- `in_game/tests.rs`, with no graphics device: the same keys give equal states at five frame times, a stall of 100 ms doesn't pass the player through a tile, a dash waits for a tick and counts once, and what is shown between two ticks.
+- `in_game/tests.rs`, with no graphics device: the same keys give equal states at five frame times, a stall of 100 ms doesn't pass the player through a tile, a dash waits for a tick and counts once, a tap on W between two ticks jumps once, a held W jumps as it did without the press, and what is shown between two ticks.
 - `input_state/tests.rs`: presses, repeats, taps between two frames, losing focus, and a resize with the mouse still.
-- `frame/tests.rs`: every state draws with no window; the main menu's background reaches the corners; how high the instance manager's prompts are; the play button's place, its looks and its click; Space and Escape through the states; a test scene, from its first frame to Escape; walking only when time passes; the player drawn between two ticks; where a tile is drawn; that the player is drawn in play; the inventory screen's axe and its tooltip; and the canvas upright between black bars. They need a GPU or a software graphics driver.
+- `frame/tests.rs`: every state draws with no window; the main menu's background reaches the corners; how high the instance manager's prompts are; the play button's place, its looks and its click; Space and Escape through the states; that W pressed in a menu doesn't jump in the new instance; a test scene, from its first frame to Escape; walking only when time passes; the player drawn between two ticks; where a tile is drawn; that the player is drawn in play; the inventory screen's axe and its tooltip; and the canvas upright between black bars. They need a GPU or a software graphics driver.
 - `game/crates/sim/src/step/tests.rs`: 600 ticks twice give equal states, one different tick doesn't, and a step moves the player by one tick.
 - `app/tests.rs`: the frame time.
 - By hand, with `cargo run`: how smooth motion looks, the window itself, the click that brings it forward on macOS, when `App` starts a frame, closing, and the real keyboard and mouse.
 
 ## Changes
 
+- 2026-12-23: a tap on W that starts and ends between two ticks jumps, by the new `Actions::jump` ([movement](movement.md)). Not checked in the running game.
 - 2026-12-23: `--test-scene NAME` starts the window in a [test scene](debug-tools.md), with no menu first. Tested by the state it starts in, not by opening the window.
 - 2026-12-23: with `--headless`, `main` calls `headless::run` in place of `app::run` ([headless-render](headless-render.md)).
 - 2026-12-23: play runs in ticks of a 60th of a second, at most 6 in a frame, and is drawn between the last two. A dash waits for the next tick. This cures the fault where the player sank into the ground after a stall. A frame between two ticks was checked by its pixels, in a test. Not checked in the running game yet ([main-loop-fixed-tick](../todo/main-loop-fixed-tick.md)).

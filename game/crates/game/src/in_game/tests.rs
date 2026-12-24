@@ -112,6 +112,108 @@ fn a_dash_waits_for_the_next_tick_and_counts_once() {
     assert!(!state.instance.player.actions.dash);
 }
 
+/// On the ground, with no time owed, so that a jump leaves in the next tick.
+fn standing() -> InGameState {
+    let mut state = new_game();
+    frame(&mut state, &Inputs::default(), 1.0 / 60.0);
+    assert!(state.instance.player.creature.movement.is_grounded);
+    state
+}
+
+fn is_rising(state: &InGameState) -> bool {
+    state.instance.player.creature.movement.velocity.y < 0.0
+}
+
+/// W goes down and up again between two frames, and no tick is due in the first
+/// frame that hears of it.
+#[test]
+fn a_tap_on_w_between_two_ticks_jumps() {
+    const HALF: f32 = 1.0 / 120.0;
+    let tap = Inputs {
+        keys_pressed: [Key::W].into(),
+        ..Default::default()
+    };
+    // What is held in the frame after it, before the tick.
+    for after in [Inputs::default(), pressing(Key::S)] {
+        let mut state = standing();
+        frame(&mut state, &tap, HALF);
+        assert_eq!(state.instance.tick, 1);
+        frame(&mut state, &after, HALF);
+        assert_eq!(state.instance.tick, 2);
+        // A recording of the tick's actions has the whole jump in it.
+        assert!(state.instance.player.actions.jump);
+        assert!(is_rising(&state));
+        frame(&mut state, &Inputs::default(), 1.0 / 60.0);
+        assert!(!state.instance.player.actions.jump);
+    }
+}
+
+/// A tap that stayed would also jump again on landing.
+#[test]
+fn a_tap_counts_for_the_first_of_the_ticks_in_a_frame() {
+    let tap = Inputs {
+        keys_pressed: [Key::W].into(),
+        ..Default::default()
+    };
+    let mut state = standing();
+    frame(&mut state, &tap, 0.101);
+    assert_eq!(state.instance.tick, 7);
+    assert!(is_rising(&state));
+    assert_eq!(state.instance.player.actions, Actions::new());
+    for _ in 0..90 {
+        frame(&mut state, &Inputs::default(), 1.0 / 60.0);
+        assert!(!state.instance.player.actions.jump);
+    }
+    let movement = &state.instance.player.creature.movement;
+    assert!(movement.is_grounded);
+    assert_eq!(movement.position.y, 9.0);
+}
+
+/// It isn't kept for the landing.
+#[test]
+fn a_tap_in_the_air_does_nothing() {
+    let play = |second: &Inputs| {
+        let mut state = standing();
+        frame(&mut state, &pressing(Key::W), 1.0 / 60.0);
+        frame(&mut state, second, 1.0 / 60.0);
+        for _ in 0..90 {
+            frame(&mut state, &Inputs::default(), 1.0 / 60.0);
+        }
+        state.instance
+    };
+    let tap = Inputs {
+        keys_pressed: [Key::W].into(),
+        ..Default::default()
+    };
+    assert!(play(&tap) == play(&Inputs::default()));
+}
+
+/// The press adds nothing to a held W: it jumps in the same ticks as one that
+/// was held from before, again on each landing.
+#[test]
+fn a_held_w_jumps_on_each_landing_as_without_the_press() {
+    let play = |first: &Inputs| {
+        let mut state = standing();
+        let mut jumps = 0;
+        for tick in 0..200 {
+            let was_rising = is_rising(&state);
+            let inputs = if tick == 0 {
+                first
+            } else {
+                &holding(&[Key::W])
+            };
+            frame(&mut state, inputs, 1.0 / 60.0);
+            jumps += u32::from(is_rising(&state) && !was_rising);
+        }
+        (state, jumps)
+    };
+    let (pressed, jumps) = play(&pressing(Key::W));
+    let (held, held_jumps) = play(&holding(&[Key::W]));
+    assert!(jumps > 1);
+    assert_eq!(jumps, held_jumps);
+    assert!(pressed.instance == held.instance);
+}
+
 #[test]
 fn held_keys_go_to_every_tick_in_a_frame() {
     let mut state = new_game();

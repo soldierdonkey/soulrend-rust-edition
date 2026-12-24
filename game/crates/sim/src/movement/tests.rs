@@ -39,6 +39,7 @@ fn holding(direction: Direction, vertical: Direction) -> Actions {
     Actions {
         direction,
         vertical,
+        jump: false,
         dash: false,
     }
 }
@@ -87,6 +88,26 @@ fn jumps_only_from_the_ground() {
         body.velocity.y > rising,
         "a held jump in the air adds nothing"
     );
+}
+
+#[test]
+fn a_jump_press_jumps_whatever_is_held_and_only_from_the_ground() {
+    let map = map("flat");
+    let (mut standing, _) = body_in("flat");
+    run(&mut standing, &map, &Actions::new(), 5);
+    let mut held = standing.clone();
+    run(&mut held, &map, &holding(Direction::None, Direction::Up), 1);
+    for vertical in [Direction::None, Direction::Down, Direction::Up] {
+        let mut pressed = standing.clone();
+        let actions = Actions {
+            jump: true,
+            ..holding(Direction::None, vertical)
+        };
+        run(&mut pressed, &map, &actions, 1);
+        assert_eq!(pressed, held);
+        run(&mut pressed, &map, &actions, 1);
+        assert!(pressed.velocity.y > held.velocity.y, "a jump in the air");
+    }
 }
 
 /// The gap is a shaft one block wide between columns 4 and 6. Pushing either

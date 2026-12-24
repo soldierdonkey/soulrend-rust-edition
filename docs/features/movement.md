@@ -32,7 +32,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 `movement/tests.rs` runs in the [test scenes](../spec/debug-tools.md#test-scenes) at 60 steps a second. It builds `Movement` by hand, so a change to a body's file doesn't move it.
 
-- `falls_and_lands_on_the_ground`, `jumps_only_from_the_ground` (`flat`) and `walks_into_a_wall_and_stops` (`wall`), with a small body.
+- `falls_and_lands_on_the_ground`, `jumps_only_from_the_ground`, `a_jump_press_jumps_whatever_is_held_and_only_from_the_ground` (`flat`) and `walks_into_a_wall_and_stops` (`wall`), with a small body.
 - `a_body_as_wide_as_a_gap_falls_through_it` and `a_body_as_wide_as_a_gap_walks_over_it`, in `flat` and `wall` with columns changed by the test.
 - `flat`: `a_body_with_no_input_stays_put`, `a_jump_rises_over_two_and_a_half_blocks`, `a_jump_carries_a_walk_almost_seven_blocks`. The scenes are sized from the last two.
 - `wall`: `a_body_of_the_players_size_stops_at_a_wall`.
@@ -51,6 +51,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-23: added `Actions::jump`, the press of the jump key, which jumps as a held Up does ([main-loop](main-loop.md)). No movement value changed.
 - 2026-12-23: the tests run in the [test scenes](debug-tools.md), and there is one for each question a scene asks. No movement value changed.
 - 2026-12-23: in play every step is a 60th of a second, whatever the frame rate ([main-loop](main-loop.md)). Added `Actions::clear_presses`. No movement value changed.
 - 2026-12-23: removed `deserialize_vec2_array` from `helper.rs`. Only the [old kinematics](../spec/kinematics.md#the-version-before-the-rework) used it.

@@ -168,6 +168,26 @@ fn space_and_escape_move_one_state_at_a_time() {
     assert!(matches!(game.current_state, GameState::MainMenu));
 }
 
+/// A tap on W belongs to the state whose frame it is in.
+#[test]
+fn a_press_in_a_menu_doesnt_reach_a_new_instance() {
+    let mut game = Runtime {
+        current_state: GameState::InstanceCreator,
+    };
+    let mut inputs = pressing(Key::Space);
+    inputs.keys_pressed.insert(Key::W);
+    frame(&mut game, &inputs);
+    // The first tick puts the player on the ground, and the rest could jump.
+    for _ in 0..5 {
+        frame(&mut game, &Inputs::default());
+        let GameState::InGame(state) = &game.current_state else {
+            panic!("play hasn't started");
+        };
+        assert!(!state.instance.player.actions.jump);
+        assert!(state.instance.player.creature.movement.velocity.y >= 0.0);
+    }
+}
+
 /// As `--test-scene` starts the window.
 #[test]
 fn a_test_scene_starts_in_play_and_escape_leaves_it() {

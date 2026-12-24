@@ -47,6 +47,24 @@ fn r_dashes_once_for_each_press() {
 }
 
 #[test]
+fn a_tap_on_w_jumps_once_and_isnt_held() {
+    let mut actions = Actions::new();
+    // Down and up again between two frames.
+    update_controls(&mut actions, &inputs(&[], &[Key::W]));
+    assert!(actions.jump);
+    assert_eq!(actions.vertical, Direction::None);
+    // Another frame before the tick, with S held.
+    update_controls(&mut actions, &inputs(&[Key::S], &[Key::S]));
+    assert!(actions.jump);
+    assert_eq!(actions.vertical, Direction::Down);
+    actions.clear_presses();
+    assert!(!actions.jump);
+    // Holding it isn't another press.
+    update_controls(&mut actions, &inputs(&[Key::W], &[]));
+    assert!(!actions.jump);
+}
+
+#[test]
 fn a_tick_uses_up_presses_and_not_held_keys() {
     let mut actions = holding(&[Key::W, Key::A]);
     actions.clear_presses();

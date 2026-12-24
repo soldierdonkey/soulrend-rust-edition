@@ -60,7 +60,7 @@ Leaving `InGame` drops the instance: nothing is saved.
 
 **Which frame runs it.** `TickClock` adds up the frame times, and each frame runs the ticks that are due: none, one or several. So the simulation goes at one speed whatever the frame rate, and the same `Actions` at each tick give the same positions. A frame runs at most `MAX_TICKS`, and the time past those is dropped: after a stall, play goes on from where it was. Menus run no ticks, and a new instance starts with no time owed.
 
-**Keys.** A tick is given the keys held at the last frame before it. A press that counts once, such as `dash`, waits for the next tick, and only that tick gets it (`Actions::clear_presses`). A jump is a held key, so a tap on W that starts and ends between two ticks is lost.
+**Keys.** A tick is given the keys held at the last frame before it. A press that counts once waits for the next tick, and only that tick gets it (`Actions::clear_presses`): R is `dash`, and W is `jump`. So a tap on W that starts and ends between two ticks still jumps, even with S held by then. W is also a held key, `Direction::Up`, which every tick gets while it is down. A press in a menu never reaches a new instance.
 
 **Drawing** goes between the last two ticks, by the time since the last one, so motion is smooth at any frame rate. The view and the player's body are both drawn from one `Creature::between` ([kinematics](kinematics.md#between-two-ticks)). The picture is up to one tick behind the simulation.
 

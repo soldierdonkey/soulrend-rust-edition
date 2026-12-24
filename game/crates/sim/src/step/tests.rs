@@ -19,6 +19,7 @@ fn after_600_ticks() -> Instance {
         let actions = Actions {
             direction,
             vertical,
+            jump: false,
             dash,
         };
         for _ in 0..ticks {
