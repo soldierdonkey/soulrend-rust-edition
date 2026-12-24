@@ -18,7 +18,7 @@ Run the simulation from the command line with no window, and print what happened
 - [ ] Keep stdout for the result: the `println!`s in `generate_hills` and `swap_slots_safe` move behind the debug flag or to stderr. The registry dump at start-up is in `app.rs`, which a headless run doesn't reach.
 - [ ] Exit 1 with a message, not a panic's backtrace, when the assets or the instance fail.
 - [ ] Tests: the default run's exit code and output, two runs equal, and each bad command line exits 2.
-- [ ] Mark it built in [the status table](../spec/headless-render.md#status), and create the feature doc.
+- [ ] Mark it built in [the status table](../spec/headless-render.md#status).
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 
 ## Files
@@ -28,4 +28,4 @@ Run the simulation from the command line with no window, and print what happened
 
 ## Notes
 
-- 2026-12-22: after [main-loop-fixed-tick](main-loop-fixed-tick.md), which gives it `sim::step`. `Player::new` works. `args.rs` comes from [data-asset-check](data-asset-check.md).
+- 2026-12-22: after [main-loop-fixed-tick](main-loop-fixed-tick.md), which gives it `sim::step`. `Player::new` works. `args.rs` exists since 2026-12-23 ([headless-render](../features/headless-render.md)).

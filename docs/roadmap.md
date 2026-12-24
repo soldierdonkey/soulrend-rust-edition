@@ -12,7 +12,7 @@ The order of the open work, and what comes later. Open work is a todo ([todo/REA
 
 They let an agent run the game, see it and check it without a person at the keyboard. They come before new gameplay, because every later change is checked with them. The first four need no graphics driver.
 
-1. [data-asset-check](todo/data-asset-check.md): one command says whether every asset is sound.
+1. `data-asset-check`: one command says whether every asset is sound ([data](features/data.md)). Done.
 2. [main-loop-fixed-tick](todo/main-loop-fixed-tick.md): the simulation steps at a fixed rate, so a run can be repeated. The rest builds on it.
 3. [headless-render-sim-run](todo/headless-render-sim-run.md): run the simulation for N ticks from the command line and print the state.
 4. [debug-tools-test-scenes](todo/debug-tools-test-scenes.md): small named scenes to run it in.
