@@ -34,7 +34,10 @@ impl Gpu {
     /// With a surface that shows what is drawn in `window`. The surface comes
     /// first, so that the adapter chosen is one that can draw to it. On macOS,
     /// call this on the main thread.
-    pub fn with_surface<W>(window: W) -> Result<(Self, WindowSurface), GpuError>
+    ///
+    /// With `vsync`, pictures are shown at the display's pace. Without it, as
+    /// fast as they are made, to measure that. It is an error if the driver can't.
+    pub fn with_surface<W>(window: W, vsync: bool) -> Result<(Self, WindowSurface), GpuError>
     where
         W: Into<SurfaceTarget<'static>> + Clone + 'static,
     {
@@ -49,7 +52,7 @@ impl Gpu {
         });
         let surface = connect()?;
         let (gpu, adapter) = Self::open(&instance, Some(&surface))?;
-        let surface = WindowSurface::new(&gpu, &adapter, surface, connect)?;
+        let surface = WindowSurface::new(&gpu, &adapter, surface, connect, vsync)?;
         Ok((gpu, surface))
     }
 

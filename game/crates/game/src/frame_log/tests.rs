@@ -106,18 +106,18 @@ const BUILD: &str = if cfg!(debug_assertions) {
 
 #[test]
 fn a_run_with_no_frames_has_no_table() {
-    let expected = |not_shown| {
+    let expected = |vsync, not_shown| {
         format!(
             "Frame times in ms: 0 frames, {not_shown} not shown, the first second left out\n\
-             {BUILD} build, window 800x600\n"
+             {BUILD} build, vsync {vsync}, window 800x600\n"
         )
     };
     let mut log = FrameLog::default();
-    assert_eq!(log.summary((800, 600)), expected(0));
+    assert_eq!(log.summary(true, (800, 600)), expected("on", 0));
     shown_at(&mut log, &[200, 500]);
-    assert_eq!(log.summary((800, 600)), expected(0));
+    assert_eq!(log.summary(true, (800, 600)), expected("on", 0));
     log.add(ms(1500), ms(1501), Parts::default(), None);
-    assert_eq!(log.summary((800, 600)), expected(1));
+    assert_eq!(log.summary(false, (800, 600)), expected("off", 1));
 }
 
 #[test]
@@ -129,7 +129,7 @@ fn the_summary_has_every_row() {
     let expected = format!(
         "\
 Frame times in ms: 2 frames, 0 not shown, the first second left out
-{BUILD} build, window 1920x1080
+{BUILD} build, vsync on, window 1920x1080
               mean       99%   slowest
 frame       14.000    18.000    18.000  (at 2.0 s)
 work         7.500     9.000     9.000  (at 2.0 s)
@@ -140,5 +140,5 @@ rest         4.500     6.000     6.000  (at 2.0 s)
 wait         5.500    10.000    10.000  (at 2.0 s)
 "
     );
-    assert_eq!(log.summary((1920, 1080)), expected);
+    assert_eq!(log.summary(true, (1920, 1080)), expected);
 }

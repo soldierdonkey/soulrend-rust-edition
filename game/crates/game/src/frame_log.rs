@@ -85,15 +85,16 @@ impl FrameLog {
 
     /// What is printed when the run ends. `size` is the window's, in the
     /// display's pixels.
-    pub fn summary(&self, (width, height): (u32, u32)) -> String {
+    pub fn summary(&self, vsync: bool, (width, height): (u32, u32)) -> String {
         let build = if cfg!(debug_assertions) {
             "debug"
         } else {
             "release"
         };
+        let vsync = if vsync { "on" } else { "off" };
         let mut summary = format!(
             "Frame times in ms: {} frames, {} not shown, the first second left out\n\
-             {build} build, window {width}x{height}\n",
+             {build} build, vsync {vsync}, window {width}x{height}\n",
             self.frames.len(),
             self.not_shown,
         );

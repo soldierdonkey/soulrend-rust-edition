@@ -85,7 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
-- 2026-12-23: added `--seconds`, for the window only ([debug-tools](debug-tools.md#the-frame-log)). `whole_number` checks its lowest number itself.
+- 2026-12-23: added `--seconds` and `--no-vsync`, for the window only ([debug-tools](debug-tools.md#the-frame-log)). `whole_number` checks its lowest number itself.
 - 2026-12-23: a click on the inventory's Close button gives a picture of play, where it was an error ([menus](menus.md)).
 - 2026-12-23: added `--overlay` ([debug-tools](debug-tools.md#the-overlay)).
 - 2026-12-23: pictures of menu screens are complete. Today's two screens were saved and looked at. Not compared with the running game: no key opens the inventory there.

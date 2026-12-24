@@ -32,10 +32,18 @@ impl WindowSurface {
         adapter: &Adapter,
         surface: Surface<'static>,
         connect: Connect,
+        vsync: bool,
     ) -> Result<Self, GpuError> {
-        let offered = surface.get_capabilities(adapter).formats;
-        let format = choose_format(&offered)
-            .ok_or_else(|| GpuError::Surface(format!("it offers only the formats {offered:?}.")))?;
+        let offered = surface.get_capabilities(adapter);
+        let format = choose_format(&offered.formats).ok_or_else(|| {
+            GpuError::Surface(format!("it offers only the formats {:?}.", offered.formats))
+        })?;
+        let present_mode = choose_present_mode(&offered.present_modes, vsync).ok_or_else(|| {
+            GpuError::Surface(format!(
+                "without vsync it needs the present mode Immediate or Mailbox, and it offers only {:?}.",
+                offered.present_modes
+            ))
+        })?;
         let config = SurfaceConfiguration {
             usage: TextureUsages::RENDER_ATTACHMENT,
             format,
@@ -48,8 +56,7 @@ impl WindowSurface {
             },
             width: 0,
             height: 0,
-            // Vsync. Every driver has it.
-            present_mode: PresentMode::Fifo,
+            present_mode,
             desired_maximum_frame_latency: 2,
             alpha_mode: CompositeAlphaMode::Auto,
             view_formats: Vec::new(),
@@ -64,7 +71,7 @@ impl WindowSurface {
 
     /// Draws a picture on a black window of this size, in the display's pixels,
     /// and shows it. This waits for the display when pictures come faster than
-    /// it can show them, and returns how long it waited.
+    /// it can show them, unless vsync is off, and returns how long it waited.
     ///
     /// `None` means that nothing was drawn: the window is hidden, its surface has
     /// just been set up again, or the display had no room for a picture in time.
@@ -123,6 +130,19 @@ impl WindowSurface {
         self.surface = (self.connect)().unwrap_or_else(|e| panic!("{e}"));
         self.configure();
     }
+}
+
+/// Vsync is `Fifo`, which every driver has. Without it, `Immediate`, or else
+/// `Mailbox`, which drops the pictures that the display has no time for. `None`
+/// if neither is offered: a run that kept vsync all the same would give wrong
+/// frame times.
+fn choose_present_mode(offered: &[PresentMode], vsync: bool) -> Option<PresentMode> {
+    if vsync {
+        return Some(PresentMode::Fifo);
+    }
+    [PresentMode::Immediate, PresentMode::Mailbox]
+        .into_iter()
+        .find(|mode| offered.contains(mode))
 }
 
 /// By name, because the first format a window offers can be an sRGB one, which

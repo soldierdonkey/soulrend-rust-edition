@@ -103,7 +103,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | rendering | `game/crates/render/src/gpu.rs` | `Gpu`, the wgpu device and queue, reading a texture back, and `GpuError` |
 | rendering | `game/crates/render/src/gpu/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/window_surface.rs` | `WindowSurface`, the part of a window that is drawn on |
-| rendering | `game/crates/render/src/window_surface/tests.rs` | Its test |
+| rendering | `game/crates/render/src/window_surface/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/canvas.rs` | `Canvas`, the 2D layer: sprites, rectangles, lines and text |
 | rendering | `game/crates/render/src/canvas.wgsl` | Its shader |
 | rendering | `game/crates/render/src/canvas/tests.rs` | Its tests |

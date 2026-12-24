@@ -138,7 +138,7 @@ Comma does nothing in the menus. Whether the overlay is on holds from one instan
 
 ### The frame log
 
-When a run in the window ends, how long its frames took is printed on stdout. This is always on, in every build, and the summary says which build it was. For each row there is the mean, the 99th percentile and the slowest, in milliseconds, with when the slowest was, in seconds from the start of the first frame.
+When a run in the window ends, how long its frames took is printed on stdout. This is always on, in every build, and the summary says which build it was, whether vsync was on, and the window's size. For each row there is the mean, the 99th percentile and the slowest, in milliseconds, with when the slowest was, in seconds from the start of the first frame.
 
 | Row | What it measures |
 | --- | --- |
@@ -161,6 +161,8 @@ When a run in the window ends, how long its frames took is printed on stdout. Th
 It is printed however the game is closed: the close button, Cmd+Q on macOS, the end of a script, or `--seconds`. A recording is saved first. After a panic or Ctrl+C there is nothing, and neither is there if the window never opened. A headless run has no frame times.
 
 `--seconds N` closes the window by itself, N seconds after the first frame started, so that the same run can be measured twice. N is 2 or more, since the first second isn't measured. It counts real time, not ticks. With `--script` the first end that is reached closes the window. It can go with anything that opens the window, and is an error with `--headless`, `--check` or `--list-screens`.
+
+`--no-vsync` shows each picture as soon as it can, in place of waiting for the display ([rendering](rendering.md#the-window)), so that `frame` says how fast frames can be made and not only that the display's pace was kept. It can go with what `--seconds` can. If the graphics driver has no way to do it, the game doesn't start, with exit code 1. That it takes the game past the display's pace on macOS hasn't been checked yet ([debug-tools-frame-log](../todo/debug-tools-frame-log.md)).
 
 ## Interfaces
 

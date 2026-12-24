@@ -341,7 +341,7 @@ fn the_overlay_is_understood_in_the_window_and_with_out() {
 
 /// Without `--headless` they are for the window, which no test opens.
 #[test]
-fn seconds_is_understood_with_what_opens_the_window() {
+fn seconds_and_no_vsync_are_understood_with_what_opens_the_window() {
     for more in [
         &[][..],
         &["--script", "a.ron"],
@@ -355,6 +355,18 @@ fn seconds_is_understood_with_what_opens_the_window() {
         };
         let args = [more, &["--seconds", "30"]].concat();
         assert_eq!(parse(&args), Ok(expected), "{more:?}");
+        for seconds in [None, Some(30)] {
+            let expected = Args {
+                seconds,
+                no_vsync: true,
+                ..parse(more).unwrap()
+            };
+            let args = match seconds {
+                None => [more, &["--no-vsync"]].concat(),
+                Some(_) => [more, &["--no-vsync", "--seconds", "30"]].concat(),
+            };
+            assert_eq!(parse(&args), Ok(expected), "{args:?}");
+        }
     }
     assert_eq!(parse(&["--seconds", "2"]).unwrap().seconds, Some(2));
 }
@@ -374,7 +386,7 @@ fn seconds_is_a_whole_number_from_2() {
 /// Nothing else has frame times.
 #[test]
 fn what_measures_frames_is_for_the_window_only() {
-    for option in [&["--seconds", "30"][..]] {
+    for option in [&["--seconds", "30"][..], &["--no-vsync"]] {
         for other in [
             &["--headless"][..],
             &["--check", "assets"],

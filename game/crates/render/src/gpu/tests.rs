@@ -35,6 +35,6 @@ fn no_adapter_is_an_error_that_says_so() {
 
 #[test]
 fn a_window_with_no_handle_is_an_error() {
-    let error = Gpu::with_surface(NoWindow).err().unwrap();
+    let error = Gpu::with_surface(NoWindow, true).err().unwrap();
     assert!(matches!(error, GpuError::Surface(_)), "{error}");
 }

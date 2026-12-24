@@ -53,7 +53,7 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 - `color/tests.rs`: a `Color`'s bytes, and `hex_to_color`.
 - `gpu/tests.rs`: `Gpu` opens with no window, and having no adapter, or a window that can't be drawn to, is an error. Opening with a real window isn't tested, and neither is showing a picture in one. The tests have run only on Metal.
 - `canvas/tests.rs`: what is sent (a turn, a line's corners, which calls share a draw call, a window's format), and the exact pixels that come back, with no window: sprites, quarter turns, part of a sprite, the thickness of level and upright lines, positions between pixels, order, transparency, colours, and one canvas drawn onto another. They also cover `Gpu::read`, and text: exact pixels, half-transparent text, that what is drawn is inside what `measure_text` gives, and letters that need a new texture in the middle of a picture.
-- `window_surface/tests.rs`: an sRGB format is never chosen.
+- `window_surface/tests.rs`: an sRGB format is never chosen, and without vsync neither is a present mode that waits for the display.
 - `font/tests.rs`: measurements, worked out by hand from the font's grid of squares; that letters have hard edges at the sizes in use; and the panics for a missing or broken font. They need no graphics driver. That `sprites::init` reads the font at start isn't tested. A change to the font's letters changes them.
 - `letters/tests.rs`: letters never touch each other or the edge of their texture.
 - `threepatch/tests.rs`: a window reaches the edges of its rectangle and no further, and its border is the same on every side.
@@ -65,6 +65,7 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 
 ## Changes
 
+- 2026-12-23: `Gpu::with_surface` takes `vsync`, for `--no-vsync` ([debug-tools](debug-tools.md#the-frame-log)). With it on, the window is shown as before. Without it, only the choice of the mode is tested: no window was opened.
 - 2026-12-23: `WindowSurface::show` returns how long it waited for the display, for the frame log ([debug-tools](debug-tools.md#the-frame-log)). Nothing is drawn differently.
 - 2026-12-23: added `overlay.rs`, which is [debug-tools](debug-tools.md)'s. Nothing else is drawn differently.
 - 2026-12-23: added `Pixels::to_png`, for [headless-render](headless-render.md).

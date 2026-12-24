@@ -45,7 +45,7 @@ A pixel is covered when its centre is inside a shape, and edges aren't smoothed.
 
 ### The window
 
-`WindowSurface` shows a picture in the window. Its format isn't sRGB either, so colours are the same numbers as on the canvas. On macOS they go to the display unconverted, so a wide-gamut screen shows them more vivid than an image viewer shows a saved PNG. If the surface is lost it is made again, and one frame isn't shown. What the window does is in [main-loop](main-loop.md#window-and-input).
+`WindowSurface` shows a picture in the window. Its format isn't sRGB either, so colours are the same numbers as on the canvas. On macOS they go to the display unconverted, so a wide-gamut screen shows them more vivid than an image viewer shows a saved PNG. If the surface is lost it is made again, and one frame isn't shown. Pictures are shown at the display's pace (vsync, the present mode `Fifo`). With `--no-vsync` they are shown as they come, by `Immediate`, or by `Mailbox` where there is no `Immediate`. With neither, `Gpu::with_surface` returns an error. What the window does is in [main-loop](main-loop.md#window-and-input).
 
 ### The camera
 

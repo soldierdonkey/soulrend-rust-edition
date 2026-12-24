@@ -58,6 +58,7 @@ Options:
                   run ends with it, or at --ticks if that is later, and the window closes.
   --seconds N     Close the window by itself N seconds after its first frame, 2 or more.
                   The first second isn't in the frame times that are printed then.
+  --no-vsync      Don't wait for the display, to measure how fast frames can be made.
   --test-scene NAME
                   Start in a small map made to test movement, in the window or with
                   --headless. The window skips the menus. NAME is one of:
@@ -100,6 +101,8 @@ pub struct Args {
     pub script: Option<PathBuf>,
     /// Close the window this long after its first frame.
     pub seconds: Option<u32>,
+    /// Show frames as fast as they are made.
+    pub no_vsync: bool,
     /// Where the window or the headless run starts, in place of the menus or a
     /// new instance.
     pub test_scene: Option<&'static TestScene>,
@@ -155,6 +158,7 @@ impl Args {
                     // One second would leave nothing to measure.
                     parsed.seconds = Some(whole_number(&option, &mut args, 2)?);
                 }
+                "--no-vsync" => parsed.no_vsync = true,
                 "--test-scene" => {
                     parsed.test_scene = Some(test_scene(&value(&option, &mut args)?)?);
                 }
@@ -214,11 +218,15 @@ impl Args {
         let click = ("--click", self.click);
         let list_screens = ("--list-screens", self.list_screens);
         let seconds = ("--seconds", self.seconds.is_some());
+        let no_vsync = ("--no-vsync", self.no_vsync);
         let not_together = [
             // The frame times are the window's.
             (seconds, headless),
             (seconds, check),
             (seconds, list_screens),
+            (no_vsync, headless),
+            (no_vsync, check),
+            (no_vsync, list_screens),
             (check, headless),
             (check, test_scene),
             (check, script),

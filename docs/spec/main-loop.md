@@ -24,7 +24,7 @@ The main loop reads input, updates and draws the current game state on the canva
 
 ### Start
 
-The command line is parsed first. The window opens if it has no options, or only `--overlay` or `--seconds`, or with `--test-scene NAME` or `--script PATH`, which start the game in play with no menu first, in a [test scene](debug-tools.md#test-scenes) or as a [replay](debug-tools.md#playing-one) says. `--record PATH` can go with no other option or with `--test-scene`, and changes nothing that is seen. `--overlay` and [`--seconds N`](debug-tools.md#the-frame-log) can go with any of these. The other options are in [headless-render](headless-render.md). From there the order matters. `data::assets::init` parses the assets and returns the ones that failed, which are printed to stderr. Then the window opens fullscreen, without changing the display's resolution, and the graphics device with it. `render::sprites::init` makes the textures, which needs the device. The registries' contents are then printed to stdout.
+The command line is parsed first. The window opens if it has no options, or only `--overlay`, `--seconds` or `--no-vsync`, or with `--test-scene NAME` or `--script PATH`, which start the game in play with no menu first, in a [test scene](debug-tools.md#test-scenes) or as a [replay](debug-tools.md#playing-one) says. `--record PATH` can go with no other option or with `--test-scene`, and changes nothing that is seen. `--overlay` and [`--seconds N` and `--no-vsync`](debug-tools.md#the-frame-log) can go with any of these. The other options are in [headless-render](headless-render.md). From there the order matters. `data::assets::init` parses the assets and returns the ones that failed, which are printed to stderr. Then the window opens fullscreen, without changing the display's resolution, and the graphics device with it. `render::sprites::init` makes the textures, which needs the device. The registries' contents are then printed to stdout.
 
 If the window or the graphics device can't be opened, the game prints why on stderr and exits with code 1.
 
@@ -32,7 +32,7 @@ If the window or the graphics device can't be opened, the game prints why on std
 
 1. Turn what the keyboard and mouse did since the last frame into an `Inputs`, once, and set the debug flag if Period was pressed. The rest of the frame is handed that `Inputs`.
 2. Run the current state, which updates and draws on the canvas. A menu does both in one call. In play, Comma turns the [debug overlay](debug-tools.md#the-overlay) on or off first.
-3. Draw the canvas to the window, scaled to fit and centred, with black bars, and wait for the display to take it (vsync).
+3. Draw the canvas to the window, scaled to fit and centred, with black bars, and wait for the display to take it (vsync), unless `--no-vsync` was given.
 
 The frame time is from the start of the last frame to the start of this one. The first frame counts as a 60th of a second. While the window is hidden, step 3 is left out and the game goes on: a timer starts a frame a 60th of a second after the last one ended.
 

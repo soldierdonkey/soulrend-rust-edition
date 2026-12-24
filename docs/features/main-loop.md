@@ -28,7 +28,7 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 
 `main` parses the command line. With no options, or with `--test-scene` or `--script`, it parses the assets and calls `app::run` (a headless run never does), which gives winit an `App`. The first `Runtime` is made before that, by `first_state`: in the main menu, or already in play for a test scene (`Runtime::start`) or a script (`Runtime::play`). With `--record`, `App::save_recording` writes the file ([debug-tools](debug-tools.md#replays)). When winit is ready, `App` opens the window and makes everything that needs it (`OpenGame`): the window's surface, the `Painter` with its sprites (`new_painter`) and the canvas.
 
-After each frame that was shown, `App` asks winit for the next one. Showing the finished picture waits for the display, which sets the pace. After every frame `App` also sets a timer of a 60th of a second, which starts the next frame if nothing else has. That is what paces the game while the window is hidden, and it covers a request that is lost: Windows drops it when the window is minimised.
+After each frame that was shown, `App` asks winit for the next one. Showing the finished picture waits for the display, which sets the pace, except with `--no-vsync`. After every frame `App` also sets a timer of a 60th of a second, which starts the next frame if nothing else has. That is what paces the game while the window is hidden, and it covers a request that is lost: Windows drops it when the window is minimised.
 
 After the last tick of a script, or once `--seconds` are up (`time_is_up`), `App` ends the loop.
 

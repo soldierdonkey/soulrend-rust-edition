@@ -45,6 +45,7 @@ pub fn run(args: &Args) -> Result<(), String> {
         first_state: Some(first_state(args)?),
         record: args.record.clone(),
         seconds: args.seconds,
+        no_vsync: args.no_vsync,
         ..App::default()
     };
     EventLoop::new()
@@ -86,6 +87,7 @@ struct App {
     record: Option<PathBuf>,
     /// How long after the first frame to close the window, if not by hand.
     seconds: Option<u32>,
+    no_vsync: bool,
     /// One has ended, whether or not it could be saved.
     has_recorded: bool,
     /// Why the game couldn't start, or that a recording wasn't saved.
@@ -105,15 +107,16 @@ struct OpenGame {
     first_frame: Option<Instant>,
     last_frame: Option<Instant>,
     log: FrameLog,
+    vsync: bool,
 }
 
 impl OpenGame {
-    fn new(event_loop: &ActiveEventLoop, runtime: Runtime) -> Result<Self, String> {
+    fn new(event_loop: &ActiveEventLoop, runtime: Runtime, vsync: bool) -> Result<Self, String> {
         let window = event_loop
             .create_window(window_attributes())
             .map_err(window_error)?;
         let window = Arc::new(window);
-        let (gpu, surface) = Gpu::with_surface(window.clone()).map_err(|e| e.to_string())?;
+        let (gpu, surface) = Gpu::with_surface(window.clone(), vsync).map_err(|e| e.to_string())?;
         let painter = new_painter(&gpu);
 
         assets::print_all();
@@ -131,6 +134,7 @@ impl OpenGame {
             first_frame: None,
             last_frame: None,
             log: FrameLog::default(),
+            vsync,
         })
     }
 
@@ -238,7 +242,10 @@ impl ApplicationHandler for App {
     /// abort, with its message above a page of backtrace.
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
         let runtime = self.first_state.take().unwrap_or_else(Runtime::new);
-        match catch_unwind(AssertUnwindSafe(|| OpenGame::new(event_loop, runtime))) {
+        let vsync = !self.no_vsync;
+        match catch_unwind(AssertUnwindSafe(|| {
+            OpenGame::new(event_loop, runtime, vsync)
+        })) {
             Ok(Ok(game)) => {
                 game.window.request_redraw();
                 self.game = Some(game);
@@ -307,7 +314,9 @@ impl ApplicationHandler for App {
         let Some(game) = self.game.take() else {
             return;
         };
-        let summary = game.log.summary(game.window.inner_size().into());
+        let summary = game
+            .log
+            .summary(game.vsync, game.window.inner_size().into());
         drop(game);
         // Not `println!`, which panics if nothing reads stdout any more. macOS
         // calls this from code that a panic can't pass through.
