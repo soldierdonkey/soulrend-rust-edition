@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-23: pictures of menu screens are complete. Today's two screens were saved and looked at. Not compared with the running game: no key opens the inventory there.
 - 2026-12-23: added `--click`. Pictures of the axe taken from its slot, of one put into the hotbar and of the play button's click were looked at. In a scratch copy, a wrong key for the inventory's window skin gave a message and exit code 1.
 - 2026-12-23: added `--press`. The main menu's button pressed was looked at.
 - 2026-12-23: added `--item`. A picture with an axe in three slots and one held by the mouse was looked at.
