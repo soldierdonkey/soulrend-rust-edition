@@ -2,7 +2,7 @@
 
 Measure the frame time. There is no figure at all today.
 
-- **Feature:** `debug-tools` (no doc yet: this todo's last step creates it from [the template](../_template.md), or adds to it)
+- **Feature:** `debug-tools` ([doc](../features/debug-tools.md))
 - **Added:** 2026-12-22
 - **Progress:** 1/7 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** a release run prints its mean, 99th percentile and slowest frame when it ends, and rule 7 says when to run it.

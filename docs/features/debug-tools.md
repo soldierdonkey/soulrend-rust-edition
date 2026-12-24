@@ -36,6 +36,7 @@ None. The maps are sized from the player's body and [movement](movement.md#confi
 
 ## Changes
 
+- 2026-12-23: the test scenes (`debug-tools-test-scenes`) are finished. Not checked in the running game: `--test-scene` opening the window in play.
 - 2026-12-23: added `--test-scene NAME`. Each scene was run headless with `--every 1`. `flat`: a jump rises to y = 3.34 and lands on tick 60, 6.9 blocks on when walking. `wall`: stops at x = 11 on tick 26. `step`: a walk stops at x = 9, and a jump lands on top on tick 54. `gap`: a walk falls in on tick 17, and a jump lands on the far side at x = 11. `ceiling`: the jump stops at y = 5 on tick 8, and is down on tick 26, not 60. `corner`: lands on tick 40, pushing the wall or not. `edge`: walks off on tick 35 and falls on.
 - 2026-12-23: created, with the test scenes. The tests of [movement](movement.md#tests) run in them.
 

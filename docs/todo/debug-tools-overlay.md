@@ -2,7 +2,7 @@
 
 Draw what the simulation knows over what it looks like: a picture alone doesn't show why a body stopped.
 
-- **Feature:** `debug-tools` (no doc yet: this todo's last step creates it from [the template](../_template.md), or adds to it)
+- **Feature:** `debug-tools` ([doc](../features/debug-tools.md))
 - **Added:** 2026-12-22
 - **Progress:** 0/7 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `--overlay` with `--out` shows the player's hitbox, the solid tiles near it and its velocity, and a key shows the same in a window.

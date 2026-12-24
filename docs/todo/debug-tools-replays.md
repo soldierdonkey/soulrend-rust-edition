@@ -2,7 +2,7 @@
 
 Record the `Actions` of a run and play them back exactly. The owner can record a bug and hand the file to an agent, and an agent can write a script to test a jump.
 
-- **Feature:** `debug-tools` (no doc yet: this todo's last step creates it from [the template](../_template.md), or adds to it)
+- **Feature:** `debug-tools` ([doc](../features/debug-tools.md))
 - **Added:** 2026-12-22
 - **Progress:** 1/9 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** a run recorded in a window ends in the same state digest when it is played back headless.
@@ -35,4 +35,4 @@ Settled on 2026-12-23. Change them here if the plan changes.
 
 ## Notes
 
-- 2026-12-22: after [debug-tools-test-scenes](debug-tools-test-scenes.md).
+- 2026-12-22: after `debug-tools-test-scenes` (done, [debug-tools](../features/debug-tools.md)).
