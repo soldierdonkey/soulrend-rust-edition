@@ -65,7 +65,8 @@ impl SceneMap {
     /// # Arguments
     ///
     /// * `bounds` - A mutable reference to the entity's bounding box (`Rect`). Position coordinates (`x` or `y`) will be updated upon collision.
-    /// * `velocity` - A mutable reference to the entity's velocity (`Vec2`). The corresponding axis component is zeroed upon impact.
+    /// * `before` - The bounding box before this axis's move. The vertical pass uses it to tell which side of a tile the entity came from.
+    /// * `velocity` - A mutable reference to the entity's velocity (`Vec2`). The corresponding axis component is zeroed upon impact, and kept if it already leads away from the face.
     /// * `checking_x` - `true` to check horizontal movement; `false` to check vertical movement.
     /// * `is_grounded` - An optional mutable reference to a grounded flag. Set to `true` when colliding downward against a solid top face.
     ///
@@ -73,18 +74,22 @@ impl SceneMap {
     ///
     /// ```ignore
     /// // Horizontal pass
-    /// scene_map.handle_collisions(&mut entity_rect, &mut entity_vel, true, None);
+    /// scene_map.handle_collisions(&mut entity_rect, before_x, &mut entity_vel, true, None);
     ///
     /// // Vertical pass
-    /// scene_map.handle_collisions(&mut entity_rect, &mut entity_vel, false, Some(&mut entity.is_grounded));
+    /// scene_map.handle_collisions(&mut entity_rect, before_y, &mut entity_vel, false, Some(&mut entity.is_grounded));
     /// ```
     pub fn handle_collisions(
         &self,
         bounds: &mut Rect,
+        before: Rect,
         velocity: &mut Vec2,
         checking_x: bool,
         mut is_grounded: Option<&mut bool>,
     ) {
+        // What the x pass compared with the tiles. A tile above or below it can
+        // still overlap `before` by less than `skin`.
+        let before = inset(before, true);
         for tile_rect in self.solid_tiles_near(*bounds, checking_x) {
             // Made again for each tile, since the last one can have moved `bounds`.
             if inset(*bounds, checking_x).overlaps(&tile_rect) {
@@ -97,6 +102,14 @@ impl SceneMap {
                         bounds.x = tile_rect.right();
                     }
                     velocity.x = 0.0;
+                } else if velocity.y < 0.0 && before.bottom() < tile_rect.top() {
+                    // Rising, with its feet just inside the top face: back onto
+                    // it, still rising.
+                    bounds.y = tile_rect.top() - bounds.h;
+                } else if velocity.y > 0.0 && before.top() > tile_rect.bottom() {
+                    // Falling, with its head just inside the bottom face: back
+                    // under it, still falling.
+                    bounds.y = tile_rect.bottom();
                 } else {
                     if velocity.y > 0.0 {
                         // Snaps bottom edge of target body against the top block face

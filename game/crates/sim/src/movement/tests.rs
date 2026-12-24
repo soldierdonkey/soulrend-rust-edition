@@ -332,3 +332,154 @@ fn a_body_walks_off_either_end_of_the_map() {
         assert!(!body.is_grounded && body.position.y > 10.0);
     }
 }
+
+/// The same map with left and right swapped.
+fn mirrored(mut map: SceneMap) -> SceneMap {
+    for row in &mut map.tiles {
+        row.reverse();
+    }
+    map
+}
+
+/// A tick that carries a body on by its velocity and puts it back by less than
+/// `skin`, give or take rounding. A snap to a tile's far side is much more.
+fn small_tick(body: &mut Movement, map: &SceneMap, actions: &Actions) {
+    let before = body.clone();
+    run(body, map, actions, 1);
+    let fall = (before.velocity.y + 22.0 * DT) * DT;
+    let put_back = body.position.y - before.position.y - fall;
+    let on_a_face = put_back.abs() < 0.02 + 1e-4;
+    assert!(on_a_face || body.is_grounded, "{before:?} to {body:?}");
+    let moved = (body.position.y - before.position.y).abs();
+    assert!(moved < 0.5, "{before:?} to {body:?}");
+    // The x pass didn't push it back, either.
+    let along = (body.position.x - before.position.x) * body.velocity.x;
+    assert!(along > 0.0, "{before:?} to {body:?}");
+}
+
+/// The sizes are a small body, the player, and one wider and taller than a tile.
+const SIZES: [Vec2; 3] = [
+    Vec2::new(0.5, 1.0),
+    Vec2::new(1.0, 2.0),
+    Vec2::new(2.5, 2.5),
+];
+
+/// The x pass lets a body into the ledge's column while its feet are below the
+/// ledge's top by less than `skin`. docs/spec/movement.md#collision
+#[test]
+fn a_body_rising_beside_a_ledge_is_put_on_it() {
+    for direction in [Direction::Right, Direction::Left] {
+        let right = direction == Direction::Right;
+        let map = if right {
+            map("step")
+        } else {
+            mirrored(map("step"))
+        };
+        for size in SIZES {
+            // Touching the ledge, whose top is at 7.
+            let x = if right { 10.0 - size.x } else { 10.0 };
+            let mut body = body_at(x, 7.0 - size.y + 0.015);
+            body.size = size;
+            body.velocity.y = -0.6;
+            small_tick(&mut body, &map, &walk(direction.clone()));
+            assert_eq!(body.position.y, 7.0 - size.y, "{direction:?} {size}");
+            // Still on its way up, so it isn't standing there.
+            assert!(body.velocity.y < 0.0 && !body.is_grounded);
+
+            // It rises a little further, and lands.
+            let mut landed = 0;
+            for _ in 0..30 {
+                small_tick(&mut body, &map, &walk(direction.clone()));
+                assert!(landed == 0 || body.is_grounded, "it bounced");
+                landed += usize::from(body.is_grounded);
+            }
+            assert!(landed > 25, "{landed}");
+            assert_eq!(body.position.y, 7.0 - size.y);
+        }
+    }
+}
+
+/// The same under a roof, whose underside is at 5.
+#[test]
+fn a_body_falling_beside_a_roof_is_put_under_it() {
+    let map = map("ceiling");
+    for direction in [Direction::Right, Direction::Left] {
+        for size in SIZES {
+            // Touching the roof, which is columns 6 to 13.
+            let right = direction == Direction::Right;
+            let x = if right { 6.0 - size.x } else { 14.0 };
+            let mut body = body_at(x, 4.985);
+            body.size = size;
+            small_tick(&mut body, &map, &walk(direction.clone()));
+            assert_eq!(body.position.y, 5.0, "{direction:?} {size}");
+            // Still on its way down: the roof doesn't hold it up.
+            assert!(body.velocity.y > 0.0 && !body.is_grounded);
+
+            while !body.is_grounded {
+                let before = body.position.y;
+                small_tick(&mut body, &map, &walk(direction.clone()));
+                assert!(body.position.y > before);
+            }
+            assert_eq!(body.position.y, 8.0 - size.y);
+        }
+    }
+}
+
+/// A corridor just as high as the body, so both faces are touched in one tick.
+#[test]
+fn a_body_that_just_fits_goes_into_a_corridor() {
+    // The roof's underside is at 5, and the floor is at 7 below it.
+    let mut map = map("ceiling");
+    for tile in &mut map.tiles[7][6..14] {
+        tile.update("test:grass".to_string());
+    }
+    for (y, velocity) in [(5.015, -0.6), (4.985, 0.0)] {
+        let mut body = body_at(5.0, y);
+        body.size = Vec2::new(1.0, 2.0);
+        body.velocity.y = velocity;
+        for _ in 0..60 {
+            small_tick(&mut body, &map, &walk(Direction::Right));
+            assert_eq!(body.position.y, 5.0, "from {y}");
+        }
+        assert!(body.is_grounded && body.position.x > 11.0);
+    }
+}
+
+/// Every shallow overlap and slow speed, not only the two above.
+#[test]
+fn no_slow_body_snaps_past_a_tile() {
+    let (step, ceiling) = (map("step"), map("ceiling"));
+    for overlap in 0..=24 {
+        let overlap = overlap as f32 * 0.001;
+        for speed in -30..=30 {
+            let speed = speed as f32 * 0.05;
+            for (map, x, y) in [(&step, 9.0, 5.0 + overlap), (&ceiling, 5.0, 5.0 - overlap)] {
+                let mut body = body_at(x, y);
+                body.size = Vec2::new(1.0, 2.0);
+                body.velocity.y = speed;
+                for _ in 0..10 {
+                    let from = body.position.y;
+                    let furthest = (body.velocity.y.abs() + 22.0 * DT) * DT + 0.02 + 1e-4;
+                    run(&mut body, map, &walk(Direction::Right), 1);
+                    let moved = (body.position.y - from).abs();
+                    assert!(moved <= furthest, "{overlap} {speed}: {from} to {body:?}");
+                }
+            }
+        }
+    }
+}
+
+/// Deeper in than `skin` it is on neither side, and its velocity decides.
+/// docs/spec/movement.md#edge-cases
+#[test]
+fn a_body_that_starts_inside_the_ledge_comes_out_on_top() {
+    let map = map("step");
+    for (y, velocity) in [(5.5, 0.0), (6.0, 0.0), (5.5, -0.6)] {
+        let mut body = body_at(13.0, y);
+        body.size = Vec2::new(1.0, 2.0);
+        body.velocity.y = velocity;
+        run(&mut body, &map, &Actions::new(), 3);
+        assert_eq!(body.position.y, 5.0);
+        assert!(body.is_grounded);
+    }
+}

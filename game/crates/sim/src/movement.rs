@@ -64,13 +64,15 @@ impl Movement {
         self.velocity.y += gravity * dt;
 
         // --- Move & Resolve Collision: X-Axis ---
+        let before = self.hitbox();
         self.position.x += self.velocity.x * dt;
-        self.handle_collisions(scene_map, true);
+        self.handle_collisions(scene_map, before, true);
 
         // --- Move & Resolve Collision: Y-Axis ---
+        let before = self.hitbox();
         self.position.y += self.velocity.y * dt;
         self.is_grounded = false;
-        self.handle_collisions(scene_map, false);
+        self.handle_collisions(scene_map, before, false);
     }
 
     /// Its box, in blocks.
@@ -78,10 +80,16 @@ impl Movement {
         Rect::new(self.position.x, self.position.y, self.size.x, self.size.y)
     }
 
-    fn handle_collisions(&mut self, scene_map: &SceneMap, checking_x: bool) {
+    fn handle_collisions(&mut self, scene_map: &SceneMap, before: Rect, checking_x: bool) {
         let mut bounds = self.hitbox();
         let is_grounded = Some(&mut self.is_grounded);
-        scene_map.handle_collisions(&mut bounds, &mut self.velocity, checking_x, is_grounded);
+        scene_map.handle_collisions(
+            &mut bounds,
+            before,
+            &mut self.velocity,
+            checking_x,
+            is_grounded,
+        );
         self.position = Vec2::new(bounds.x, bounds.y);
     }
 }
