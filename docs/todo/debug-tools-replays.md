@@ -7,6 +7,14 @@ Record the `Actions` of a run and play them back exactly. The owner can record a
 - **Progress:** 1/9 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** a run recorded in a window ends in the same state digest when it is played back headless.
 
+## Decisions
+
+Settled on 2026-12-23. Change them here if the plan changes.
+
+| Topic | Decision |
+| --- | --- |
+| A second instance in one `--record` run | The last instance played replaces the file |
+
 ## Steps
 
 - [x] Settle the file's format: RON (the Headless formats row in [decisions](../decisions.md#decisions)).
