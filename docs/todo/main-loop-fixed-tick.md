@@ -4,8 +4,17 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 
 - **Feature:** `main-loop` ([doc](../features/main-loop.md))
 - **Added:** 2026-12-22
-- **Progress:** 9/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 9/11 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** the same actions give the same positions at any frame rate, a test shows it, and play looks as smooth as before.
+
+## Decisions
+
+Settled on 2026-12-23. Change them here if the plan changes.
+
+| Topic | Decision |
+| --- | --- |
+| Ticks in one frame | At most 6, as built (`MAX_TICKS`) |
+| A tap on W shorter than a tick | It counts as a jump: the press is kept for the next tick, as `dash` is |
 
 ## Steps
 
@@ -17,6 +26,7 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 - [x] Keep a press that falls between two ticks: `dash` is `inputs.is_pressed(Key::R)`, true for one frame only.
 - [x] Draw between the last two ticks by the accumulator's remainder, so motion is smooth at any frame rate.
 - [x] Tests: 600 ticks twice give equal states, and one stall of 100 ms doesn't pass the player through a tile.
+- [ ] Keep a tap on W that starts and ends between two ticks, so that the next tick jumps. Test it, and correct the Keys paragraph in [the spec](../spec/main-loop.md#the-tick).
 - [ ] Checked in the running game, on the owner's display.
 - [x] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 
@@ -29,13 +39,6 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 - `game/crates/game/src/tick_clock.rs`, `game/crates/game/src/controls.rs`, `game/crates/sim/src/player/actions.rs`
 - `game/crates/game/src/menu/instance_creator.rs`
 - `game/crates/render/src/scene.rs`, `game/crates/render/src/player.rs`
-
-## Open questions
-
-Neither blocks a step: each is built as recommended.
-
-1. **How many ticks may one frame run?** 4 (play slows down below 15 frames a second), 6 (below 10) or 15 (below 4, but after a stall the player jumps a quarter of a second ahead). Recommended and built: 6, one constant in `game`. It plays a stall of 100 ms in full.
-2. **Does a tap on W shorter than a tick count as a jump?** W is read as held, so a tap that starts and ends between two ticks is lost. Either leave it, or keep the press for the next tick, as for `dash`. Recommended and built: leave it. Real taps last longer than 16.7 ms.
 
 ## Notes
 
