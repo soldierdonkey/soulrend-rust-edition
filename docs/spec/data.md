@@ -2,7 +2,7 @@
 
 ## Summary
 
-Every file under `game/assets/` is embedded in the binary and parsed at start into typed, read-only registries. Code finds content by key.
+Every file under `game/assets/` is embedded in the binary and parsed at start into typed, read-only registries. Code finds content by key. The numbers that set how the game plays are in one file beside them, [the params file](#the-params-file).
 
 ## Decisions
 
@@ -14,6 +14,7 @@ Every file under `game/assets/` is embedded in the binary and parsed at start in
 - **`Registry<T>`** (`data`): a map from key to `T`, set once.
 - **`AssetError`** (`data`): the key, path and message of a data file that didn't parse. Files of different types can share a key, so the path says which one.
 - **`AssetProblem`** (`data`): one thing wrong with one file: its key, path, the problem, and the closest keys to a missing one.
+- **`Params`** (`data`): the numbers in [the params file](#the-params-file), in groups: `movement`, `player`, `terrain`, `text`, `tooltip` and `prompts`.
 - One type per asset kind, all in `data`: `TileRegistryData`, `ItemRegistryData`, `UiScreenRegistryData`, `ThreePatchRegistryData`, `Palette`, `HexColor`, `ModularSprite`, `ModularSpriteLayer`, `SoundRegistryData`, `MovesetRegistryData`, and the kinematics types ([kinematics](kinematics.md#model)).
 
 ## Behaviour
@@ -22,7 +23,7 @@ Every file under `game/assets/` is embedded in the binary and parsed at start in
 
 A file at `game/assets/<namespace>/<type>/<path>/<name>.<ext>` gets the key `<namespace>:<path>/<name>`. The type folder isn't in the key. A file named `main` or `data` takes its folder's key, so `game/assets/test/tiles/grass/` holds both the tile `test:grass` (`data.json`) and the sprite `test:grass` (`main.png`).
 
-Files fewer than two folders deep are ignored, except the font, which is read from `game/assets/config/font.ttf` (`FONT_PATH`).
+Files fewer than two folders deep are ignored, except two that are read by their paths and have no key: the font, `game/assets/config/font.ttf` (`FONT_PATH`), and [the params file](#the-params-file), `game/assets/config/params.ron` (`PARAMS_PATH`).
 
 ### From JSON to RON
 
@@ -40,6 +41,22 @@ The extension decides first: `png` is a sprite (made in `render`), `wav` and `og
 2. An item's `integrated_sprite` is registered as a modular sprite under the item's key.
 3. `render` then bakes each modular sprite into a texture ([rendering](rendering.md#sprites)).
 
+### The params file
+
+`game/assets/config/params.ron` holds the numbers that set how the game plays and how its text is laid out. What each one does, and its unit, is in a comment beside it.
+
+The code still has its own copy of them, with the same values, until [data-params-file](../todo/data-params-file.md) is done.
+
+There is no global. Whatever needs a number is given `Params`, or the group it needs, so a test can use its own. Tests use `Params::for_tests`, which reads `game/crates/data/test_values/params.ron`: values that stay the same when the game is tuned.
+
+Every field is needed. These are errors that name the field:
+
+- One that is missing, misspelt or given twice.
+- A number that isn't finite.
+- A value that can't work: `movement.jump_speed` of 0 or more, since up is negative; `movement.skin` below 0, or 0.5 or more; `terrain.octaves` outside 1 to 32; and 0 or less for a part of `terrain.size`, `text.size`, `text.line_height`, `tooltip.max_width` or `prompts.size`.
+
+Any other value is taken, however odd.
+
 ### Missing keys
 
 `get` returns an `Option`. Code that can't go on without the asset calls `global_panic!`, which names the key and suggests the three closest ones.
@@ -55,7 +72,8 @@ The extension decides first: `png` is a sprite (made in `render`), `wav` and `og
   - a modular sprite's bases, which have to be PNGs, and palettes
   - a screen's windows, each look of its widgets that is drawn ([menus](menus.md#widgets)), and the screen that `OpenMenu` names
   - every part and sprite of a body ([kinematics](kinematics.md#the-files))
-- A file that nothing reads: a data file whose type folder no registry lists, and any file fewer than two folders deep but the font. A file whose name starts with a dot is let off.
+- [The params file](#the-params-file), if it is missing or has an error.
+- A file that nothing reads: a data file whose type folder no registry lists, and any file fewer than two folders deep but the font and the params file. A file whose name starts with a dot is let off.
 - Two files that give one key in one registry, or two PNGs that give one sprite.
 - A palette with no `thresholds`, or a modular sprite with no `layers`.
 
@@ -64,6 +82,7 @@ It doesn't decode PNGs or the font: one that is broken still stops the game at s
 ## Interfaces
 
 - **`assets::init() -> Vec<AssetError>`**: fills every registry. Needs no window.
+- **`params::Params::embedded() -> Result<Params, String>`**: the game's own values. Needs neither `init` nor a window. **`Params::for_tests()`**: the tests' values.
 - **`check::check_assets() -> Vec<AssetProblem>`**: every problem in the embedded files. Needs neither `init` nor a window.
 - **`assets::<registry>::get`, `iter`, `find_similar`** for the data file registries.
 - **`assets::files_with_extension`, `assets::file`**: raw embedded bytes, for `render`.

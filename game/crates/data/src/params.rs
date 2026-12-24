@@ -1,0 +1,275 @@
+//! The numbers that set how the game plays and how its text is laid out, from
+//! one file (docs/spec/data.md#the-params-file). There is no global: `main` in
+//! `game` reads them once and they are handed down, so a test can use its own.
+
+#[cfg(test)]
+mod tests;
+
+use std::fs;
+use std::path::Path;
+
+use serde::Deserialize;
+
+use crate::assets::{self, DataFormat};
+
+/// Under `assets/`. It is read by its path, so it has no key.
+pub const PARAMS_PATH: &str = "config/params.ron";
+/// The file's name in the folder that `--data` gives.
+const FILE_NAME: &str = "params.ron";
+
+/// What each number is, and its unit, is beside it in the file.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct Params {
+    pub movement: MovementParams,
+    pub player: PlayerParams,
+    pub terrain: TerrainParams,
+    pub text: TextParams,
+    pub tooltip: TooltipParams,
+    pub prompts: PromptParams,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MovementParams {
+    pub gravity: f32,
+    pub walk_speed: f32,
+    pub jump_speed: f32,
+    pub friction: f32,
+    pub skin: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PlayerParams {
+    pub start: (f32, f32),
+    pub attributes: AttributeParams,
+    pub stats: StatParams,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct AttributeParams {
+    pub max_hp: f32,
+    pub max_mp: f32,
+    pub max_stamina: f32,
+    pub stamina_regen: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct StatParams {
+    pub hp: f32,
+    pub mp: f32,
+    pub stamina: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TerrainParams {
+    pub size: (u32, u32),
+    pub seed: u32,
+    pub octaves: u32,
+    pub frequency: f64,
+    pub amplitude: f32,
+    pub base_height: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TextParams {
+    pub size: f32,
+    pub line_height: f32,
+    pub rule_width: f32,
+    pub inline_rule_width: f32,
+    pub rule_thickness: f32,
+    pub line_thickness: f32,
+    pub underline_offset: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct TooltipParams {
+    pub max_width: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PromptParams {
+    pub size: f32,
+    pub x: f32,
+    pub play_x: f32,
+    pub y: f32,
+    pub line_height: f32,
+}
+
+impl Params {
+    /// The game's own values.
+    pub fn embedded() -> Result<Self, String> {
+        assets::file(PARAMS_PATH)
+            .ok_or_else(|| "it isn't in the game's assets".to_string())
+            .and_then(Self::parse)
+            .map_err(|error| cannot_read(PARAMS_PATH, &error))
+    }
+
+    /// The values in the folder's `params.ron`, in place of all of the game's
+    /// own.
+    pub fn from_dir(folder: &Path) -> Result<Self, String> {
+        let path = folder.join(FILE_NAME);
+        fs::read(&path)
+            .map_err(|error| error.to_string())
+            .and_then(|bytes| Self::parse(&bytes))
+            .map_err(|error| cannot_read(&path.display().to_string(), &error))
+    }
+
+    /// Values that stay the same, so that tuning the game breaks no test. Only
+    /// tests call it. It isn't `cfg(test)`, which other crates' tests don't set
+    /// here.
+    pub fn for_tests() -> Self {
+        Self::parse(include_bytes!("../test_values/params.ron"))
+            .unwrap_or_else(|error| panic!("Params Error: test_values/params.ron: {error}"))
+    }
+
+    /// The error says what is wrong with the file, and where.
+    pub(crate) fn parse(bytes: &[u8]) -> Result<Self, String> {
+        let params: Self = DataFormat::Ron.parse(bytes)?;
+        params.check()?;
+        Ok(params)
+    }
+
+    /// What parsing alone lets through and can't work. Other values are let be,
+    /// however odd: trying them is what the file is for.
+    fn check(&self) -> Result<(), String> {
+        // Every field is named, so that a new one doesn't compile until it is
+        // here too.
+        let Self {
+            movement:
+                MovementParams {
+                    gravity,
+                    walk_speed,
+                    jump_speed,
+                    friction,
+                    skin,
+                },
+            player:
+                PlayerParams {
+                    start: (start_x, start_y),
+                    attributes:
+                        AttributeParams {
+                            max_hp,
+                            max_mp,
+                            max_stamina,
+                            stamina_regen,
+                        },
+                    stats: StatParams { hp, mp, stamina },
+                },
+            terrain:
+                TerrainParams {
+                    size: (columns, rows),
+                    seed: _,
+                    octaves,
+                    frequency,
+                    amplitude,
+                    base_height,
+                },
+            text:
+                TextParams {
+                    size: text_size,
+                    line_height,
+                    rule_width,
+                    inline_rule_width,
+                    rule_thickness,
+                    line_thickness,
+                    underline_offset,
+                },
+            tooltip: TooltipParams { max_width },
+            prompts:
+                PromptParams {
+                    size: prompt_size,
+                    x,
+                    play_x,
+                    y,
+                    line_height: prompt_line_height,
+                },
+        } = *self;
+
+        // RON has `inf` and `NaN`, and a number too big for its type is `inf`.
+        let numbers = [
+            ("movement.gravity", gravity),
+            ("movement.walk_speed", walk_speed),
+            ("movement.jump_speed", jump_speed),
+            ("movement.friction", friction),
+            ("movement.skin", skin),
+            ("player.start", start_x),
+            ("player.start", start_y),
+            ("player.attributes.max_hp", max_hp),
+            ("player.attributes.max_mp", max_mp),
+            ("player.attributes.max_stamina", max_stamina),
+            ("player.attributes.stamina_regen", stamina_regen),
+            ("player.stats.hp", hp),
+            ("player.stats.mp", mp),
+            ("player.stats.stamina", stamina),
+            ("terrain.frequency", frequency as f32),
+            ("terrain.amplitude", amplitude),
+            ("terrain.base_height", base_height),
+            ("text.size", text_size),
+            ("text.line_height", line_height),
+            ("text.rule_width", rule_width),
+            ("text.inline_rule_width", inline_rule_width),
+            ("text.rule_thickness", rule_thickness),
+            ("text.line_thickness", line_thickness),
+            ("text.underline_offset", underline_offset),
+            ("tooltip.max_width", max_width),
+            ("prompts.size", prompt_size),
+            ("prompts.x", x),
+            ("prompts.play_x", play_x),
+            ("prompts.y", y),
+            ("prompts.line_height", prompt_line_height),
+        ];
+        for (field, number) in numbers {
+            if !number.is_finite() {
+                return Err(format!("`{field}` must be a finite number, not {number}"));
+            }
+        }
+
+        for (field, number) in [
+            ("text.size", text_size),
+            ("text.line_height", line_height),
+            ("tooltip.max_width", max_width),
+            ("prompts.size", prompt_size),
+        ] {
+            if number <= 0.0 {
+                return Err(format!("`{field}` must be more than 0, not {number}"));
+            }
+        }
+        // The likeliest slip, since y grows downward.
+        if jump_speed >= 0.0 {
+            return Err(format!(
+                "`movement.jump_speed` must be less than 0, which is up, not {jump_speed}"
+            ));
+        }
+        // Inset by more from both sides, a body one block wide would have no
+        // box left.
+        if !(0.0..0.5).contains(&skin) {
+            return Err(format!(
+                "`movement.skin` must be from 0 to less than 0.5, not {skin}"
+            ));
+        }
+        if columns == 0 || rows == 0 {
+            return Err(format!(
+                "`terrain.size` must be more than 0 both ways, not ({columns}, {rows})"
+            ));
+        }
+        // The noise would quietly use the nearest of these.
+        if !(1..=32).contains(&octaves) {
+            return Err(format!(
+                "`terrain.octaves` must be from 1 to 32, not {octaves}"
+            ));
+        }
+        Ok(())
+    }
+}
+
+fn cannot_read(path: &str, error: &str) -> String {
+    format!("Params Error: Could not read '{path}': {error}")
+}

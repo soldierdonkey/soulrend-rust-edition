@@ -39,6 +39,9 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | data | `game/crates/data/src/levenshtein.rs`, `game/crates/data/src/levenshtein/tests.rs` | The distance and the closest keys behind "Did you mean", and their tests |
 | data | `game/crates/data/src/check.rs`, `game/crates/data/src/check/tests.rs` | `check_assets`, every problem in the asset files, and its tests |
 | data | `game/crates/data/src/consts.rs` | Sizes that more than one crate uses |
+| data | `game/crates/data/src/params.rs`, `game/crates/data/src/params/tests.rs` | `Params`, the numbers in the params file, and its tests |
+| data | `game/assets/config/params.ron` | The params file: the game's own values |
+| data | `game/crates/data/test_values/params.ron` | Fixed values for tests |
 | data | `game/assets/` | The content; each kind belongs to the feature that uses it |
 | main-loop | `game/crates/game/src/main.rs` | Start-up, by the command line, and the exit code |
 | main-loop | `game/crates/game/src/app.rs` | The window, through winit: when to draw a frame, its events, closing |

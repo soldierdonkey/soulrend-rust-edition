@@ -9,5 +9,6 @@ pub mod items;
 pub mod kinematics;
 pub mod levenshtein;
 pub mod palette;
+pub mod params;
 pub mod tiles;
 pub mod ui;

@@ -13,6 +13,10 @@ Embeds `game/assets/` in the binary and parses it into typed registries. Behavio
 - `game/crates/data/src/check.rs`: `check_assets`, every problem in the asset files
 - `game/crates/data/src/check/tests.rs`: its tests, on files in memory
 - `game/crates/data/src/consts.rs`: sizes that more than one crate uses
+- `game/crates/data/src/params.rs`: `Params`, the numbers in the params file
+- `game/crates/data/src/params/tests.rs`: its tests
+- `game/assets/config/params.ron`: the game's own values
+- `game/crates/data/test_values/params.ron`: values for tests, which don't change when the game is tuned
 - `game/assets/`: the content; each kind belongs to the feature that uses it
 
 ## How it works
@@ -24,6 +28,13 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 `load` parses a list of files and touches no registry. `init` loads the embedded ones and fills the registries. It returns the files that failed to parse; `game` prints them.
 
 `check_assets` loads the embedded files again and returns every `AssetProblem` in them. It needs no `init`, and its tests give it files in memory. `load` notes the registry, key and path of every file in `KeySource`s, so the check knows which keys exist, those of files that don't parse included. A type with a new field that holds a key needs a line in `check.rs`.
+
+`Params::embedded` reads [the params file](../spec/data.md#the-params-file) by its path, apart from `load` and `init`. To add a number:
+
+1. Add a field to its group in `params.rs`, and to `Params::check`, which doesn't compile without it.
+2. Add it to both `params.ron` files, and say in the game's what it does and its unit.
+3. Hand it down to the code that uses it, as the group or the whole `Params`. Don't write it in the code.
+4. Add it to the **Config / tunables** table of the feature that owns it.
 
 ## Config / tunables
 
@@ -42,10 +53,12 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 - `json_and_ron_parse_to_the_same_value`: one value from both formats, with an optional field present and one left out.
 - `keys_follow_the_path`: how a path becomes a key.
 - `check/tests.rs`: each kind of problem, in files in memory, and that the game's own assets have none.
+- `params/tests.rs`: the game's params file is sound; each field that is misspelt or missing is named, by trying every one in the file; each value that can't work is named, and an odd one isn't refused; and a folder's file replaces the game's own.
 - `levenshtein/tests.rs`: distances, and the order of the suggestions.
 
 ## Changes
 
+- 2026-12-24: added `Params`, read from `game/assets/config/params.ron`, and the check covers that file. Nothing uses the values yet.
 - 2026-12-23: cargo notices a new asset file, so nothing has to be touched to rebuild.
 - 2026-12-23: `cargo test` fails on any problem in the assets, and the check is in rule 7 of [AGENTS.md](../../AGENTS.md).
 - 2026-12-23: every data file parses: `test:iron_axe` and `soulrend:basic` are fixed.

@@ -25,6 +25,7 @@ Use these words consistently in code, docs and commits.
 | namespace | The first folder under `game/assets/` (`soulrend`, `test`, `utility`) and the part of a key before the colon |
 | key | An asset's registry ID, `namespace:path` ([data](spec/data.md#keys)) |
 | registry | A read-only map from key to parsed asset, filled once at start (`Registry<T>`) |
+| params | The numbers that set how the game plays and how its text is laid out (`Params`), all in one file ([data](spec/data.md#the-params-file)) |
 | palette | Named colours with brightness thresholds, used to colour greyscale sprites and tooltips |
 | modular sprite | A texture baked at start from greyscale layers, each coloured by a palette |
 | three-patch | A window skin made from a corner, a side and a center texture, rotated to fill a rectangle |

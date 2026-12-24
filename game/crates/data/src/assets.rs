@@ -43,7 +43,7 @@ impl std::fmt::Display for AssetError {
 /// The text formats a data file can be in, by extension. JSON goes once every
 /// file is RON (docs/spec/data.md#from-json-to-ron).
 #[derive(Debug, Clone, Copy, PartialEq)]
-enum DataFormat {
+pub(crate) enum DataFormat {
     Json,
     Ron,
 }
@@ -57,7 +57,7 @@ impl DataFormat {
         }
     }
 
-    fn parse<T: DeserializeOwned>(self, bytes: &[u8]) -> Result<T, String> {
+    pub(crate) fn parse<T: DeserializeOwned>(self, bytes: &[u8]) -> Result<T, String> {
         match self {
             Self::Json => serde_json::from_slice(bytes).map_err(|e| e.to_string()),
             // `implicit_some`: an optional field is written as its plain value.
@@ -69,7 +69,7 @@ impl DataFormat {
     }
 }
 
-/// The game's font. It is the one file that has no key.
+/// The game's font. It and `params::PARAMS_PATH` are the files that have no key.
 pub const FONT_PATH: &str = "config/font.ttf";
 
 /// The type folder and the registry key of `<namespace>/<type>/<path>`, or

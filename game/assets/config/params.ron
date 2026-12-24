@@ -1,0 +1,89 @@
+// The numbers that set how the game plays, and how its text is laid out
+// (docs/spec/data.md#the-params-file). Every field is needed. To try other
+// values without a rebuild, copy this file to a folder, edit the copy, and give
+// that folder to `--data`.
+//
+// In the world, lengths are in blocks, and y grows downward. Text is in canvas
+// pixels.
+(
+    // Before changing these, see the gotchas in docs/features/movement.md.
+    movement: (
+        // Blocks per second, each second.
+        gravity: 22.0,
+        // Blocks per second.
+        walk_speed: 7.0,
+        // Blocks per second. Negative is up. With `gravity` it sets the height
+        // of a jump.
+        jump_speed: -11.0,
+        // How fast a walk stops, in blocks per second, each second.
+        friction: 25.0,
+        // How far a body's box is inset on the axis it isn't moving along.
+        skin: 0.02,
+    ),
+    player: (
+        // The hitbox's top-left corner in a new instance. It has to be clear of
+        // the terrain, and on it to start standing.
+        start: (4.0, 9.0),
+        // Nothing uses these yet.
+        attributes: (
+            max_hp: 100.0,
+            max_mp: 100.0,
+            max_stamina: 100.0,
+            // Points per second.
+            stamina_regen: 5.0,
+        ),
+        // What a new player has.
+        stats: (
+            hp: 100.0,
+            mp: 100.0,
+            stamina: 100.0,
+        ),
+    ),
+    // Steeper hills, which nothing has used yet: `frequency` 0.2, `amplitude`
+    // 40.0 and `base_height` 50.0.
+    terrain: (
+        // Tiles across and down.
+        size: (100, 50),
+        seed: 3,
+        // Layers of detail, 1 to 32.
+        octaves: 4,
+        // Lower is wider hills. It counts twice: halving it makes them four
+        // times as wide.
+        frequency: 0.09,
+        // Higher is taller hills.
+        amplitude: 10.0,
+        // The ground's mean height, from the top of the map.
+        base_height: 10.0,
+    ),
+    // Tooltips and the numbers of the debug overlay.
+    text: (
+        // The font is on a grid of 8 pixels per em: at a size that isn't a
+        // multiple of 8, its letters have soft edges.
+        size: 32.0,
+        // 1.25 times `size`, the font's ascent and descent, so that letters
+        // never touch the line below.
+        line_height: 40.0,
+        // A rule on a line of its own, and one after other text.
+        rule_width: 400.0,
+        inline_rule_width: 100.0,
+        rule_thickness: 4.0,
+        // Underlines and strikethroughs.
+        line_thickness: 2.0,
+        // From the baseline down to an underline.
+        underline_offset: 4.0,
+    ),
+    tooltip: (
+        // Longer lines wrap.
+        max_width: 960.0,
+    ),
+    // The red lines of the instance screens and in play.
+    prompts: (
+        // A multiple of 8, as `text`'s.
+        size: 64.0,
+        x: 0.0,
+        play_x: 10.0,
+        // The first line's baseline, and from there to the next.
+        y: 72.0,
+        line_height: 80.0,
+    ),
+)

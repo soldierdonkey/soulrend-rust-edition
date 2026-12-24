@@ -12,6 +12,7 @@ use crate::assets::{self, DATA_FOLDERS, FONT_PATH, LoadedAssets, SPRITES};
 use crate::items::ItemType;
 use crate::levenshtein::closest;
 use crate::palette::ModularSpriteLayer;
+use crate::params::{PARAMS_PATH, Params};
 use crate::tiles::TileType;
 use crate::ui::{UiAction, WidgetKind, WidgetList, WindowType};
 
@@ -46,13 +47,41 @@ impl fmt::Display for AssetProblem {
 
 /// Every problem in the embedded assets, in order of path.
 pub fn check_assets() -> Vec<AssetProblem> {
-    check(assets::embedded_files())
+    let files = assets::embedded_files();
+    let mut problems = check(files.iter().copied());
+    // Not in `check`, whose tests give it only the files they are about.
+    if !files.iter().any(|(path, _)| is_params(path)) {
+        let message = "isn't there, and the game can't start without it".to_string();
+        problems.push(params_problem(message));
+        problems.sort();
+    }
+    problems
+}
+
+fn is_params(path: &Path) -> bool {
+    path == Path::new(PARAMS_PATH)
+}
+
+fn params_problem(message: String) -> AssetProblem {
+    AssetProblem {
+        path: PARAMS_PATH.to_string(),
+        key: String::new(),
+        message,
+        closest: Vec::new(),
+    }
 }
 
 /// The same for any files, given by their paths under `assets/`.
 fn check<'a>(files: impl IntoIterator<Item = (&'a Path, &'a [u8])>) -> Vec<AssetProblem> {
-    let loaded = assets::load(files);
+    let files: Vec<_> = files.into_iter().collect();
+    let loaded = assets::load(files.iter().copied());
     let mut checker = Checker::new(&loaded);
+    for (_, bytes) in files.iter().filter(|(path, _)| is_params(path)) {
+        if let Err(error) = Params::parse(bytes) {
+            let message = format!("doesn't parse: {error}");
+            checker.problems.push(params_problem(message));
+        }
+    }
     checker.unread_files();
     checker.shared_keys();
     checker.parse_errors();
@@ -151,7 +180,8 @@ impl<'a> Checker<'a> {
             let name = Path::new(path).file_name().unwrap_or_default();
             // Such as the `.DS_Store` that macOS leaves in a folder.
             let hidden = name.to_string_lossy().starts_with('.');
-            if hidden || Path::new(path) == Path::new(FONT_PATH) {
+            let by_path = Path::new(path) == Path::new(FONT_PATH) || is_params(Path::new(path));
+            if hidden || by_path {
                 continue;
             }
             let file = CheckedFile {

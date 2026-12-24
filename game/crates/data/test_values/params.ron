@@ -1,0 +1,52 @@
+// Fixed values for tests, so that tuning the game breaks none of them. Don't tune
+// these: the game's are in game/assets/config/params.ron, which says what each is.
+(
+    movement: (
+        gravity: 22.0,
+        walk_speed: 7.0,
+        jump_speed: -11.0,
+        friction: 25.0,
+        skin: 0.02,
+    ),
+    player: (
+        start: (4.0, 9.0),
+        attributes: (
+            max_hp: 100.0,
+            max_mp: 100.0,
+            max_stamina: 100.0,
+            stamina_regen: 5.0,
+        ),
+        stats: (
+            hp: 100.0,
+            mp: 100.0,
+            stamina: 100.0,
+        ),
+    ),
+    terrain: (
+        size: (100, 50),
+        seed: 3,
+        octaves: 4,
+        frequency: 0.09,
+        amplitude: 10.0,
+        base_height: 10.0,
+    ),
+    text: (
+        size: 32.0,
+        line_height: 40.0,
+        rule_width: 400.0,
+        inline_rule_width: 100.0,
+        rule_thickness: 4.0,
+        line_thickness: 2.0,
+        underline_offset: 4.0,
+    ),
+    tooltip: (
+        max_width: 960.0,
+    ),
+    prompts: (
+        size: 64.0,
+        x: 0.0,
+        play_x: 10.0,
+        y: 72.0,
+        line_height: 80.0,
+    ),
+)

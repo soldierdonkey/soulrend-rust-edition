@@ -321,6 +321,29 @@ fn two_files_with_one_key_and_kind_are_reported() {
     );
 }
 
+#[test]
+fn an_unsound_params_file_is_reported() {
+    let sound = include_str!("../../test_values/params.ron");
+    let lines = |text: &str| report(&[("config/params.ron", text)]);
+    assert_eq!(lines(sound), [""; 0]);
+    for (from, to, named) in [
+        ("gravity:", "gravty:", "`gravty`"),
+        ("octaves: 4", "octaves: 0", "`terrain.octaves`"),
+    ] {
+        let lines = lines(&sound.replace(from, to));
+        assert_eq!(lines.len(), 1, "{lines:#?}");
+        let start = "config/params.ron: doesn't parse: ";
+        assert!(lines[0].starts_with(start), "{}", lines[0]);
+        assert!(lines[0].contains(named), "{}", lines[0]);
+    }
+    // Only that one file is read by its path there.
+    let other = report(&[("config/other.ron", sound)]);
+    assert_eq!(
+        other,
+        ["config/other.ron: isn't read: it isn't in `<namespace>/<type>/`"]
+    );
+}
+
 /// The same check as `cargo run -- --check assets`.
 #[test]
 fn the_games_own_assets_have_no_problems() {
