@@ -4,7 +4,7 @@ Data-driven screens, their widgets and actions, and the instance screens. Behavi
 
 ## Files
 
-- `game/crates/data/src/ui.rs`: the types a screen's JSON parses into, `UiAction` and `SlotBinding`
+- `game/crates/data/src/ui.rs`: the types a screen's data file parses into, `UiAction` and `SlotBinding`
 - `game/crates/data/src/ui/tests.rs`: tests of which screens need an instance
 - `game/crates/game/src/menu.rs`: the module list
 - `game/crates/game/src/menu/screen.rs`: `render_screen` and carrying out actions
@@ -41,6 +41,7 @@ No key opens the inventory in the game. To look at a screen, save it with `--scr
 
 ## Changes
 
+- 2026-12-24: the main menu's file is RON ([data](../spec/data.md#from-json-to-ron)). Its pictures are the same to the byte: with the mouse away, on the play button and pressing it, and after clicks on the button and either side of each edge. The window wasn't opened.
 - 2026-12-24: the prompts' size and places are in [the params file](../spec/data.md#the-params-file), and `draw_prompt` draws all of them. No pixel changed on the instance manager or in play. The instance creator's screen has the same code, and wasn't compared: no headless run reaches it.
 - 2026-12-24: an inventory slot's skin is drawn at the widget's `size`, as its item is and its click works, in place of the constant `ITEM_SIZE`. Every slot in the inventory's file is 120x120, as the constant was, so no pixel changed.
 - 2026-12-23: Close in the inventory closes it, where it panicked. `InGameState::open_screen` holds the screen that is open over play, which nothing sets yet but tests and headless runs, so the game looks and behaves as before. Pictures were looked at: play after a click on Close, and the inventory open over a walking player with the debug overlay on. The window wasn't opened.

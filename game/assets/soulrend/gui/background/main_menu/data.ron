@@ -1,0 +1,15 @@
+(
+    window: Background("soulrend:background/main_menu"),
+    widgets: (
+        list: [
+            (
+                position: Coordinates(0, 300),
+                size: (960, 240),
+                kind: SpriteButton(
+                    action: EnterInstanceManager,
+                    sprite: "soulrend:gui/main_menu/play",
+                ),
+            ),
+        ],
+    ),
+)

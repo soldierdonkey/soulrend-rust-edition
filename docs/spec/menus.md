@@ -2,7 +2,7 @@
 
 ## Summary
 
-A screen is JSON: a window and a list of widgets. The game draws it, finds what the mouse is on, and turns a click into an action.
+A screen is a data file ([JSON or RON](data.md#from-json-to-ron)): a window and a list of widgets. The game draws it, finds what the mouse is on, and turns a click into an action.
 
 ## Decisions
 

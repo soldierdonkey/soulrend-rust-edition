@@ -84,7 +84,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | items | `game/crates/sim/src/player/inventory.rs` | `Inventory` and slot swaps |
 | items | `game/crates/game/src/tooltip.rs` | The tooltip's text and drawing |
 | items | `game/assets/test/items/` | The test items |
-| menus | `game/crates/data/src/ui.rs`, `game/crates/data/src/ui/tests.rs` | The types a screen's JSON parses into, `UiAction` and `SlotBinding`, and their tests |
+| menus | `game/crates/data/src/ui.rs`, `game/crates/data/src/ui/tests.rs` | The types a screen's data file parses into, `UiAction` and `SlotBinding`, and their tests |
 | menus | `game/crates/game/src/menu.rs` | The module list |
 | menus | `game/crates/game/src/menu/screen.rs` | `render_screen` and carrying out actions |
 | menus | `game/crates/game/src/menu/widget.rs` | Drawing widgets and reading the mouse |
