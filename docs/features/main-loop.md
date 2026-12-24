@@ -59,7 +59,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
-- 2026-12-23: `InGameState::draw` draws the debug overlay if `Runtime::overlay` is set, which `--overlay` does ([debug-tools](debug-tools.md#the-overlay)). Without it, play is drawn as before.
+- 2026-12-23: `InGameState::draw` draws the debug overlay if `Runtime::overlay` is set, which `--overlay` and the new key Comma do ([debug-tools](debug-tools.md#the-overlay)). Without it, play is drawn as before.
 - 2026-12-23: added `draw_screen`, for headless pictures of menu screens ([headless-render](headless-render.md)). It and `draw_frame` share `draw_state`. The window draws as before, by the tests; it wasn't opened.
 - 2026-12-23: `--record` saves what is played ([debug-tools](debug-tools.md#replays)). Play goes back to the instance manager by `Runtime::open_instance_manager`.
 - 2026-12-23: `--script` plays a [replay](debug-tools.md#replays) in the window, which closes at its end. `Runtime::start` and `Runtime::play` replace `Runtime::in_test_scene`. Not checked by opening the window.

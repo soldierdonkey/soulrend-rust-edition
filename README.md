@@ -29,6 +29,7 @@ For a map of every file and the feature it belongs to, see **[docs/feature-map.m
 | Space, Escape | Go forward and back through the instance screens; Escape leaves an instance |
 | A, D | Walk |
 | W | Jump |
+| Comma | Show or hide the debug overlay: hitboxes, the solid tiles near the player, its velocity and its position |
 | Period | Print this frame's debug output |
 
 The build and test commands are in rule 7 of [AGENTS.md](AGENTS.md).

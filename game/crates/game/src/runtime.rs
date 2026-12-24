@@ -108,6 +108,7 @@ keys! {
     R => KeyR,
     Space => Space,
     Escape => Escape,
+    Comma => Comma,
     Period => Period,
 }
 

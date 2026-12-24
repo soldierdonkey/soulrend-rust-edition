@@ -57,7 +57,7 @@ cargo run -q -- --headless --script crates/game/tests/scripts/jump_the_gap.ron -
 
 `InGameState::draw` calls `draw_overlay` last, if `Runtime::overlay` is set, with the same `Creature::between` that the body and the view are drawn from. It places everything with `view_corner` and `to_canvas`, as `draw_scene` and `draw_player` do, so it lines up with both. The tiles come from `SceneMap::solid_tiles_near`, which `handle_collisions` itself uses, once for each axis. It takes the `Instance` by `&`, so it can't change it.
 
-`--overlay` sets `Runtime::overlay`, in `first_state` for the window and in `headless::run` for a picture. To see why a walk stops:
+`--overlay` sets `Runtime::overlay`, in `first_state` for the window and in `headless::run` for a picture. Comma changes it in `draw_state`'s arm for play. That reads the `Inputs` and never the `Actions`, so a recording doesn't have it and a script doesn't stop it. To see why a walk stops:
 
 ```
 cargo run -q -- --headless --test-scene wall --hold right --overlay --out target/headless/wall.png
@@ -86,7 +86,7 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 - `game/crates/game/tests/headless.rs`: `jump_the_gap.ron` lands on the far side, and without its jump falls in; a file that can't be read is named, with exit code 1.
 - [main-loop](main-loop.md#tests)'s cover a script in play: it ends as it does headless, whatever the frame times and the keys held; and Escape. They cover recording too: play at uneven frame times, with a tap on W, dashes, two slot swaps and an end on a dash, is saved to a file that plays back to the same digest; the last instance replaces the file; Escape ends a recording; and a click on the inventory screen is in it.
 - `overlay/tests.rs`: where the outlines of a standing player and its ground are, of a wall, the colour in the air, the line's place and length, the hitbox where the player is drawn between two ticks, and the numbers and their panel. They need a GPU or a software graphics driver, except the numbers' text.
-- [main-loop](main-loop.md#tests)'s `frame/tests.rs`: with the overlay and without, the same input gives the same digest after each frame, at two frame rates, and another picture; and the hitbox moves with the drawn player. They need a driver too. `app/tests.rs`: the window starts with it only if asked.
+- [main-loop](main-loop.md#tests)'s `frame/tests.rs`: with the overlay and without, the same input gives the same digest after each frame, at two frame rates, and another picture; the hitbox moves with the drawn player; and Comma turns it on and off, in play and in a script, does nothing in a menu, holds for the next instance and isn't recorded. They need a driver too. `app/tests.rs`: the window starts with it only if asked.
 - `game/crates/game/tests/headless.rs`: `--overlay` changes the picture and not the dump, and the prompt is as without it.
 - By hand: files that those tests recorded, in a new instance and two test scenes, each 290 ticks, were played with `--headless --script`. The digests were the same, with no warning.
 - Not tested, since they need the window: the close button, Cmd+Q, saving after a panic, and the window closing at a script's end.
@@ -95,6 +95,7 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 
 ## Changes
 
+- 2026-12-23: Comma turns the overlay on and off in play. Tested by the frames the window draws, not by opening it. What is left of `debug-tools-overlay` is the owner's look at it ([the list](../todo/debug-tools-overlay.md#to-check-in-the-running-game)).
 - 2026-12-23: added the overlay and `--overlay`. Pictures of `wall`, `gap`, `corner`, `edge`, `ceiling` and a new instance were looked at: the outlines fit the body and the tiles, the line points the way the body moves, and the numbers are readable and are the dump's. Not checked in the running game.
 - 2026-12-23: replays are built (`debug-tools-replays`). Not checked in the running game yet ([the list](../todo/debug-tools-replays.md#to-check-in-the-running-game)).
 - 2026-12-23: a replay has the slot swaps too.

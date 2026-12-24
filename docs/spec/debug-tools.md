@@ -104,7 +104,7 @@ A recording is written in the same way, with its `build` and `digest`.
 
 `--script PATH` plays a replay, with `--headless` ([a run](headless-render.md#a-run)) or in the window, which opens in play with no menu first. The run ends with the replay, or at `--ticks` if that is later. The file is read before the window opens.
 
-In the window it goes at the speed of play, and the frame rate changes nothing about it: each tick is given what the file says. The keys for play do nothing, and neither does a click on an inventory slot. The others still work: Period prints, Escape leaves for the instance manager, where the script is over and the game goes on as usual, and closing the window ends the game. At the script's end the window closes.
+In the window it goes at the speed of play, and the frame rate changes nothing about it: each tick is given what the file says. The keys for play do nothing, and neither does a click on an inventory slot. The others still work: Period prints, Comma shows or hides the overlay, Escape leaves for the instance manager, where the script is over and the game goes on as usual, and closing the window ends the game. At the script's end the window closes.
 
 If the state after the replay's last tick doesn't have the `digest` in the file, there is a warning on stderr. The exit code is still 0.
 
@@ -116,7 +116,7 @@ The build is a hash, made when the game is compiled, of what decides how a run g
 
 ### The overlay
 
-Draws what the simulation knows over what it looks like, since a picture alone doesn't show why a body stopped. `--overlay` turns it on: in the window from the start, or in the picture of `--out` ([the frame](headless-render.md#the-frame)).
+Draws what the simulation knows over what it looks like, since a picture alone doesn't show why a body stopped. Comma turns it on and off in play. `--overlay` turns it on from the start in the window, or in the picture of `--out` ([the frame](headless-render.md#the-frame)).
 
 | What | How it looks |
 | --- | --- |
@@ -132,7 +132,9 @@ An outline is inside its box: its outer edge is the box's own. The player's limb
 - **What is over it.** The overlay is over the scene and the player, and under the prompt and any menu screen. It is drawn in play only.
 - **It changes nothing.** The state, and so its digest, is the same with it and without.
 
-`--overlay` can go with any option that opens the window, and stays on from one instance to the next. With `--headless` it needs `--out`, since nothing else is drawn. It can't go with `--screen`, `--list-screens` or `--check`.
+Comma does nothing in the menus. Whether the overlay is on holds from one instance to the next, but not once the game is closed. The key isn't recorded, and works while a script plays.
+
+`--overlay` can go with any option that opens the window. With `--headless` it needs `--out`, since nothing else is drawn. It can't go with `--screen`, `--list-screens` or `--check`.
 
 ### The frame log
 

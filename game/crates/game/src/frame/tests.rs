@@ -315,6 +315,58 @@ fn the_overlay_changes_the_picture_and_not_the_state() {
     }
 }
 
+/// In a script as in play, since only its `Actions` come from the file.
+#[test]
+fn comma_turns_the_overlay_on_and_off_in_play() {
+    graphics();
+    let script = || {
+        let mut game = Runtime::new();
+        game.play(Playback::of("(version: 1, scene: \"flat\", ticks: 60)"));
+        game
+    };
+    for mut game in [playing(), script()] {
+        let has_overlay = |game: &mut Runtime, inputs: &Inputs| {
+            let picture = frame(game, inputs);
+            // The panel darkens the background here.
+            picture.get(540, 270) != BACKGROUND_BYTES
+        };
+        let mut held = pressing(Key::Comma);
+        held.keys_pressed.clear();
+        assert!(!has_overlay(&mut game, &Inputs::default()));
+        assert!(has_overlay(&mut game, &pressing(Key::Comma)));
+        assert!(has_overlay(&mut game, &held));
+        assert!(!has_overlay(&mut game, &pressing(Key::Comma)));
+        assert!(has_overlay(&mut game, &pressing(Key::Comma)));
+
+        // The menus have no use for the key, and the next instance has the overlay.
+        frame(&mut game, &pressing(Key::Escape));
+        frame(&mut game, &pressing(Key::Comma));
+        assert!(matches!(game.current_state, GameState::InstanceManager));
+        frame(&mut game, &pressing(Key::Space));
+        frame(&mut game, &pressing(Key::Space));
+        assert!(has_overlay(&mut game, &Inputs::default()));
+    }
+}
+
+/// The input is recorded, and what is looked at isn't.
+#[test]
+fn comma_isnt_recorded() {
+    let record = |key| {
+        let mut game = Runtime {
+            recording: true,
+            ..playing()
+        };
+        game.start(None);
+        for _ in 0..3 {
+            frame(&mut game, &pressing(key));
+        }
+        game.open_instance_manager();
+        game.finished.unwrap()
+    };
+    // Space does nothing in play.
+    assert!(record(Key::Comma) == record(Key::Space));
+}
+
 /// The hitbox is around the body between two ticks too.
 #[test]
 fn the_overlay_moves_with_the_drawn_player() {

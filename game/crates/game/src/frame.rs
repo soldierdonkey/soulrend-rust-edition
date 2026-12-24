@@ -89,6 +89,9 @@ fn draw_state(game: &mut Runtime, canvas: &mut Canvas, inputs: &Inputs, frame_ti
         GameState::InGame(in_game_state) => {
             in_game_state.read_inputs(inputs);
             in_game_state.advance(frame_time);
+            if inputs.is_pressed(Key::Comma) {
+                game.overlay = !game.overlay;
+            }
             in_game_state.draw(canvas, game.overlay);
             if debug_frame() {
                 let player = &in_game_state.instance.player;
