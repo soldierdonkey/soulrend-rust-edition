@@ -50,7 +50,7 @@ pub fn draw_frame(
         GameState::InGame(in_game_state) => {
             in_game_state.in_game(&mut canvas, inputs, frame_time);
             if debug_frame() {
-                println!("[Player] => {:#?}", in_game_state.player)
+                println!("[Player] => {:#?}", in_game_state.instance.player)
             }
             draw_line_of_text(
                 &mut canvas,

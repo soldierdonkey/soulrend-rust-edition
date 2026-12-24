@@ -10,7 +10,7 @@ use crate::rect::Rect;
 use crate::scene::SceneMap;
 
 // Position Struct
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Movement {
     #[serde(with = "Vec2Def")]
     pub position: Vec2,

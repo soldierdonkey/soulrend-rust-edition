@@ -5,6 +5,7 @@
 pub mod creature;
 pub mod environment;
 pub mod helper;
+pub mod instance;
 pub mod item;
 pub mod kinematics;
 pub mod movement;

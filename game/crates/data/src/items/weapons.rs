@@ -2,12 +2,12 @@ use serde::Deserialize;
 
 use crate::items::AffixList;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct WeaponData {
     pub affixes: AffixList,
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub enum HeldWeapon {
     OneHand(String),
     TwoHand(String),

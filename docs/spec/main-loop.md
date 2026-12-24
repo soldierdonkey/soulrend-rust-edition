@@ -14,7 +14,7 @@ The main loop reads input, updates and draws the current game state on the canva
 
 - **`Runtime`** (`game`): `current_state: GameState`.
 - **`GameState`** (`game`): `MainMenu`, `InstanceManager`, `InstanceCreator` or `InGame(InGameState)`.
-- **`InGameState`** (`game`): `player: Player` and `environment: Environment`.
+- **`InGameState`** (`game`): `instance: Instance`, the simulation's whole state ([world](world.md#model)).
 - **`Inputs`** (`game`): one frame's keyboard and mouse. `mouse_position` is in canvas pixels, `mouse_down` is the left button held and `mouse_released` the left button let go since the last frame. `keys_down` and `keys_pressed` are the `Key`s held and just pressed.
 - **`Key`** (`game`): a key the game uses, named by its place on a US keyboard.
 - **`InputState`** (`game`): the keyboard and mouse between frames, from which each frame's `Inputs` is made.

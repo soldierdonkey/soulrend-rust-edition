@@ -3,7 +3,7 @@ use serde::Deserialize;
 use crate::helper::direction::Direction;
 
 /// What the player asks for this frame. `game` fills it from the keyboard.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Actions {
     pub direction: Direction,
     pub vertical: Direction,

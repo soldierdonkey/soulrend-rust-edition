@@ -28,6 +28,7 @@ The inventory, its slots and text buttons have no tests, and no key opens it in 
 
 ## Changes
 
+- 2026-12-23: the instance creator calls `Instance::new` ([world](world.md)) in place of making the world itself. The instance is the same.
 - 2026-12-23: everything here takes the `Canvas` it draws on ([rendering](rendering.md)). The screens look the same.
 - 2026-12-22: widgets and windows use `sim`'s `Rect` and `render`'s `Color` in place of macroquad's. Which edges of a widget count as hovered is unchanged.
 - 2026-12-22: the mouse and the keys come from `Inputs`, passed in ([main-loop](main-loop.md)), with behaviour unchanged.

@@ -2,7 +2,7 @@ use serde::Deserialize;
 
 use super::attributes::Attributes;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Stats {
     pub hp: f32,
     pub mp: f32,

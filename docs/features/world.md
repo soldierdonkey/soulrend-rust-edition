@@ -4,6 +4,8 @@ Instances, worlds, scenes and tiles, and the hills generator. Behaviour is in th
 
 ## Files
 
+- `game/crates/sim/src/instance.rs`: `Instance`, the simulation's whole state, and what a new one holds
+- `game/crates/sim/src/instance/tests.rs`: its tests
 - `game/crates/sim/src/environment.rs`, `game/crates/sim/src/world.rs`: `Environment` and `World`
 - `game/crates/sim/src/scene.rs`: `Scene` and `SceneMap`, with collision for any box ([movement](movement.md))
 - `game/crates/sim/src/tile.rs`: `Tile` and `TileData`
@@ -13,7 +15,7 @@ Instances, worlds, scenes and tiles, and the hills generator. Behaviour is in th
 
 ## How it works
 
-The instance creator ([menus](menus.md)) makes the world and its scene. A tile looks its solidity up in the registry when it is made or changed, so collision reads a `bool`.
+`Instance::new` makes the world, its scene and the player; the instance creator ([menus](menus.md)) calls it. `Environment::scene_of` finds the scene a creature is in. Every type in an `Instance` derives `PartialEq`, so a test can compare two: write `assert!(a == b)`, since `assert_eq!` would print every tile. A tile looks its solidity up in the registry when it is made or changed, so collision reads a `bool`.
 
 ## Config / tunables
 
@@ -25,10 +27,12 @@ The instance creator ([menus](menus.md)) makes the world and its scene. A tile l
 
 ## Tests
 
-None of its own; [movement](movement.md)'s tests build a `SceneMap`.
+- `instance/tests.rs`: what a new instance holds, and that its player is posed standing before its first step.
+- [movement](movement.md)'s tests build a `SceneMap`.
 
 ## Changes
 
+- 2026-12-23: added `Instance`, which holds the player and the environment, and makes a new one. The instance creator did that before. Nothing a player sees changed.
 - 2026-12-22: moved into the workspace from the single crate, with behaviour unchanged.
 
 ## Gotchas

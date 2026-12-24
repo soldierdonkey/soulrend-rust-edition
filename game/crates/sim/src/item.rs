@@ -2,7 +2,7 @@ use data::items::WeaponData;
 use serde::Deserialize;
 
 /// One item a player holds. What it is comes from its registry entry.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Item {
     pub id: String,
     pub item_data: ItemData,
@@ -20,7 +20,7 @@ impl Item {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub enum ItemData {
     Weapon(WeaponData),
     Armor,

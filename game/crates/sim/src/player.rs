@@ -12,7 +12,7 @@ pub use self::attributes::*;
 pub use self::inventory::*;
 pub use self::stats::*;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Player {
     pub name: String,
     pub attributes: Attributes,

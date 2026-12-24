@@ -75,6 +75,7 @@ impl Runtime {
                 if let InGame(in_game_state) = &mut self.current_state {
                     println!("Item Switch Begun with binding: {:?}", slot);
                     in_game_state
+                        .instance
                         .player
                         .inventory
                         .swap_slots_safe((slot, &SlotBinding::Mouse));
@@ -84,7 +85,7 @@ impl Runtime {
             }
             UiAction::Tooltip(binding) => {
                 if let InGame(in_game_state) = &self.current_state {
-                    if let Some(item) = in_game_state.player.inventory.read_slot(binding) {
+                    if let Some(item) = in_game_state.instance.player.inventory.read_slot(binding) {
                         if assets::items::get(&item.id).is_none() {
                             data::global_panic!(data items &item.id)
                         }

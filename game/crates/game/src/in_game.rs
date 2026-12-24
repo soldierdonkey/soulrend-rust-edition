@@ -10,36 +10,21 @@ use crate::state::InGameState;
 impl InGameState {
     /// `frame_time` is how long the last frame took, in seconds.
     pub fn in_game(&mut self, canvas: &mut Canvas, inputs: &Inputs, frame_time: f32) {
+        let player = &mut self.instance.player;
         if debug_frame() {
-            // println!("{:?}", &self.environment.worlds[self.player.world].scenes[self.player.scene].tiles);
+            let movement = &player.creature.movement;
             println!(
                 "Player velocity: x={}, y={}, Player position: x={}, y={}",
-                self.player.creature.movement.velocity.x,
-                self.player.creature.movement.velocity.y,
-                self.player.creature.movement.position.x,
-                self.player.creature.movement.position.y
+                movement.velocity.x, movement.velocity.y, movement.position.x, movement.position.y
             );
         }
-        update_controls(&mut self.player.actions, inputs);
-        self.player.move_player(
-            &self.environment.worlds[self.player.creature.world].scenes[self.player.creature.scene]
-                .tiles,
-            frame_time,
-        );
-        // println!("Player position: x={}, y={}", self.player.movement.position.x, self.player.movement.position.y);
-        let camera_center_x =
-            self.player.creature.movement.position.x + (self.player.creature.movement.size.x / 2.0);
-        let camera_center_y =
-            self.player.creature.movement.position.y + (self.player.creature.movement.size.y / 2.0);
+        update_controls(&mut player.actions, inputs);
+        let scene = self.instance.environment.scene_of(&player.creature);
+        player.move_player(&scene.tiles, frame_time);
 
-        let scene =
-            &self.environment.worlds[self.player.creature.world].scenes[self.player.creature.scene];
-        draw_scene(canvas, scene, (camera_center_x, camera_center_y));
-        draw_player(
-            canvas,
-            &self.player,
-            scene,
-            (camera_center_x, camera_center_y),
-        );
+        let movement = &player.creature.movement;
+        let centre = movement.position + movement.size / 2.0;
+        draw_scene(canvas, scene, centre.into());
+        draw_player(canvas, player, scene, centre.into());
     }
 }

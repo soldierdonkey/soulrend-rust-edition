@@ -6,7 +6,7 @@ use crate::movement::Movement;
 use crate::player::Actions;
 use crate::scene::SceneMap;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Creature {
     pub movement: Movement,
     pub world: usize,
@@ -27,6 +27,13 @@ impl Creature {
             kinematics,
             facing: Facing::Right,
         }
+    }
+
+    /// Poses it standing. A new creature's limbs hang straight down until its
+    /// first step, and it can be drawn before that.
+    pub fn stand(&mut self) {
+        self.kinematics
+            .update(0.0, self.movement.size.y, self.facing, 0.0);
     }
 
     /// One step: moves the creature, turns it the way it is asked to go, and

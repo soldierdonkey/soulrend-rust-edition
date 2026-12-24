@@ -3,7 +3,7 @@ use data::tiles::TileType;
 
 use crate::rect::Rect;
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct Tile {
     pub tile_data: TileData,
     pub tile_type: String,
@@ -46,7 +46,7 @@ impl Tile {
     }
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq)]
 pub struct TileData {
     pub bounds: Rect,
     pub is_solid: bool, // Useful to distinguish between solid ground and background walls

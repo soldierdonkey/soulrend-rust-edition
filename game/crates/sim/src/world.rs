@@ -1,5 +1,6 @@
 use crate::scene::Scene;
 
+#[derive(PartialEq)]
 pub struct World {
     pub name: String,
     pub description: String,

@@ -1,0 +1,49 @@
+use crate::environment::Environment;
+use crate::item::Item;
+use crate::player::Player;
+use crate::scene::Scene;
+use crate::world::World;
+
+/// One playthrough: all the state that the simulation changes, and nothing that
+/// is only for drawing. `data::assets::init` comes first.
+#[derive(PartialEq)]
+pub struct Instance {
+    pub player: Player,
+    pub environment: Environment,
+}
+
+impl Instance {
+    /// What play starts from.
+    pub fn new() -> Self {
+        Self::with_scene(Scene::new(
+            "first_scene".to_string(),
+            "First Scene".to_string(),
+            "This is the first scene.".to_string(),
+            (100, 50),
+        ))
+    }
+
+    /// One world with only this scene, and a new player standing in it.
+    pub fn with_scene(scene: Scene) -> Self {
+        let mut world = World::new();
+        world.add_scene(scene);
+        let mut environment = Environment::new();
+        environment.worlds.push(world);
+
+        let mut player = Player::new();
+        player.inventory.armor[0] = Some(Item::new("test:iron_axe".to_string()));
+        player.creature.stand();
+        Self {
+            player,
+            environment,
+        }
+    }
+
+    /// The scene the player is in.
+    pub fn scene(&self) -> &Scene {
+        self.environment.scene_of(&self.player.creature)
+    }
+}
+
+#[cfg(test)]
+mod tests;

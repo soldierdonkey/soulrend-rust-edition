@@ -131,7 +131,9 @@ impl Runtime {
                     //        Item Processing
                     // ===========================
                     if let InGame(in_game_state) = &self.current_state {
-                        if let Some(item) = in_game_state.player.inventory.read_slot(binding) {
+                        if let Some(item) =
+                            in_game_state.instance.player.inventory.read_slot(binding)
+                        {
                             if let Some(item_entry) = assets::items::get(&item.id) {
                                 if let Some(texture) = sprites::get(&item_entry.sprite) {
                                     // Draw Texture

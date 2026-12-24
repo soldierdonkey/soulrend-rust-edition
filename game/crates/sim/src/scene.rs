@@ -5,6 +5,7 @@ use crate::rect::Rect;
 use crate::terrain::hills::generate_hills;
 use crate::tile::Tile;
 
+#[derive(PartialEq)]
 pub struct Scene {
     pub scene_id: String,
     pub name: String,
@@ -26,7 +27,7 @@ impl Scene {
         self.starts.push(position);
     }
 }
-#[derive(Debug)]
+#[derive(Debug, PartialEq)]
 pub struct SceneMap {
     pub width: u32,
     pub height: u32,

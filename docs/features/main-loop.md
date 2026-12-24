@@ -46,6 +46,7 @@ None.
 
 ## Changes
 
+- 2026-12-23: `InGameState` holds an `Instance` ([world](world.md)) in place of a `Player` and an `Environment`. Behaviour is unchanged.
 - 2026-12-23: `main` parses the command line before anything else ([headless-render](headless-render.md)).
 - 2026-12-23: on macOS, a click that brings the window forward no longer presses what is under the mouse. It didn't with macroquad either.
 - 2026-12-23: winit opens the window and reports input, in place of macroquad. Held keys and the mouse button are let go when the window loses focus. The window is drawn at the display's own resolution. `draw_frame` draws a frame of any state with no window. An error at start is a message and exit code 1, not a panic.

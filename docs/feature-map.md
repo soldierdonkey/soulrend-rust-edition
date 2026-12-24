@@ -58,6 +58,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | movement | `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/actions.rs`, `game/crates/sim/src/player/attributes.rs`, `game/crates/sim/src/player/stats.rs` | `Player`, its `Actions`, `Attributes` and `Stats` |
 | movement | `game/crates/sim/src/player/tests.rs` | Its tests |
 | movement | `game/crates/sim/src/helper.rs`, `game/crates/sim/src/helper/approach.rs`, `game/crates/sim/src/helper/direction.rs` | `Vec2` for serde, `approach`, `Direction` |
+| world | `game/crates/sim/src/instance.rs`, `game/crates/sim/src/instance/tests.rs` | `Instance`, the simulation's whole state, what a new one holds, and its tests |
 | world | `game/crates/sim/src/environment.rs`, `game/crates/sim/src/world.rs` | `Environment` and `World` |
 | world | `game/crates/sim/src/scene.rs` | `Scene` and `SceneMap`, with collision for any box |
 | world | `game/crates/sim/src/tile.rs` | `Tile` and `TileData` |

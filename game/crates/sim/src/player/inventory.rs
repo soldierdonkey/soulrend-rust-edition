@@ -4,7 +4,7 @@ use serde::Deserialize;
 
 use crate::item::Item;
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Inventory {
     pub hotbar: [Option<Item>; 9],     // 9 total slots
     pub hotbar_selected: usize,        // row

@@ -52,7 +52,7 @@ The angle of a segment or joint is in radians, clockwise on screen, and measured
 
 A segment of length `l` that starts at `p` ends at `p + l * (-sin(angle), cos(angle))`, since y grows downward.
 
-A new creature hangs straight down until its first update: every angle is 0, `current_leg` is 0, `time_until_next_leg` is the leg set's `walk_speed`, `pace` is 0, and its arms hold no weapon.
+A new creature hangs straight down until its first update, or until `Creature::stand` poses it standing, as it does for a new instance's player: every angle is 0, `current_leg` is 0, `time_until_next_leg` is the leg set's `walk_speed`, `pace` is 0, and its arms hold no weapon.
 
 When a limb is posed, each joint's angle follows its `JointBalance`: `Flat` is 0, `Midpoint` is the mean of the angles of the limb's two segments, and `Controlled` is left as it was.
 

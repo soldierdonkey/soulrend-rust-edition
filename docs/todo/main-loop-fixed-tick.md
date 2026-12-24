@@ -4,14 +4,14 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 
 - **Feature:** `main-loop` ([doc](../features/main-loop.md))
 - **Added:** 2026-12-22
-- **Progress:** 1/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 2/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** the same actions give the same positions at any frame rate, a test shows it, and play looks as smooth as before.
 
 ## Steps
 
 - [x] Settle the tick rate: 60 Hz (the Tick row in [decisions](../decisions.md#decisions)).
 - [ ] Add `sim::step`: one tick over a simulation state in `sim` (the player and the environment), given `Actions`. Move that state out of `InGameState`, which keeps it as a field.
-- [ ] Move the making of a new instance out of `instance_creator` into `sim`, so the menu and a headless run make the same one.
+- [x] Move the making of a new instance out of `instance_creator` into `sim`, so the menu and a headless run make the same one.
 - [ ] Split `in_game` into reading input, stepping, and drawing.
 - [ ] Run ticks from an accumulator in the main loop. Cap the ticks in one frame and drop the rest, so a stall doesn't snowball.
 - [ ] Keep a press that falls between two ticks: `dash` is `inputs.is_pressed(Key::R)`, true for one frame only.
@@ -23,11 +23,23 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 ## Files
 
 - `game/crates/sim/src/step.rs` (new)
+- `game/crates/sim/src/instance.rs`, `game/crates/sim/src/instance/tests.rs`
+- `game/crates/sim/src/environment.rs`, `game/crates/sim/src/creature.rs`
 - `game/crates/game/src/app.rs`, `game/crates/game/src/frame.rs`, `game/crates/game/src/state.rs`, `game/crates/game/src/in_game.rs`
 - `game/crates/game/src/menu/instance_creator.rs`
 - `game/crates/render/src/scene.rs`, `game/crates/render/src/player.rs`
 
+## Open questions
+
+Neither blocks a step: each is built as recommended.
+
+1. **How many ticks may one frame run?** 4 (play slows down below 15 frames a second), 6 (below 10) or 15 (below 4, but after a stall the player jumps a quarter of a second ahead). Recommended and built: 6, one constant in `game`. It plays a stall of 100 ms in full.
+2. **Does a tap on W shorter than a tick count as a jump?** W is read as held, so a tap that starts and ends between two ticks is lost. Either leave it, or keep the press for the next tick, as for `dash`. Recommended and built: leave it. Real taps last longer than 16.7 ms.
+
 ## Notes
 
+- 2026-12-23: Inferred: the simulation state is `sim::instance::Instance` (mirrors the term in [docs/README.md](../README.md#terms)), in a file of its own (mirrors `game/crates/sim/src/world.rs`). It derives `PartialEq` all the way down, so tests can compare two.
+- 2026-12-23: Inferred: the axe in the head slot is part of a new instance (mirrors what `instance_creator` did).
+- 2026-12-23: Inferred: a new instance's player is posed standing by `Creature::stand` (mirrors the first frame of play so far, which always followed an update). With ticks, a frame can be drawn before the first one.
 - 2026-12-23: the player's limbs are drawn from angles that change every tick, so the step that draws between two ticks has to settle what they do. Averaging them isn't always right: both angles of a limb can jump by 2π together ([bending a limb](../spec/kinematics.md#bending-a-limb)), and a turn swaps the bend at once ([facing](../spec/kinematics.md#facing)).
 - 2026-12-22: `Player::new` works. The tests can also build the player's `Movement` by hand, as `game/crates/sim/src/movement/tests.rs` does.

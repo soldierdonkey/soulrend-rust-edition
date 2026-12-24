@@ -12,6 +12,7 @@ The world is the hierarchy from an instance down to its tiles, and the generator
 
 ## Model
 
+- **`Instance`** (`sim`): one playthrough: `player: Player` and `environment: Environment`. It holds everything the simulation changes, and nothing that is only for drawing.
 - **`Environment`** (`sim`): an instance's `worlds`.
 - **`World`** (`sim`): a dimension: `name`, `description`, `scenes`.
 - **`Scene`** (`sim`): `scene_id`, `name`, `description`, `starts` (unused), `tiles: SceneMap`.
@@ -25,7 +26,9 @@ The world is the hierarchy from an instance down to its tiles, and the generator
 
 `Scene::new` fills its map with `generate_hills(width, height, seed)`: a line of ground heights from four octaves of OpenSimplex noise, with `test:grass` below it and `utility:air` above. The seed is fixed at 3, so every scene of one size is the same. `HillType` has a second set of numbers, `Hills`, that nothing selects.
 
-The instance creator makes one world with one 100 x 50 scene. The player starts at (4, 9), standing on its ground.
+### A new instance
+
+`Instance::new` makes one world with one 100 x 50 scene. The player starts at (4, 9), standing on its ground, with a `test:iron_axe` in the head slot. `Instance::with_scene` makes the same from any scene. The instance creator uses `Instance::new`, and so does anything else that runs the game, so they all start the same.
 
 ## Interfaces
 

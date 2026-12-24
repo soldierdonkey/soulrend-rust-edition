@@ -181,7 +181,7 @@ fn the_player_walks_by_the_frame_time() {
         let GameState::InGame(state) = &game.current_state else {
             panic!("play ended");
         };
-        state.player.creature.movement.position.x
+        state.instance.player.creature.movement.position.x
     }
     let start = walk(0, 0.0);
     assert_eq!(walk(30, 0.0), start);
@@ -201,7 +201,7 @@ fn the_player_is_drawn_in_play() {
         panic!("play ended");
     };
     // The middle of the head, 64 and 36 pixels from the hitbox's corner.
-    let left = (state.player.creature.movement.position.x * TILE_SIZE).round();
+    let left = (state.instance.player.creature.movement.position.x * TILE_SIZE).round();
     let head = picture.get(left as u32 + 64, 412 + 36);
     assert_ne!(head, BACKGROUND_BYTES);
 }

@@ -29,7 +29,7 @@ use crate::helper::approach::approach;
 // (docs/spec/kinematics.md#angles).
 
 /// The body's own key is in `Movement::kinematics_id`.
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct KinematicsData {
     pub leg_set: LegSet,
     pub arm_pairs: Vec<ArmPair>,
@@ -76,7 +76,7 @@ impl KinematicsData {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct LegSet {
     pub registry_data: String, //LegSetRegistryData
     pub legs: Vec<Limb>,
@@ -163,7 +163,7 @@ fn foot_offset(
     vec2(forward * pace.signum(), -lift)
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct ArmPair {
     pub arms: (Limb, Limb),
     pub weapon: Option<HeldWeapon>, // Held by this creature, not part of its body's files
@@ -180,7 +180,7 @@ impl ArmPair {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Limb {
     pub registry_data: String, //LimbRegistryData
     pub upper: Segment,        // closest to body,
@@ -236,7 +236,7 @@ impl Limb {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Segment {
     pub registry_data: String, //SegmentRegistryData
     pub angle: f32,
@@ -270,7 +270,7 @@ impl Segment {
     }
 }
 
-#[derive(Debug, Clone, Deserialize)]
+#[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Joint {
     pub registry_data: String, //JointRegistryData
     pub angle: f32,

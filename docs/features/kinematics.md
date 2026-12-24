@@ -8,7 +8,7 @@ A creature's body as segments and joints. A creature's limbs are built from its 
 - `game/crates/data/src/kinematics/tests.rs`: their tests
 - `game/crates/sim/src/kinematics.rs`: the per-creature state, the limb solver and the walk
 - `game/crates/sim/src/kinematics/tests.rs`: their tests
-- `game/crates/sim/src/creature.rs`: `Creature::update`, which sets `facing` and poses the limbs
+- `game/crates/sim/src/creature.rs`: `Creature::update`, which sets `facing` and poses the limbs, and `Creature::stand`
 - `game/crates/sim/src/creature/tests.rs`: its tests
 - `game/assets/soulrend/kinematics/`: the player's body, `soulrend:test`
 - `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/`: its parts
@@ -85,6 +85,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-23: added `Creature::stand`, which poses a new instance's player before its first update. Nothing a player sees changed.
 - 2026-12-23: the rework (`kinematics-rework`) is finished. The owner checked it in the running game, and all of it passed: the start, running both ways, standing, turning, stopping, walls, jumping and landing, and telling the legs from the torso.
 - 2026-12-23: deleted the version before the rework, its poses and a body that never loaded. What it had, and where to find it, is in [the spec](../spec/kinematics.md#the-version-before-the-rework). Nothing a player sees changed, so it wasn't checked in the running game.
 - 2026-12-23: the player's hips are higher and its torso shorter from below, so it stands straighter, and `walk_speed` is 0.4 s. The legs keep their length and `stride`; the knees no longer go below the ground. Looked at in frames saved with no window, in a scratch copy: the first frame of play, standing, running and stopping both ways, a turn, a jump and its landing. Not checked in the running game.
