@@ -111,6 +111,20 @@ pub fn files_with_extension(extension: &str) -> Vec<(String, &'static [u8])> {
         .collect()
 }
 
+/// The `registry` of a PNG's `KeySource`. The textures themselves are made in
+/// `render`.
+pub(crate) const SPRITES: &str = "sprites";
+
+/// A key that a file gives, whether or not the file parsed.
+#[derive(Debug, Clone)]
+pub(crate) struct KeySource {
+    /// The registry's name in `declare_registries!`, or `SPRITES`.
+    pub(crate) registry: &'static str,
+    pub(crate) key: String,
+    /// Under `assets/`.
+    pub(crate) path: String,
+}
+
 /// One embedded file by its path under `assets/`.
 pub fn file(path: &str) -> Option<&'static [u8]> {
     ASSET_DIR.get_file(path).map(|file| file.contents())
@@ -188,6 +202,26 @@ macro_rules! declare_registries {
             $( pub(crate) $asset_name: HashMap<String, $asset_type>, )*
             $( pub(crate) $data_name: HashMap<String, $data_type>, )*
             pub(crate) errors: Vec<AssetError>,
+            /// In the order they were read.
+            pub(crate) sources: Vec<KeySource>,
+        }
+
+        impl LoadedAssets {
+            fn add_source(&mut self, registry: &'static str, key: &str, path: &Path) {
+                self.sources.push(KeySource {
+                    registry,
+                    key: key.to_string(),
+                    path: path.display().to_string(),
+                });
+            }
+
+            /// The file that a registered value came from: the last one read.
+            pub(crate) fn path_of(&self, registry: &str, key: &str) -> String {
+                self.sources
+                    .iter()
+                    .rfind(|source| source.registry == registry && source.key == key)
+                    .map_or_else(String::new, |source| source.path.clone())
+            }
         }
 
         /// Parse every embedded file into its registry. Returns the files that
@@ -212,6 +246,10 @@ macro_rules! declare_registries {
             // THIS PART IS HARDCODED, LOADS MODULAR SPRITES
             // =============================================
 
+            // What is written inside another file: its registry and key, and
+            // the registry and key of that file
+            let mut integrated = Vec::new();
+
             // Integrated colors in palettes
 
             for (palette_id, palette_data) in &mut ctx.palette {
@@ -221,11 +259,10 @@ macro_rules! declare_registries {
                 }
                 if let Some(integrated_hexcolors) = palette_data.integrated_colors.take() {
                     for (hexcolor_id, hexcolor_data) in &integrated_hexcolors {
-                        ctx.hexcolor.insert(
-                            //namespace:id/color
-                            format!{"{}/{}", palette_id, hexcolor_id},
-                            HexColor { hex: *hexcolor_data }
-                        );
+                        //namespace:id/color
+                        let key = format!("{}/{}", palette_id, hexcolor_id);
+                        integrated.push(("hexcolor", key.clone(), "palette", palette_id.clone()));
+                        ctx.hexcolor.insert(key, HexColor { hex: *hexcolor_data });
                     }
                 }
             }
@@ -234,11 +271,17 @@ macro_rules! declare_registries {
 
             for (item_id, item_data) in &mut ctx.items {
                 if let Some(integrated_sprite) = item_data.integrated_sprite.take() {
+                    integrated.push(("modularsprite", item_id.clone(), "items", item_id.clone()));
                     ctx.modularsprite.insert(
                         item_id.clone(),
                         integrated_sprite
                     );
                 }
+            }
+
+            for (registry, key, owner_registry, owner) in integrated {
+                let path = ctx.path_of(owner_registry, &owner);
+                ctx.sources.push(KeySource { registry, key, path });
             }
 
             // =============================================
@@ -255,6 +298,7 @@ macro_rules! declare_registries {
             // Media Asset Routing Engine
             $(
                 if $( extension == $ext )||* {
+                    ctx.add_source(stringify!($asset_name), &registry_key, path);
                     let parse_closure = |$bytes_ident: &[u8], $path_ident: &std::path::Path| -> Option<$asset_type> {
                         $parse_expr
                     };
@@ -265,12 +309,17 @@ macro_rules! declare_registries {
                 }
             )*
 
+            if extension == "png" {
+                ctx.add_source(SPRITES, &registry_key, path);
+                return;
+            }
             let Some(format) = DataFormat::from_extension(extension) else { return; };
 
             // Structured Data Deserialization Engine
             match asset_type.as_str() {
                 $(
                     $( $folder )|* => {
+                        ctx.add_source(stringify!($data_name), &registry_key, path);
                         match format.parse::<$data_type>(bytes) {
                             Ok(data) => { ctx.$data_name.insert(registry_key, data); }
                             Err(e) => ctx.errors.push(AssetError {

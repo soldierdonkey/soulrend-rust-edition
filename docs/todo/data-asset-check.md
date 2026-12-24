@@ -4,7 +4,7 @@ A command that checks every asset and exits, so an agent that edits a data file 
 
 - **Feature:** `data` ([doc](../features/data.md))
 - **Added:** 2026-12-22
-- **Progress:** 2/8 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 3/8 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --check assets` lists every problem, exits 1 if there are any and 0 if not, and opens no window.
 
 ## Decisions
@@ -20,7 +20,7 @@ Proposed on 2026-12-22 when this was written. Change them here if the plan chang
 
 - [x] Fix `levenshtein`, which can give two equal strings a distance above zero, and test it. The suggestions in the report depend on it.
 - [x] Add `data::check::check_assets() -> Vec<AssetProblem>` with the parse errors from `init`.
-- [ ] Check references: a tile's sprite, an item's `sprite` and `palette`, a palette's colours, a modular sprite's bases and palettes, a screen's window and widget sprites (each of `normal`, `hover`, `pressed`), a palette's `background`, and the kinematics keys. Sprite keys come from `files_with_extension("png")` and the modular sprites, so no window is needed.
+- [x] Check references: a tile's sprite, an item's `sprite` and `palette`, a palette's colours, a modular sprite's bases and palettes, a screen's window and widget sprites (each of `normal`, `hover`, `pressed`), a palette's `background`, and the kinematics keys. Sprite keys come from `files_with_extension("png")` and the modular sprites, so no window is needed.
 - [ ] Report a data file (JSON or RON) in a type folder that no registry reads, two files with one key and kind, and two-part paths, which are ignored today.
 - [ ] Parse the command line before the window opens (below), and add `--check assets`. Print one line per problem: the key, the file, the problem, and the closest keys.
 - [ ] Fix `test:iron_axe` (its weapon needs a `sprite`) and `soulrend:basic` (it needs a `padding`), and take them off `KNOWN_BROKEN`. The owner decides about anything else it finds.
@@ -36,5 +36,7 @@ Proposed on 2026-12-22 when this was written. Change them here if the plan chang
 
 ## Notes
 
+- 2026-12-23: Inferred: a slot's skin is checked for `normal` and `hover` only, because a slot has no pressed look (mirrors `docs/spec/menus.md#widgets`).
+- 2026-12-23: Inferred: a weapon's `sprite` is checked like an item's, but its `moveset` isn't. `soulrend:movesets/axe` doesn't exist, and nothing reads movesets yet (mirrors `docs/spec/items.md#the-tooltip`, and is in `docs/spec/data.md#deferred`).
 - 2026-12-23: `main` is a plain function, and the window opens in `app::run`. So `main` can parse the arguments first, and call `app::run` only for a windowed run.
 - 2026-12-22: `soulrend:test` is off `KNOWN_BROKEN`. `AssetError` has the file's path, for the report.

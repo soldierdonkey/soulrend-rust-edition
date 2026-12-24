@@ -21,3 +21,247 @@ fn a_file_that_does_not_parse_is_reported() {
     assert!(lines[1].starts_with("test:bad (test/window/bad/data.json): doesn't parse: "));
     assert!(lines[1].contains("padding"), "{}", lines[1]);
 }
+
+/// Files with no problem, for the cases to be compared with.
+const GRASS: (&str, &str) = ("a/tiles/grass/main.png", "");
+const WHITE: (&str, &str) = ("a/colors/white.ron", "(hex: 0xFFFFFF)");
+const PLAIN: (&str, &str) = (
+    "a/palettes/plain.ron",
+    r#"(name: "Plain", colors: {"main": "a:white"}, thresholds: [(0, "main")])"#,
+);
+
+#[test]
+fn sound_files_have_no_problems() {
+    let tile = r#"(name: "Grass", tile_type: Solid("a:grass"))"#;
+    let axe = r#"(
+        name: "Axe", sprite: "a:axe", rarity: Common, palette: "a:plain", item_type: Material,
+        integrated_sprite: (layers: [(base: "a:grass", palette: "a:own")]),
+    )"#;
+    let own = r#"(
+        name: "Own", colors: {"main": "self/main"}, thresholds: [(0, "main")],
+        integrated_colors: {"main": 0},
+    )"#;
+    let lines = report(&[
+        GRASS,
+        WHITE,
+        PLAIN,
+        ("a/tiles/grass/data.ron", tile),
+        ("a/items/axe.ron", axe),
+        ("a/palettes/own.ron", own),
+    ]);
+    assert!(lines.is_empty(), "{lines:#?}");
+}
+
+#[test]
+fn a_tiles_missing_sprite_is_reported_with_the_closest_keys() {
+    let tile = r#"(name: "Grass", tile_type: Solid("a:gras"))"#;
+    assert_eq!(
+        report(&[
+            GRASS,
+            ("a/tiles/x/main.png", ""),
+            ("a/tiles/grass/data.ron", tile)
+        ]),
+        [
+            "a:grass (a/tiles/grass/data.ron): `tile_type` needs `a:gras`, \
+          which isn't in sprites. Closest: a:grass, a:x"
+        ]
+    );
+}
+
+#[test]
+fn an_items_missing_references_are_reported() {
+    let axe = r#"(
+        name: "Axe", sprite: "a:one", rarity: Common, palette: "a:plan",
+        item_type: Weapon((sprite: "a:two", weight_index: 1, moveset: "a:none")),
+    )"#;
+    assert_eq!(
+        report(&[WHITE, PLAIN, ("a/items/axe.ron", axe)]),
+        [
+            "a:axe (a/items/axe.ron): `item_type.sprite` needs `a:two`, which isn't in sprites",
+            "a:axe (a/items/axe.ron): `palette` needs `a:plan`, which isn't in palette. \
+             Closest: a:plain",
+            "a:axe (a/items/axe.ron): `sprite` needs `a:one`, which isn't in sprites",
+        ]
+    );
+}
+
+#[test]
+fn what_refers_to_a_file_that_does_not_parse_is_not_a_second_problem() {
+    let axe = r#"(
+        name: "Axe", sprite: "a:grass", rarity: Common, palette: "a:plain", item_type: Material,
+    )"#;
+    let lines = report(&[
+        GRASS,
+        ("a/palettes/plain.ron", "()"),
+        ("a/items/axe.ron", axe),
+    ]);
+    assert_eq!(lines.len(), 1, "{lines:#?}");
+    assert!(lines[0].starts_with("a:plain (a/palettes/plain.ron): doesn't parse"));
+}
+
+#[test]
+fn a_palettes_missing_references_are_reported() {
+    let palette = r#"(
+        name: "Bad", colors: {"main": "a:whit"}, thresholds: [(0, "man")], background: "a:dark",
+    )"#;
+    let empty = r#"(name: "Empty", colors: {}, thresholds: [])"#;
+    assert_eq!(
+        report(&[
+            WHITE,
+            ("a/palettes/bad.ron", palette),
+            ("a/palettes/empty.ron", empty),
+            ("a/window/dark/side.png", ""),
+            ("a/window/dark/center.png", ""),
+        ]),
+        [
+            "a:bad (a/palettes/bad.ron): `background` needs `a:dark/corner`, \
+             which isn't in sprites. Closest: a:dark/center, a:dark/side",
+            "a:bad (a/palettes/bad.ron): `background` needs `a:dark`, which isn't in threepatch",
+            "a:bad (a/palettes/bad.ron): `colors.main` needs `a:whit`, which isn't in hexcolor. \
+             Closest: a:white",
+            "a:bad (a/palettes/bad.ron): `thresholds` needs `man`, which isn't in `colors`. \
+             Closest: main",
+            "a:empty (a/palettes/empty.ron): `thresholds` is empty",
+        ]
+    );
+}
+
+#[test]
+fn a_modular_sprites_missing_references_are_reported() {
+    // `a:baked` is itself baked, so it can't be a base.
+    let baked = r#"(layers: [(base: "a:baked", palette: "a:none")])"#;
+    assert_eq!(
+        report(&[
+            ("a/modular_sprites/baked.ron", baked),
+            ("a/modular_sprites/empty.ron", "(layers: [])"),
+        ]),
+        [
+            "a:baked (a/modular_sprites/baked.ron): `base` needs `a:baked`, \
+             which isn't in sprites",
+            "a:baked (a/modular_sprites/baked.ron): `palette` needs `a:none`, \
+             which isn't in palette",
+            "a:empty (a/modular_sprites/empty.ron): `layers` is empty",
+        ]
+    );
+}
+
+#[test]
+fn an_integrated_sprites_problem_is_in_the_items_file() {
+    let axe = r#"(
+        name: "Axe", sprite: "a:axe", rarity: Common, palette: "a:plain", item_type: Material,
+        integrated_sprite: (layers: [(base: "a:none", palette: "a:plain")]),
+    )"#;
+    assert_eq!(
+        report(&[WHITE, PLAIN, ("a/items/axe.ron", axe)]),
+        ["a:axe (a/items/axe.ron): `base` needs `a:none`, which isn't in sprites"]
+    );
+}
+
+/// The keys a screen's missing textures would have, each once.
+fn missing_from_screen(window: &str, kind: &str) -> Vec<String> {
+    let widget = format!("(position: Mouse, size: (1, 1), kind: {kind})");
+    let screen = format!("(window: {window}, widgets: (list: [{widget}, {widget}]))");
+    report(&[("a/gui/menu.ron", &screen)])
+        .iter()
+        .map(|line| line.split('`').nth(3).expect("a missing key").to_string())
+        .collect()
+}
+
+#[test]
+fn a_screens_missing_references_are_reported() {
+    let parts = |keys: &[&str]| -> Vec<String> {
+        keys.iter()
+            .flat_map(|key| ["center", "corner", "side"].map(|part| format!("{key}/{part}")))
+            .collect()
+    };
+    let group =
+        |background: &str| format!("Group(widgets: (list: []), background_type: {background})");
+    let ui = r#"Ui((sprite: "a:w", centering: Center, w: 1, h: 1))"#;
+
+    assert_eq!(missing_from_screen(ui, &group("None")), parts(&["a:w"]));
+    assert_eq!(missing_from_screen("None", &group(ui)), parts(&["a:w"]));
+    assert_eq!(
+        missing_from_screen(r#"Background("a:b")"#, &group("None")),
+        ["a:b"]
+    );
+    assert_eq!(
+        missing_from_screen(
+            "None",
+            r#"SpriteButton(action: OpenMenu("a:gone"), sprite: "a:s")"#
+        ),
+        ["a:gone", "a:s/hover", "a:s/normal", "a:s/pressed"]
+    );
+    assert_eq!(
+        missing_from_screen(
+            "None",
+            r#"TextButton(text: "", action: CloseCurrentMenu, slice: "a:t",
+                text_color: (0, 0, 0, 0), font_size: 8)"#
+        ),
+        parts(&["a:t/hover", "a:t/normal", "a:t/pressed"])
+    );
+    // A slot has no pressed look.
+    assert_eq!(
+        missing_from_screen("None", r#"InventorySlot(binding: Mouse, sprite: "a:i")"#),
+        parts(&["a:i/hover", "a:i/normal"])
+    );
+}
+
+#[test]
+fn a_bodys_missing_references_are_reported() {
+    let body = r#"(
+        width: 1, height: 2, torso: "a:t", head: "a:h", leg_set: "a:l", arm_pairs: ["a:a"],
+        other_limbs: ["a:o"],
+    )"#;
+    let legs = r#"(
+        legs: ["a:leg"], walk_speed: 1, friction: [1], stride: 1, step_height: 1, pace_change: 1,
+    )"#;
+    let limb = r#"(
+        connection_point: (0, 0), upper: "a:u", lower: "a:l", connection: "a:c", bend: "a:b",
+    )"#;
+    let torso = r#"(width: 1, height: 1, vertical_offset: 0, sprite: "a:s")"#;
+    let head = r#"(width: 1, height: 1, weight: 1, sprite: "a:s")"#;
+    let segment = r#"(length: 1, width: 1, weight: 1, sprite: "a:s")"#;
+    let joint = r#"(length: 1, width: 1, weight: 1, sprite: "a:s", balance: Flat)"#;
+    let missing: Vec<String> = report(&[
+        ("a/arms/x.ron", r#"(arms: ("a:left", "a:right"))"#),
+        ("a/head/x.ron", head),
+        ("a/joints/x.ron", joint),
+        ("a/kinematics/x.ron", body),
+        ("a/legs/x.ron", legs),
+        ("a/limbs/x.ron", limb),
+        ("a/segments/x.ron", segment),
+        ("a/torso/x.ron", torso),
+    ])
+    .iter()
+    .map(|line| {
+        let (before, registry) = line.split_once(", which isn't in ").unwrap();
+        let (_, field) = before.split_once(": ").unwrap();
+        format!(
+            "{} {}",
+            field.replace('`', ""),
+            registry.split('.').next().unwrap()
+        )
+    })
+    .collect();
+    assert_eq!(
+        missing,
+        [
+            "arms needs a:left limb",
+            "arms needs a:right limb",
+            "sprite needs a:s sprites",
+            "sprite needs a:s sprites",
+            "arm_pairs needs a:a armpair",
+            "head needs a:h head",
+            "leg_set needs a:l legset",
+            "other_limbs needs a:o limb",
+            "torso needs a:t torso",
+            "legs needs a:leg limb",
+            "bend needs a:b joint",
+            "connection needs a:c joint",
+            "lower needs a:l segment",
+            "upper needs a:u segment",
+            "sprite needs a:s sprites",
+            "sprite needs a:s sprites",
+        ]
+    );
+}

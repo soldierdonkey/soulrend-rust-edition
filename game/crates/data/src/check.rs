@@ -4,10 +4,19 @@
 #[cfg(test)]
 mod tests;
 
+use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 use std::path::Path;
 
-use crate::assets;
+use crate::assets::{self, LoadedAssets, SPRITES};
+use crate::items::ItemType;
+use crate::levenshtein::closest;
+use crate::palette::ModularSpriteLayer;
+use crate::tiles::TileType;
+use crate::ui::{UiAction, WidgetKind, WidgetList, WindowType};
+
+/// How many keys are suggested for a missing one, as in `global_panic!`.
+const SUGGESTIONS: usize = 3;
 
 /// One thing wrong with one asset file.
 #[derive(Debug, Clone, PartialEq, Eq, PartialOrd, Ord)]
@@ -38,16 +47,278 @@ pub fn check_assets() -> Vec<AssetProblem> {
 /// The same for any files, given by their paths under `assets/`.
 fn check<'a>(files: impl IntoIterator<Item = (&'a Path, &'a [u8])>) -> Vec<AssetProblem> {
     let loaded = assets::load(files);
-    let mut problems: Vec<AssetProblem> = loaded
-        .errors
-        .iter()
-        .map(|error| AssetProblem {
-            path: error.path.clone(),
-            key: error.key.clone(),
-            message: format!("doesn't parse: {}", error.message),
-            closest: Vec::new(),
-        })
-        .collect();
+    let mut checker = Checker::new(&loaded);
+    checker.parse_errors();
+    checker.tiles();
+    checker.items();
+    checker.palettes();
+    checker.modular_sprites();
+    checker.screens();
+    checker.bodies();
+
+    let mut problems = checker.problems;
     problems.sort();
+    // Slots that share a skin would each report it.
+    problems.dedup();
     problems
+}
+
+/// The file being checked.
+struct From<'a> {
+    path: String,
+    key: &'a str,
+}
+
+struct Checker<'a> {
+    loaded: &'a LoadedAssets,
+    /// The keys of each registry, those of files that don't parse included: such
+    /// a file is one problem, and what refers to it isn't another.
+    keys: HashMap<&'static str, BTreeSet<&'a str>>,
+    problems: Vec<AssetProblem>,
+}
+
+impl<'a> Checker<'a> {
+    fn new(loaded: &'a LoadedAssets) -> Self {
+        let mut keys: HashMap<_, BTreeSet<&str>> = HashMap::new();
+        for source in &loaded.sources {
+            keys.entry(source.registry)
+                .or_default()
+                .insert(source.key.as_str());
+        }
+        Self {
+            loaded,
+            keys,
+            problems: Vec::new(),
+        }
+    }
+
+    fn from(&self, registry: &str, key: &'a str) -> From<'a> {
+        From {
+            path: self.loaded.path_of(registry, key),
+            key,
+        }
+    }
+
+    fn report(&mut self, from: &From, message: String, closest: Vec<String>) {
+        self.problems.push(AssetProblem {
+            path: from.path.clone(),
+            key: from.key.to_string(),
+            message,
+            closest,
+        });
+    }
+
+    /// Reports `key` unless one of the registries has it. The first of them
+    /// names what is missing.
+    fn needs(&mut self, from: &From, field: &str, registries: &[&str], key: &str) {
+        let known = || {
+            registries
+                .iter()
+                .filter_map(|registry| self.keys.get(registry))
+                .flatten()
+                .copied()
+        };
+        if known().any(|other| other == key) {
+            return;
+        }
+        let closest = closest(known().collect::<BTreeSet<_>>(), key, SUGGESTIONS);
+        let message = format!("`{field}` needs `{key}`, which isn't in {}", registries[0]);
+        self.report(from, message, closest);
+    }
+
+    /// A texture that is drawn: a PNG, or a modular sprite baked from some.
+    fn sprite(&mut self, from: &From, field: &str, key: &str) {
+        self.needs(from, field, &[SPRITES, "modularsprite"], key);
+    }
+
+    /// The textures that `draw_3_patch_window` draws.
+    fn three_patch(&mut self, from: &From, field: &str, key: &str) {
+        for part in ["corner", "side", "center"] {
+            self.sprite(from, field, &format!("{key}/{part}"));
+        }
+    }
+
+    fn parse_errors(&mut self) {
+        for error in &self.loaded.errors {
+            let from = From {
+                path: error.path.clone(),
+                key: &error.key,
+            };
+            let message = format!("doesn't parse: {}", error.message);
+            self.report(&from, message, Vec::new());
+        }
+    }
+
+    fn tiles(&mut self) {
+        for (key, tile) in &self.loaded.tiles {
+            let from = self.from("tiles", key);
+            if let TileType::Solid(sprite) = &tile.tile_type {
+                self.sprite(&from, "tile_type", sprite);
+            }
+        }
+    }
+
+    /// A weapon's `moveset` isn't checked: nothing reads movesets yet.
+    fn items(&mut self) {
+        for (key, item) in &self.loaded.items {
+            let from = self.from("items", key);
+            self.sprite(&from, "sprite", &item.sprite);
+            self.needs(&from, "palette", &["palette"], &item.palette);
+            if let ItemType::Weapon(weapon) = &item.item_type {
+                self.sprite(&from, "item_type.sprite", &weapon.sprite);
+            }
+        }
+    }
+
+    fn palettes(&mut self) {
+        for (key, palette) in &self.loaded.palette {
+            let from = self.from("palette", key);
+            for (name, color) in &palette.colors {
+                self.needs(&from, &format!("colors.{name}"), &["hexcolor"], color);
+            }
+            if palette.thresholds.is_empty() {
+                self.report(&from, "`thresholds` is empty".to_string(), Vec::new());
+            }
+            for (_, name) in &palette.thresholds {
+                if !palette.colors.contains_key(name) {
+                    let message = format!("`thresholds` needs `{name}`, which isn't in `colors`");
+                    self.report(&from, message, palette.find_similar(name, SUGGESTIONS));
+                }
+            }
+            if let Some(background) = &palette.background {
+                self.needs(&from, "background", &["threepatch"], background);
+                self.three_patch(&from, "background", background);
+            }
+        }
+    }
+
+    fn modular_sprites(&mut self) {
+        for (key, sprite) in &self.loaded.modularsprite {
+            let from = self.from("modularsprite", key);
+            if sprite.layers.is_empty() {
+                self.report(&from, "`layers` is empty".to_string(), Vec::new());
+            }
+            for layer in &sprite.layers {
+                self.layer(&from, layer);
+            }
+        }
+        for (key, layer) in &self.loaded.modularspritelayer {
+            let from = self.from("modularspritelayer", key);
+            self.layer(&from, layer);
+        }
+    }
+
+    /// The base has to be a PNG: a modular sprite isn't baked from another.
+    fn layer(&mut self, from: &From, layer: &ModularSpriteLayer) {
+        self.needs(from, "base", &[SPRITES], &layer.base);
+        self.needs(from, "palette", &["palette"], &layer.palette);
+    }
+
+    fn screens(&mut self) {
+        for (key, screen) in &self.loaded.uiscreen {
+            let from = self.from("uiscreen", key);
+            self.window(&from, "window", &screen.window);
+            self.widgets(&from, &screen.widgets);
+        }
+    }
+
+    fn window(&mut self, from: &From, field: &str, window: &WindowType) {
+        match window {
+            WindowType::Ui(window) => self.three_patch(from, field, &window.sprite),
+            WindowType::Background(sprite) => self.sprite(from, field, sprite),
+            WindowType::None => {}
+        }
+    }
+
+    /// The looks are those that `iter_widgets` in `game` draws.
+    fn widgets(&mut self, from: &From, widgets: &WidgetList) {
+        for widget in &widgets.list {
+            match &widget.kind {
+                WidgetKind::TextButton { action, slice, .. } => {
+                    self.action(from, action);
+                    for look in ["normal", "hover", "pressed"] {
+                        if let Some(slice) = slice {
+                            self.three_patch(from, "slice", &format!("{slice}/{look}"));
+                        }
+                    }
+                }
+                WidgetKind::SpriteButton { action, sprite } => {
+                    self.action(from, action);
+                    for look in ["normal", "hover", "pressed"] {
+                        self.sprite(from, "sprite", &format!("{sprite}/{look}"));
+                    }
+                }
+                WidgetKind::InventorySlot { sprite, .. } => {
+                    for look in ["normal", "hover"] {
+                        if let Some(sprite) = sprite {
+                            self.three_patch(from, "sprite", &format!("{sprite}/{look}"));
+                        }
+                    }
+                }
+                WidgetKind::Group {
+                    widgets,
+                    background_type,
+                } => {
+                    self.window(from, "background_type", background_type);
+                    self.widgets(from, widgets);
+                }
+            }
+        }
+    }
+
+    fn action(&mut self, from: &From, action: &UiAction) {
+        if let UiAction::OpenMenu(screen) = action {
+            self.needs(from, "action", &["uiscreen"], screen);
+        }
+    }
+
+    /// A body and its parts, each in its own file.
+    fn bodies(&mut self) {
+        let loaded = self.loaded;
+        for (key, body) in &loaded.kinematics {
+            let from = self.from("kinematics", key);
+            self.needs(&from, "torso", &["torso"], &body.torso);
+            if let Some(head) = &body.head {
+                self.needs(&from, "head", &["head"], head);
+            }
+            self.needs(&from, "leg_set", &["legset"], &body.leg_set);
+            for arms in &body.arm_pairs {
+                self.needs(&from, "arm_pairs", &["armpair"], arms);
+            }
+            for limb in &body.other_limbs {
+                self.needs(&from, "other_limbs", &["limb"], limb);
+            }
+        }
+        for (key, legs) in &loaded.legset {
+            let from = self.from("legset", key);
+            for leg in &legs.legs {
+                self.needs(&from, "legs", &["limb"], leg);
+            }
+        }
+        for (key, pair) in &loaded.armpair {
+            let from = self.from("armpair", key);
+            for arm in [&pair.arms.0, &pair.arms.1] {
+                self.needs(&from, "arms", &["limb"], arm);
+            }
+        }
+        for (key, limb) in &loaded.limb {
+            let from = self.from("limb", key);
+            self.needs(&from, "upper", &["segment"], &limb.upper);
+            self.needs(&from, "lower", &["segment"], &limb.lower);
+            self.needs(&from, "connection", &["joint"], &limb.connection);
+            self.needs(&from, "bend", &["joint"], &limb.bend);
+        }
+
+        let torsos = loaded.torso.iter().map(|(k, v)| ("torso", k, &v.sprite));
+        let heads = loaded.head.iter().map(|(k, v)| ("head", k, &v.sprite));
+        let segments = loaded
+            .segment
+            .iter()
+            .map(|(k, v)| ("segment", k, &v.sprite));
+        let joints = loaded.joint.iter().map(|(k, v)| ("joint", k, &v.sprite));
+        for (registry, key, sprite) in torsos.chain(heads).chain(segments).chain(joints) {
+            let from = self.from(registry, key);
+            self.sprite(&from, "sprite", sprite);
+        }
+    }
 }

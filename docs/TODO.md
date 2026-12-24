@@ -6,7 +6,7 @@ Progress = done steps / total steps in the todo file (rough).
 
 | Todo | Added | Progress | File |
 | --- | --- | --- | --- |
-| Headless tools: `--check assets` reports every asset that doesn't parse or points at something missing | 2026-12-22 | 2/8 | [todo/data-asset-check.md](todo/data-asset-check.md) |
+| Headless tools: `--check assets` reports every asset that doesn't parse or points at something missing | 2026-12-22 | 3/8 | [todo/data-asset-check.md](todo/data-asset-check.md) |
 | Headless tools: the simulation steps at a fixed tick, apart from input and drawing, so a run can be repeated | 2026-12-22 | 1/10 | [todo/main-loop-fixed-tick.md](todo/main-loop-fixed-tick.md) |
 | Headless tools: `--headless --ticks N` runs the simulation with no window and prints the state | 2026-12-22 | 1/11 | [todo/headless-render-sim-run.md](todo/headless-render-sim-run.md) |
 | Headless tools: small named test scenes, shared by tests, headless runs and the window | 2026-12-22 | 0/7 | [todo/debug-tools-test-scenes.md](todo/debug-tools-test-scenes.md) |

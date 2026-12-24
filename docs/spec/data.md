@@ -44,6 +44,21 @@ The extension decides first: `png` is a sprite (made in `render`), `wav` and `og
 
 `get` returns an `Option`. Code that can't go on without the asset calls `global_panic!`, which names the key and suggests the three closest ones.
 
+### The check
+
+`check_assets` lists what is wrong with the files, one `AssetProblem` each:
+
+- A file that doesn't parse. What refers to it isn't a second problem.
+- A key that no file gives, in any field that names another asset:
+  - a tile's sprite, an item's `sprite` and `palette`, and a weapon's `sprite`
+  - a palette's `colors`, and its `background`, which needs a three-patch and its textures. The names in its `thresholds` have to be in its `colors`
+  - a modular sprite's bases, which have to be PNGs, and palettes
+  - a screen's windows, each look of its widgets that is drawn ([menus](menus.md#widgets)), and the screen that `OpenMenu` names
+  - every part and sprite of a body ([kinematics](kinematics.md#the-files))
+- A palette with no `thresholds`, or a modular sprite with no `layers`.
+
+It doesn't decode PNGs or the font: one that is broken still stops the game at start. Keys written in the code aren't checked either.
+
 ## Interfaces
 
 - **`assets::init() -> Vec<AssetError>`**: fills every registry. Needs no window.
@@ -68,11 +83,11 @@ The extension decides first: `png` is a sprite (made in `render`), `wav` and `og
 - **A file that doesn't parse** is reported and left out; the game goes on until something needs it.
 - **`init` called twice:** the first call wins, with a warning per registry.
 - **Two files with one key and kind:** the one read later wins, with no message.
-- **References between assets** (an item's `sprite`, a tile's texture) aren't checked at start ([data-asset-check](../todo/data-asset-check.md)).
+- **A reference to a missing asset** isn't noticed at start, only by [the check](#the-check). In the game it is usually a panic when something first draws it.
 
 ## Deferred
 
-None.
+- A weapon's `moveset` isn't checked: nothing reads movesets yet, and there are none. The check should cover it once combat does.
 
 ## Rationale
 

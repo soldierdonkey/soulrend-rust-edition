@@ -22,7 +22,7 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 
 `load` parses a list of files and touches no registry. `init` loads the embedded ones and fills the registries. It returns the files that failed to parse; `game` prints them.
 
-`check_assets` loads the embedded files again and returns every `AssetProblem` in them. It needs no `init`, and its tests give it files in memory.
+`check_assets` loads the embedded files again and returns every `AssetProblem` in them. It needs no `init`, and its tests give it files in memory. `load` notes the registry, key and path of every file in `KeySource`s, so the check knows which keys exist, those of files that don't parse included. A type with a new field that holds a key needs a line in `check.rs`.
 
 ## Config / tunables
 
@@ -45,7 +45,7 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 
 ## Changes
 
-- 2026-12-23: `check_assets` lists what is wrong with the asset files.
+- 2026-12-23: `check_assets` lists what is wrong with the asset files: those that don't parse, and references to keys that don't exist.
 - 2026-12-23: `levenshtein` gives equal strings a distance of zero, and counts a changed letter once. `closest` picks the suggestions for every registry and for a palette's colours, in the same order every time.
 - 2026-12-22: the loader reads RON beside JSON, with the new dependency `ron`. `AssetError` gives the file's path as well as its key.
 - 2026-12-22: `FONT_SIZE` 64 to 32, and `LINE_HEIGHT` and `PROMPT_FONT_SIZE` added, for the new font ([rendering](rendering.md)).
