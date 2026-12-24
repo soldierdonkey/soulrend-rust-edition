@@ -1,4 +1,5 @@
 use sim::instance::Instance;
+use sim::player::Actions;
 
 // The enum must be public, and its variants are automatically public
 // One exists at a time, so the size difference costs nothing.
@@ -12,10 +13,15 @@ pub enum GameState {
 
 pub struct InGameState {
     pub instance: Instance,
+    /// What the player asks for, from the keyboard.
+    pub actions: Actions,
 }
 
 impl InGameState {
     pub fn new(instance: Instance) -> Self {
-        Self { instance }
+        Self {
+            instance,
+            actions: Actions::new(),
+        }
     }
 }

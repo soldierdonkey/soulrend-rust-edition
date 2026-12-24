@@ -14,7 +14,7 @@ The main loop reads input, updates and draws the current game state on the canva
 
 - **`Runtime`** (`game`): `current_state: GameState`.
 - **`GameState`** (`game`): `MainMenu`, `InstanceManager`, `InstanceCreator` or `InGame(InGameState)`.
-- **`InGameState`** (`game`): `instance: Instance`, the simulation's whole state ([world](world.md#model)).
+- **`InGameState`** (`game`): `instance: Instance`, the simulation's whole state ([world](world.md#model)), and `actions: Actions`, what the player asks for.
 - **`Inputs`** (`game`): one frame's keyboard and mouse. `mouse_position` is in canvas pixels, `mouse_down` is the left button held and `mouse_released` the left button let go since the last frame. `keys_down` and `keys_pressed` are the `Key`s held and just pressed.
 - **`Key`** (`game`): a key the game uses, named by its place on a US keyboard.
 - **`InputState`** (`game`): the keyboard and mouse between frames, from which each frame's `Inputs` is made.
@@ -30,12 +30,12 @@ If the window or the graphics device can't be opened, the game prints why on std
 ### The frame
 
 1. Turn what the keyboard and mouse did since the last frame into an `Inputs`, once, and set the debug flag if Period was pressed. The rest of the frame is handed that `Inputs`.
-2. Run the current state, which updates and draws on the canvas in one call.
+2. Run the current state, which updates and draws on the canvas. A menu does both in one call.
 3. Draw the canvas to the window, scaled to fit and centred, with black bars, and wait for the display to take it (vsync).
 
 The frame time is from the start of the last frame to the start of this one. The first frame counts as a 60th of a second. While the window is hidden, step 3 is left out and the game goes on: a timer starts a frame a 60th of a second after the last one ended.
 
-In game, step 2 is: turn the `Inputs` into `Actions`, move the player by the frame time, draw the scene centred on the player, then the player.
+In game, step 2 is three calls on `InGameState`. `read_inputs` turns the `Inputs` into `Actions`. `advance` moves the player by the frame time, and needs no graphics device. `draw` draws the scene centred on the player, then the player, and changes nothing.
 
 ### Game states
 

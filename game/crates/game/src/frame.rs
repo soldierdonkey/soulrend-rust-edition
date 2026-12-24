@@ -48,9 +48,20 @@ pub fn draw_frame(
             instance_creator(game, &mut canvas, inputs);
         }
         GameState::InGame(in_game_state) => {
-            in_game_state.in_game(&mut canvas, inputs, frame_time);
+            in_game_state.read_inputs(inputs);
+            in_game_state.advance(frame_time);
+            in_game_state.draw(&mut canvas);
             if debug_frame() {
-                println!("[Player] => {:#?}", in_game_state.instance.player)
+                let player = &in_game_state.instance.player;
+                let movement = &player.creature.movement;
+                println!(
+                    "Player velocity: x={}, y={}, Player position: x={}, y={}",
+                    movement.velocity.x,
+                    movement.velocity.y,
+                    movement.position.x,
+                    movement.position.y
+                );
+                println!("[Player] => {player:#?}")
             }
             draw_line_of_text(
                 &mut canvas,

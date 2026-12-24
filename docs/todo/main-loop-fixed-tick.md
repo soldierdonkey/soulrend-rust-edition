@@ -4,7 +4,7 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 
 - **Feature:** `main-loop` ([doc](../features/main-loop.md))
 - **Added:** 2026-12-22
-- **Progress:** 3/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 4/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** the same actions give the same positions at any frame rate, a test shows it, and play looks as smooth as before.
 
 ## Steps
@@ -12,7 +12,7 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 - [x] Settle the tick rate: 60 Hz (the Tick row in [decisions](../decisions.md#decisions)).
 - [x] Add `sim::step`: one tick over a simulation state in `sim` (the player and the environment), given `Actions`. Move that state out of `InGameState`, which keeps it as a field.
 - [x] Move the making of a new instance out of `instance_creator` into `sim`, so the menu and a headless run make the same one.
-- [ ] Split `in_game` into reading input, stepping, and drawing.
+- [x] Split `in_game` into reading input, stepping, and drawing.
 - [ ] Run ticks from an accumulator in the main loop. Cap the ticks in one frame and drop the rest, so a stall doesn't snowball.
 - [ ] Keep a press that falls between two ticks: `dash` is `inputs.is_pressed(Key::R)`, true for one frame only.
 - [ ] Draw between the last two ticks by the accumulator's remainder, so motion is smooth at any frame rate.

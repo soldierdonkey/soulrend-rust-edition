@@ -47,7 +47,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | main-loop | `game/crates/game/src/config.rs` | The window's settings |
 | main-loop | `game/crates/game/src/runtime.rs` | `Runtime`, `Inputs`, `Key`, and where the canvas sits in the window |
 | main-loop | `game/crates/game/src/state.rs` | `GameState` and `InGameState` |
-| main-loop | `game/crates/game/src/in_game.rs` | One frame of play: input, movement, drawing |
+| main-loop | `game/crates/game/src/in_game.rs` | A frame of play: reading input, advancing, drawing |
 | main-loop | `game/crates/sim/src/step.rs`, `game/crates/sim/src/step/tests.rs` | `sim::step`, one tick of the simulation, and its tests |
 | main-loop | `game/crates/game/src/controls.rs` | `Inputs` into `Actions` |
 | main-loop | `game/crates/game/src/app/tests.rs`, `game/crates/game/src/frame/tests.rs`, `game/crates/game/src/input_state/tests.rs`, `game/crates/game/src/runtime/tests.rs`, `game/crates/game/src/controls/tests.rs` | Their tests |

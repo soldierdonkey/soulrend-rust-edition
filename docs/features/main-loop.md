@@ -15,7 +15,7 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 - `game/crates/game/src/runtime.rs`: `Runtime`, `Inputs`, `Key`, and where the canvas sits in the window (`letterbox`)
 - `game/crates/game/src/runtime/tests.rs`: tests of window positions on the canvas
 - `game/crates/game/src/state.rs`: `GameState` and `InGameState`
-- `game/crates/game/src/in_game.rs`: one frame of play: input, movement, drawing
+- `game/crates/game/src/in_game.rs`: a frame of play in three calls: `read_inputs`, `advance` and `draw`
 - `game/crates/sim/src/step.rs`: `sim::step`, one tick of the simulation, and `TICK_TIME`
 - `game/crates/sim/src/step/tests.rs`: its tests
 - `game/crates/game/src/controls.rs`: `Inputs` into `Actions`
@@ -31,7 +31,7 @@ When the loop ends, `exiting` drops `OpenGame`, and the surface with it, while t
 
 winit reports keys and the mouse as events. `InputState` collects them, and makes one `Inputs` for each frame, which is handed down as `&Inputs`. A test can build an `Inputs` by hand, or give `InputState` keys and positions.
 
-`draw_frame` matches on `GameState`. Each state's function updates and draws in one call and may replace the state. It needs a `Painter` but no window, so tests and headless runs can call it and read the canvas back with `Gpu::read`.
+`draw_frame` matches on `GameState`. Each menu's function updates and draws in one call and may replace the state. Play is `InGameState::read_inputs`, `advance` and `draw`, in that order. It needs a `Painter` but no window, so tests and headless runs can call it and read the canvas back with `Gpu::read`.
 
 ## Config / tunables
 
@@ -51,6 +51,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-23: `in_game` is split into `read_inputs`, `advance` and `draw`, so play can go on without drawing. The Period key now prints the player after the frame's movement; its first line used to be from before it. Nothing a player sees changed.
 - 2026-12-23: added `sim::step`, one tick over an `Instance`. The game doesn't call it yet.
 - 2026-12-23: `InGameState` holds an `Instance` ([world](world.md)) in place of a `Player` and an `Environment`. Behaviour is unchanged.
 - 2026-12-23: `main` parses the command line before anything else ([headless-render](headless-render.md)).
@@ -62,7 +63,6 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Gotchas
 
-- `in_game` updates and draws together, so it needs a graphics driver even when nobody looks at the picture ([main-loop-fixed-tick](../todo/main-loop-fixed-tick.md)).
 - The game hasn't been run on Windows or Linux since the move to winit. What `app.rs` does for a minimised window on Windows, and for Wayland, comes from winit's source.
 - On macOS, Cmd+Q ends the process inside winit, so nothing after `app::run` happens; `exiting` still does. The close button does return from it.
 - On macOS a panic can't pass through the code that calls `resumed`: the process would abort. So `resumed` catches one, and `run` carries it on.
