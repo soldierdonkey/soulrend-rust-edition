@@ -171,6 +171,17 @@ fn a_script_jumps_the_gap() {
 }
 
 #[test]
+fn a_replay_from_another_build_plays_with_a_warning() {
+    let path = folder("other_build").join("old.ron");
+    fs::write(&path, "(version: 1, build: \"old\", ticks: 5)").unwrap();
+    let output = game(&["--headless", "--script", path.to_str().unwrap()]);
+    assert_eq!(output.status.code(), Some(0));
+    assert!(text(&output.stdout).contains("tick:5,"));
+    let warning = "was recorded with build old, and this is build ";
+    assert!(text(&output.stderr).contains(warning));
+}
+
+#[test]
 fn a_script_that_cant_be_read_is_named() {
     let folder = folder("bad_script");
     let version_2 = folder.join("2.ron");

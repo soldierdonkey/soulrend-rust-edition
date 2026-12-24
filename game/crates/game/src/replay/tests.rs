@@ -84,6 +84,18 @@ fn another_version_is_refused_even_with_new_fields() {
 }
 
 #[test]
+fn only_another_build_is_worth_a_warning() {
+    let other = |build: &str| {
+        let replay = Replay::parse(&format!("(version: 1, {build} ticks: 1)")).unwrap();
+        replay.other_build().map(str::to_string)
+    };
+    assert_eq!(other(""), None);
+    assert_eq!(other(&format!("build: \"{BUILD}\",")), None);
+    assert_eq!(other("build: \"abc\","), Some("abc".to_string()));
+    assert_eq!(BUILD.len(), 16);
+}
+
+#[test]
 fn a_bad_script_says_what_is_wrong() {
     let cases = [
         ("ticks: 1", "missing field"),

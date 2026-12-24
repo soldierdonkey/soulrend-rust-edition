@@ -19,11 +19,17 @@ use sim::test_scenes::{self, TestScene};
 /// same thing.
 const VERSION: u32 = 1;
 
+/// This build, from `build.rs`. Two with the same one play a replay the same.
+const BUILD: &str = env!("GAME_BUILD");
+
 /// What a run was given. Ticks count from 1: `Instance::tick` after the step.
 #[derive(Debug, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct Replay {
     version: u32,
+    /// The `BUILD` it was recorded with. A script written by hand has none.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    build: Option<String>,
     /// The name of a test scene. `None` is a new instance, as the menus make.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     scene: Option<String>,
@@ -118,6 +124,11 @@ impl Replay {
         Ok(())
     }
 
+    /// The build it was recorded with, if it isn't this one.
+    fn other_build(&self) -> Option<&str> {
+        self.build.as_deref().filter(|build| *build != BUILD)
+    }
+
     fn scene(&self) -> Option<&'static TestScene> {
         self.scene.as_deref().and_then(test_scenes::get)
     }
@@ -134,7 +145,7 @@ pub struct Playback {
 }
 
 impl Playback {
-    /// Reads the file. It ends with the replay, or at `ticks` if that is later.
+    /// Reads the file, and warns on stderr if another build recorded it. It ends with the replay, or at `ticks` if that is later.
     pub fn load(path: &Path, ticks: Option<u32>) -> Result<Self, String> {
         let replay = fs::read_to_string(path)
             .map_err(|error| error.to_string())
@@ -142,6 +153,13 @@ impl Playback {
             .map_err(|error| {
                 format!("Replay Error: Could not read '{}': {error}", path.display())
             })?;
+        if let Some(build) = replay.other_build() {
+            eprintln!(
+                "Replay Warning: '{}' was recorded with build {build}, and this is build \
+                 {BUILD}, so it may play differently.",
+                path.display()
+            );
+        }
         Ok(Self::new(replay, ticks))
     }
 

@@ -62,6 +62,7 @@ This one jumps the gap (`game/crates/game/tests/scripts/jump_the_gap.ron`):
 | Field | Meaning | Left out |
 | --- | --- | --- |
 | `version` | The format's version, 1. A file of another version is refused | an error |
+| `build` | [The build](#the-build) it was recorded with | no warning about another build |
 | `scene` | A [test scene](#test-scenes)'s name | a new instance |
 | `ticks` | How many ticks it lasts | an error |
 | `inputs` | A list of `(tick, actions)`, in the order of their ticks | nothing is asked for |
@@ -74,6 +75,12 @@ The fields of `actions` are those of [`Actions`](movement.md#model), and one tha
 - **After `ticks`, everything is let go**, if `--ticks` makes the run longer. A lower `--ticks` doesn't cut it short.
 
 A field with an unknown name, a tick out of order or past the end, and an unknown scene are errors that say where they are.
+
+#### The build
+
+A replay is exact on the build it was recorded with, on the same kind of machine. Played on another, it can end differently, so there is a warning on stderr, and the run goes on: whether a bug is gone after a fix is a good thing to ask of a replay.
+
+The build is a hash, made when the game is compiled, of what decides how a run goes: the sources of `data` and `sim` without their tests, the assets, the dependencies' versions, the toolchain, the system and the processor. A change to drawing or menus is the same build, and so are debug and release.
 
 ### The overlay
 
