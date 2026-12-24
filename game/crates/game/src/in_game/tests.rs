@@ -76,7 +76,7 @@ fn a_stall_doesnt_pass_the_player_through_a_tile() {
     const STALL: f32 = 0.1;
     assets::init();
     let params = Params::for_tests();
-    let mut scene = Scene::new("a".into(), "b".into(), "c".into(), (20, 40));
+    let mut scene = Scene::new("a".into(), "b".into(), "c".into(), &params.terrain);
     scene.tiles = SceneMap::new(20, 40);
     for tile in &mut scene.tiles.tiles[20] {
         tile.update("test:grass".to_string());

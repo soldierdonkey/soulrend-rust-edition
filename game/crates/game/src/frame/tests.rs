@@ -596,7 +596,8 @@ fn an_action_that_cant_be_carried_out_is_named() {
 #[test]
 fn a_tile_is_drawn_at_its_place_in_the_view() {
     let (gpu, painter) = graphics();
-    let mut scene = Scene::new("a".into(), "b".into(), "c".into(), (20, 12));
+    let terrain = Params::for_tests().terrain;
+    let mut scene = Scene::new("a".into(), "b".into(), "c".into(), &terrain);
     scene.tiles = SceneMap::new(20, 12);
     scene.tiles.tiles[6][5] = Tile::new("test:grass".into(), 5, 6, TILE_SIZE);
     for (centre, expected) in [

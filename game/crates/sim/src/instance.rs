@@ -24,7 +24,7 @@ impl Instance {
             "first_scene".to_string(),
             "First Scene".to_string(),
             "This is the first scene.".to_string(),
-            (100, 50),
+            &params.terrain,
         );
         Self::with_scene(scene, params)
     }

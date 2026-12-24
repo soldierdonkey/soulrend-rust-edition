@@ -11,6 +11,7 @@ Instances, worlds, scenes and tiles, and the hills generator. Behaviour is in th
 - `game/crates/sim/src/scene/tests.rs`: its tests, which are about [movement](movement.md#tests)
 - `game/crates/sim/src/tile.rs`: `Tile` and `TileData`
 - `game/crates/sim/src/terrain.rs`, `game/crates/sim/src/terrain/hills.rs`: `generate_hills`
+- `game/crates/sim/src/terrain/hills/tests.rs`: its tests
 - `game/crates/data/src/tiles.rs`: `TileType` and `TileRegistryData`
 - `game/assets/test/tiles/`, `game/assets/utility/tiles/`: the tiles
 
@@ -20,20 +21,27 @@ Instances, worlds, scenes and tiles, and the hills generator. Behaviour is in th
 
 ## Config / tunables
 
-| Key | File | Default | Effect |
-| --- | --- | --- | --- |
-| `player.start` | `game/assets/config/params.ron` | in the file | Where a new player starts. It has to be clear of the terrain |
-| `frequency` | `game/crates/sim/src/terrain/hills.rs` | 0.09 | Lower is wider hills |
-| `amplitude` | `game/crates/sim/src/terrain/hills.rs` | 10 blocks | Hill height |
-| `base_height` | `game/crates/sim/src/terrain/hills.rs` | 10 blocks | Mean ground level, from the top |
+The values are in the file, and only there ([data](data.md#how-it-works)).
+
+| Key | File | Effect |
+| --- | --- | --- |
+| `player.start` | `game/assets/config/params.ron` | Where a new player starts. It has to be clear of the terrain |
+| `terrain.size` | `game/assets/config/params.ron` | A scene's width and height |
+| `terrain.seed` | `game/assets/config/params.ron` | Which hills |
+| `terrain.octaves` | `game/assets/config/params.ron` | Layers of detail |
+| `terrain.frequency` | `game/assets/config/params.ron` | Lower is wider hills |
+| `terrain.amplitude` | `game/assets/config/params.ron` | Higher is taller hills |
+| `terrain.base_height` | `game/assets/config/params.ron` | Mean ground level, from the top |
 
 ## Tests
 
+- `terrain/hills/tests.rs`: each terrain value changes the map, and where the ground is.
 - `instance/tests.rs`: what a new instance holds, and that its player is posed standing before its first step.
 - [movement](movement.md)'s tests build a `SceneMap`.
 
 ## Changes
 
+- 2026-12-24: the terrain's numbers are in [the params file](../spec/data.md#the-params-file), and `Scene::new` and `generate_hills` take them as `TerrainParams`. `HillType` is gone: nothing selected its second set, whose numbers are in a comment in the file. The hills are the same.
 - 2026-12-24: whatever makes an `Instance` is given `Params`, and the player starts at `player.start` ([data](data.md)). It is the same place as before.
 - 2026-12-23: added `SceneMap::solid_tiles_near`, and `Movement` uses `SceneMap::handle_collisions` ([movement](movement.md)).
 - 2026-12-23: added `Instance::starting_in`, a test scene or a new instance ([debug-tools](debug-tools.md)).

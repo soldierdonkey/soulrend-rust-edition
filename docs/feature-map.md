@@ -68,7 +68,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | world | `game/crates/sim/src/scene.rs` | `Scene` and `SceneMap`, with collision for any box |
 | movement | `game/crates/sim/src/scene/tests.rs` | Which tiles a collision looks at |
 | world | `game/crates/sim/src/tile.rs` | `Tile` and `TileData` |
-| world | `game/crates/sim/src/terrain.rs`, `game/crates/sim/src/terrain/hills.rs` | `generate_hills` |
+| world | `game/crates/sim/src/terrain.rs`, `game/crates/sim/src/terrain/hills.rs`, `game/crates/sim/src/terrain/hills/tests.rs` | `generate_hills`, and its tests |
 | world | `game/crates/data/src/tiles.rs` | `TileType` and `TileRegistryData` |
 | world | `game/assets/test/tiles/`, `game/assets/utility/tiles/` | The tiles |
 | kinematics | `game/crates/data/src/kinematics.rs`, `game/crates/data/src/kinematics/tests.rs` | The registry types and their tests |

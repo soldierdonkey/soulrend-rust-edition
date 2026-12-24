@@ -45,7 +45,7 @@ The extension decides first: `png` is a sprite (made in `render`), `wav` and `og
 
 `game/assets/config/params.ron` holds the numbers that set how the game plays and how its text is laid out. What each one does, and its unit, is in a comment beside it.
 
-`terrain`, `text`, `tooltip` and `prompts` aren't read yet: the code still has its own copy of them, with the same values, until [data-params-file](../todo/data-params-file.md) is done.
+`text`, `tooltip` and `prompts` aren't read yet: the code still has its own copy of them, with the same values, until [data-params-file](../todo/data-params-file.md) is done.
 
 There is no global. Whatever needs a number is given `Params`, or the group it needs, so a test can use its own. Tests use `Params::for_tests`, which reads `game/crates/data/test_values/params.ron`: values that stay the same when the game is tuned.
 

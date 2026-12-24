@@ -1,4 +1,5 @@
 use data::consts::TILE_SIZE;
+use data::params::TerrainParams;
 use glam::Vec2;
 
 use crate::rect::Rect;
@@ -14,13 +15,18 @@ pub struct Scene {
     pub tiles: SceneMap,
 }
 impl Scene {
-    pub fn new(scene_id: String, name: String, description: String, size: (u32, u32)) -> Self {
+    pub fn new(
+        scene_id: String,
+        name: String,
+        description: String,
+        terrain: &TerrainParams,
+    ) -> Self {
         Self {
             scene_id,
             name,
             description,
             starts: Vec::new(),
-            tiles: generate_hills(size.0 as usize, size.1 as usize, 3),
+            tiles: generate_hills(terrain),
         }
     }
     pub fn add_start(&mut self, position: (u32, u32)) {

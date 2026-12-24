@@ -23,7 +23,7 @@ fn a_new_player_starts_on_the_ground_and_not_in_it() {
     const DT: f32 = 1.0 / 60.0;
     assets::init();
     let params = Params::embedded().unwrap();
-    let map = Scene::new("a".into(), "b".into(), "c".into(), (100, 50)).tiles;
+    let map = Scene::new("a".into(), "b".into(), "c".into(), &params.terrain).tiles;
     for direction in [Direction::None, Direction::Right, Direction::Left] {
         let mut player = Player::new(&params);
         let start = player.creature.movement.position;

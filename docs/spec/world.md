@@ -24,11 +24,11 @@ The world is the hierarchy from an instance down to its tiles, and the generator
 
 ### Generation
 
-`Scene::new` fills its map with `generate_hills(width, height, seed)`: a line of ground heights from four octaves of OpenSimplex noise, with `test:grass` below it and `utility:air` above. The seed is fixed at 3, so every scene of one size is the same. `HillType` has a second set of numbers, `Hills`, that nothing selects.
+`Scene::new` fills its map with `generate_hills(terrain)`, where `terrain` is that group of [the params](data.md#the-params-file). It makes a line of ground heights from `octaves` octaves of OpenSimplex noise, with `test:grass` below it and `utility:air` above. A height is `base_height` plus `amplitude` times the noise, which is between -1 and 1. `frequency` sets the scale of the noise and of the line through it, so it counts twice: halving it makes the hills four times as wide. The `seed` is in the params, so every scene is the same.
 
 ### A new instance
 
-`Instance::new` makes one world with one 100 x 50 scene. The player starts at `player.start`, which is on its ground, with a `test:iron_axe` in the head slot. `Instance::with_scene` makes the same from any scene, and `Instance::in_test_scene` from a [test scene](debug-tools.md#test-scenes), with the player at its start. Each is given [the params](data.md#the-params-file). They aren't part of the instance: every tick is given them again, and they stay the same for a whole run. The instance creator uses `Instance::new`, and so does anything else that runs the game, so they all start the same.
+`Instance::new` makes one world with one scene of `terrain.size` tiles. The player starts at `player.start`, which is on its ground, with a `test:iron_axe` in the head slot. `Instance::with_scene` makes the same from any scene, and `Instance::in_test_scene` from a [test scene](debug-tools.md#test-scenes), with the player at its start. Each is given [the params](data.md#the-params-file). They aren't part of the instance: every tick is given them again, and they stay the same for a whole run. The instance creator uses `Instance::new`, and so does anything else that runs the game, so they all start the same.
 
 ## Interfaces
 
@@ -40,7 +40,9 @@ The world is the hierarchy from an instance down to its tiles, and the generator
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
 | `player.start` | [the params file](data.md#the-params-file) | Where the top-left corner of a new player's hitbox is | blocks |
-| `frequency`, `amplitude`, `base_height` | literals in `generate_hills` | The width, height and mean level of the hills | per block, blocks, blocks |
+| `terrain.size` | same | The scene's width and height | tiles |
+| `terrain.seed`, `terrain.octaves` | same | Which hills, and their layers of detail | none |
+| `terrain.frequency`, `terrain.amplitude`, `terrain.base_height` | same | The width, height and mean level of the hills | per block, blocks, blocks |
 
 ## Edge cases
 
