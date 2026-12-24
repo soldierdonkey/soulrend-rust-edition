@@ -115,8 +115,8 @@ $ cargo run -q -- --headless --screen soulrend:inventory --mouse 400,210 --click
 ```
 
 - **The line** is a RON list of the [`UiAction`s](menus.md#model) that the frame of the click carried out, in order, and `[]` if there were none. `Tooltip` is one of them, since the mouse is over an item.
-- **If the click leaves the screen,** the picture is of what comes next. The main menu's play button gives the instance manager.
-- **An action that the menus don't handle yet** ([menus](menus.md#widgets)), such as the inventory's Close button, is a message that names it and exit code 1. Nothing goes to stdout, and no picture is saved.
+- **If the click leaves the screen,** the picture is of what comes next. The main menu's play button gives the instance manager, and the inventory's Close button gives play with no screen open.
+- **An action that the menus don't handle yet** ([menus](menus.md#widgets)), which no screen has today, is a message that names it and exit code 1. Nothing goes to stdout, and no picture is saved.
 
 ### Determinism
 

@@ -27,6 +27,9 @@ pub struct InGameState {
     pub tape: Tape,
     /// The middle of the view, in blocks. `None` follows the player.
     pub camera: Option<Vec2>,
+    /// The key of the screen that is open over play. It isn't part of the
+    /// instance, since the simulation doesn't know about screens.
+    pub open_screen: Option<String>,
 }
 
 impl InGameState {
@@ -38,6 +41,7 @@ impl InGameState {
             actions: Actions::new(),
             tape: Tape::Off,
             camera: None,
+            open_screen: None,
         }
     }
 }

@@ -54,9 +54,9 @@ pub fn draw_frame(
     canvas.finish();
 }
 
-/// Draws the screen with this key on `target`: over play if that is the current
-/// state, and by itself if not. No time passes. Returns the actions that it
-/// carried out.
+/// Draws the screen with this key on `target`: opened over play if that is the
+/// current state, and by itself if not. No time passes. Returns the actions that
+/// it carried out.
 pub fn draw_screen(
     game: &mut Runtime,
     painter: &Painter,
@@ -66,16 +66,24 @@ pub fn draw_screen(
 ) -> Vec<UiAction> {
     set_debug_frame(inputs.is_pressed(Key::Period));
     let mut canvas = Canvas::new(painter, &target.texture, BACKGROUND);
-    if matches!(game.current_state, GameState::InGame(_)) {
-        draw_state(game, &mut canvas, inputs, 0.0);
-    }
-    let actions = game.render_screen(&mut canvas, screen.to_string(), inputs);
+    let actions = if let GameState::InGame(in_game_state) = &mut game.current_state {
+        in_game_state.open_screen = Some(screen.to_string());
+        draw_state(game, &mut canvas, inputs, 0.0)
+    } else {
+        game.render_screen(&mut canvas, screen.to_string(), inputs)
+    };
     canvas.finish();
     actions
 }
 
-/// Updates the current state and draws it.
-fn draw_state(game: &mut Runtime, canvas: &mut Canvas, inputs: &Inputs, frame_time: f32) {
+/// Updates the current state and draws it. Returns the actions that a screen open
+/// over play carried out.
+fn draw_state(
+    game: &mut Runtime,
+    canvas: &mut Canvas,
+    inputs: &Inputs,
+    frame_time: f32,
+) -> Vec<UiAction> {
     match &mut game.current_state {
         GameState::MainMenu => {
             main_menu(game, canvas, inputs);
@@ -113,12 +121,16 @@ fn draw_state(game: &mut Runtime, canvas: &mut Canvas, inputs: &Inputs, frame_ti
                 PROMPT_FONT_SIZE,
                 RED,
             );
+            // Before Escape, since a screen may need the instance that it leaves.
+            let open_screen = in_game_state.open_screen.clone();
+            let actions = open_screen.map(|screen| game.render_screen(canvas, screen, inputs));
             if inputs.is_pressed(Key::Escape) {
                 game.open_instance_manager();
             }
-            // game.render_screen(canvas, "soulrend:inventory".to_string(), inputs);
+            return actions.unwrap_or_default();
         }
     }
+    vec![]
 }
 
 /// Draws the finished canvas as large as fits. What it doesn't cover keeps the

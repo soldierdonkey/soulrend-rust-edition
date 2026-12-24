@@ -25,6 +25,9 @@ const PLAY_BUTTON: Vec2 = vec2(960.0, 840.0);
 /// the same file.
 const PLAY_BUTTON_BOUNDS: [u32; 4] = [480, 720, 1439, 959];
 
+/// The middle of the inventory's Close button, by its file.
+const CLOSE_BUTTON: Vec2 = vec2(1080.0, 660.0);
+
 const GREEN: Color = Color::from_rgba(0, 255, 0, 255);
 const BLUE: Color = Color::from_rgba(0, 0, 255, 255);
 
@@ -54,6 +57,23 @@ fn pressing(key: Key) -> Inputs {
         keys_pressed: HashSet::from([key]),
         ..Default::default()
     }
+}
+
+/// The frame in which the left button is let go.
+fn click(mouse_position: Vec2) -> Inputs {
+    Inputs {
+        mouse_position,
+        mouse_released: true,
+        ..Default::default()
+    }
+}
+
+/// No key does this yet.
+fn open_inventory(game: &mut Runtime) {
+    let GameState::InGame(state) = &mut game.current_state else {
+        panic!("not in play");
+    };
+    state.open_screen = Some("soulrend:inventory".to_string());
 }
 
 /// In an instance that has just been made.
@@ -147,11 +167,6 @@ fn the_play_button_follows_the_mouse_and_opens_the_manager() {
     assert!(first_x < left && right < last_x);
     assert!(first_y < top && bottom < last_y);
 
-    let click = |mouse_position| Inputs {
-        mouse_position,
-        mouse_released: true,
-        ..Default::default()
-    };
     frame(&mut game, &click(vec2(10.0, 10.0)));
     assert!(matches!(game.current_state, GameState::MainMenu));
     frame(&mut game, &click(PLAY_BUTTON));
@@ -447,15 +462,9 @@ fn a_click_on_a_slot_is_recorded() {
         ..Runtime::new()
     };
     game.start(None);
+    open_inventory(&mut game);
     let target = new_canvas(painter);
-    let mut canvas = Canvas::new(painter, &target.texture, BLACK);
-    let inputs = Inputs {
-        mouse_position: vec2(400.0, 210.0),
-        mouse_released: true,
-        ..Default::default()
-    };
-    game.render_screen(&mut canvas, "soulrend:inventory".to_string(), &inputs);
-    canvas.finish();
+    draw_frame(&mut game, painter, &target, &click(vec2(400.0, 210.0)), 0.0);
     let GameState::InGame(state) = &game.current_state else {
         panic!("play ended");
     };
@@ -464,6 +473,107 @@ fn a_click_on_a_slot_is_recorded() {
     game.open_instance_manager();
     let mut playback = Playback::new(game.finished.unwrap(), None);
     assert_eq!(playback.instance().digest(), end);
+}
+
+/// The frame of the click still shows the inventory, and the next one is play as
+/// it was before.
+#[test]
+fn a_click_on_close_closes_the_inventory_and_play_goes_on() {
+    let (gpu, painter) = graphics();
+    let target = new_canvas(painter);
+    let mut game = playing();
+    let picture = |game: &mut Runtime, inputs: &Inputs| {
+        draw_frame(game, painter, &target, inputs, 0.0);
+        gpu.read(&target.texture)
+    };
+    let state = |game: &Runtime| {
+        let GameState::InGame(state) = &game.current_state else {
+            panic!("play ended");
+        };
+        let instance = &state.instance;
+        (state.open_screen.clone(), instance.tick, instance.digest())
+    };
+    let play = picture(&mut game, &Inputs::default());
+    let (_, tick, digest) = state(&game);
+
+    open_inventory(&mut game);
+    assert!(picture(&mut game, &click(vec2(10.0, 1070.0))) != play);
+    assert!(state(&game).0.is_some(), "a click beside it closed it");
+    assert!(picture(&mut game, &click(CLOSE_BUTTON)) != play);
+    assert_eq!(state(&game), (None, tick, digest));
+    assert!(picture(&mut game, &Inputs::default()) == play);
+    // With nothing open, a click there does nothing.
+    assert!(picture(&mut game, &click(CLOSE_BUTTON)) == play);
+    frame(&mut game, &Inputs::default());
+    assert_eq!(state(&game).1, tick + 1);
+}
+
+/// The player walks on under it, as with no screen.
+#[test]
+fn play_goes_on_under_an_open_screen() {
+    let walk = |open: bool| {
+        let mut game = playing();
+        if open {
+            open_inventory(&mut game);
+        }
+        for _ in 0..10 {
+            frame(&mut game, &pressing(Key::D));
+        }
+        let GameState::InGame(state) = &game.current_state else {
+            panic!("play ended");
+        };
+        assert_eq!(state.open_screen.is_some(), open);
+        state.instance.digest()
+    };
+    assert_eq!(walk(true), walk(false));
+}
+
+/// Alone, and in the frame of a click on Close or on a slot, which is carried out
+/// first.
+#[test]
+fn escape_leaves_an_instance_with_a_screen_open() {
+    graphics();
+    for (mouse, clicked, swaps) in [
+        (CLOSE_BUTTON, false, false),
+        (CLOSE_BUTTON, true, false),
+        (vec2(400.0, 210.0), true, true),
+    ] {
+        let mut game = Runtime {
+            recording: true,
+            ..Runtime::new()
+        };
+        game.start(None);
+        open_inventory(&mut game);
+        let inputs = Inputs {
+            mouse_position: mouse,
+            mouse_released: clicked,
+            ..pressing(Key::Escape)
+        };
+        let (_, painter) = graphics();
+        draw_frame(&mut game, painter, &new_canvas(painter), &inputs, 0.0);
+        assert!(matches!(game.current_state, GameState::InstanceManager));
+        let replay = game.finished.take().unwrap();
+        let instance = Playback::new(replay, None).instance();
+        assert_eq!(instance.player.inventory.mouse_slot.is_some(), swaps);
+
+        // The next instance starts with nothing open.
+        game.start(None);
+        let GameState::InGame(state) = &game.current_state else {
+            panic!("play hasn't started");
+        };
+        assert!(state.open_screen.is_none());
+    }
+}
+
+/// No screen has this action yet.
+#[test]
+#[should_panic(expected = "OpenMenu")]
+fn an_action_that_cant_be_carried_out_is_named() {
+    let (_, painter) = graphics();
+    let target = new_canvas(painter);
+    let mut canvas = Canvas::new(painter, &target.texture, BLACK);
+    let actions = [UiAction::OpenMenu("soulrend:inventory".to_string())];
+    playing().process_ui_action(&mut canvas, &actions, Vec2::ZERO);
 }
 
 /// The view is 15 blocks wide and a little over 8 high, and stays on the map.

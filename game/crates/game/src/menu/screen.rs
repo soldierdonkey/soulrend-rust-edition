@@ -95,7 +95,14 @@ impl Runtime {
                     data::global_panic!(gamestate input)
                 }
             }
-            _ => {
+            UiAction::CloseCurrentMenu => {
+                if let InGame(in_game_state) = &mut self.current_state {
+                    in_game_state.open_screen = None;
+                }
+                // Nothing is open over a menu, no worries
+            }
+            // No screen has this action yet.
+            UiAction::OpenMenu(_) => {
                 data::global_panic!(uiaction action);
             }
         });

@@ -17,13 +17,15 @@ Data-driven screens, their widgets and actions, and the instance screens. Behavi
 
 `render_screen` is on `Runtime` because a widget may need the player's inventory, and an action may change the game state.
 
+`draw_state` in `frame.rs` ([main-loop](main-loop.md)) draws the screen in `InGameState::open_screen` over play, and `CloseCurrentMenu` clears that field. `process_ui_action` names every `UiAction`, so a new one doesn't compile until it has an arm.
+
 ## Config / tunables
 
 None.
 
 ## Tests
 
-[main-loop](main-loop.md#tests)'s `frame/tests.rs` draws the three menu states with no window. It tests that the main menu's background reaches the corners, where the play button is drawn, its looks under the mouse, its click, and how high the instance manager's prompts are.
+[main-loop](main-loop.md#tests)'s `frame/tests.rs` draws the three menu states with no window. It tests that the main menu's background reaches the corners, where the play button is drawn, its looks under the mouse, its click, and how high the instance manager's prompts are. It tests a screen open over play too: a click on Close closes the inventory and leaves the instance as it was, play goes on under it, and Escape leaves with it open, after a click in the same frame. And it tests that `OpenMenu`, which nothing carries out, is named by the panic. No end-to-end test covers the message a headless run makes of that, since no screen has the action.
 
 `ui/tests.rs` tests which screens work only in play. [headless-render](headless-render.md#tests)'s tests draw both of today's screens through the program, with the mouse on a slot and on a button, and click on them.
 
@@ -31,6 +33,7 @@ No key opens the inventory in the game. To look at a screen, save it with `--scr
 
 ## Changes
 
+- 2026-12-23: Close in the inventory closes it, where it panicked. `InGameState::open_screen` holds the screen that is open over play, which nothing sets yet but tests and headless runs, so the game looks and behaves as before. Pictures were looked at: play after a click on Close, and the inventory open over a walking player with the debug overlay on. The window wasn't opened.
 - 2026-12-23: `UiAction` can be written as RON, for a headless click ([headless-render](headless-render.md)).
 - 2026-12-23: added `UiScreenRegistryData::needs_instance`, for a headless run that draws a screen ([headless-render](headless-render.md)).
 - 2026-12-23: a click on a slot prints only in a frame of the debug printout, so a headless run's stdout has only its result ([headless-render](headless-render.md)).
@@ -41,7 +44,3 @@ No key opens the inventory in the game. To look at a screen, save it with `--scr
 - 2026-12-22: the mouse and the keys come from `Inputs`, passed in ([main-loop](main-loop.md)), with behaviour unchanged.
 - 2026-12-22: buttons and prompts use the game's font ([rendering](rendering.md)). The inventory's Close button went from size 60 to 48.
 - 2026-12-22: moved into the workspace from the single crate, with behaviour unchanged. Layout became functions in `layout.rs`, since the types moved to `data`.
-
-## Gotchas
-
-- Clicking Close in the inventory panics. The fix is a todo: [menus-close-crash](../todo/menus-close-crash.md).

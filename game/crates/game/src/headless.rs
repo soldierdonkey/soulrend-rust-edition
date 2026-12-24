@@ -156,11 +156,13 @@ fn show_screen(
     // screen as it was before them.
     let actions = draw_screen(game, painter, canvas, screen, &input.frame(window));
     let after = input.frame(window);
-    if mem::discriminant(&game.current_state) == state {
-        draw_screen(game, painter, canvas, screen, &after);
-    } else {
-        // The click left the screen.
+    let in_play = matches!(game.current_state, GameState::InGame(_));
+    if in_play || mem::discriminant(&game.current_state) != state {
+        // Play draws the screen if it is still open. If not, or in another state,
+        // the click left it.
         draw_frame(game, painter, canvas, &after, 0.0);
+    } else {
+        draw_screen(game, painter, canvas, screen, &after);
     }
     Some(actions)
 }

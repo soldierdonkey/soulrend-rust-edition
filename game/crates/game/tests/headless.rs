@@ -356,20 +356,15 @@ fn a_click_that_leaves_the_screen_shows_what_comes_next() {
     assert_eq!(colours, HashSet::from([BACKGROUND, [229, 40, 56, 255]]));
 }
 
-/// The menus don't handle `CloseCurrentMenu` yet. When they do, this changes.
+/// What comes next is play, as a run of no ticks draws it.
 #[test]
-fn an_action_that_cant_be_carried_out_is_named() {
-    let path = folder("click_close").join("a.png");
-    let out = path.to_str().unwrap();
-    let args = ["--headless", "--screen", "soulrend:inventory", "--out", out];
-    let output = game(&[&args[..], &["--mouse", "1080,660", "--click"]].concat());
-    let stderr = text(&output.stderr);
-    assert_eq!(output.status.code(), Some(1), "{stderr}");
-    assert_eq!(text(&output.stdout), "");
-    assert!(stderr.contains("Screen Error: Could not draw 'soulrend:inventory'"));
-    assert!(stderr.contains("CloseCurrentMenu"), "{stderr}");
-    assert!(!stderr.contains("panicked"), "{stderr}");
-    assert!(!path.exists());
+fn clicking_close_shows_play_without_the_inventory() {
+    let folder = folder("click_close");
+    let args = ["--mouse", "1080,660", "--click"];
+    let (printed, closed) = screen("soulrend:inventory", &args, &folder.join("a.png"));
+    assert_eq!(actions(&printed), [UiAction::CloseCurrentMenu]);
+    let (_, play) = picture(&["--ticks", "0"], &folder.join("b.png"));
+    assert!(closed == play);
 }
 
 /// The play button is 960x240 about 960,840.
