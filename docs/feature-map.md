@@ -33,6 +33,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | architecture | `game/crates/data/Cargo.toml`, `game/crates/sim/Cargo.toml`, `game/crates/render/Cargo.toml`, `game/crates/game/Cargo.toml` | Each crate's manifest |
 | architecture | `game/crates/data/src/lib.rs`, `game/crates/sim/src/lib.rs`, `game/crates/render/src/lib.rs` | Each library's module list |
 | data | `game/crates/data/src/assets.rs` | The embedded folder, keys, `declare_registries!`, `init`, and the tests |
+| data | `game/crates/data/build.rs` | Rebuilds the crate when an asset file is added, changed or removed |
 | data | `game/crates/data/src/assets/registry.rs` | `Registry<T>` |
 | data | `game/crates/data/src/debug.rs` | `global_panic!` and the debug flag |
 | data | `game/crates/data/src/levenshtein.rs`, `game/crates/data/src/levenshtein/tests.rs` | The distance and the closest keys behind "Did you mean", and their tests |

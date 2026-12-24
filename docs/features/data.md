@@ -5,6 +5,7 @@ Embeds `game/assets/` in the binary and parses it into typed registries. Behavio
 ## Files
 
 - `game/crates/data/src/assets.rs`: the embedded folder, keys, `declare_registries!`, `init`, and the tests
+- `game/crates/data/build.rs`: rebuilds the crate when a file under `game/assets/` is added, changed or removed
 - `game/crates/data/src/assets/registry.rs`: `Registry<T>`
 - `game/crates/data/src/debug.rs`: `global_panic!` and the debug flag
 - `game/crates/data/src/levenshtein.rs`: `levenshtein` and `closest`, behind "Did you mean"
@@ -45,6 +46,7 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 
 ## Changes
 
+- 2026-12-23: cargo notices a new asset file, so nothing has to be touched to rebuild.
 - 2026-12-23: `cargo test` fails on any problem in the assets, and the check is in rule 7 of [AGENTS.md](../../AGENTS.md).
 - 2026-12-23: every data file parses: `test:iron_axe` and `soulrend:basic` are fixed.
 - 2026-12-23: `check_assets` lists what is wrong with the asset files: those that don't parse, that nothing reads or that share a key, and references to keys that don't exist.
@@ -55,4 +57,4 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 
 ## Gotchas
 
-- **A new asset file may not be noticed** by cargo, which tracks only the files already embedded. Touch `game/crates/data/src/assets.rs` to rebuild.
+- `include_dir` alone doesn't make cargo notice a new asset file. `build.rs` does: without it, `--check assets` passes over a file that was just added.
