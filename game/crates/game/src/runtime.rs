@@ -6,6 +6,7 @@ use sim::instance::Instance;
 use sim::test_scenes::TestScene;
 use winit::keyboard::KeyCode;
 
+use crate::replay::{Playback, Tape};
 use crate::state::{GameState, InGameState};
 
 #[cfg(test)]
@@ -21,11 +22,21 @@ impl Runtime {
         }
     }
 
-    /// In play from the first frame, with no menu before it.
-    pub fn in_test_scene(scene: &TestScene) -> Self {
-        Runtime {
-            current_state: GameState::InGame(InGameState::new(Instance::in_test_scene(scene))),
-        }
+    /// Starts play, in a test scene or in a new instance.
+    pub fn start(&mut self, scene: Option<&'static TestScene>) {
+        let game = InGameState::new(Instance::starting_in(scene));
+        self.current_state = GameState::InGame(game);
+    }
+
+    /// Starts a script.
+    pub fn play(&mut self, playback: Playback) {
+        let mut game = InGameState::new(playback.instance());
+        game.tape = Tape::Play(playback);
+        self.current_state = GameState::InGame(game);
+    }
+
+    pub fn script_is_over(&self) -> bool {
+        matches!(&self.current_state, GameState::InGame(game) if game.script_is_over())
     }
 }
 

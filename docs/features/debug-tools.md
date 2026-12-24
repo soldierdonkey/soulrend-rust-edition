@@ -18,7 +18,7 @@ The Period key's printout has no file of its own. Its flag is in [data](data.md)
 
 `test_scenes::get` finds a `TestScene` by name. `TestScene::scene` makes a `Scene` from its rows of characters, and `Instance::in_test_scene` ([world](world.md)) puts a new player at its start. A test that needs only the map calls `TestScene::map`.
 
-`--test-scene NAME` is parsed in `args.rs` ([headless-render](headless-render.md)), which looks the name up, so an unknown one is a bad command line. The scene goes to `headless::run`, or to `app::run`, whose first `Runtime` is then `Runtime::in_test_scene` ([main-loop](main-loop.md)).
+`--test-scene NAME` is parsed in `args.rs` ([headless-render](headless-render.md)), which looks the name up, so an unknown one is a bad command line. The scene goes to `headless::run`, or to `app::run`, whose first `Runtime` is then started by `Runtime::start` ([main-loop](main-loop.md)).
 
 To follow a walk into the wall, a line every 10 ticks:
 
@@ -33,6 +33,8 @@ To add a scene: an entry in `TEST_SCENES`, a test in `game/crates/sim/src/moveme
 `Playback::load` reads a file ([the format](../spec/debug-tools.md#replays)). `Replay::parse` reads the version alone first, so a file of another version is refused by its version and not by a field that this one doesn't know. `Replay::check` finds what parses but can't be played.
 
 `Playback::instance` makes what the replay starts from, and each `Playback::step` runs one tick of it, by `sim::step`, up to `Playback::end`. `headless::run` gives `simulate` that step in place of the one for `--hold` ([headless-render](headless-render.md)).
+
+In the window, `app::run` reads the file and `Runtime::play` puts the `Playback` in `InGameState::tape`. `read_inputs` then does nothing, and `advance` calls `Playback::step` in place of `sim::step`. It is the `Actions` that are replaced and not the `Inputs`, so Escape and the debug keys work. When `script_is_over`, `App` ends the event loop.
 
 `BUILD` in `replay.rs` is set by the build script, which hashes the files in its `SOURCES` ([the build](../spec/debug-tools.md#the-build)). Cargo runs it only when one of them has changed.
 
@@ -53,11 +55,13 @@ No numbers to tune. `VERSION` in `replay.rs` is the replay format's version. The
 - [headless-render](headless-render.md#tests)'s and [main-loop](main-loop.md#tests)'s cover `--test-scene`: the parsing, a headless run, and the window's first state.
 - `replay/tests.rs`: what may be left out, how long an input and a press last, the end of a replay, another version, another build, and the message for each kind of bad file.
 - `game/crates/game/tests/headless.rs`: `jump_the_gap.ron` lands on the far side, and without its jump falls in; a file that can't be read is named, with exit code 1.
+- [main-loop](main-loop.md#tests)'s cover a script in play: it ends as it does headless, whatever the frame times and the keys held; and Escape.
 - By hand: the build script. With nothing changed, `cargo build` doesn't run it and compiles nothing. It takes 10 ms. A comment added in `sim` changed `BUILD`, and taking it out brought the old one back. A change to `render`, to `main.rs` or to a test in `sim` didn't, and a release build has the same one.
 - By hand: each scene headless, with a line for every tick, in Changes. The window with `--test-scene` hasn't been opened.
 
 ## Changes
 
+- 2026-12-23: `--script` works in the window too. Tested by the calls the window makes, not by opening it.
 - 2026-12-23: a replay can name the build it was recorded with, and another one is a warning.
 - 2026-12-23: added `--script PATH` for a headless run. `jump_the_gap.ron` was played with a line every 10 ticks: it leaves the ground on tick 10 and is on the far side by tick 70.
 - 2026-12-23: the test scenes (`debug-tools-test-scenes`) are finished. Not checked in the running game: `--test-scene` opening the window in play.

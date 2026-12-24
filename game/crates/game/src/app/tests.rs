@@ -1,4 +1,30 @@
+use data::assets;
+
 use super::*;
+use crate::state::GameState;
+
+/// As the command lines that open a window start it.
+#[test]
+fn the_window_starts_in_the_menu_a_test_scene_or_a_script() {
+    assets::init();
+    let start = |args: &[&str]| {
+        let args = Args::parse(args.iter().map(|arg| arg.to_string())).unwrap();
+        first_state(&args)
+    };
+    let scene = |args: &[&str]| match start(args).unwrap().current_state {
+        GameState::InGame(game) => Some(game.instance.scene().scene_id.clone()),
+        _ => None,
+    };
+    let script = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/scripts/jump_the_gap.ron"
+    );
+    assert_eq!(scene(&[]), None);
+    assert_eq!(scene(&["--test-scene", "wall"]).as_deref(), Some("wall"));
+    assert_eq!(scene(&["--script", script]).as_deref(), Some("gap"));
+    let message = start(&["--script", "none.ron"]).err().unwrap();
+    assert!(message.contains("Could not read 'none.ron'"), "{message}");
+}
 
 /// A 60th of a second for the first frame, then the real time, however long.
 #[test]

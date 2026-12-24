@@ -41,7 +41,9 @@ The start is the top-left corner of the player's hitbox, in blocks. The maps are
 
 ### Replays
 
-A replay is a file with the `Actions` of a run. A script is a replay written by hand: the format is the same. `--headless --script PATH` plays one ([headless-render](headless-render.md#a-run)). Recording one, and playing one in a window, are planned ([debug-tools-replays](../todo/debug-tools-replays.md)).
+A replay is a file with the `Actions` of a run. A script is a replay written by hand: the format is the same. Recording one is planned ([debug-tools-replays](../todo/debug-tools-replays.md)).
+
+#### The format
 
 This one jumps the gap (`game/crates/game/tests/scripts/jump_the_gap.ron`):
 
@@ -75,6 +77,12 @@ The fields of `actions` are those of [`Actions`](movement.md#model), and one tha
 - **After `ticks`, everything is let go**, if `--ticks` makes the run longer. A lower `--ticks` doesn't cut it short.
 
 A field with an unknown name, a tick out of order or past the end, and an unknown scene are errors that say where they are.
+
+#### Playing one
+
+`--script PATH` plays a replay, with `--headless` ([a run](headless-render.md#a-run)) or in the window, which opens in play with no menu first. The run ends with the replay, or at `--ticks` if that is later. The file is read before the window opens.
+
+In the window it goes at the speed of play, and the frame rate changes nothing about it: each tick is given what the file says. The keys for play and the mouse do nothing. The others still work: Period prints, Escape leaves for the instance manager, where the script is over and the game goes on as usual, and closing the window ends the game. At the script's end the window closes.
 
 #### The build
 

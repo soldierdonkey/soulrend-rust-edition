@@ -6,7 +6,9 @@ use sim::player::Actions;
 use sim::scene::{Scene, SceneMap};
 
 use super::*;
-use crate::runtime::Key;
+use crate::replay::Playback;
+use crate::runtime::{Key, Runtime};
+use crate::state::GameState;
 
 fn new_game() -> InGameState {
     assets::init();
@@ -220,6 +222,53 @@ fn held_keys_go_to_every_tick_in_a_frame() {
     frame(&mut state, &holding(&[Key::D]), 1.0 / 30.0);
     assert_eq!(state.instance.tick, 2);
     assert_eq!(state.instance.player.actions.direction, Direction::Right);
+}
+
+const SCRIPT: &str = "(version: 1, scene: \"gap\", ticks: 61, inputs: [
+    (tick: 1, actions: (direction: Right)),
+    (tick: 10, actions: (direction: Right, jump: true, dash: true)),
+    (tick: 40, actions: (direction: Left)),
+])";
+
+/// The script in play, before its first tick.
+fn scripted(text: &str) -> InGameState {
+    assets::init();
+    let mut runtime = Runtime::new();
+    runtime.play(Playback::of(text));
+    let GameState::InGame(state) = runtime.current_state else {
+        panic!("the script hasn't started");
+    };
+    state
+}
+
+/// At uneven frame times, with keys held that a script ignores.
+#[test]
+fn a_script_ends_in_play_as_it_does_headless() {
+    let mut playback = Playback::of(SCRIPT);
+    let mut state = scripted(SCRIPT);
+    let mut headless = playback.instance();
+    while headless.tick < playback.end() {
+        playback.step(&mut headless);
+    }
+
+    let mut live = pressing(Key::A);
+    live.keys_pressed.insert(Key::W);
+    let mut frames = 0;
+    while !state.script_is_over() {
+        // The last frame that has ticks owes more than there are left.
+        frame(
+            &mut state,
+            &live,
+            [1.0 / 144.0, 0.05, 1.0 / 60.0, 0.2][frames % 4],
+        );
+        frames += 1;
+        assert!(frames < 1000);
+    }
+    assert_eq!(state.instance.tick, 61);
+    assert!(state.instance == headless);
+    // Nothing goes on after the end.
+    frame(&mut state, &live, 0.1);
+    assert!(state.instance == headless);
 }
 
 /// A frame of no time draws the instance exactly as it is, as a headless run

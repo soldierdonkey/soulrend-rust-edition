@@ -3,6 +3,7 @@ use sim::creature::Creature;
 use sim::instance::Instance;
 use sim::player::Actions;
 
+use crate::replay::Tape;
 use crate::tick_clock::TickClock;
 
 // The enum must be public, and its variants are automatically public
@@ -23,6 +24,7 @@ pub struct InGameState {
     pub clock: TickClock,
     /// What the next tick is given.
     pub actions: Actions,
+    pub tape: Tape,
     /// The middle of the view, in blocks. `None` follows the player.
     pub camera: Option<Vec2>,
 }
@@ -34,6 +36,7 @@ impl InGameState {
             instance,
             clock: TickClock::default(),
             actions: Actions::new(),
+            tape: Tape::Off,
             camera: None,
         }
     }

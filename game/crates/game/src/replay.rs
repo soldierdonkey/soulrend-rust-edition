@@ -134,7 +134,16 @@ impl Replay {
     }
 }
 
-/// Plays a replay.
+/// Where the `Actions` of an instance in play come from.
+#[derive(Default)]
+pub enum Tape {
+    /// The keyboard.
+    #[default]
+    Off,
+    Play(Playback),
+}
+
+/// Plays a replay, for a headless run and the window alike.
 pub struct Playback {
     replay: Replay,
     end: u64,
@@ -161,6 +170,12 @@ impl Playback {
             );
         }
         Ok(Self::new(replay, ticks))
+    }
+
+    /// The replay in `text`.
+    #[cfg(test)]
+    pub fn of(text: &str) -> Self {
+        Self::new(Replay::parse(text).unwrap(), None)
     }
 
     fn new(replay: Replay, ticks: Option<u32>) -> Self {

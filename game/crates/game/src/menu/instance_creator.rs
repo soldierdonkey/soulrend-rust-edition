@@ -2,10 +2,9 @@ use data::consts::PROMPT_FONT_SIZE;
 use render::canvas::Canvas;
 use render::color::RED;
 use render::text::draw_line_of_text;
-use sim::instance::Instance;
 
 use crate::runtime::{Inputs, Key, Runtime};
-use crate::state::{GameState, InGameState};
+use crate::state::GameState;
 
 pub fn instance_creator(game: &mut Runtime, canvas: &mut Canvas, inputs: &Inputs) {
     draw_line_of_text(
@@ -25,7 +24,7 @@ pub fn instance_creator(game: &mut Runtime, canvas: &mut Canvas, inputs: &Inputs
         RED,
     );
     if inputs.is_pressed(Key::Space) {
-        game.current_state = GameState::InGame(InGameState::new(Instance::new()));
+        game.start(None);
     }
     if inputs.is_pressed(Key::Escape) {
         // Initialize the inner state data when transitioning

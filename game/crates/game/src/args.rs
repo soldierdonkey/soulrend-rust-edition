@@ -23,7 +23,8 @@ Options:
   --check assets  List what is wrong with the asset files, one problem a line, and exit.
                   The exit code is 1 if there are any, and 0 if not. Opens no window.
   --headless      Run the simulation with no window, print the state it ends in, and exit.
-  --ticks N       How many ticks to run, 60 a second. The default is 60. Needs --headless.
+  --ticks N       How many ticks to run, 60 a second. The default is 60. Needs --headless
+                  or --script.
   --every N       Print the state at each Nth tick too, from tick 0. Needs --headless.
   --hold KEYS     Hold directions all through the run: left, right, up (which jumps)
                   or down, with commas between them. Needs --headless.
@@ -32,8 +33,8 @@ Options:
   --camera X,Y    What the picture is centred on, in blocks from the map's top left,
                   such as 12.5,8. It stays on the map. The default is the player.
                   Needs --out.
-  --script PATH   Play the input in a replay file. The run ends with it, or at --ticks if
-                  that is later. Needs --headless.
+  --script PATH   Play the input in a replay file, in the window or with --headless. The
+                  run ends with it, or at --ticks if that is later, and the window closes.
   --test-scene NAME
                   Start in a small map made to test movement, in the window or with
                   --headless. The window skips the menus. NAME is one of:
@@ -137,12 +138,15 @@ impl Args {
         if self.camera.is_some() && self.out.is_none() {
             return Err(ArgsError("'--camera' needs '--out'.".to_string()));
         }
+        if self.ticks.is_some() && !self.headless && self.script.is_none() {
+            return Err(ArgsError(
+                "'--ticks' needs '--headless' or '--script'.".to_string(),
+            ));
+        }
         let headless_only = [
-            ("--ticks", self.ticks.is_some()),
             ("--every", self.every.is_some()),
             hold,
             ("--out", self.out.is_some()),
-            script,
         ];
         for (option, given) in headless_only {
             if given && !self.headless {

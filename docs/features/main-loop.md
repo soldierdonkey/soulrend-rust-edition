@@ -6,7 +6,7 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 
 - `game/crates/game/src/main.rs`: start-up, by the command line ([headless-render](headless-render.md)), and the exit code
 - `game/crates/game/src/app.rs`: the window, through winit: when to draw a frame, its events, closing
-- `game/crates/game/src/app/tests.rs`: a test of the frame time
+- `game/crates/game/src/app/tests.rs`: tests of the frame time and of what the window starts in
 - `game/crates/game/src/frame.rs`: `new_painter` and `new_canvas`, what a frame needs; `draw_frame`, one frame of any state on the canvas; and `draw_canvas_on_window`
 - `game/crates/game/src/frame/tests.rs`: tests that draw real states of the game
 - `game/crates/game/src/input_state.rs`: `InputState`, winit's keyboard and mouse events into an `Inputs` for each frame
@@ -26,15 +26,17 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 
 ## How it works
 
-`main` parses the command line. With no options, or only `--test-scene`, it parses the assets and calls `app::run` (a headless run never does), which gives winit an `App`. With a test scene, the first `Runtime` is `Runtime::in_test_scene`, already in play. When winit is ready, `App` opens the window and makes everything that needs it (`OpenGame`): the window's surface, the `Painter` with its sprites (`new_painter`) and the canvas.
+`main` parses the command line. With no options, or with `--test-scene` or `--script`, it parses the assets and calls `app::run` (a headless run never does), which gives winit an `App`. The first `Runtime` is made before that, by `first_state`: in the main menu, or already in play for a test scene (`Runtime::start`) or a script (`Runtime::play`). When winit is ready, `App` opens the window and makes everything that needs it (`OpenGame`): the window's surface, the `Painter` with its sprites (`new_painter`) and the canvas.
 
 After each frame that was shown, `App` asks winit for the next one. Showing the finished picture waits for the display, which sets the pace. After every frame `App` also sets a timer of a 60th of a second, which starts the next frame if nothing else has. That is what paces the game while the window is hidden, and it covers a request that is lost: Windows drops it when the window is minimised.
+
+After the last tick of a script, `App` ends the loop.
 
 When the loop ends, `exiting` drops `OpenGame`, and the surface with it, while the event loop still exists.
 
 winit reports keys and the mouse as events. `InputState` collects them, and makes one `Inputs` for each frame, which is handed down as `&Inputs`. A test can build an `Inputs` by hand, or give `InputState` keys and positions.
 
-`draw_frame` matches on `GameState`. Each menu's function updates and draws in one call and may replace the state. Play is `InGameState::read_inputs`, `advance` and `draw`, in that order. `advance` asks `TickClock` how many ticks are due and has the only call to `sim::step` in play. Before each tick it keeps a copy of the player's creature in `previous`, and `draw` shows the creature between that one and the current one. It needs a `Painter` but no window, so tests and headless runs can call it and read the canvas back with `Gpu::read`.
+`draw_frame` matches on `GameState`. Each menu's function updates and draws in one call and may replace the state. Play is `InGameState::read_inputs`, `advance` and `draw`, in that order. `advance` asks `TickClock` how many ticks are due and has the only call to `sim::step` in play, except that a script's ticks go through `Playback::step` ([debug-tools](debug-tools.md#replays)). Before each tick it keeps a copy of the player's creature in `previous`, and `draw` shows the creature between that one and the current one. It needs a `Painter` but no window, so tests and headless runs can call it and read the canvas back with `Gpu::read`.
 
 ## Config / tunables
 
@@ -48,15 +50,16 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 - `runtime/tests.rs`: window positions on the canvas, with and without black bars.
 - `controls/tests.rs`: which keys give which `Actions`, and that a press stays until a tick has had it.
 - `tick_clock/tests.rs`: 60 ticks a second at any frame rate, a stall cut short, and how far it is to the next tick.
-- `in_game/tests.rs`, with no graphics device: the same keys give equal states at five frame times, a stall of 100 ms doesn't pass the player through a tile, a dash waits for a tick and counts once, a tap on W between two ticks jumps once, a held W jumps as it did without the press, and what is shown between two ticks.
+- `in_game/tests.rs`, with no graphics device: the same keys give equal states at five frame times, a stall of 100 ms doesn't pass the player through a tile, a dash waits for a tick and counts once, a tap on W between two ticks jumps once, a held W jumps as it did without the press, a script in play ends as it does headless, and what is shown between two ticks.
 - `input_state/tests.rs`: presses, repeats, taps between two frames, losing focus, and a resize with the mouse still.
-- `frame/tests.rs`: every state draws with no window; the main menu's background reaches the corners; how high the instance manager's prompts are; the play button's place, its looks and its click; Space and Escape through the states; that W pressed in a menu doesn't jump in the new instance; a test scene, from its first frame to Escape; walking only when time passes; the player drawn between two ticks; where a tile is drawn; that the player is drawn in play; the inventory screen's axe and its tooltip; and the canvas upright between black bars. They need a GPU or a software graphics driver.
+- `frame/tests.rs`: every state draws with no window; the main menu's background reaches the corners; how high the instance manager's prompts are; the play button's place, its looks and its click; Space and Escape through the states; that W pressed in a menu doesn't jump in the new instance; a test scene, from its first frame to Escape; a script, which only Escape gets out of; walking only when time passes; the player drawn between two ticks; where a tile is drawn; that the player is drawn in play; the inventory screen's axe and its tooltip; and the canvas upright between black bars. They need a GPU or a software graphics driver.
 - `game/crates/sim/src/step/tests.rs`: 600 ticks twice give equal states, one different tick doesn't, and a step moves the player by one tick.
-- `app/tests.rs`: the frame time.
+- `app/tests.rs`: the frame time, and what the window starts in: the menu, a test scene or a script.
 - By hand, with `cargo run`: how smooth motion looks, the window itself, the click that brings it forward on macOS, when `App` starts a frame, closing, and the real keyboard and mouse.
 
 ## Changes
 
+- 2026-12-23: `--script` plays a [replay](debug-tools.md#replays) in the window, which closes at its end. `Runtime::start` and `Runtime::play` replace `Runtime::in_test_scene`. Not checked by opening the window.
 - 2026-12-23: added `InGameState::camera`, for a headless picture of another place ([headless-render](headless-render.md)). Play never sets it.
 - 2026-12-23: the `Painter` and its sprites are made by `new_painter`, which the window, the tests and headless runs share. Behaviour is unchanged. The window wasn't opened to check.
 - 2026-12-23: a tap on W that starts and ends between two ticks jumps, by the new `Actions::jump` ([movement](movement.md)). Not checked in the running game.

@@ -16,16 +16,17 @@ use render::gpu::Gpu;
 use render::painter::{Painter, Sprite};
 use render::sprites;
 use render::window_surface::WindowSurface;
-use sim::test_scenes::TestScene;
 use winit::application::ApplicationHandler;
 use winit::event::{MouseButton, StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::PhysicalKey;
 use winit::window::{Window, WindowId};
 
+use crate::args::Args;
 use crate::config::window_attributes;
 use crate::frame::{draw_canvas_on_window, draw_frame, new_canvas, new_painter};
 use crate::input_state::InputState;
+use crate::replay::Playback;
 use crate::runtime::Runtime;
 
 /// How long the first frame counts as, and how long after a frame the next one
@@ -33,12 +34,12 @@ use crate::runtime::Runtime;
 /// hidden.
 const UNSHOWN_FRAME: Duration = Duration::from_micros(16_667);
 
-/// Runs the game until the player closes it. The error is a message for them.
-/// `data::assets::init` comes first. It starts in `test_scene`, if there is one,
-/// and in the main menu if not.
-pub fn run(test_scene: Option<&'static TestScene>) -> Result<(), String> {
+/// Runs the game until the player closes it, or until the end of a script. The
+/// error is a message for them. `data::assets::init` comes first.
+pub fn run(args: &Args) -> Result<(), String> {
     let mut app = App {
-        test_scene,
+        // Before the window opens, so that a bad file is an error without one.
+        first_state: Some(first_state(args)?),
         ..App::default()
     };
     EventLoop::new()
@@ -50,13 +51,25 @@ pub fn run(test_scene: Option<&'static TestScene>) -> Result<(), String> {
     app.failed.map_or(Ok(()), Err)
 }
 
+/// What the window shows first: a script, a test scene or the main menu.
+fn first_state(args: &Args) -> Result<Runtime, String> {
+    let mut runtime = Runtime::new();
+    if let Some(path) = &args.script {
+        runtime.play(Playback::load(path, args.ticks)?);
+    } else if args.test_scene.is_some() {
+        runtime.start(args.test_scene);
+    }
+    Ok(runtime)
+}
+
 fn window_error(error: impl Display) -> String {
     format!("Window Error: Could not open the window: {error}")
 }
 
 #[derive(Default)]
 struct App {
-    test_scene: Option<&'static TestScene>,
+    /// Until `game` takes it.
+    first_state: Option<Runtime>,
     /// `None` until winit says that a window can be opened.
     game: Option<OpenGame>,
     /// Why the game couldn't start.
@@ -77,7 +90,7 @@ struct OpenGame {
 }
 
 impl OpenGame {
-    fn new(event_loop: &ActiveEventLoop, test_scene: Option<&TestScene>) -> Result<Self, String> {
+    fn new(event_loop: &ActiveEventLoop, runtime: Runtime) -> Result<Self, String> {
         let window = event_loop
             .create_window(window_attributes())
             .map_err(window_error)?;
@@ -95,7 +108,7 @@ impl OpenGame {
             surface,
             canvas: new_canvas(&painter),
             painter,
-            runtime: test_scene.map_or_else(Runtime::new, Runtime::in_test_scene),
+            runtime,
             input: InputState::default(),
             last_frame: None,
         })
@@ -139,6 +152,9 @@ impl App {
         if game.frame() {
             game.window.request_redraw();
         }
+        if game.runtime.script_is_over() {
+            event_loop.exit();
+        }
         // Set after a shown frame too, though the redraw comes long before it.
         // Windows drops the request if the window is minimised first, and the
         // game would stand still until it is opened again.
@@ -152,9 +168,8 @@ impl ApplicationHandler for App {
     /// calls this from code that a panic can't pass through, so the game would
     /// abort, with its message above a page of backtrace.
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        match catch_unwind(AssertUnwindSafe(|| {
-            OpenGame::new(event_loop, self.test_scene)
-        })) {
+        let runtime = self.first_state.take().unwrap_or_else(Runtime::new);
+        match catch_unwind(AssertUnwindSafe(|| OpenGame::new(event_loop, runtime))) {
             Ok(Ok(game)) => {
                 game.window.request_redraw();
                 self.game = Some(game);

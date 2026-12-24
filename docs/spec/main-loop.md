@@ -14,7 +14,7 @@ The main loop reads input, updates and draws the current game state on the canva
 
 - **`Runtime`** (`game`): `current_state: GameState`.
 - **`GameState`** (`game`): `MainMenu`, `InstanceManager`, `InstanceCreator` or `InGame(InGameState)`.
-- **`InGameState`** (`game`): `instance: Instance`, the simulation's whole state ([world](world.md#model)); `actions: Actions`, what the next tick is given; `clock: TickClock`; and two that are only for drawing: `previous: Creature`, the player's creature one tick ago, and `camera`, a point to look at in place of the player, which only a headless run sets.
+- **`InGameState`** (`game`): `instance: Instance`, the simulation's whole state ([world](world.md#model)); `actions: Actions`, what the next tick is given; `clock: TickClock`; and two that are only for drawing: `previous: Creature`, the player's creature one tick ago, and `camera`, a point to look at in place of the player, which only a headless run sets. `tape: Tape` says whether the ticks are given the keyboard's `Actions` or a [script](debug-tools.md#replays)'s.
 - **`TickClock`** (`game`): the time since the last tick, from which each frame's ticks are counted.
 - **`Inputs`** (`game`): one frame's keyboard and mouse. `mouse_position` is in canvas pixels, `mouse_down` is the left button held and `mouse_released` the left button let go since the last frame. `keys_down` and `keys_pressed` are the `Key`s held and just pressed.
 - **`Key`** (`game`): a key the game uses, named by its place on a US keyboard.
@@ -24,7 +24,7 @@ The main loop reads input, updates and draws the current game state on the canva
 
 ### Start
 
-The command line is parsed first. The window opens if it has no options, or only `--test-scene NAME`, which starts the game in play in a [test scene](debug-tools.md#test-scenes) with no menu first. The other options are in [headless-render](headless-render.md). From there the order matters. `data::assets::init` parses the assets and returns the ones that failed, which are printed to stderr. Then the window opens fullscreen, without changing the display's resolution, and the graphics device with it. `render::sprites::init` makes the textures, which needs the device. The registries' contents are then printed to stdout.
+The command line is parsed first. The window opens if it has no options, or with `--test-scene NAME` or `--script PATH`, which start the game in play with no menu first, in a [test scene](debug-tools.md#test-scenes) or as a [replay](debug-tools.md#playing-one) says. The other options are in [headless-render](headless-render.md). From there the order matters. `data::assets::init` parses the assets and returns the ones that failed, which are printed to stderr. Then the window opens fullscreen, without changing the display's resolution, and the graphics device with it. `render::sprites::init` makes the textures, which needs the device. The registries' contents are then printed to stdout.
 
 If the window or the graphics device can't be opened, the game prints why on stderr and exits with code 1.
 
@@ -36,14 +36,14 @@ If the window or the graphics device can't be opened, the game prints why on std
 
 The frame time is from the start of the last frame to the start of this one. The first frame counts as a 60th of a second. While the window is hidden, step 3 is left out and the game goes on: a timer starts a frame a 60th of a second after the last one ended.
 
-In game, step 2 is three calls on `InGameState`. `read_inputs` turns the `Inputs` into `Actions`. `advance` runs the [ticks](#the-tick) that are due, and needs no graphics device. `draw` draws the scene centred on the player, or on `camera` if it is set, then the player, and changes nothing.
+In game, step 2 is three calls on `InGameState`. `read_inputs` turns the `Inputs` into `Actions`, unless a script plays. `advance` runs the [ticks](#the-tick) that are due, and needs no graphics device. `draw` draws the scene centred on the player, or on `camera` if it is set, then the player, and changes nothing.
 
 ### Game states
 
 ```mermaid
 stateDiagram-v2
     [*] --> MainMenu
-    [*] --> InGame: --test-scene
+    [*] --> InGame: --test-scene or --script
     MainMenu --> InstanceManager: play button
     InstanceManager --> InstanceCreator: Space
     InstanceManager --> MainMenu: Escape
@@ -51,6 +51,8 @@ stateDiagram-v2
     InstanceCreator --> InstanceManager: Escape
     InGame --> InstanceManager: Escape
 ```
+
+At the end of a script the game closes.
 
 Leaving `InGame` drops the instance: nothing is saved.
 
@@ -78,7 +80,7 @@ When the window loses focus, every key and the mouse button are let go, and that
 
 - **Reads:** the keyboard and mouse, through winit's events, in `game/crates/game/src/app.rs` only.
 - **`new_painter`**, once in a run, from a `Gpu` opened with or without a window. Then **`draw_frame`**, on a canvas from `new_canvas`: one frame of any state, with no window.
-- **Calls:** `sim::step`, in `InGameState::advance` in play, and `render` to draw.
+- **Calls:** `sim::step`, in `InGameState::advance` in play (through `Playback::step` for a script), and `render` to draw.
 - **Writes:** `data::debug::set_debug_frame`, once per frame.
 
 ## Tunables

@@ -101,16 +101,27 @@ fn out_is_understood() {
     assert_eq!(parse(&["--headless", "--out", "some/a.png"]), Ok(expected));
 }
 
+/// With no `--headless` it is for the window, which no test opens.
 #[test]
-fn a_script_is_understood() {
-    let expected = Args {
-        headless: true,
-        ticks: Some(200),
-        script: Some("some/a.ron".into()),
-        ..Args::default()
-    };
-    let args = ["--headless", "--script", "some/a.ron", "--ticks", "200"];
-    assert_eq!(parse(&args), Ok(expected));
+fn a_script_is_understood_with_and_without_headless() {
+    for headless in [false, true] {
+        for ticks in [None, Some(200)] {
+            let mut args = vec!["--script", "some/a.ron"];
+            if headless {
+                args.push("--headless");
+            }
+            if ticks.is_some() {
+                args.extend(["--ticks", "200"]);
+            }
+            let expected = Args {
+                headless,
+                ticks,
+                script: Some("some/a.ron".into()),
+                ..Args::default()
+            };
+            assert_eq!(parse(&args), Ok(expected), "{args:?}");
+        }
+    }
 }
 
 #[test]
@@ -171,7 +182,7 @@ fn the_usage_lists_the_test_scenes() {
 
 #[test]
 fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
-    let cases: [(&[&str], &str); 40] = [
+    let cases: [(&[&str], &str); 41] = [
         (&["--chek", "assets"], "Unknown option '--chek'."),
         (&["assets"], "Unknown option 'assets'."),
         (&["--check"], "'--check' needs a value."),
@@ -191,7 +202,10 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
             "'--ticks' can't be '4294967296': it is a whole number from 0 to 4294967295.",
         ),
         (&["--headless", "--ticks=5"], "Unknown option '--ticks=5'."),
-        (&["--ticks", "5"], "'--ticks' needs '--headless'."),
+        (
+            &["--ticks", "5"],
+            "'--ticks' needs '--headless' or '--script'.",
+        ),
         (
             &["--headless", "--every", "0"],
             "'--every' can't be '0': it is a whole number from 1 to 4294967295.",
@@ -247,7 +261,14 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
         (&["--headless", "--script"], "'--script' needs a value."),
         (&["--headless", "--script", ""], "'--script' needs a value."),
         (&["--script", "--headless"], "'--script' needs a value."),
-        (&["--script", "a.ron"], "'--script' needs '--headless'."),
+        (
+            &["--script", "a.ron", "--every", "5"],
+            "'--every' needs '--headless'.",
+        ),
+        (
+            &["--script", "a.ron", "--out", "a.png"],
+            "'--out' needs '--headless'.",
+        ),
         (
             &["--headless", "--script", "a.ron", "--hold", "left"],
             "'--script' and '--hold' can't be used together.",

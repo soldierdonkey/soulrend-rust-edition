@@ -4,7 +4,7 @@ Record the `Actions` of a run and play them back exactly. The owner can record a
 
 - **Feature:** `debug-tools` ([doc](../features/debug-tools.md))
 - **Added:** 2026-12-22
-- **Progress:** 3/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 4/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** a run recorded in a window ends in the same state digest when it is played back headless.
 
 ## Decisions
@@ -18,6 +18,7 @@ Settled on 2026-12-23. Change them here if the plan changes.
 | Presses | Inferred: `jump` and `dash` count for their own tick only (mirrors `Actions::clear_presses`) |
 | No `scene` | Inferred: a new instance, as the menus make (mirrors `Instance::new`) |
 | The build | Inferred: a hash of what decides a run, made by `game/crates/game/build.rs`, as the version is always 0.1.0 and a git commit misses edits (mirrors what [the digest](../spec/headless-render.md#the-digest) promises) |
+| Escape while a script plays | Inferred: it leaves for the instance manager, as in any instance, and the script is dropped (mirrors `game/crates/game/src/frame.rs`) |
 | `--script` with `--hold` or `--test-scene` | Inferred: a bad command line, since the script has its own input and scene (mirrors `Args::check_together`) |
 | A script that can't be read | Inferred: exit code 1 (mirrors [exit codes](../spec/headless-render.md#exit-codes): a file failed) |
 
@@ -26,7 +27,7 @@ Settled on 2026-12-23. Change them here if the plan changes.
 - [x] Settle the file's format: RON (the Headless formats row in [decisions](../decisions.md#decisions)).
 - [x] Add `Replay`: a version, the build, the scene, the tick count, and `Actions` at each tick where they change. Give `Actions` and `Direction` `Serialize`.
 - [ ] `--record PATH` writes one when a windowed run ends, by Escape or by closing the window.
-- [ ] `--script PATH` plays one, headless or in a window, ignoring live input. A run ends at `--ticks` or the script's end, whichever is later.
+- [x] `--script PATH` plays one, headless or in a window, ignoring live input. A run ends at `--ticks` or the script's end, whichever is later.
 - [x] Refuse another version, and warn about another build. A script written by hand may leave the build out.
 - [ ] Record the slot swaps too, or refuse to record while a screen is open. Say which in [the spec](../spec/debug-tools.md#replays).
 - [ ] Tests: a recorded run and its replay end the same, and a hand-written script jumps the `gap` scene.

@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::sync::LazyLock;
 
 use super::*;
+use crate::replay::Playback;
 use data::assets;
 use data::consts::TILE_SIZE;
 use glam::{Vec2, vec2};
@@ -190,7 +191,8 @@ fn a_press_in_a_menu_doesnt_reach_a_new_instance() {
 #[test]
 fn a_test_scene_starts_in_play_and_escape_leaves_it() {
     graphics();
-    let mut game = Runtime::in_test_scene(test_scenes::get("wall").unwrap());
+    let mut game = Runtime::new();
+    game.start(test_scenes::get("wall"));
     let picture = frame(&mut game, &Inputs::default());
     assert!(matches!(game.current_state, GameState::InGame(_)));
     // The view is 15 of the map's 20 blocks, from x = 1, and the wall is at 12.
@@ -201,6 +203,22 @@ fn a_test_scene_starts_in_play_and_escape_leaves_it() {
     assert_eq!(wall, Some([1408, 200, 1535, 399]));
     frame(&mut game, &pressing(Key::Escape));
     assert!(matches!(game.current_state, GameState::InstanceManager));
+}
+
+/// The keyboard's other keys do nothing, but this one is the game's.
+#[test]
+fn escape_leaves_a_script() {
+    graphics();
+    let mut game = Runtime::new();
+    game.play(Playback::of("(version: 1, scene: \"flat\", ticks: 60)"));
+    frame(&mut game, &pressing(Key::D));
+    let GameState::InGame(state) = &game.current_state else {
+        panic!("the script hasn't started");
+    };
+    assert_eq!(state.instance.player.creature.movement.position.x, 4.0);
+    frame(&mut game, &pressing(Key::Escape));
+    assert!(matches!(game.current_state, GameState::InstanceManager));
+    assert!(!game.script_is_over());
 }
 
 #[test]
