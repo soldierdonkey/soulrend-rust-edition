@@ -18,15 +18,13 @@ Settled on 2026-12-23. Change them here if the plan changes.
 | `friction` | Grip: 1 stays where it lands, 0 slides along under the body, as built |
 | Legs in the air | Gather below the hips with the knees bent, as built. To be revised later ([kinematics](../spec/kinematics.md#deferred)) |
 | Walk's pace | Slower, longer steps: `walk_speed` 0.4 |
-| Crouch | Shorten the leg segments. By how much is question 5 |
+| Crouch | Raise the hips and shorten the torso from below, so the player stands straighter. The legs keep their length and `stride` stays 1.2 |
 | Drawing order | Every limb in front of the torso, as built |
 | Old files | Delete `kinematics.rs.disabled`, `game/assets/soulrend/pose/` and `game/assets/test/demo/`. The docs say which commit has the old pose blending, the knockback on single limbs and finding which part was hit |
 
 ## Open questions
 
-One, and it blocks the step "Shorten the legs".
-
-5. **How much shorter should the legs be?** That they get shorter is settled. A shorter leg stands straighter but reaches less far, so `stride` may have to shrink with it. Each leg segment is 61° from vertical now, with legs of 0.938 blocks under hips 0.578 blocks above the ground. Standing, the body is 166 canvas pixels wide on a hitbox of 128, and while walking the trailing knee goes up to 8 pixels below the ground. The options come from that step's plan, with pictures.
+None.
 
 ## Steps
 
@@ -51,7 +49,7 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 - [x] Step the legs with the walk, using `walk_speed` and `friction` from `LegSetRegistryData`, in `Creature::update`. Make `Player::move_player` call it. The creature keeps which way it faces, which decides how knees and elbows bend. Arms hang at rest.
 - [x] Draw the torso, the head on top of it, the segments, and the joints over them, in `draw_player`. It takes the body from the creature's `kinematics_id`.
 - [x] Make the player twice as large, hitbox and body, 1 x 2 blocks: its files in `game/assets/soulrend/`, the walk's lengths with them, and the tests and docs that give its sizes.
-- [ ] Shorten the legs, by the length settled in question 5, and set `walk_speed` to 0.4: `segments/test/leg.ron` and `legs/test.ron`, with the tests and docs that give their numbers.
+- [ ] Raise the hips, shorten the torso and set `walk_speed` to 0.4: the legs in `limbs/test/`, `torso/test.ron` and `legs/test.ron`, with the tests and docs that give their numbers.
 - [ ] Delete `kinematics.rs.disabled`, `game/assets/soulrend/pose/` and `game/assets/test/demo/`, and say in the docs which commit has what they held.
 - [ ] Checked in the running game.
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
@@ -73,6 +71,7 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 - 2026-12-23: Player's size (was question 7). Considered twice as large, one and a half times, and a larger body on the same hitbox. Twice won: it is the size of the old demo body, and longer legs suit the player's speed. The player no longer fits under a ceiling one block high.
 - 2026-12-23: `friction` (was question 2). Considered grip, and drag, where 1 is a leg dragged behind. Grip won: it is what the word means, and it covers a limp and a shuffle.
 - 2026-12-23: Legs in the air (was question 3). Considered gathering, running on, and stretching down. Gathering won for now, since landing is smooth; the owner wants it revised later.
+- 2026-12-23: Crouch (was question 5). The owner first chose shorter legs. Rendered with `walk_speed` 0.4, legs of 0.75 blocks still looked crouched, and legs of 0.625 were stubs with a short stride. Raising the hips instead won: it stands as straight as the shortest legs (44° from vertical, was 61°) and keeps the long stride.
 - 2026-12-22: the steps of part 2 are inferred from the types and their comments. Check them against the owner's plan.
 - 2026-12-22: updated for the settled format and split around the wgpu rewrite. The head's fields and its place on top of the torso are proposals.
 - 2026-12-22: `test.json` names sprites that don't exist. The keys of the textures in `game/assets/test/limbs/` leave the folder out: `test:basalt_top`, `test:deepslate` and `test:acacia_log`. `iron_bars`, `deepslate_bricks` and `reinforced_deepslate_top` aren't in `game/assets/`.

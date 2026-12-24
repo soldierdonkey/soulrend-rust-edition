@@ -117,7 +117,7 @@ At the player's 7 blocks per second a foot crosses its `stride` in 0.171 s, a li
 | 0.2 | 0.2 s | 5.6 blocks/s | 0.14 blocks |
 | 0 | always | 7 blocks/s | 0: it glides below its hip |
 
-The length of the player's legs and `walk_speed` are about to change ([kinematics-rework](../todo/kinematics-rework.md#decisions)).
+The height of the player's hips, its torso and `walk_speed` are about to change ([kinematics-rework](../todo/kinematics-rework.md#decisions)).
 
 ### Arms and other limbs
 
