@@ -22,11 +22,11 @@ impl InGameState {
     }
 
     pub fn draw(&self, canvas: &mut Canvas) {
-        let player = &self.instance.player;
+        let creature = &self.instance.player.creature;
         let scene = self.instance.scene();
-        let movement = &player.creature.movement;
+        let movement = &creature.movement;
         let centre = (movement.position + movement.size / 2.0).into();
         draw_scene(canvas, scene, centre);
-        draw_player(canvas, player, scene, centre);
+        draw_player(canvas, creature, scene, centre);
     }
 }

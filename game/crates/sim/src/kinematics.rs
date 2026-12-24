@@ -74,6 +74,22 @@ impl KinematicsData {
             limb.hang(facing.elbow());
         }
     }
+
+    /// Puts every hand and foot `t` of the way here from where `previous`, the
+    /// same body one tick ago, has it.
+    pub fn move_back(&mut self, previous: &KinematicsData, facing: Facing, t: f32) {
+        let legs = self.leg_set.legs.iter_mut().zip(&previous.leg_set.legs);
+        for (leg, before) in legs {
+            leg.move_back(before, facing.knee(), t);
+        }
+        for (pair, before) in self.arm_pairs.iter_mut().zip(&previous.arm_pairs) {
+            pair.arms.0.move_back(&before.arms.0, facing.elbow(), t);
+            pair.arms.1.move_back(&before.arms.1, facing.elbow(), t);
+        }
+        for (limb, before) in self.other_limbs.iter_mut().zip(&previous.other_limbs) {
+            limb.move_back(before, facing.elbow(), t);
+        }
+    }
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -221,6 +237,21 @@ impl Limb {
         let midpoint = (upper + lower) / 2.0;
         self.connection.balance(midpoint);
         self.bend.balance(midpoint);
+    }
+
+    /// Where the hand or foot is, measured from the shoulder or hip.
+    fn end(&self) -> Vec2 {
+        self.lower.end(self.upper.end(Vec2::ZERO))
+    }
+
+    /// Averages the ends and bends the limb again. Averaged angles would spin a
+    /// limb whose angles jumped by 2π, and straighten one that swaps its bend.
+    fn move_back(&mut self, previous: &Limb, bend: Bend, t: f32) {
+        let (before, now) = (previous.end(), self.end());
+        // A limb that is still keeps its exact angles.
+        if before != now {
+            self.pose(before.lerp(now, t), bend);
+        }
     }
 
     /// Straight down.

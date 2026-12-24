@@ -51,7 +51,7 @@ None.
 
 ## Edge cases
 
-- **Methods across crates:** Rust doesn't allow `impl Player` in `render` or `game`. Drawing and input are functions that take the type, such as `draw_player(canvas, &player, …)`.
+- **Methods across crates:** Rust doesn't allow `impl Player` in `render` or `game`. Drawing and input are functions that take the type, such as `draw_player(canvas, &creature, …)`.
 
 ## Deferred
 

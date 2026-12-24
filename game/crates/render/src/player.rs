@@ -2,8 +2,8 @@ use data::assets;
 use data::consts::TILE_SIZE;
 use data::kinematics::TorsoRegistryData;
 use glam::{Vec2, vec2};
+use sim::creature::Creature;
 use sim::kinematics::Limb;
-use sim::player::Player;
 use sim::rect::Rect;
 use sim::scene::Scene;
 
@@ -11,15 +11,14 @@ use crate::canvas::{Canvas, SpriteParams};
 use crate::scene::{to_canvas, view_corner};
 use crate::sprites;
 
-/// Draws the player's body (docs/spec/kinematics.md#drawing) in the view that
+/// Draws the player's body, from its `creature` (docs/spec/kinematics.md#drawing) in the view that
 /// `draw_scene` shows for the same `central_coordinates`.
 pub fn draw_player(
     canvas: &mut Canvas,
-    player: &Player,
+    creature: &Creature,
     scene: &Scene,
     central_coordinates: (f32, f32),
 ) {
-    let creature = &player.creature;
     let hitbox = creature.movement.size;
     let key = &creature.movement.kinematics_id;
     let body =

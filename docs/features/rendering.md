@@ -65,6 +65,7 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 
 ## Changes
 
+- 2026-12-23: `draw_player` takes a `Creature` in place of the `Player`. No pixel changed.
 - 2026-12-23: the window skin `soulrend:basic` has a `padding`, so it parses, and its border is 20 like the others'. Nothing uses it yet. Its file is RON now.
 - 2026-12-23: `draw_player` draws the player's body, in the same view as `draw_scene` ([kinematics](kinematics.md#changes)).
 - 2026-12-23: `view_corner` and `to_canvas` are split out of `draw_scene`, so that other drawing can share its view. No pixel changed.

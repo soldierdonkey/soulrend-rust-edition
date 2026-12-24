@@ -8,7 +8,7 @@ A creature's body as segments and joints. A creature's limbs are built from its 
 - `game/crates/data/src/kinematics/tests.rs`: their tests
 - `game/crates/sim/src/kinematics.rs`: the per-creature state, the limb solver and the walk
 - `game/crates/sim/src/kinematics/tests.rs`: their tests
-- `game/crates/sim/src/creature.rs`: `Creature::update`, which sets `facing` and poses the limbs, and `Creature::stand`
+- `game/crates/sim/src/creature.rs`: `Creature::update`, which sets `facing` and poses the limbs, `Creature::stand`, and `Creature::between`
 - `game/crates/sim/src/creature/tests.rs`: its tests
 - `game/assets/soulrend/kinematics/`: the player's body, `soulrend:test`
 - `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/`: its parts
@@ -23,6 +23,8 @@ The drawing is in [rendering](rendering.md#files)'s `player.rs`.
 `solve_limb` works out the angles of a limb's two segments from where its end should be ([bending a limb](../spec/kinematics.md#bending-a-limb)). It is a pure function: its caller passes the lengths, and stores the angles.
 
 `Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms and other limbs go through `Limb::hang`.
+
+`Creature::between` makes the creature to draw between two ticks ([between two ticks](../spec/kinematics.md#between-two-ticks)): a copy whose limbs `KinematicsData::move_back` puts part of the way back.
 
 `draw_player` goes through `KinematicsData::limbs`, works out where each segment ends with `Segment::end`, and draws every part with one helper, `draw_part` ([drawing](../spec/kinematics.md#drawing)). Each part's `blueprint` is its registry entry.
 
@@ -67,6 +69,7 @@ A whole creature on a small map, in `game/crates/sim/src/creature/tests.rs`:
 - `walking_steps_the_legs_in_turn`: the only one with numbers that follow from `legs/test.ron`, so change it when that is tuned. `a_gripping_foot_stays_put_on_the_ground` depends on when a leg lands.
 - `feet_stay_within_reach`: through a walk, turns, stops, jumps and landings, no foot goes out of reach, below the hitbox, or far in one step.
 - `a_creature_faces_the_way_it_last_went`, in the air and against a wall too.
+- `a_creature_between_two_ticks_is_drawn_between_them`, `between_a_creature_and_itself_nothing_changes`, `a_gripping_foot_stays_put_between_ticks`, and `between_two_ticks_the_feet_stay_above_the_ground_and_the_knees_forward`, through walks, turns, jumps and landings. With `a_limb_that_passes_straight_above_doesnt_spin_between_ticks` (`game/crates/sim/src/kinematics/tests.rs`), they fail if angles are averaged.
 
 The drawing, in `game/crates/render/src/player/tests.rs`, needs a GPU or a software graphics driver. It uses the player's body, so its numbers change when the body's sizes or sprites do:
 
@@ -85,6 +88,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-23: added `Creature::between`, for drawing between two ticks. The game doesn't call it yet. `draw_player` takes the player's `Creature`.
 - 2026-12-23: added `Creature::stand`, which poses a new instance's player before its first update. Nothing a player sees changed.
 - 2026-12-23: the rework (`kinematics-rework`) is finished. The owner checked it in the running game, and all of it passed: the start, running both ways, standing, turning, stopping, walls, jumping and landing, and telling the legs from the torso.
 - 2026-12-23: deleted the version before the rework, its poses and a body that never loaded. What it had, and where to find it, is in [the spec](../spec/kinematics.md#the-version-before-the-rework). Nothing a player sees changed, so it wasn't checked in the running game.

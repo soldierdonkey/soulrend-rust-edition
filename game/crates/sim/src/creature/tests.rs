@@ -257,3 +257,90 @@ fn arms_hang_at_rest() {
         }
     }
 }
+
+/// The parts of the way from one tick to the next that the tests look at.
+const PARTS: [f32; 3] = [0.25, 0.5, 0.75];
+
+#[test]
+fn a_creature_between_two_ticks_is_drawn_between_them() {
+    let (mut creature, map) = standing_creature();
+    run(&mut creature, &map, &walk(Direction::Right), 10);
+    let previous = creature.clone();
+    run(&mut creature, &map, &walk(Direction::Right), 1);
+    let (from, to) = (previous.movement.position, creature.movement.position);
+    assert!(from != to);
+    for t in [0.0, 0.25, 0.5, 0.75, 1.0] {
+        let shown = Creature::between(&previous, &creature, t);
+        assert!(shown.movement.position.abs_diff_eq(from.lerp(to, t), 1e-5));
+        for leg in 0..2 {
+            let expected = foot(&previous, leg).lerp(foot(&creature, leg), t);
+            let shown = foot(&shown, leg);
+            assert!(shown.abs_diff_eq(expected, 1e-3), "leg {leg} at {t}");
+        }
+    }
+}
+
+/// So a frame drawn before any tick is exactly the state it is given.
+#[test]
+fn between_a_creature_and_itself_nothing_changes() {
+    let (mut creature, map) = standing_creature();
+    run(&mut creature, &map, &walk(Direction::Left), 10);
+    for t in PARTS {
+        assert!(Creature::between(&creature, &creature, t) == creature);
+    }
+}
+
+/// Walks, turns, stops, jumps and lands. Averaged angles would straighten a leg
+/// in the middle of a turn, and push its foot into the ground.
+#[test]
+fn between_two_ticks_the_feet_stay_above_the_ground_and_the_knees_forward() {
+    let (mut creature, map) = standing_creature();
+    let script = [
+        (walk(Direction::Right), 40),
+        (walk(Direction::Left), 40),
+        (walk(Direction::None), 30),
+        (actions(Direction::Right, Direction::Up), 20),
+        (walk(Direction::Left), 60),
+        (actions(Direction::None, Direction::Up), 80),
+    ];
+    let mut turns = 0;
+    for (actions, ticks) in script {
+        for _ in 0..ticks {
+            let previous = creature.clone();
+            run(&mut creature, &map, &actions, 1);
+            turns += usize::from(previous.facing != creature.facing);
+            for t in PARTS {
+                let shown = Creature::between(&previous, &creature, t);
+                assert_faces(&shown, creature.facing);
+                for leg in 0..2 {
+                    let shown_foot = foot(&shown, leg);
+                    let expected = foot(&previous, leg).lerp(foot(&creature, leg), t);
+                    assert!(
+                        shown_foot.abs_diff_eq(expected, 1e-3),
+                        "leg {leg}: {shown_foot}, not {expected}"
+                    );
+                    assert!(shown_foot.y <= foot_at_rest(&shown, leg).y + 1e-3);
+                }
+            }
+        }
+    }
+    assert_eq!(turns, 3);
+}
+
+#[test]
+fn a_gripping_foot_stays_put_between_ticks() {
+    let (mut creature, map) = standing_creature();
+    let right = walk(Direction::Right);
+    // As in `a_gripping_foot_stays_put_on_the_ground`.
+    run(&mut creature, &map, &right, 26);
+    let in_the_world = |creature: &Creature| creature.movement.position + foot(creature, 1);
+    let landed = in_the_world(&creature);
+    for _ in 0..8 {
+        let previous = creature.clone();
+        run(&mut creature, &map, &right, 1);
+        for t in PARTS {
+            let now = in_the_world(&Creature::between(&previous, &creature, t));
+            assert!(now.abs_diff_eq(landed, 1e-3), "{landed} to {now}");
+        }
+    }
+}

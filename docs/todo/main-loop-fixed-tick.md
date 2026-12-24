@@ -24,7 +24,7 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 
 - `game/crates/sim/src/step.rs`, `game/crates/sim/src/step/tests.rs`
 - `game/crates/sim/src/instance.rs`, `game/crates/sim/src/instance/tests.rs`
-- `game/crates/sim/src/environment.rs`, `game/crates/sim/src/creature.rs`
+- `game/crates/sim/src/environment.rs`, `game/crates/sim/src/creature.rs`, `game/crates/sim/src/kinematics.rs`
 - `game/crates/game/src/app.rs`, `game/crates/game/src/frame.rs`, `game/crates/game/src/state.rs`, `game/crates/game/src/in_game.rs`
 - `game/crates/game/src/menu/instance_creator.rs`
 - `game/crates/render/src/scene.rs`, `game/crates/render/src/player.rs`
@@ -38,6 +38,8 @@ Neither blocks a step: each is built as recommended.
 
 ## Notes
 
+- 2026-12-23: Inferred: between two ticks each limb's end is averaged and the limb is bent again to reach it, with the new facing (mirrors `LegSet::update`, which places a foot and then poses the leg, and [facing](../spec/kinematics.md#facing), where the bend swaps at once). Averaged angles fail three of the tests.
+- 2026-12-23: drawing between ticks is built before the accumulator, and both are switched on in one commit, so that motion is even at every commit.
 - 2026-12-23: Inferred: `Instance` counts its ticks (mirrors the state dump in [headless-render](../spec/headless-render.md), which prints the tick).
 - 2026-12-23: Inferred: `TICK_TIME` is in `game/crates/sim/src/step.rs`, not `consts.rs` (mirrors rule 9: `consts.rs` is for sizes, and movement's numbers are in `sim` beside their use).
 - 2026-12-23: Inferred: `Movement`, `Creature` and `KinematicsData` still take the length of the step as `dt` (mirrors `game/crates/sim/src/kinematics/tests.rs`, which steps at several lengths). In play it will always be `TICK_TIME`.

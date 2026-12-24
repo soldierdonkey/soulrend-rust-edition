@@ -496,3 +496,21 @@ fn one_leg_and_three_legs_can_walk() {
         assert_eq!(stepped, vec![true; count]);
     }
 }
+
+/// Both angles jump by 2π as the end passes straight above. Averaged, they
+/// would point the limb down in the middle.
+#[test]
+fn a_limb_that_passes_straight_above_doesnt_spin_between_ticks() {
+    assets::init();
+    let mut previous = Limb::new("soulrend:test/arm_left");
+    let mut current = previous.clone();
+    let (left, right) = (vec2(-0.05, -0.6), vec2(0.05, -0.6));
+    previous.pose(left, Bend::Right);
+    current.pose(right, Bend::Right);
+    let jump = (previous.upper.angle - current.upper.angle).abs();
+    assert!(jump > PI, "the angles jump: {jump}");
+
+    current.move_back(&previous, Bend::Right, 0.5);
+    let end = current.end();
+    assert!(end.abs_diff_eq(vec2(0.0, -0.6), 1e-3), "{end}");
+}

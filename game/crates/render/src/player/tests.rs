@@ -3,6 +3,7 @@ use std::f32::consts::FRAC_PI_2;
 
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use sim::kinematics::Facing;
+use sim::player::Player;
 
 use super::*;
 use crate::color::BLANK;
@@ -30,7 +31,7 @@ fn draw(player: &Player) -> Pixels {
     let target = painter.target(LOGICAL_WIDTH as u32, LOGICAL_HEIGHT as u32);
     let mut canvas = Canvas::new(painter, &target.texture, BLANK);
     let scene = Scene::new("a".into(), "b".into(), "c".into(), (20, 12));
-    draw_player(&mut canvas, player, &scene, (8.5, 7.0));
+    draw_player(&mut canvas, &player.creature, &scene, (8.5, 7.0));
     canvas.finish();
     gpu.read(&target.texture)
 }

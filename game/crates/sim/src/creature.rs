@@ -54,6 +54,21 @@ impl Creature {
         self.kinematics
             .update(velocity, self.movement.size.y, self.facing, dt);
     }
+
+    /// How it looks `t` of the way, from 0 to 1, from `previous` to `current`,
+    /// one tick later. Only for drawing
+    /// (docs/spec/kinematics.md#between-two-ticks).
+    pub fn between(previous: &Creature, current: &Creature, t: f32) -> Creature {
+        let mut shown = current.clone();
+        shown.movement.position = previous
+            .movement
+            .position
+            .lerp(current.movement.position, t);
+        shown
+            .kinematics
+            .move_back(&previous.kinematics, current.facing, t);
+        shown
+    }
 }
 
 #[cfg(test)]

@@ -124,7 +124,7 @@ Arms and `other_limbs` hang straight down, and bend as elbows do.
 
 ### Drawing
 
-`draw_player` draws the body that the creature's `kinematics_id` names, in [the camera's view](rendering.md#the-camera). A sprite is stretched over the whole of its part.
+`draw_player` takes a `Creature` and draws the body that its `kinematics_id` names, in [the camera's view](rendering.md#the-camera). A sprite is stretched over the whole of its part.
 
 | Part | Where its centre is | Size | Turned by |
 | --- | --- | --- | --- |
@@ -142,6 +142,16 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 **Facing** changes neither the order nor any sprite. It shows only in which way the knees and elbows bend.
 
 **Rounding.** The hitbox's top-left corner is rounded to the nearest whole canvas pixel, once for the whole body, and the parts aren't rounded after that. Each tile is rounded by itself, so a planted foot can be a pixel off from the ground it stands on.
+
+### Between two ticks
+
+`Creature::between(previous, current, t)` is how a creature looks `t` of the way from one [tick](main-loop.md#the-tick) to the next. It is only for drawing, and changes neither of them.
+
+- **The position** is averaged.
+- **Each limb's end**, measured from its hip or shoulder, is averaged, and the limb is [bent](#bending-a-limb) again to reach it. The angles are never averaged: both can jump by 2π, and a leg that swaps its bend would straighten on the way and push its foot into the ground. A limb whose end hasn't moved keeps its exact angles.
+- **Facing** is the new one from the start, so a turn still swaps the bend at once.
+- **A planted foot** stays where it is, since the body and the foot's place move at opposite speeds.
+- **A `Controlled` joint** keeps the current tick's angle.
 
 ### What is used today
 
