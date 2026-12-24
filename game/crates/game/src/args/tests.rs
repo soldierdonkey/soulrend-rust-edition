@@ -102,6 +102,18 @@ fn out_is_understood() {
 }
 
 #[test]
+fn a_script_is_understood() {
+    let expected = Args {
+        headless: true,
+        ticks: Some(200),
+        script: Some("some/a.ron".into()),
+        ..Args::default()
+    };
+    let args = ["--headless", "--script", "some/a.ron", "--ticks", "200"];
+    assert_eq!(parse(&args), Ok(expected));
+}
+
+#[test]
 fn camera_is_understood() {
     for (point, camera) in [
         ("12.5,8", vec2(12.5, 8.0)),
@@ -159,7 +171,7 @@ fn the_usage_lists_the_test_scenes() {
 
 #[test]
 fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
-    let cases: [(&[&str], &str); 33] = [
+    let cases: [(&[&str], &str); 40] = [
         (&["--chek", "assets"], "Unknown option '--chek'."),
         (&["assets"], "Unknown option 'assets'."),
         (&["--check"], "'--check' needs a value."),
@@ -231,6 +243,22 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
         (
             &["--check", "assets", "--test-scene", "wall"],
             "'--check' and '--test-scene' can't be used together.",
+        ),
+        (&["--headless", "--script"], "'--script' needs a value."),
+        (&["--headless", "--script", ""], "'--script' needs a value."),
+        (&["--script", "--headless"], "'--script' needs a value."),
+        (&["--script", "a.ron"], "'--script' needs '--headless'."),
+        (
+            &["--headless", "--script", "a.ron", "--hold", "left"],
+            "'--script' and '--hold' can't be used together.",
+        ),
+        (
+            &["--headless", "--script", "a.ron", "--test-scene", "gap"],
+            "'--script' and '--test-scene' can't be used together.",
+        ),
+        (
+            &["--check", "assets", "--script", "a.ron"],
+            "'--check' and '--script' can't be used together.",
         ),
         (&["--test-scene"], "'--test-scene' needs a value."),
         (

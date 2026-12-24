@@ -2,7 +2,7 @@
 
 ## Summary
 
-The debug tools are the scenes, replays, overlay and logs that show what the simulation is doing. The Period key's printout and the test scenes exist; the rest is planned.
+The debug tools are the scenes, replays, overlay and logs that show what the simulation is doing. What isn't built yet is marked as planned.
 
 ## Decisions
 
@@ -13,7 +13,7 @@ The debug tools are the scenes, replays, overlay and logs that show what the sim
 
 - **The debug flag** (`data`): `debug_frame()`, true for the frame in which Period was pressed.
 - **`TestScene`** (`sim`): a name, the question it asks, a small map and the player's starting position.
-- **A replay** (planned): a version, a scene, a tick count, and `Actions` at the ticks where they change.
+- **`Replay`** (`game`): a version, a scene, a tick count, and `Actions` at the ticks where they change. **`Playback`** plays one.
 
 ## Behaviour
 
@@ -41,7 +41,39 @@ The start is the top-left corner of the player's hitbox, in blocks. The maps are
 
 ### Replays
 
-Planned ([debug-tools-replays](../todo/debug-tools-replays.md)). `--record` writes the input of a windowed run, and `--script` plays it back, in a window or headless. A replay is exact only on the build and assets it was recorded with.
+A replay is a file with the `Actions` of a run. A script is a replay written by hand: the format is the same. `--headless --script PATH` plays one ([headless-render](headless-render.md#a-run)). Recording one, and playing one in a window, are planned ([debug-tools-replays](../todo/debug-tools-replays.md)).
+
+This one jumps the gap (`game/crates/game/tests/scripts/jump_the_gap.ron`):
+
+```ron
+// Runs right, jumps the gap and stops on the far side.
+(
+    version: 1,
+    scene: "gap",
+    ticks: 90,
+    inputs: [
+        (tick: 1, actions: (direction: Right)),
+        (tick: 10, actions: (direction: Right, jump: true)),
+        (tick: 70), // Everything let go.
+    ],
+)
+```
+
+| Field | Meaning | Left out |
+| --- | --- | --- |
+| `version` | The format's version, 1. A file of another version is refused | an error |
+| `scene` | A [test scene](#test-scenes)'s name | a new instance |
+| `ticks` | How many ticks it lasts | an error |
+| `inputs` | A list of `(tick, actions)`, in the order of their ticks | nothing is asked for |
+
+The fields of `actions` are those of [`Actions`](movement.md#model), and one that is left out isn't asked for: `direction` is `Left` or `Right`, `vertical` is `Up` or `Down`, and `jump` and `dash` are `true`.
+
+- **Ticks count from 1.** The input for tick 10 goes to the step that ends with `tick` 10 in a [state dump](headless-render.md#the-state-dump).
+- **An input is everything held from its tick on**, until the next input. It isn't a difference from the one before.
+- **A press counts for its own tick only**, as in play: `jump` and `dash` need no input that ends them. `vertical: Up` is W held, which jumps again on each landing.
+- **After `ticks`, everything is let go**, if `--ticks` makes the run longer. A lower `--ticks` doesn't cut it short.
+
+A field with an unknown name, a tick out of order or past the end, and an unknown scene are errors that say where they are.
 
 ### The overlay
 

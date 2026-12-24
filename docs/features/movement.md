@@ -51,6 +51,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-23: `Actions` can be written to a file, and one read from a file may leave fields out, for [replays](debug-tools.md#replays). Movement is unchanged.
 - 2026-12-23: added `Actions::jump`, the press of the jump key, which jumps as a held Up does ([main-loop](main-loop.md)). No movement value changed.
 - 2026-12-23: the tests run in the [test scenes](debug-tools.md), and there is one for each question a scene asks. No movement value changed.
 - 2026-12-23: in play every step is a 60th of a second, whatever the frame rate ([main-loop](main-loop.md)). Added `Actions::clear_presses`. No movement value changed.

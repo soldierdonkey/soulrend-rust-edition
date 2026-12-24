@@ -1,20 +1,19 @@
 use data::assets;
+use sim::player::Actions;
 
 use super::*;
 
+/// A tick with nothing asked for.
+fn stand(instance: &mut Instance) {
+    sim::step(instance, &Actions::new());
+}
+
 /// What a run writes, a line each. `every` is 0 for none.
-fn lines(ticks: u32, every: u32) -> Vec<String> {
+fn lines(ticks: u64, every: u32) -> Vec<String> {
     assets::init();
     let mut out = Vec::new();
     let every = NonZeroU32::new(every);
-    simulate(
-        &mut Instance::new(),
-        &Actions::new(),
-        ticks,
-        every,
-        &mut out,
-    )
-    .unwrap();
+    simulate(&mut Instance::new(), ticks, every, &mut out, stand).unwrap();
     let text = String::from_utf8(out).unwrap();
     text.lines().map(str::to_string).collect()
 }
@@ -22,7 +21,7 @@ fn lines(ticks: u32, every: u32) -> Vec<String> {
 #[test]
 fn a_run_writes_each_nth_tick_and_always_the_last() {
     // (ticks, every, the ticks written)
-    let cases: [(u32, u32, &[u32]); 8] = [
+    let cases: [(u64, u32, &[u64]); 8] = [
         (0, 0, &[0]),
         (60, 0, &[60]),
         (0, 1, &[0]),
@@ -59,7 +58,7 @@ fn output_that_cant_be_written_is_an_error() {
         }
     }
     assets::init();
-    let result = simulate(&mut Instance::new(), &Actions::new(), 1, None, &mut Closed);
+    let result = simulate(&mut Instance::new(), 1, None, &mut Closed, stand);
     assert_eq!(result.unwrap_err().kind(), io::ErrorKind::BrokenPipe);
 }
 

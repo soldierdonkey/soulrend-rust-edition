@@ -119,11 +119,12 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | headless-render | `game/crates/game/tests/headless.rs` | Tests that run the program itself, headless |
 | headless-render | `game/crates/sim/src/digest.rs`, `game/crates/sim/src/digest/tests.rs` | `Instance::digest`, a hash of the simulation's state, and its tests |
 | debug-tools | `game/crates/sim/src/test_scenes.rs`, `game/crates/sim/src/test_scenes/tests.rs` | The named test scenes, and their tests |
+| debug-tools | `game/crates/game/src/replay.rs`, `game/crates/game/src/replay/tests.rs` | `Replay`, a run's input in a file, playing it back, and its tests |
+| debug-tools | `game/crates/game/tests/scripts/` | Scripts that the tests play |
 
 ## Planned tools
 
 | Feature | Path | What it does |
 | --- | --- | --- |
-| debug-tools | `game/crates/game/src/replay.rs` (planned) | Recording and playing back input |
 | debug-tools | `game/crates/render/src/overlay.rs` (planned) | Hitboxes and collision state |
 | debug-tools | `game/crates/game/src/frame_log.rs` (planned) | The frame-time log |

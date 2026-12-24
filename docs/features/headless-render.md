@@ -48,7 +48,9 @@ A picture of the player against a wall, to look at:
 $ cargo run -q -- --headless --test-scene wall --hold right --out target/headless/wall.png
 ```
 
-To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`, and a line to `USAGE`. If it only works with `--headless`, add it to the list in `Args::check_together`. `point` reads an X,Y.
+With `--script`, the instance and each tick come from a `Playback` ([debug-tools](debug-tools.md#replays)). `simulate` takes the function that runs one tick, so it doesn't know where the `Actions` come from.
+
+To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`, and a line to `USAGE`. If it only works with `--headless`, or can't go with another option, add it to a list in `Args::check_together`. `point` reads an X,Y.
 
 `Instance::digest` hashes the state, so two runs can be compared by one number ([the digest](../spec/headless-render.md#the-digest)). It names every field of an `Instance`, its scenes and their tiles, so a new field doesn't compile until it is written or left out. The player goes in as its `Debug` text, so a new field there is covered by itself.
 
@@ -62,13 +64,14 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 - `args/tests.rs`: the default, each option, and the message for each kind of bad command line.
 - `headless/tests.rs`: which ticks a run writes, that a closed output is an error, not a panic, that `catch` turns a panic into its message, and that having no graphics driver is a message.
-- `game/crates/game/tests/headless.rs`, on the program itself: the exit codes 0 and 2, what goes to stdout and to stderr, that a dump can be parsed, that two runs print the same, that the player stands on the ground, that held directions move it, and that `--test-scene` starts in that scene. For `--out` and `--camera`: the picture's size, its colours and where the wall is; that it shows the last tick itself; that the camera moves the view and stays on the map; that the dump is the same as without it; and that a file that can't be written is named, with exit code 1. The tests with `--out` need a GPU or a software graphics driver.
+- `game/crates/game/tests/headless.rs`, on the program itself: the exit codes 0 and 2, what goes to stdout and to stderr, that a dump can be parsed, that two runs print the same, that the player stands on the ground, that held directions move it, and that `--test-scene` starts in that scene. For `--out` and `--camera`: the picture's size, its colours and where the wall is; that it shows the last tick itself; that the camera moves the view and stays on the map; that the dump is the same as without it; and that a file that can't be written is named, with exit code 1. For `--script`, see [debug-tools](debug-tools.md#tests). The tests with `--out` need a GPU or a software graphics driver.
 - `game/crates/sim/src/digest/tests.rs`: the hash's published values, equal runs, and one change to each part of the state.
 - By hand: that no graphics device opens without `--out`, and exit code 1 with no driver, on macOS with the GPU denied: `sandbox-exec -p '(version 1)(allow default)(deny mach-lookup)(deny iokit-open)' target/debug/game --headless`, with and without `--out`.
 - By hand: the exit codes of `cargo run -- --check assets`. And exit code 1 of a headless run, since the assets in the program are sound: in a scratch copy, with a wrong key in `Creature::new`, and with a kinematics file that doesn't parse.
 
 ## Changes
 
+- 2026-12-23: added `--script` ([debug-tools](debug-tools.md)).
 - 2026-12-23: added `--camera`. Pictures of the first scene centred at 10,8 and at 44,12, where its wall at x = 45 shows, were looked at.
 - 2026-12-23: added `--out`. Pictures of a new instance and of six test scenes were looked at: the ground, the walls, the player's body and the prompt are where the dump says. Not compared with the running game yet ([headless-render-frame](../todo/headless-render-frame.md)).
 - 2026-12-23: added `--test-scene`, for a headless run and for the window ([debug-tools](debug-tools.md)).

@@ -31,6 +31,7 @@ Use these words consistently in code, docs and commits.
 | screen | A data-driven menu (`UiScreenRegistryData`): a window and its widgets |
 | kinematics | A creature's body: torso, head, and legs, arms and other limbs made of segments and joints |
 | tick | One fixed step of the simulation, a 60th of a second (`sim::step`). A frame runs none, one or several ([main-loop](spec/main-loop.md#the-tick)) |
+| replay | A file with the `Actions` of a run, to play back. A script is a replay written by hand ([debug-tools](spec/debug-tools.md#replays)) |
 | headless | Run from the command line with no player at the keyboard, for agents and CI ([headless-render](spec/headless-render.md)) |
 
 ## Feature index
@@ -50,4 +51,4 @@ One row per feature. Name = doc filename = CHANGELOG and commit prefix. Paths an
 | menus | [features/menus.md](features/menus.md) | `game/crates/game/src/menu/`, `game/crates/data/src/ui.rs` |
 | rendering | [features/rendering.md](features/rendering.md) | `game/crates/render/` |
 | headless-render | [features/headless-render.md](features/headless-render.md) | `game/crates/game/src/headless.rs`, `game/crates/game/src/args.rs` |
-| debug-tools | [features/debug-tools.md](features/debug-tools.md) | `game/crates/sim/src/test_scenes.rs` |
+| debug-tools | [features/debug-tools.md](features/debug-tools.md) | `game/crates/sim/src/test_scenes.rs`, `game/crates/game/src/replay.rs` |

@@ -14,7 +14,7 @@ The headless mode runs the game from the command line with no player, and writes
 
 - **`Args`** (`game`): the parsed command line, for the window and headless alike.
 - **What a run starts from** (`sim`): a new `Instance`, or a named `TestScene` ([debug-tools](debug-tools.md#test-scenes)).
-- **A script** (planned): a replay's `Actions`, one entry per change ([debug-tools](debug-tools.md#replays)).
+- **A script** (`game`): a replay's `Actions`, one entry per change ([debug-tools](debug-tools.md#replays)).
 - **The state dump** (`game`): what a run prints ([below](#the-state-dump)).
 
 ## Behaviour
@@ -29,7 +29,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 | Run the simulation | `cargo run -- --headless --ticks N --every N --hold KEYS` | no | built ([a run](#a-run)) |
 | Run it in a test scene | the same, with `--test-scene NAME` | no | built ([debug-tools](debug-tools.md#test-scenes)) |
 | Save a frame | the same, with `--out PATH`, and `--camera X,Y` to look elsewhere | no, but a graphics driver | built ([the frame](#the-frame)) |
-| Play a script | the same, with `--script PATH` | no, unless with `--out` | [todo](../todo/debug-tools-replays.md) |
+| Play a script | the same, with `--script PATH` | no, but as a frame with `--out` | built ([debug-tools](debug-tools.md#replays)) |
 | Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --out PATH` | as a frame | [todo](../todo/headless-render-screens.md) |
 | Draw the debug overlay | `--overlay` with `--out` | as a frame | [todo](../todo/debug-tools-overlay.md) |
 
@@ -41,14 +41,16 @@ Update this table in the commit that builds each part. Commands run from `game/`
 
 1. The command line is parsed before any window exists, and a headless run never opens one.
 2. `data::assets::init` runs. A file that doesn't parse is a warning on stderr.
-3. A new instance is made ([world](world.md#a-new-instance)), in a [test scene](debug-tools.md#test-scenes) with `--test-scene NAME`, and stepped `--ticks` times with no clock, by the same `sim::step` as the window, with empty `Actions` or those that `--hold` holds. A script's `Actions` are planned.
+3. A new instance is made ([world](world.md#a-new-instance)), in a [test scene](debug-tools.md#test-scenes) with `--test-scene NAME`, and stepped `--ticks` times with no clock, by the same `sim::step` as the window, with empty `Actions`, those that `--hold` holds, or a script's.
 4. The dump of the state it ends in goes to stdout. With `--out PATH`, the last tick is then drawn and saved ([the frame](#the-frame)).
 
 With `--every N`, each tick that N divides is dumped as well, starting with tick 0, so a path can be followed. The last tick is always the last line, once.
 
 `--hold` takes `left`, `right`, `up` (which jumps) and `down`, with commas between them, and holds them from the first tick to the last. Opposite directions are an error. A dash can't be held: it is a press.
 
-`--ticks 0` prints the new instance as it is made. An option that only a headless run has is an error without `--headless`, and `--camera` is one without `--out`.
+`--ticks 0` prints the new instance as it is made. `--script PATH` plays a [replay file](debug-tools.md#replays), which has its own scene and input, so it can't go with `--test-scene` or `--hold`. The run ends with it, or at `--ticks` if that is later.
+
+An option that only a headless run has is an error without `--headless`, and `--camera` is one without `--out`.
 
 ### The state dump
 
@@ -63,7 +65,7 @@ One line, with these fields:
 
 ### Formats
 
-State dumps are RON, and scripts and replays will be. Each line of dumps is a whole RON value.
+State dumps, scripts and replays are RON. Each line of dumps is a whole RON value.
 
 ### The digest
 
@@ -93,7 +95,7 @@ The same command line gives the same dumps on the same build. This rests on the 
 | Code | Meaning |
 | --- | --- |
 | 0 | The run finished and its output was written, or the check found no problem |
-| 1 | The check found a problem. Or the assets, the scene, the window, the graphics device or a file failed: the message on stderr names which |
+| 1 | The check found a problem. Or the assets, the scene, the window, the graphics device or a file, such as a script, failed: the message on stderr names which |
 | 2 | Bad command line. What is wrong and the usage go to stderr |
 | 101 | A panic, which is a bug in the game. A headless run turns one into code 1 only while it makes the instance or the sprites; one in a tick or while drawing keeps its place in the code and its backtrace |
 

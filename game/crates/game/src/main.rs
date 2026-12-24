@@ -14,6 +14,7 @@ mod headless;
 mod in_game;
 mod input_state;
 mod menu;
+mod replay;
 mod runtime;
 mod state;
 mod tick_clock;

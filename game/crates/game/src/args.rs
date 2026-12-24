@@ -32,6 +32,8 @@ Options:
   --camera X,Y    What the picture is centred on, in blocks from the map's top left,
                   such as 12.5,8. It stays on the map. The default is the player.
                   Needs --out.
+  --script PATH   Play the input in a replay file. The run ends with it, or at --ticks if
+                  that is later. Needs --headless.
   --test-scene NAME
                   Start in a small map made to test movement, in the window or with
                   --headless. The window skips the menus. NAME is one of:
@@ -54,6 +56,8 @@ pub struct Args {
     pub out: Option<PathBuf>,
     /// The middle of that picture, in blocks. `None` follows the player.
     pub camera: Option<Vec2>,
+    /// A replay to play back.
+    pub script: Option<PathBuf>,
     /// Where the window or the headless run starts, in place of the menus or a
     /// new instance.
     pub test_scene: Option<&'static TestScene>,
@@ -96,6 +100,7 @@ impl Args {
                 "--hold" => parsed.hold = Some(held(&value(&option, &mut args)?)?),
                 "--out" => parsed.out = Some(path(&option, &mut args)?),
                 "--camera" => parsed.camera = Some(point(&option, &mut args)?),
+                "--script" => parsed.script = Some(path(&option, &mut args)?),
                 "--test-scene" => {
                     parsed.test_scene = Some(test_scene(&value(&option, &mut args)?)?);
                 }
@@ -109,14 +114,23 @@ impl Args {
     /// Options that are each right can still be wrong together. Any that is
     /// ignored without `--headless` would open the game's window by surprise.
     fn check_together(&self) -> Result<(), ArgsError> {
-        let not_with_check = [
-            ("--headless", self.headless),
-            ("--test-scene", self.test_scene.is_some()),
+        let check = ("--check", self.check.is_some());
+        let headless = ("--headless", self.headless);
+        let test_scene = ("--test-scene", self.test_scene.is_some());
+        let script = ("--script", self.script.is_some());
+        let hold = ("--hold", self.hold.is_some());
+        let not_together = [
+            (check, headless),
+            (check, test_scene),
+            (check, script),
+            // The script has its own scene and input.
+            (script, test_scene),
+            (script, hold),
         ];
-        for (option, given) in not_with_check {
-            if given && self.check.is_some() {
+        for ((one, one_given), (other, other_given)) in not_together {
+            if one_given && other_given {
                 return Err(ArgsError(format!(
-                    "'--check' and '{option}' can't be used together."
+                    "'{one}' and '{other}' can't be used together."
                 )));
             }
         }
@@ -126,8 +140,9 @@ impl Args {
         let headless_only = [
             ("--ticks", self.ticks.is_some()),
             ("--every", self.every.is_some()),
-            ("--hold", self.hold.is_some()),
+            hold,
             ("--out", self.out.is_some()),
+            script,
         ];
         for (option, given) in headless_only {
             if given && !self.headless {

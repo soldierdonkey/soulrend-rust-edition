@@ -6,6 +6,10 @@ Tools that show what the simulation is doing. Behaviour and what is built are in
 
 - `game/crates/sim/src/test_scenes.rs`: `TestScene`, and `TEST_SCENES`, the small maps that each ask one question
 - `game/crates/sim/src/test_scenes/tests.rs`: its tests
+- `game/crates/game/src/replay.rs`: `Replay`, the file's format and its checks, and `Playback`, which plays one
+- `game/crates/game/src/replay/tests.rs`: its tests
+- `game/crates/game/tests/scripts/jump_the_gap.ron`: a script, which the tests play
+- `game/crates/sim/src/player/actions.rs`: `Actions`, as a replay stores them (it belongs to [movement](movement.md))
 
 The Period key's printout has no file of its own. Its flag is in [data](data.md)'s `debug.rs`.
 
@@ -23,23 +27,40 @@ cargo run -q -- --headless --test-scene wall --ticks 30 --every 10 --hold right
 
 To add a scene: an entry in `TEST_SCENES`, a test in `game/crates/sim/src/movement/tests.rs` that answers its question, its name in `USAGE` and in the tests that list the names (they fail until it is there), and a row in [the spec's table](../spec/debug-tools.md#test-scenes).
 
+### Replays
+
+`Playback::load` reads a file ([the format](../spec/debug-tools.md#replays)). `Replay::parse` reads the version alone first, so a file of another version is refused by its version and not by a field that this one doesn't know. `Replay::check` finds what parses but can't be played.
+
+`Playback::instance` makes what the replay starts from, and each `Playback::step` runs one tick of it, by `sim::step`, up to `Playback::end`. `headless::run` gives `simulate` that step in place of the one for `--hold` ([headless-render](headless-render.md)).
+
+To try a jump, copy `jump_the_gap.ron` and run it with a line every 10 ticks:
+
+```
+cargo run -q -- --headless --script crates/game/tests/scripts/jump_the_gap.ron --every 10
+```
+
 ## Config / tunables
 
-None. The maps are sized from the player's body and [movement](movement.md#config--tunables)'s numbers.
+No numbers to tune. `VERSION` in `replay.rs` is the replay format's version. The maps are sized from the player's body and [movement](movement.md#config--tunables)'s numbers.
 
 ## Tests
 
 - `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, and the player starts clear of solid tiles, on the ground except in `corner`.
 - [movement](movement.md#tests)'s tests answer each scene's question.
 - [headless-render](headless-render.md#tests)'s and [main-loop](main-loop.md#tests)'s cover `--test-scene`: the parsing, a headless run, and the window's first state.
+- `replay/tests.rs`: what may be left out, how long an input and a press last, the end of a replay, another version, and the message for each kind of bad file.
+- `game/crates/game/tests/headless.rs`: `jump_the_gap.ron` lands on the far side, and without its jump falls in; a file that can't be read is named, with exit code 1.
 - By hand: each scene headless, with a line for every tick, in Changes. The window with `--test-scene` hasn't been opened.
 
 ## Changes
 
+- 2026-12-23: added `--script PATH` for a headless run. `jump_the_gap.ron` was played with a line every 10 ticks: it leaves the ground on tick 10 and is on the far side by tick 70.
 - 2026-12-23: the test scenes (`debug-tools-test-scenes`) are finished. Not checked in the running game: `--test-scene` opening the window in play.
 - 2026-12-23: added `--test-scene NAME`. Each scene was run headless with `--every 1`. `flat`: a jump rises to y = 3.34 and lands on tick 60, 6.9 blocks on when walking. `wall`: stops at x = 11 on tick 26. `step`: a walk stops at x = 9, and a jump lands on top on tick 54. `gap`: a walk falls in on tick 17, and a jump lands on the far side at x = 11. `ceiling`: the jump stops at y = 5 on tick 8, and is down on tick 26, not 60. `corner`: lands on tick 40, pushing the wall or not. `edge`: walks off on tick 35 and falls on.
 - 2026-12-23: created, with the test scenes. The tests of [movement](movement.md#tests) run in them.
 
 ## Gotchas
 
+- A new field of `Actions` needs `skip_serializing_if`, so that a file leaves it out while it isn't asked for. If it is a press, it goes in `clear_presses` too.
+- Raise `VERSION` in `replay.rs` when an old file would mean something else.
 - Look at the scenes again when `gravity`, `walk_speed`, `jump_force` or the player's size changes: a shorter jump could miss the far side of `gap` or not reach the roof in `ceiling`.

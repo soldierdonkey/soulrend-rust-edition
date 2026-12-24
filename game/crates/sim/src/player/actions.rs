@@ -1,26 +1,30 @@
-use serde::Deserialize;
+use std::ops::Not;
+
+use serde::{Deserialize, Serialize};
 
 use crate::helper::direction::Direction;
 
-/// What the player asks for in one tick. `game` fills it from the keyboard.
-#[derive(Debug, Clone, Deserialize, PartialEq)]
+/// What the player asks for in one tick. `game` fills it from the keyboard or
+/// from a replay, whose file leaves out what isn't asked for
+/// (docs/spec/debug-tools.md#replays).
+#[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq)]
+#[serde(default, deny_unknown_fields)]
 pub struct Actions {
+    #[serde(skip_serializing_if = "Direction::is_none")]
     pub direction: Direction,
     /// `Up` jumps for as long as it is held, again on each landing.
+    #[serde(skip_serializing_if = "Direction::is_none")]
     pub vertical: Direction,
     /// The jump key went down. It jumps even if the key is up again by now.
+    #[serde(skip_serializing_if = "Not::not")]
     pub jump: bool,
+    #[serde(skip_serializing_if = "Not::not")]
     pub dash: bool,
 }
 
 impl Actions {
     pub fn new() -> Self {
-        Self {
-            direction: Direction::None,
-            vertical: Direction::None,
-            jump: false,
-            dash: false,
-        }
+        Self::default()
     }
 
     /// For after a tick has had these: a press counts for one tick. Directions

@@ -51,6 +51,12 @@ impl Instance {
         instance
     }
 
+    /// What a run starts from: a test scene if there is one, and a new instance
+    /// if not.
+    pub fn starting_in(scene: Option<&TestScene>) -> Self {
+        scene.map_or_else(Self::new, Self::in_test_scene)
+    }
+
     /// The scene the player is in.
     pub fn scene(&self) -> &Scene {
         self.environment.scene_of(&self.player.creature)

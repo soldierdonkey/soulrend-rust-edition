@@ -4,7 +4,7 @@ Record the `Actions` of a run and play them back exactly. The owner can record a
 
 - **Feature:** `debug-tools` ([doc](../features/debug-tools.md))
 - **Added:** 2026-12-22
-- **Progress:** 1/9 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 1/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** a run recorded in a window ends in the same state digest when it is played back headless.
 
 ## Decisions
@@ -14,6 +14,11 @@ Settled on 2026-12-23. Change them here if the plan changes.
 | Topic | Decision |
 | --- | --- |
 | A second instance in one `--record` run | The last instance played replaces the file |
+| A field left out of `actions`, or of an input | Inferred: it isn't asked for. An unknown field is an error (mirrors [data-params-file](data-params-file.md): "missing or misspelt is an error") |
+| Presses | Inferred: `jump` and `dash` count for their own tick only (mirrors `Actions::clear_presses`) |
+| No `scene` | Inferred: a new instance, as the menus make (mirrors `Instance::new`) |
+| `--script` with `--hold` or `--test-scene` | Inferred: a bad command line, since the script has its own input and scene (mirrors `Args::check_together`) |
+| A script that can't be read | Inferred: exit code 1 (mirrors [exit codes](../spec/headless-render.md#exit-codes): a file failed) |
 
 ## Steps
 
@@ -26,6 +31,11 @@ Settled on 2026-12-23. Change them here if the plan changes.
 - [ ] Tests: a recorded run and its replay end the same, and a hand-written script jumps the `gap` scene.
 - [ ] Document the format in the spec, with a short example an agent can copy, and mark it built.
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
+- [ ] Checked by the owner in the running game ([the list](#to-check-in-the-running-game)). An agent can't open the window, and the todo is done when a run recorded in it plays back to the same digest.
+
+## To check in the running game
+
+Written with the last step that builds something.
 
 ## Files
 

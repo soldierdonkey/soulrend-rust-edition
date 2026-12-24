@@ -32,6 +32,7 @@ Instances, worlds, scenes and tiles, and the hills generator. Behaviour is in th
 
 ## Changes
 
+- 2026-12-23: added `Instance::starting_in`, a test scene or a new instance ([debug-tools](debug-tools.md)).
 - 2026-12-23: added `Instance::in_test_scene` ([debug-tools](debug-tools.md)).
 - 2026-12-23: `generate_hills` prints its parameters to stderr, not stdout, which a headless run keeps for its result ([headless-render](headless-render.md)).
 - 2026-12-23: added `Instance`, which holds the player and the environment, and makes a new one. The instance creator did that before. Nothing a player sees changed.

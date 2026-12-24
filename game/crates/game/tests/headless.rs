@@ -133,6 +133,61 @@ fn an_unknown_test_scene_lists_the_ones_there_are() {
     assert!(stderr.contains("'nope'") && stderr.contains(scenes));
 }
 
+/// Beside the files of these tests.
+const JUMP_THE_GAP: &str = concat!(
+    env!("CARGO_MANIFEST_DIR"),
+    "/tests/scripts/jump_the_gap.ron"
+);
+
+/// The example in docs/spec/debug-tools.md#replays.
+#[test]
+fn a_script_jumps_the_gap() {
+    let run = |path: &str| {
+        let output = game(&["--headless", "--script", path]);
+        assert_eq!(output.status.code(), Some(0));
+        // It has no build and no digest to warn about.
+        assert_eq!(text(&output.stderr), "");
+        text(&output.stdout).to_string()
+    };
+    let printed = run(JUMP_THE_GAP);
+    let state: State = ron::from_str(&printed).unwrap();
+    assert_eq!((state.scene.as_str(), state.tick), ("gap", 90));
+    let player = &state.creatures[0];
+    // The far side starts at 11.
+    assert!(player.position.x > 11.0, "{player:?}");
+    assert_eq!(player.position.y, 6.0);
+    assert_eq!(player.velocity, Vec2 { x: 0.0, y: 0.0 });
+    assert!(player.is_grounded);
+    assert_eq!(run(JUMP_THE_GAP), printed);
+
+    // It is the jump that crosses.
+    let script = fs::read_to_string(JUMP_THE_GAP).unwrap();
+    let walk = script.replace(", jump: true", "");
+    assert_ne!(walk, script);
+    let path = folder("walk_the_gap").join("walk.ron");
+    fs::write(&path, walk).unwrap();
+    let state: State = ron::from_str(&run(path.to_str().unwrap())).unwrap();
+    assert!(state.creatures[0].position.y > 10.0);
+}
+
+#[test]
+fn a_script_that_cant_be_read_is_named() {
+    let folder = folder("bad_script");
+    let version_2 = folder.join("2.ron");
+    fs::write(&version_2, "(version: 2, ticks: 1)").unwrap();
+    let reason = "it is version 2, and this build reads version 1.";
+    for (path, reason) in [(folder.join("none.ron"), ""), (version_2, reason)] {
+        let path = path.to_str().unwrap();
+        let output = game(&["--headless", "--script", path]);
+        let stderr = text(&output.stderr);
+        assert_eq!(output.status.code(), Some(1), "{stderr}");
+        assert_eq!(text(&output.stdout), "");
+        let message = format!("Replay Error: Could not read '{path}': {reason}");
+        assert!(stderr.starts_with(&message), "{stderr}");
+        assert!(!stderr.contains("panicked"), "{stderr}");
+    }
+}
+
 const BACKGROUND: [u8; 4] = [20, 20, 25, 255];
 
 /// An empty folder for one test's files.
