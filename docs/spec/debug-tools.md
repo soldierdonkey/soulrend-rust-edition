@@ -162,7 +162,9 @@ It is printed however the game is closed: the close button, Cmd+Q on macOS, the 
 
 `--seconds N` closes the window by itself, N seconds after the first frame started, so that the same run can be measured twice. N is 2 or more, since the first second isn't measured. It counts real time, not ticks. With `--script` the first end that is reached closes the window. It can go with anything that opens the window, and is an error with `--headless`, `--check` or `--list-screens`.
 
-`--no-vsync` shows each picture as soon as it can, in place of waiting for the display ([rendering](rendering.md#the-window)), so that `frame` says how fast frames can be made and not only that the display's pace was kept. It can go with what `--seconds` can. If the graphics driver has no way to do it, the game doesn't start, with exit code 1. That it takes the game past the display's pace on macOS hasn't been checked yet ([debug-tools-frame-log](../todo/debug-tools-frame-log.md)).
+`--no-vsync` shows each picture as soon as it can, in place of waiting for the display ([rendering](rendering.md#the-window)), so that `frame` says how fast frames can be made and not only that the display's pace was kept. It can go with what `--seconds` can. If the graphics driver has no way to do it, the game doesn't start, with exit code 1. That it takes the game past the display's pace on macOS hasn't been checked yet ([the list](../todo/debug-tools-frame-log.md#to-measure)).
+
+No target for the frame time is agreed yet.
 
 ## Interfaces
 

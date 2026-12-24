@@ -24,6 +24,8 @@ For a map of every file and the feature it belongs to, see **[docs/feature-map.m
 
 `cargo run -- --check assets` lists what is wrong with the asset files, and opens no window.
 
+When the game closes, it prints how long its frames took ([the frame log](docs/spec/debug-tools.md#the-frame-log)). `--seconds N` closes it by itself, and `--no-vsync` doesn't wait for the display.
+
 | Key | What it does |
 | --- | --- |
 | Space, Escape | Go forward and back through the instance screens; Escape leaves an instance |

@@ -73,7 +73,7 @@ cargo run -q -- --headless --test-scene wall --hold right --overlay --out target
 
 `OpenGame::frame` takes the time at a frame's start and once it is shown, and gives both to `FrameLog::add`, measured from the start of the first frame, with the `Parts` that `draw_frame` returns. `WindowSurface::show` returns how long it waited, or `None` if the frame wasn't shown. `FrameLog` reads no clock, so its tests make up the times. `App`'s `exiting` prints `FrameLog::summary`, after it has saved the recording. What the rows mean is in [the spec](../spec/debug-tools.md#the-frame-log).
 
-`--seconds N` goes from `Args::seconds` to `App`, which ends the event loop after the frame in which they are up, as at a script's end. `frame_log.ron` runs over the hills of a new instance for 31 seconds, so `--seconds 30` ends it.
+`--seconds N` goes from `Args::seconds` to `App`, which ends the event loop after the frame in which they are up, as at a script's end. How to measure is in [the todo](../todo/debug-tools-frame-log.md#to-measure), until a target is agreed. `frame_log.ron` runs over the hills of a new instance for 31 seconds, so `--seconds 30` ends it.
 
 `--no-vsync` goes from `Args::no_vsync` to `Gpu::with_surface`, where `choose_present_mode` in `window_surface.rs` picks a mode that doesn't wait. It isn't wgpu's `AutoNoVsync`, which keeps vsync without saying so if there is nothing else.
 
@@ -112,7 +112,7 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 
 ## Changes
 
-- 2026-12-23: added `--no-vsync`. Whether macOS then goes past the display's pace is for the owner to check ([the list](../todo/debug-tools-frame-log.md)).
+- 2026-12-23: added `--no-vsync`. Whether macOS then goes past the display's pace is for the owner to check ([the list](../todo/debug-tools-frame-log.md#to-measure)).
 - 2026-12-23: added `--seconds N`, and the script `frame_log.ron`. The script was played headless with a line every 60 ticks: the player goes from x 4 to 74, back to 18, to 72 and to 44, on the map all the way.
 - 2026-12-23: the frame times are split into the ticks, the scene, the screen and the rest.
 - 2026-12-23: the game prints its frame times when it closes. Only the arithmetic and the text are tested: nobody has seen it print yet, and no frame time has been measured.

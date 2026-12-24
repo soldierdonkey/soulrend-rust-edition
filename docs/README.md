@@ -51,4 +51,4 @@ One row per feature. Name = doc filename = CHANGELOG and commit prefix. Paths an
 | menus | [features/menus.md](features/menus.md) | `game/crates/game/src/menu/`, `game/crates/data/src/ui.rs` |
 | rendering | [features/rendering.md](features/rendering.md) | `game/crates/render/` |
 | headless-render | [features/headless-render.md](features/headless-render.md) | `game/crates/game/src/headless.rs`, `game/crates/game/src/args.rs` |
-| debug-tools | [features/debug-tools.md](features/debug-tools.md) | `game/crates/sim/src/test_scenes.rs`, `game/crates/game/src/replay.rs`, `game/crates/render/src/overlay.rs` |
+| debug-tools | [features/debug-tools.md](features/debug-tools.md) | `game/crates/sim/src/test_scenes.rs`, `game/crates/game/src/replay.rs`, `game/crates/render/src/overlay.rs`, `game/crates/game/src/frame_log.rs` |

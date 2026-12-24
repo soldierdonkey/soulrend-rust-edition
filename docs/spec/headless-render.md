@@ -33,6 +33,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 | Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --out PATH`, with `--item SLOT=KEY`, and `--press` or `--click` | as a frame | built ([a menu screen](#a-menu-screen)) |
 | List the menu screens | `cargo run -- --headless --list-screens` | no | built ([a menu screen](#a-menu-screen)) |
 | Draw the debug overlay | the frame's, with `--overlay` | as a frame | built ([debug-tools](debug-tools.md#the-overlay)) |
+| Measure the frame time | `cargo run --release -- --script PATH --seconds N`, with `--no-vsync` | **yes**: it isn't headless, and takes over the screen | built, but not tried in a window yet ([debug-tools](debug-tools.md#the-frame-log)) |
 
 ### Checking the assets
 
@@ -51,7 +52,7 @@ With `--every N`, each tick that N divides is dumped as well, starting with tick
 
 `--ticks 0` prints the new instance as it is made. `--script PATH` plays a [replay file](debug-tools.md#replays), which has its own scene and input, so it can't go with `--test-scene` or `--hold`. The run ends with it, or at `--ticks` if that is later.
 
-`--record` is for the window only, so with `--headless` it is an error.
+`--record`, `--seconds` and `--no-vsync` are for the window only, so with `--headless` they are errors.
 
 An option that only a headless run has is an error without `--headless`, and `--camera` is one without `--out`. `--overlay` is for the window too, but with `--headless` it needs `--out`.
 
@@ -145,7 +146,7 @@ The command line's defaults, in the feature doc's [Config / tunables](../feature
 - **The start-up registry dump** is long and goes to stdout. A headless run leaves it out, so its output can be parsed.
 - **A new instance's player isn't grounded** until its first tick, though it stands on the ground: `is_grounded` is found by a step.
 - **A picture that can't be written** is an error, but the dump is on stdout by then, and is right.
-- **A headless frame's time isn't a performance figure.**
+- **A headless frame's time isn't a performance figure.** Only a run in the window has one ([the frame log](debug-tools.md#the-frame-log)).
 
 ## Deferred
 

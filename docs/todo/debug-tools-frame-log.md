@@ -1,10 +1,10 @@
 # debug-tools-frame-log
 
-Measure the frame time. There is no figure at all today.
+Measure the frame time. The tool is built, but nobody has measured with it yet: there is no figure at all today.
 
 - **Feature:** `debug-tools` ([doc](../features/debug-tools.md))
 - **Added:** 2026-12-22
-- **Progress:** 5/8 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 6/8 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** a release run prints its mean, 99th percentile and slowest frame when it ends, and rule 7 says when to run it.
 
 ## Steps
@@ -13,18 +13,72 @@ Measure the frame time. There is no figure at all today.
 - [x] Time the parts apart: the ticks, drawing the scene, and drawing the screen.
 - [x] Add `--seconds N`, which ends a windowed run by itself, so that with `--script` an agent can measure the same run twice.
 - [x] Add `--no-vsync`, through `present_mode` in `game/crates/render/src/window_surface.rs`. Without it, a figure says no more than that the display's rate was kept.
-- [ ] Check in the running game that `--no-vsync` works on macOS (the owner).
+- [ ] Check in the running game that `--no-vsync` works on macOS (the owner, by [the list](#to-measure)).
 - [x] Remove the commented-out frame-rate text. It went when the game moved to wgpu.
 - [ ] Agree a target with the owner, and add the check to rule 7 of [AGENTS.md](../../AGENTS.md). Change the lines in both skills that say there is no such check.
-- [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
+- [x] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
+
+## To measure
+
+For the owner. From `game/`, on the machine and display you play on. Plug it in, turn off Low Power Mode, close other heavy apps, and leave the mouse and keyboard alone: each run takes the whole screen for 30 seconds and should close by itself.
+
+```
+cargo build --release
+./target/release/game --script crates/game/tests/scripts/frame_log.ron --seconds 30 | tail -n 10
+./target/release/game --script crates/game/tests/scripts/frame_log.ron --seconds 30 --no-vsync | tail -n 10
+```
+
+Run each of the two `game` lines three times and keep all six summaries. Note the Mac's model and the display's refresh rate (System Settings, Displays). What the rows mean is in [the spec](../spec/debug-tools.md#the-frame-log).
+
+- [ ] Each run closes by itself and prints the summary once, with `release build` in it.
+- [ ] With vsync, the mean of `frame` is about 1000 divided by the refresh rate.
+- [ ] `--no-vsync` works if the mean of `frame` is clearly below that, and `wait` has dropped. If the mean hasn't moved, macOS still holds the pace, or the game can't go faster: `wait` tells which.
+- [ ] The three runs of a kind agree. If their 99% differ a lot, something else was busy: run them again.
+- [ ] `cargo run --release`, play a little, and end it with the close button; then again with Cmd+Q. Both print the summary once.
+- [ ] Hide the window for a few seconds, bring it back and quit. Some frames are "not shown", and the slowest `frame` isn't the time it was away.
+
+To propose a target from the figures: take the worst 99% of the three runs of each kind, and see how much the runs differ. A target closer to today's figure than that would fail by chance.
+
+## Decisions
+
+Inferred on 2026-12-23. Change them here if the plan changes.
+
+| Topic | Decision |
+| --- | --- |
+| What the frame time is | Inferred: from one picture being shown to the next, with `work` beside it (mirrors `frame_time` in `game/crates/game/src/app.rs`, from start to start) |
+| The rows `rest` and `wait` | Inferred: added to the parts the steps name, which would otherwise look like the whole. No precedent |
+| "The screen" | Inferred: a menu, and in play the prompt and the open screen (mirrors the terms in [../README.md](../README.md#terms)) |
+| The percentile | Inferred: by nearest rank, the simplest exact definition. No precedent |
+| When it prints | Inferred: always, in every build, on stdout (mirrors `assets::print_all` at the start), from `exiting`, after a recording is saved (mirrors `App::save_recording`) |
+| `--seconds` | Inferred: counted from the first frame, a whole number, 2 or more, since the first second isn't measured |
+| `--seconds` and `--no-vsync` with `--headless`, `--check` or `--list-screens` | Inferred: an error (mirrors `--record` in `Args::check_together`) |
+| `--seconds` with `--script` | Inferred: the first end reached closes the window |
+| No present mode without vsync | Inferred: the game doesn't start (mirrors `choose_format` in `game/crates/render/src/window_surface.rs`) |
+
+## Open questions
+
+Both block the step on the target, and need the figures from [the runs above](#to-measure) first.
+
+1. **What is the target?**
+   - A. The tick's limit: the 99% of `frame` without vsync stays under a 60th of a second on the owner's machine. Slower than that, the simulation falls behind. It may be so far from today's figure that a large slowdown passes.
+   - B. No worse than now: the 99% of `work` stays within a margin of the figure measured now. It catches a slowdown early, but has to be raised whenever a feature is worth its cost.
+   - C. Both: A is never broken, and B is a warning to explain in the commit. **Recommended:** A says what the game needs, and B notices a change while it is small.
+   - D. No target: figures are only reported.
+2. **Who runs it, and when?** It takes over the owner's screen for 30 seconds.
+   - A. An agent asks before each run, after a change to what is ticked or drawn every frame. **Recommended:** the figures come with the change that made them, and the screen isn't taken by surprise.
+   - B. The owner runs it, from the list of things to check in the running game.
+   - C. Agents run it freely.
 
 ## Files
 
 - `game/crates/game/src/frame_log.rs` (new)
 - `game/crates/game/src/app.rs`, `game/crates/game/src/main.rs`, `game/crates/game/src/args.rs`
 - `game/crates/render/src/window_surface.rs`
+- `game/crates/game/src/frame.rs`, `game/crates/render/src/gpu.rs`
+- `game/crates/game/tests/scripts/frame_log.ron`
 - `AGENTS.md`, `.claude/skills/`
 
 ## Notes
 
+- 2026-12-24: what is left needs the owner: the runs, and then the target. Nobody has seen the summary print in the window. The skills' lines about the check now say that the times are printed and that no target is agreed; they change again with the target, and [AGENTS.md](../../AGENTS.md) then too.
 - 2026-12-22: a headless PNG's time isn't a frame rate. This needs a window on a real display.
