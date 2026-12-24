@@ -52,7 +52,7 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
      | How long a frame takes | `cargo run --release -- --script crates/game/tests/scripts/frame_log.ron --seconds 30` | **Opens the game fullscreen: ask the owner first.** It prints [the frame times](docs/spec/debug-tools.md#the-frame-log) when it closes. No target is agreed yet, so there is nothing to pass or fail |
 
    - **With neither `--headless` nor `--check`, the game opens fullscreen on the owner's display.** Agents never run it that way unasked.
-   - If a change shouldn't alter a picture, save it before and after to two paths, and compare them with `cmp`. That holds on one machine only.
+   - If a change shouldn't alter a picture, save it before and after to two paths, and compare them with `cmp`. That holds on one machine only. With `--click`, compare what it prints too.
    - `--out` and the tests that draw need a GPU or a software graphics driver, but no display. Every option: `cargo run -- --help`.
    - Put game rules in `sim` and cover them with a `sim` test: it needs no window, so an agent can run it.
    - **Mark a test that opens a graphics device** with `#[cfg_attr(no_graphics, ignore = "draws")]`, under `#[test]`. CI has no graphics driver and leaves those out; an unmarked one fails there. `./scripts/check.sh` runs them all ([CI](docs/features/agent-commands.md#how-it-works)).

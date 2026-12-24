@@ -42,10 +42,12 @@ None.
 - By hand, for `check.sh`, in a scratch copy of `game/`: an unused import and a badly spaced line gave `failed: lints formatting`, with the later checks still run, and an asset file that doesn't parse gave `failed: tests assets`. Both exited 1. As the repo is, it ends with `checks: ok` and exits 0, started from `game/` and from the repo root.
 - By hand, for CI, on macOS, in a scratch copy whose `Gpu` never opens a device: `check.sh --no-graphics` passed, and each of the 81 marked tests failed when run, so none is left out without a reason. With one mark removed and one misspelt, it gave `failed: tests lints`.
 - By hand: the workspace and its tests pass clippy for `x86_64-unknown-linux-gnu`, from macOS. That links and runs nothing.
+- By hand, for the rules: an agent given only this repo's docs converted the main menu's file from JSON to RON (`cfe2fe3`). It found the commands in rule 7, opened no window, compared 16 pictures and the printed actions, ran `check.sh`, and made one commit with the right prefix. What it stumbled on was how RON is written, the steps of a conversion and which files are left, all now in [data](../spec/data.md#from-json-to-ron), and that rule 7 didn't say to compare what `--click` prints. No agent has tried the docs since those fixes.
 - **The workflow has never run**, and nothing has been built or tested on Linux since the move to wgpu.
 
 ## Changes
 
+- 2026-12-24: rule 7 says to compare what `--click` prints, as well as the pictures. A trial of the docs found that missing ([Tests](#tests)).
 - 2026-12-24: the skills copy rule 7's two tables into their brief, in place of finding out which headless tools exist, and their agents run `check.sh` and the command for the kind of change.
 - 2026-12-24: rule 7 has a table of the command to run for each kind of change, in place of a paragraph for each headless tool.
 - 2026-12-24: added the CI workflow, `check.sh --no-graphics`, and the mark on the tests that draw. `the_numbers_are_the_ticks` in `render` no longer opens a graphics device, which it didn't need.

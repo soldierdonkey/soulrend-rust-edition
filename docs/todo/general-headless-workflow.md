@@ -4,7 +4,7 @@ Make the headless tools part of how work is done here, once they exist. Each too
 
 - **Feature:** `general`
 - **Added:** 2026-12-22
-- **Progress:** 5/7 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 6/7 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** rule 7 and both skills tell an agent exactly which command to run for which change, and CI runs the ones that need no display.
 
 ## Decisions
@@ -23,8 +23,10 @@ Settled on 2026-12-23. Change them here if the plan changes.
 - [x] Add a script that runs every rule 7 check and says which failed.
 - [ ] Add CI, as in the CI row above: a GitHub Actions workflow on Linux, on every push to `master`, that runs the checks that draw nothing. It can't be proven until the owner asks for a push and a run passes.
 - [x] Decide with the owner whether to keep reference PNGs and compare against them, or leave the look to a reader: a reader, for now (The look, above).
-- [ ] Try it: give an agent a small change and only this repo's docs, and fix what it stumbles on.
+- [x] Try it: give an agent a small change and only this repo's docs, and fix what it stumbles on.
 - [x] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
+
+Only the CI step is left. It needs the owner to ask for a push, and then a run that passes.
 
 ## Files
 
@@ -45,3 +47,4 @@ Settled on 2026-12-23. Change them here if the plan changes.
 - 2026-12-24: Inferred: the commands are in `AGENTS.md` only, and the skills copy them into the brief (mirrors rule 4: each fact in one place).
 - 2026-12-24: Inferred: no cache, no path filter and no button in the workflow (mirrors the CI row above: every push, minimal).
 - 2026-12-24: Inferred: `check.sh` and the CI workflow belong to `agent-commands` (mirrors this todo's Files list).
+- 2026-12-24: Try it. The change was the main menu's file, from JSON to RON. What the agent did and stumbled on is in [agent-commands](../features/agent-commands.md#tests).
