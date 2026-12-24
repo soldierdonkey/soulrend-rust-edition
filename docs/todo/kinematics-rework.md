@@ -4,7 +4,7 @@ Finish the kinematics rework that the last commits before the restructure began.
 
 - **Feature:** `kinematics` ([doc](../features/kinematics.md))
 - **Added:** 2026-12-22
-- **Progress:** 11/14 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 11/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** creating an instance starts play, and the player is drawn as a body that walks.
 
 ## Decisions
@@ -15,29 +15,18 @@ Settled on 2026-12-23. Change them here if the plan changes.
 | --- | --- |
 | Keeping up with the walk | A run: a foot grips, then both are off the ground until the next landing. The player's speed stays as it is ([the walk](../spec/kinematics.md#the-walk)) |
 | Player's size | Twice as large, hitbox and body: a hitbox of 1 x 2 blocks, with every part and the walk's lengths scaled to match. A step of its own, before the old files are dealt with |
+| `friction` | Grip: 1 stays where it lands, 0 slides along under the body, as built |
+| Legs in the air | Gather below the hips with the knees bent, as built. To be revised later ([kinematics](../spec/kinematics.md#deferred)) |
+| Walk's pace | Slower, longer steps: `walk_speed` 0.4 |
+| Crouch | Shorten the leg segments. By how much is question 5 |
+| Drawing order | Every limb in front of the torso, as built |
+| Old files | Delete `kinematics.rs.disabled`, `game/assets/soulrend/pose/` and `game/assets/test/demo/`. The docs say which commit has the old pose blending, the knockback on single limbs and finding which part was hit |
 
 ## Open questions
 
-None of these blocks a step. The walk and the drawing are built with each recommendation, and all are best judged at "Checked in the running game". How they work now is in [the walk](../spec/kinematics.md#the-walk) and [drawing](../spec/kinematics.md#drawing).
+One, and it blocks the step "Shorten the legs".
 
-2. **What does `friction` mean?** Its old comment, "used for leg-drag walk animations", could be read two ways. Affects only leg sets with a value other than 1, and there are none yet.
-   - a. Grip: 1 stays where it lands, 0 slides along under the body. **Recommended:** it is what friction means, and the player's legs are already 1.
-   - b. Drag: 1 is a leg dragged behind, 0 a normal step. The player's values would become 0.
-3. **What do the legs do in the air?** Affects only the look.
-   - a. Gather below the hips with the knees bent. **Recommended:** landing is smooth, and nothing leaves the hitbox.
-   - b. Keep running.
-   - c. Stretch down, which puts the feet below the hitbox.
-4. **Are `stride` 1.2, `step_height` 0.2, `pace_change` 70 and `walk_speed` 0.2 right?** At twice the size, both feet are off the ground for only 0.029 s of each 0.2 s step, where it was 0.114 s, and the legs swing almost three times as fast past the body. Affects only `game/assets/soulrend/legs/test.ron` and the tests that use its numbers.
-   - a. Keep them, and judge in the running game. **Recommended:** no foot slides, it is still a run, and only watching it can settle the look.
-   - b. `walk_speed` 0.4: the same walk as the small body's, at half the pace. Both feet are off the ground for 0.229 s of each 0.4 s, and it takes 2.5 steps a second in place of 5.
-   - c. `stride` 1.4: one foot is always down at full speed, so it is a walk. That goes against the settled run.
-5. **Is standing too crouched?** Each leg segment is 61° from vertical, with the knee 0.410 blocks forward (53 canvas pixels). It follows from the body's sizes: legs of 0.938 blocks under hips 0.578 blocks above the ground. Affects the leg's `segments/` file, and through it how far a foot can reach. Seen in saved frames: standing, the body is 166 canvas pixels wide on a hitbox of 128, and while walking the trailing knee goes up to 8 pixels below the ground, drawn over the tiles.
-   - a. Leave the lengths, look at it drawn, then shorten the leg segments if it looks wrong. **Recommended:** it can't be judged before then.
-   - b. Shorten the leg segments now.
-6. **Are the legs in front of the torso or behind it?** Affects only the order in `draw_player`.
-   - a. Every limb in front. **Recommended:** it is the order in the step and in the old version, and a raised thigh stays visible.
-   - b. Legs behind, arms in front. The hips look cleaner, but a raised thigh disappears behind the torso.
-   - c. The far arm and leg behind, the near ones in front, swapping when the creature turns. It has the most depth, but the parts swap at once on a turn, and the limbs' files would have to say which side is which.
+5. **How much shorter should the legs be?** That they get shorter is settled. A shorter leg stands straighter but reaches less far, so `stride` may have to shrink with it. Each leg segment is 61° from vertical now, with legs of 0.938 blocks under hips 0.578 blocks above the ground. Standing, the body is 166 canvas pixels wide on a hitbox of 128, and while walking the trailing knee goes up to 8 pixels below the ground. The options come from that step's plan, with pictures.
 
 ## Steps
 
@@ -62,7 +51,8 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 - [x] Step the legs with the walk, using `walk_speed` and `friction` from `LegSetRegistryData`, in `Creature::update`. Make `Player::move_player` call it. The creature keeps which way it faces, which decides how knees and elbows bend. Arms hang at rest.
 - [x] Draw the torso, the head on top of it, the segments, and the joints over them, in `draw_player`. It takes the body from the creature's `kinematics_id`.
 - [x] Make the player twice as large, hitbox and body, 1 x 2 blocks: its files in `game/assets/soulrend/`, the walk's lengths with them, and the tests and docs that give its sizes.
-- [ ] Decide what happens to `kinematics.rs.disabled`, `game/assets/soulrend/pose/` and `game/assets/test/demo/`, with the owner, once nothing is needed from them.
+- [ ] Shorten the legs, by the length settled in question 5, and set `walk_speed` to 0.4: `segments/test/leg.ron` and `legs/test.ron`, with the tests and docs that give their numbers.
+- [ ] Delete `kinematics.rs.disabled`, `game/assets/soulrend/pose/` and `game/assets/test/demo/`, and say in the docs which commit has what they held.
 - [ ] Checked in the running game.
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 
@@ -81,6 +71,8 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 
 - 2026-12-23: Keeping up with the walk (was question 1). Considered a run, a foot that slides, faster steps and a slower player. The run won: no foot slides, and the player's speed stays. The owner also asked for a larger player, as a step in between.
 - 2026-12-23: Player's size (was question 7). Considered twice as large, one and a half times, and a larger body on the same hitbox. Twice won: it is the size of the old demo body, and longer legs suit the player's speed. The player no longer fits under a ceiling one block high.
+- 2026-12-23: `friction` (was question 2). Considered grip, and drag, where 1 is a leg dragged behind. Grip won: it is what the word means, and it covers a limp and a shuffle.
+- 2026-12-23: Legs in the air (was question 3). Considered gathering, running on, and stretching down. Gathering won for now, since landing is smooth; the owner wants it revised later.
 - 2026-12-22: the steps of part 2 are inferred from the types and their comments. Check them against the owner's plan.
 - 2026-12-22: updated for the settled format and split around the wgpu rewrite. The head's fields and its place on top of the torso are proposals.
 - 2026-12-22: `test.json` names sprites that don't exist. The keys of the textures in `game/assets/test/limbs/` leave the folder out: `test:basalt_top`, `test:deepslate` and `test:acacia_log`. `iron_bars`, `deepslate_bricks` and `reinforced_deepslate_top` aren't in `game/assets/`.

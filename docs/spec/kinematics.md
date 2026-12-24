@@ -117,7 +117,7 @@ At the player's 7 blocks per second a foot crosses its `stride` in 0.171 s, a li
 | 0.2 | 0.2 s | 5.6 blocks/s | 0.14 blocks |
 | 0 | always | 7 blocks/s | 0: it glides below its hip |
 
-That the player runs is settled. What `friction` means, what the legs do in the air and the walk's numbers are still open: the choices above are the recommended answers to the [open questions in kinematics-rework](../todo/kinematics-rework.md#open-questions).
+The length of the player's legs and `walk_speed` are about to change ([kinematics-rework](../todo/kinematics-rework.md#decisions)).
 
 ### Arms and other limbs
 
@@ -138,7 +138,7 @@ Arms and `other_limbs` hang straight down, and bend as elbows do.
 
 Since a joint is centred on the end of its segment, the sole of a foot [at rest](#the-walk) is on the bottom of the hitbox.
 
-**Order**, from back to front: the torso, the head, the legs in the order of `legs`, each arm pair, then `other_limbs`. A limb is its two segments, then its two joints, and all of it is over the limbs before it. Whether the legs should be over the torso is [still open](../todo/kinematics-rework.md#open-questions).
+**Order**, from back to front: the torso, the head, the legs in the order of `legs`, each arm pair, then `other_limbs`. A limb is its two segments, then its two joints, and all of it is over the limbs before it.
 
 **Facing** changes neither the order nor any sprite. It shows only in which way the knees and elbows bend.
 
@@ -182,7 +182,7 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 
 ## Deferred
 
-None.
+- **The legs in the air** gather below the hips [for now](#the-walk). To be revised: a jump holds the same pose as standing.
 
 ## Rationale
 
