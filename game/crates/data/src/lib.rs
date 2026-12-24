@@ -2,6 +2,7 @@
 //! hold them. It needs no window: textures and the font are made in `render`.
 
 pub mod assets;
+pub mod check;
 pub mod consts;
 pub mod debug;
 pub mod items;

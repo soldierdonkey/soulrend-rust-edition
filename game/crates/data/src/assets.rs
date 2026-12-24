@@ -88,24 +88,27 @@ fn registry_key(path: &Path) -> Option<(String, String)> {
     Some((asset_type.clone(), format!("{namespace}:{}", id.join("/"))))
 }
 
-/// Every embedded file with this extension, with its registry key. `render`
-/// makes its textures from these.
-pub fn files_with_extension(extension: &str) -> Vec<(String, &'static [u8])> {
-    fn walk(dir: &'static Dir, extension: &str, found: &mut Vec<(String, &'static [u8])>) {
-        for file in dir.files() {
-            if file.path().extension().is_some_and(|e| e == extension)
-                && let Some((_, key)) = registry_key(file.path())
-            {
-                found.push((key, file.contents()));
-            }
-        }
+/// Every embedded file: its path under `assets/`, and its bytes.
+pub(crate) fn embedded_files() -> Vec<(&'static Path, &'static [u8])> {
+    fn walk(dir: &'static Dir, found: &mut Vec<(&'static Path, &'static [u8])>) {
+        found.extend(dir.files().map(|file| (file.path(), file.contents())));
         for subdir in dir.dirs() {
-            walk(subdir, extension, found);
+            walk(subdir, found);
         }
     }
     let mut found = Vec::new();
-    walk(&ASSET_DIR, extension, &mut found);
+    walk(&ASSET_DIR, &mut found);
     found
+}
+
+/// Every embedded file with this extension, with its registry key. `render`
+/// makes its textures from these.
+pub fn files_with_extension(extension: &str) -> Vec<(String, &'static [u8])> {
+    embedded_files()
+        .into_iter()
+        .filter(|(path, _)| path.extension().is_some_and(|e| e == extension))
+        .filter_map(|(path, bytes)| Some((registry_key(path)?.1, bytes)))
+        .collect()
 }
 
 /// One embedded file by its path under `assets/`.
@@ -179,22 +182,31 @@ macro_rules! declare_registries {
             }
         )*
 
-        // An internal context structure to pass maps cleanly down the recursive loop
-        struct RegistryContext {
-            $( $asset_name: HashMap<String, $asset_type>, )*
-            $( $data_name: HashMap<String, $data_type>, )*
+        /// Parsed files, before they are put in the registries.
+        #[derive(Default)]
+        pub(crate) struct LoadedAssets {
+            $( pub(crate) $asset_name: HashMap<String, $asset_type>, )*
+            $( pub(crate) $data_name: HashMap<String, $data_type>, )*
+            pub(crate) errors: Vec<AssetError>,
         }
 
         /// Parse every embedded file into its registry. Returns the files that
         /// didn't parse; their keys are missing from the registries.
         pub fn init() -> Vec<AssetError> {
-            let mut errors = Vec::new();
-            let mut ctx = RegistryContext {
-                $( $asset_name: HashMap::new(), )*
-                $( $data_name: HashMap::new(), )*
-            };
+            let loaded = load(embedded_files());
+            $( $asset_static.init(loaded.$asset_name); )*
+            $( $data_static.init(loaded.$data_name); )*
+            loaded.errors
+        }
 
-            load_dir_recursive(&ASSET_DIR, &mut ctx, &mut errors);
+        /// Parse files, given by their paths under `assets/`. Touches no registry.
+        pub(crate) fn load<'a>(
+            files: impl IntoIterator<Item = (&'a Path, &'a [u8])>,
+        ) -> LoadedAssets {
+            let mut ctx = LoadedAssets::default();
+            for (path, bytes) in files {
+                load_file(path, bytes, &mut ctx);
+            }
 
             // =============================================
             // THIS PART IS HARDCODED, LOADS MODULAR SPRITES
@@ -233,54 +245,43 @@ macro_rules! declare_registries {
             //              END OF HARDCODING
             // =============================================
 
-            $( $asset_static.init(ctx.$asset_name); )*
-            $( $data_static.init(ctx.$data_name); )*
-            errors
+            ctx
         }
 
-        fn load_dir_recursive(dir: &Dir, ctx: &mut RegistryContext, errors: &mut Vec<AssetError>) {
-            for file in dir.files() {
-                let path = file.path();
-                if let Some((asset_type, registry_key)) = registry_key(path) {
-                    let extension = path.extension().and_then(|s| s.to_str()).unwrap_or("");
-                    let bytes = file.contents();
+        fn load_file(path: &Path, bytes: &[u8], ctx: &mut LoadedAssets) {
+            let Some((asset_type, registry_key)) = registry_key(path) else { return; };
+            let extension = path.extension().and_then(|s| s.to_str()).unwrap_or("");
 
-                    // Media Asset Routing Engine
-                    $(
-                        if $( extension == $ext )||* {
-                            let parse_closure = |$bytes_ident: &[u8], $path_ident: &std::path::Path| -> Option<$asset_type> {
-                                $parse_expr
-                            };
-                            if let Some(parsed_val) = parse_closure(bytes, path) {
-                                ctx.$asset_name.insert(registry_key, parsed_val);
-                            }
-                            continue;
-                        }
-                    )*
-
-                    let Some(format) = DataFormat::from_extension(extension) else { continue; };
-
-                    // Structured Data Deserialization Engine
-                    match asset_type.as_str() {
-                        $(
-                            $( $folder )|* => {
-                                match format.parse::<$data_type>(bytes) {
-                                    Ok(data) => { ctx.$data_name.insert(registry_key, data); }
-                                    Err(e) => errors.push(AssetError {
-                                        key: registry_key,
-                                        path: path.display().to_string(),
-                                        message: e,
-                                    }),
-                                }
-                            }
-                        )*
-                        _ => {}
+            // Media Asset Routing Engine
+            $(
+                if $( extension == $ext )||* {
+                    let parse_closure = |$bytes_ident: &[u8], $path_ident: &std::path::Path| -> Option<$asset_type> {
+                        $parse_expr
+                    };
+                    if let Some(parsed_val) = parse_closure(bytes, path) {
+                        ctx.$asset_name.insert(registry_key, parsed_val);
                     }
+                    return;
                 }
-            }
+            )*
 
-            for subdir in dir.dirs() {
-                load_dir_recursive(subdir, ctx, errors);
+            let Some(format) = DataFormat::from_extension(extension) else { return; };
+
+            // Structured Data Deserialization Engine
+            match asset_type.as_str() {
+                $(
+                    $( $folder )|* => {
+                        match format.parse::<$data_type>(bytes) {
+                            Ok(data) => { ctx.$data_name.insert(registry_key, data); }
+                            Err(e) => ctx.errors.push(AssetError {
+                                key: registry_key,
+                                path: path.display().to_string(),
+                                message: e,
+                            }),
+                        }
+                    }
+                )*
+                _ => {}
             }
         }
 

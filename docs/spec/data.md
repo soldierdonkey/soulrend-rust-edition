@@ -13,6 +13,7 @@ Every file under `game/assets/` is embedded in the binary and parsed at start in
 
 - **`Registry<T>`** (`data`): a map from key to `T`, set once.
 - **`AssetError`** (`data`): the key, path and message of a data file that didn't parse. Files of different types can share a key, so the path says which one.
+- **`AssetProblem`** (`data`): one thing wrong with one file: its key, path, the problem, and the closest keys to a missing one.
 - One type per asset kind, all in `data`: `TileRegistryData`, `ItemRegistryData`, `UiScreenRegistryData`, `ThreePatchRegistryData`, `Palette`, `HexColor`, `ModularSprite`, `ModularSpriteLayer`, `SoundRegistryData`, `MovesetRegistryData`, and the kinematics types ([kinematics](kinematics.md#model)).
 
 ## Behaviour
@@ -46,6 +47,7 @@ The extension decides first: `png` is a sprite (made in `render`), `wav` and `og
 ## Interfaces
 
 - **`assets::init() -> Vec<AssetError>`**: fills every registry. Needs no window.
+- **`check::check_assets() -> Vec<AssetProblem>`**: every problem in the embedded files. Needs neither `init` nor a window.
 - **`assets::<registry>::get`, `iter`, `find_similar`** for the data file registries.
 - **`assets::files_with_extension`, `assets::file`**: raw embedded bytes, for `render`.
 - **`debug::debug_frame`, `debug::set_debug_frame`**: whether this frame prints its debug output.

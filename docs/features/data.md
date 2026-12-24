@@ -9,6 +9,8 @@ Embeds `game/assets/` in the binary and parses it into typed registries. Behavio
 - `game/crates/data/src/debug.rs`: `global_panic!` and the debug flag
 - `game/crates/data/src/levenshtein.rs`: `levenshtein` and `closest`, behind "Did you mean"
 - `game/crates/data/src/levenshtein/tests.rs`: its tests
+- `game/crates/data/src/check.rs`: `check_assets`, every problem in the asset files
+- `game/crates/data/src/check/tests.rs`: its tests, on files in memory
 - `game/crates/data/src/consts.rs`: sizes that more than one crate uses
 - `game/assets/`: the content; each kind belongs to the feature that uses it
 
@@ -16,9 +18,11 @@ Embeds `game/assets/` in the binary and parses it into typed registries. Behavio
 
 A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses both.
 
-`declare_registries!` lists every registry once: its type, its module, and the extensions or folders that feed it. It generates a static, a module with `get` and `find_similar`, and its part of `init`. To add a kind of asset, add its type and one entry there.
+`declare_registries!` lists every registry once: its type, its module, and the extensions or folders that feed it. It generates a static, a module with `get` and `find_similar`, and its part of `load` and `init`. To add a kind of asset, add its type and one entry there.
 
-`init` returns the files that failed to parse; `game` prints them.
+`load` parses a list of files and touches no registry. `init` loads the embedded ones and fills the registries. It returns the files that failed to parse; `game` prints them.
+
+`check_assets` loads the embedded files again and returns every `AssetProblem` in them. It needs no `init`, and its tests give it files in memory.
 
 ## Config / tunables
 
@@ -36,10 +40,12 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 - `embedded_assets_parse`: every data file parses except the two in `KNOWN_BROKEN`. Fixing one means taking it off the list.
 - `json_and_ron_parse_to_the_same_value`: one value from both formats, with an optional field present and one left out.
 - `keys_follow_the_path`: how a path becomes a key.
+- `check/tests.rs`: each kind of problem, in files in memory.
 - `levenshtein/tests.rs`: distances, and the order of the suggestions.
 
 ## Changes
 
+- 2026-12-23: `check_assets` lists what is wrong with the asset files.
 - 2026-12-23: `levenshtein` gives equal strings a distance of zero, and counts a changed letter once. `closest` picks the suggestions for every registry and for a palette's colours, in the same order every time.
 - 2026-12-22: the loader reads RON beside JSON, with the new dependency `ron`. `AssetError` gives the file's path as well as its key.
 - 2026-12-22: `FONT_SIZE` 64 to 32, and `LINE_HEIGHT` and `PROMPT_FONT_SIZE` added, for the new font ([rendering](rendering.md)).

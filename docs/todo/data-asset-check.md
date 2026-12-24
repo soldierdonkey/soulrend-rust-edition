@@ -4,7 +4,7 @@ A command that checks every asset and exits, so an agent that edits a data file 
 
 - **Feature:** `data` ([doc](../features/data.md))
 - **Added:** 2026-12-22
-- **Progress:** 1/8 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 2/8 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --check assets` lists every problem, exits 1 if there are any and 0 if not, and opens no window.
 
 ## Decisions
@@ -19,7 +19,7 @@ Proposed on 2026-12-22 when this was written. Change them here if the plan chang
 ## Steps
 
 - [x] Fix `levenshtein`, which can give two equal strings a distance above zero, and test it. The suggestions in the report depend on it.
-- [ ] Add `data::check::check_assets() -> Vec<AssetProblem>` with the parse errors from `init`.
+- [x] Add `data::check::check_assets() -> Vec<AssetProblem>` with the parse errors from `init`.
 - [ ] Check references: a tile's sprite, an item's `sprite` and `palette`, a palette's colours, a modular sprite's bases and palettes, a screen's window and widget sprites (each of `normal`, `hover`, `pressed`), a palette's `background`, and the kinematics keys. Sprite keys come from `files_with_extension("png")` and the modular sprites, so no window is needed.
 - [ ] Report a data file (JSON or RON) in a type folder that no registry reads, two files with one key and kind, and two-part paths, which are ignored today.
 - [ ] Parse the command line before the window opens (below), and add `--check assets`. Print one line per problem: the key, the file, the problem, and the closest keys.
