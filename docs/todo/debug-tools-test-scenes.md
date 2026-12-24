@@ -4,14 +4,14 @@ Small maps built to ask one question each. The only scene today is a hill from n
 
 - **Feature:** `debug-tools` ([doc](../features/debug-tools.md))
 - **Added:** 2026-12-22
-- **Progress:** 2/7 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 3/7 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `--test-scene NAME` starts any of the scenes, headless or in a window, and the movement tests use the same ones.
 
 ## Steps
 
 - [x] Add `sim::test_scenes`: a name, a map and a starting position. Write the maps as rows of characters, so they can be read in the code.
 - [x] The first scenes: `flat`, `wall`, `step` (one block up), `gap` (a jump across), `ceiling` (a low roof over a jump), `corner` (falling along a wall) and `edge` (the map's end).
-- [ ] Move the arena in `game/crates/sim/src/movement/tests.rs` to these, and add a test for each question the scenes ask.
+- [x] Move the arena in `game/crates/sim/src/movement/tests.rs` to these, and add a test for each question the scenes ask.
 - [ ] Add `--test-scene NAME` to the command line for both kinds of run. An unknown name lists the ones there are and exits 2.
 - [ ] In a window, `--test-scene` skips the menus.
 - [ ] Mark it built in [the debug-tools spec](../spec/debug-tools.md#test-scenes).
@@ -32,3 +32,4 @@ Small maps built to ask one question each. The only scene today is a hill from n
 - Inferred: `gap` is 5 blocks wide and `ceiling` has one block of headroom (from the jump's length and height, about 6.9 and 2.66 blocks; no precedent, and each is a few characters to change).
 - Inferred: `corner`'s wall is on the left (no other test has a collision while moving left).
 - Inferred: a scene's `question` is also its description (mirrors `Scene::description`), and the rest of its instance is a new one's, the axe included (mirrors `Instance::with_scene`).
+- Inferred: the creature and player tests use the scenes too (they held copies of the same maps).

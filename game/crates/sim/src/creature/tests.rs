@@ -3,21 +3,9 @@ use glam::{Vec2, vec2};
 
 use super::*;
 use crate::kinematics::Limb;
+use crate::test_scenes;
 
 const DT: f32 = 1.0 / 60.0;
-
-/// A 20 x 10 map with solid ground from row 8 and a wall at column 12.
-fn arena() -> SceneMap {
-    let mut map = SceneMap::new(20, 10);
-    for (y, row) in map.tiles.iter_mut().enumerate() {
-        for (x, tile) in row.iter_mut().enumerate() {
-            if y >= 8 || x == 12 {
-                tile.update("test:grass".to_string());
-            }
-        }
-    }
-    map
-}
 
 fn actions(direction: Direction, vertical: Direction) -> Actions {
     Actions {
@@ -40,7 +28,7 @@ fn run(creature: &mut Creature, map: &SceneMap, actions: &Actions, ticks: usize)
 /// The player's body, standing on the ground at column 4.
 fn standing_creature() -> (Creature, SceneMap) {
     assets::init();
-    let map = arena();
+    let map = test_scenes::get("wall").unwrap().map();
     let mut creature = Creature::new();
     // Half a block above the ground.
     creature.movement.position = vec2(4.0, 8.0 - creature.movement.size.y - 0.5);

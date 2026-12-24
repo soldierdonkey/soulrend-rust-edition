@@ -30,7 +30,20 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 ## Tests
 
-- `falls_and_lands_on_the_ground`, `walks_into_a_wall_and_stops`, `jumps_only_from_the_ground`, `a_body_as_wide_as_a_gap_falls_through_it`, `a_body_as_wide_as_a_gap_walks_over_it`, on a small map at 60 steps a second. They build `Movement` by hand, so a change to a body's file doesn't move them.
+`movement/tests.rs` runs in the [test scenes](../spec/debug-tools.md#test-scenes) at 60 steps a second. It builds `Movement` by hand, so a change to a body's file doesn't move it.
+
+- `falls_and_lands_on_the_ground`, `jumps_only_from_the_ground` (`flat`) and `walks_into_a_wall_and_stops` (`wall`), with a small body.
+- `a_body_as_wide_as_a_gap_falls_through_it` and `a_body_as_wide_as_a_gap_walks_over_it`, in `flat` and `wall` with columns changed by the test.
+- `flat`: `a_body_with_no_input_stays_put`, `a_jump_rises_over_two_and_a_half_blocks`, `a_jump_carries_a_walk_almost_seven_blocks`. The scenes are sized from the last two.
+- `wall`: `a_body_of_the_players_size_stops_at_a_wall`.
+- `step`: `a_step_stops_a_walk_and_a_jump_gets_onto_it`.
+- `gap`: `a_walk_falls_into_a_gap`, `a_jump_clears_a_gap`.
+- `ceiling`: `a_low_roof_cuts_a_jump_short`, `a_low_roof_doesnt_slow_a_walk`.
+- `corner`: `a_wall_neither_slows_a_fall_nor_grounds_it`.
+- `edge`: `a_body_walks_off_either_end_of_the_map`.
+
+The other tests:
+
 - `a_new_player_is_one_block_wide_and_two_tall`: `Player::new` works.
 - `a_new_player_starts_on_the_ground_and_not_in_it`: in the instance creator's scene, with no key, D and A.
 - `moving_the_player_moves_only_as_movement_does`: `Player::move_player` moves exactly as `Movement::update` does alone, so posing the limbs changes nothing here.
@@ -38,6 +51,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 ## Changes
 
+- 2026-12-23: the tests run in the [test scenes](debug-tools.md), and there is one for each question a scene asks. No movement value changed.
 - 2026-12-23: in play every step is a 60th of a second, whatever the frame rate ([main-loop](main-loop.md)). Added `Actions::clear_presses`. No movement value changed.
 - 2026-12-23: removed `deserialize_vec2_array` from `helper.rs`. Only the [old kinematics](../spec/kinematics.md#the-version-before-the-rework) used it.
 - 2026-12-23: the player is 1 x 2 blocks ([kinematics](kinematics.md)), and starts at (4, 9), was (4, 10). Its feet stay where they were; from the old place the taller body started inside the ground, and was thrown out of it.
@@ -49,5 +63,6 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 ## Gotchas
 
+- **A fault that play doesn't reach today.** A body moving slowly up or down (under about 1.2 blocks/s) can enter a tile's column while it overlaps the tile by less than `skin`, since the x move ignores that much of its top and bottom. The y move then finds the overlap and snaps the body to the tile's far side, up to 3 blocks away. It needs the top of a jump to be within `skin` of a tile's edge. A jump from standing rises 2.66 blocks, so it isn't, but a change to `gravity` or `jump_force` could make it so. Seen by placing a body by hand: from y = 5.015 beside the ledge in `step`, rising at 0.6 blocks/s and walking into it, it went down to y = 8, and from y = 4.985 beside the roof in `ceiling`, falling from rest, it went up to y = 2. No test covers it.
 - The collision code exists twice, in `Movement::handle_collisions` and `SceneMap::handle_collisions`. Change both, or make one call the other.
 - `Stats::update` (stamina regeneration) is never called.

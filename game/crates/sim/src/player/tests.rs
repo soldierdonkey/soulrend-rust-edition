@@ -4,6 +4,7 @@ use glam::Vec2;
 use super::*;
 use crate::helper::direction::Direction;
 use crate::scene::Scene;
+use crate::test_scenes;
 
 #[test]
 fn a_new_player_is_one_block_wide_and_two_tall() {
@@ -37,10 +38,7 @@ fn a_new_player_starts_on_the_ground_and_not_in_it() {
 #[test]
 fn moving_the_player_moves_only_as_movement_does() {
     assets::init();
-    let mut map = SceneMap::new(20, 10);
-    for tile in map.tiles.iter_mut().skip(8).flatten() {
-        tile.update("test:grass".to_string());
-    }
+    let map = test_scenes::get("flat").unwrap().map();
     let mut player = Player::new();
     player.creature.movement.position = Vec2::new(4.0, 5.0);
     let mut movement = player.creature.movement.clone();

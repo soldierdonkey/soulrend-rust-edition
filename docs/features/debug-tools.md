@@ -22,10 +22,11 @@ None. The maps are sized from the player's body and [movement](movement.md#confi
 ## Tests
 
 - `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, and the player starts clear of solid tiles, on the ground except in `corner`.
+- [movement](movement.md#tests)'s tests answer each scene's question.
 
 ## Changes
 
-- 2026-12-23: created, with the test scenes. Nothing uses them outside their tests yet.
+- 2026-12-23: created, with the test scenes. The tests of [movement](movement.md#tests) run in them.
 
 ## Gotchas
 

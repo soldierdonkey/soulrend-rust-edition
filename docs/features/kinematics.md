@@ -63,7 +63,7 @@ The player's body, in `game/assets/soulrend/`. Weights have no effect yet, and h
 - `a_segment_ends_where_its_angle_points`: `Segment::end`.
 - `one_leg_and_three_legs_can_walk`: every leg steps, and no foot jumps. Mistakes in the order of the legs or the length of the cycle don't show with two legs, so only this test catches them.
 
-A whole creature on a small map, in `game/crates/sim/src/creature/tests.rs`:
+A whole creature in the `wall` [test scene](../spec/debug-tools.md#test-scenes), in `game/crates/sim/src/creature/tests.rs`:
 
 - `standing_puts_the_feet_under_the_hips`, `pushing_a_wall_stands_still`, `feet_gather_under_the_hips_in_the_air`, `arms_hang_at_rest`.
 - `walking_steps_the_legs_in_turn`: the only one with numbers that follow from `legs/test.ron`, so change it when that is tuned. `a_gripping_foot_stays_put_on_the_ground` depends on when a leg lands.
