@@ -117,7 +117,7 @@ At the player's 7 blocks per second a foot crosses its `stride` in 0.086 s, less
 | 0.2 | 0.2 s | 5.6 blocks/s | 0.14 blocks |
 | 0 | always | 7 blocks/s | 0: it glides below its hip |
 
-What the walk should look like is still open: the choices above are the recommended answers to the [open questions in kinematics-rework](../todo/kinematics-rework.md#open-questions).
+That the player runs is settled. What `friction` means, what the legs do in the air and the walk's numbers are still open: the choices above are the recommended answers to the [open questions in kinematics-rework](../todo/kinematics-rework.md#open-questions).
 
 ### Arms and other limbs
 
