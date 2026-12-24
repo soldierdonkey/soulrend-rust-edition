@@ -9,6 +9,7 @@ use std::str::FromStr;
 
 use sim::helper::direction::Direction;
 use sim::player::Actions;
+use sim::test_scenes::{self, TestScene};
 
 pub const USAGE: &str = "\
 Usage: game [OPTIONS]
@@ -23,7 +24,11 @@ Options:
   --ticks N       How many ticks to run, 60 a second. The default is 60. Needs --headless.
   --every N       Print the state at each Nth tick too, from tick 0. Needs --headless.
   --hold KEYS     Hold directions all through the run: left, right, up (which jumps)
-                  or down, with commas between them. Needs --headless.";
+                  or down, with commas between them. Needs --headless.
+  --test-scene NAME
+                  Start in a small map made to test movement, in the window or with
+                  --headless. The window skips the menus. NAME is one of:
+                  flat, wall, step, gap, ceiling, corner, edge.";
 
 /// What the command line asks for. The default is to open the game.
 #[derive(Debug, Default, PartialEq)]
@@ -38,6 +43,9 @@ pub struct Args {
     pub every: Option<NonZeroU32>,
     /// The input held through the whole run.
     pub hold: Option<Actions>,
+    /// Where the window or the headless run starts, in place of the menus or a
+    /// new instance.
+    pub test_scene: Option<&'static TestScene>,
 }
 
 /// Something to check in place of running the game.
@@ -75,6 +83,9 @@ impl Args {
                 "--ticks" => parsed.ticks = Some(whole_number(&option, &mut args, 0)?),
                 "--every" => parsed.every = Some(whole_number(&option, &mut args, 1)?),
                 "--hold" => parsed.hold = Some(held(&value(&option, &mut args)?)?),
+                "--test-scene" => {
+                    parsed.test_scene = Some(test_scene(&value(&option, &mut args)?)?);
+                }
                 _ => return Err(ArgsError(format!("Unknown option '{option}'."))),
             }
         }
@@ -85,10 +96,16 @@ impl Args {
     /// Options that are each right can still be wrong together. Any that is
     /// ignored without `--headless` would open the game's window by surprise.
     fn check_together(&self) -> Result<(), ArgsError> {
-        if self.headless && self.check.is_some() {
-            return Err(ArgsError(
-                "'--check' and '--headless' can't be used together.".to_string(),
-            ));
+        let not_with_check = [
+            ("--headless", self.headless),
+            ("--test-scene", self.test_scene.is_some()),
+        ];
+        for (option, given) in not_with_check {
+            if given && self.check.is_some() {
+                return Err(ArgsError(format!(
+                    "'--check' and '{option}' can't be used together."
+                )));
+            }
         }
         let headless_only = [
             ("--ticks", self.ticks.is_some()),
@@ -133,6 +150,15 @@ fn check(name: &str) -> Result<Check, ArgsError> {
             "'--check' can't check '{name}', only 'assets'."
         ))),
     }
+}
+
+fn test_scene(name: &str) -> Result<&'static TestScene, ArgsError> {
+    test_scenes::get(name).ok_or_else(|| {
+        ArgsError(format!(
+            "'--test-scene' can't be '{name}'. The scenes are: {}.",
+            test_scenes::names()
+        ))
+    })
 }
 
 /// Directions with commas between them. A dash isn't one: it is a press, which

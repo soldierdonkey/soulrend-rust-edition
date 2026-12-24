@@ -2,9 +2,11 @@ use std::collections::HashSet;
 
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use glam::{Vec2, vec2};
+use sim::instance::Instance;
+use sim::test_scenes::TestScene;
 use winit::keyboard::KeyCode;
 
-use crate::state::GameState;
+use crate::state::{GameState, InGameState};
 
 #[cfg(test)]
 mod tests;
@@ -16,6 +18,13 @@ impl Runtime {
     pub fn new() -> Self {
         Runtime {
             current_state: GameState::MainMenu,
+        }
+    }
+
+    /// In play from the first frame, with no menu before it.
+    pub fn in_test_scene(scene: &TestScene) -> Self {
+        Runtime {
+            current_state: GameState::InGame(InGameState::new(Instance::in_test_scene(scene))),
         }
     }
 }

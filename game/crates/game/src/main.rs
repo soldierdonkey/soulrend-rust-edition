@@ -45,7 +45,7 @@ fn main() -> ExitCode {
     let result = if args.headless {
         headless::run(&args)
     } else {
-        app::run()
+        app::run(args.test_scene)
     };
     match result {
         Ok(()) => ExitCode::SUCCESS,

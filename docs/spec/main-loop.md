@@ -24,7 +24,7 @@ The main loop reads input, updates and draws the current game state on the canva
 
 ### Start
 
-The command line is parsed first, and only one with no options opens the game ([headless-render](headless-render.md)). From there the order matters. `data::assets::init` parses the assets and returns the ones that failed, which are printed to stderr. Then the window opens fullscreen, without changing the display's resolution, and the graphics device with it. `render::sprites::init` makes the textures, which needs the device. The registries' contents are then printed to stdout.
+The command line is parsed first. The window opens if it has no options, or only `--test-scene NAME`, which starts the game in play in a [test scene](debug-tools.md#test-scenes) with no menu first. The other options are in [headless-render](headless-render.md). From there the order matters. `data::assets::init` parses the assets and returns the ones that failed, which are printed to stderr. Then the window opens fullscreen, without changing the display's resolution, and the graphics device with it. `render::sprites::init` makes the textures, which needs the device. The registries' contents are then printed to stdout.
 
 If the window or the graphics device can't be opened, the game prints why on stderr and exits with code 1.
 
@@ -43,6 +43,7 @@ In game, step 2 is three calls on `InGameState`. `read_inputs` turns the `Inputs
 ```mermaid
 stateDiagram-v2
     [*] --> MainMenu
+    [*] --> InGame: --test-scene
     MainMenu --> InstanceManager: play button
     InstanceManager --> InstanceCreator: Space
     InstanceManager --> MainMenu: Escape

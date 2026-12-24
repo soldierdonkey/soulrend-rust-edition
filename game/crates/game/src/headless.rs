@@ -14,6 +14,7 @@ use sim::creature::Creature;
 use sim::helper::Vec2Def;
 use sim::instance::Instance;
 use sim::player::Actions;
+use sim::test_scenes::TestScene;
 
 use crate::args::Args;
 
@@ -22,7 +23,7 @@ pub const DEFAULT_TICKS: u32 = 60;
 
 /// `data::assets::init` comes first.
 pub fn run(args: &Args) -> Result<(), String> {
-    let mut instance = make_instance()?;
+    let mut instance = make_instance(args.test_scene)?;
     let actions = args.hold.clone().unwrap_or_else(Actions::new);
     let ticks = args.ticks.unwrap_or(DEFAULT_TICKS);
     simulate(
@@ -35,13 +36,14 @@ pub fn run(args: &Args) -> Result<(), String> {
     .map_err(|error| format!("Output Error: Could not write the state: {error}"))
 }
 
-/// A new instance, or why it can't be made: an asset it needs is missing or
-/// didn't parse. In the window that is a panic (`global_panic!`).
-fn make_instance() -> Result<Instance, String> {
+/// A new instance, in a test scene if one is given, or why it can't be made: an
+/// asset it needs is missing or didn't parse. In the window that is a panic
+/// (`global_panic!`).
+fn make_instance(test_scene: Option<&TestScene>) -> Result<Instance, String> {
     // The message is printed by `main`, with no backtrace.
     let hook = panic::take_hook();
     panic::set_hook(Box::new(|_| {}));
-    let instance = catch(Instance::new);
+    let instance = catch(|| test_scene.map_or_else(Instance::new, Instance::in_test_scene));
     panic::set_hook(hook);
     instance.map_err(|error| format!("Instance Error: Could not make the instance: {error}"))
 }

@@ -13,7 +13,15 @@ The Period key's printout has no file of its own. Its flag is in [data](data.md)
 
 `test_scenes::get` finds a `TestScene` by name. `TestScene::scene` makes a `Scene` from its rows of characters, and `Instance::in_test_scene` ([world](world.md)) puts a new player at its start. A test that needs only the map calls `TestScene::map`.
 
-To add a scene: an entry in `TEST_SCENES`, a test in `game/crates/sim/src/movement/tests.rs` that answers its question, its name in `a_scene_is_found_by_its_name`, and a row in [the spec's table](../spec/debug-tools.md#test-scenes).
+`--test-scene NAME` is parsed in `args.rs` ([headless-render](headless-render.md)), which looks the name up, so an unknown one is a bad command line. The scene goes to `headless::run`, or to `app::run`, whose first `Runtime` is then `Runtime::in_test_scene` ([main-loop](main-loop.md)).
+
+To follow a walk into the wall, a line every 10 ticks:
+
+```
+cargo run -q -- --headless --test-scene wall --ticks 30 --every 10 --hold right
+```
+
+To add a scene: an entry in `TEST_SCENES`, a test in `game/crates/sim/src/movement/tests.rs` that answers its question, its name in `USAGE` and in the tests that list the names (they fail until it is there), and a row in [the spec's table](../spec/debug-tools.md#test-scenes).
 
 ## Config / tunables
 
@@ -23,9 +31,12 @@ None. The maps are sized from the player's body and [movement](movement.md#confi
 
 - `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, and the player starts clear of solid tiles, on the ground except in `corner`.
 - [movement](movement.md#tests)'s tests answer each scene's question.
+- [headless-render](headless-render.md#tests)'s and [main-loop](main-loop.md#tests)'s cover `--test-scene`: the parsing, a headless run, and the window's first state.
+- By hand: each scene headless, with a line for every tick, in Changes. The window with `--test-scene` hasn't been opened.
 
 ## Changes
 
+- 2026-12-23: added `--test-scene NAME`. Each scene was run headless with `--every 1`. `flat`: a jump rises to y = 3.34 and lands on tick 60, 6.9 blocks on when walking. `wall`: stops at x = 11 on tick 26. `step`: a walk stops at x = 9, and a jump lands on top on tick 54. `gap`: a walk falls in on tick 17, and a jump lands on the far side at x = 11. `ceiling`: the jump stops at y = 5 on tick 8, and is down on tick 26, not 60. `corner`: lands on tick 40, pushing the wall or not. `edge`: walks off on tick 35 and falls on.
 - 2026-12-23: created, with the test scenes. The tests of [movement](movement.md#tests) run in them.
 
 ## Gotchas

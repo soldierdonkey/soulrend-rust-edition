@@ -16,6 +16,7 @@ use render::gpu::Gpu;
 use render::painter::{Painter, Sprite};
 use render::sprites;
 use render::window_surface::WindowSurface;
+use sim::test_scenes::TestScene;
 use winit::application::ApplicationHandler;
 use winit::event::{MouseButton, StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
@@ -33,9 +34,13 @@ use crate::runtime::Runtime;
 const UNSHOWN_FRAME: Duration = Duration::from_micros(16_667);
 
 /// Runs the game until the player closes it. The error is a message for them.
-/// `data::assets::init` comes first.
-pub fn run() -> Result<(), String> {
-    let mut app = App::default();
+/// `data::assets::init` comes first. It starts in `test_scene`, if there is one,
+/// and in the main menu if not.
+pub fn run(test_scene: Option<&'static TestScene>) -> Result<(), String> {
+    let mut app = App {
+        test_scene,
+        ..App::default()
+    };
     EventLoop::new()
         .and_then(|event_loop| event_loop.run_app(&mut app))
         .map_err(window_error)?;
@@ -51,6 +56,7 @@ fn window_error(error: impl Display) -> String {
 
 #[derive(Default)]
 struct App {
+    test_scene: Option<&'static TestScene>,
     /// `None` until winit says that a window can be opened.
     game: Option<OpenGame>,
     /// Why the game couldn't start.
@@ -71,7 +77,7 @@ struct OpenGame {
 }
 
 impl OpenGame {
-    fn new(event_loop: &ActiveEventLoop) -> Result<Self, String> {
+    fn new(event_loop: &ActiveEventLoop, test_scene: Option<&TestScene>) -> Result<Self, String> {
         let window = event_loop
             .create_window(window_attributes())
             .map_err(window_error)?;
@@ -90,7 +96,7 @@ impl OpenGame {
             surface,
             canvas: new_canvas(&painter),
             painter,
-            runtime: Runtime::new(),
+            runtime: test_scene.map_or_else(Runtime::new, Runtime::in_test_scene),
             input: InputState::default(),
             last_frame: None,
         })
@@ -147,7 +153,9 @@ impl ApplicationHandler for App {
     /// calls this from code that a panic can't pass through, so the game would
     /// abort, with its message above a page of backtrace.
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        match catch_unwind(AssertUnwindSafe(|| OpenGame::new(event_loop))) {
+        match catch_unwind(AssertUnwindSafe(|| {
+            OpenGame::new(event_loop, self.test_scene)
+        })) {
             Ok(Ok(game)) => {
                 game.window.request_redraw();
                 self.game = Some(game);

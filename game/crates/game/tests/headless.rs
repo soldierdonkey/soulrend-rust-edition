@@ -104,6 +104,29 @@ fn held_directions_move_the_player() {
     assert!(x < 0.0 && y < 0.0, "({x}, {y})");
 }
 
+/// The scenes' own tests are in `sim`: this one is about the option.
+#[test]
+fn a_test_scene_is_where_the_run_starts() {
+    let args = ["--headless", "--test-scene", "wall", "--hold", "right"];
+    let states = states(&[&args[..], &["--every", "60"]].concat());
+    assert!(states.iter().all(|state| state.scene == "wall"));
+    let [start, end] = [0, 1].map(|line| &states[line].creatures[0]);
+    assert_eq!(start.position, Vec2 { x: 8.0, y: 6.0 });
+    assert_eq!(end.position, Vec2 { x: 11.0, y: 6.0 });
+    assert_eq!(end.velocity, Vec2 { x: 0.0, y: 0.0 });
+    assert!(end.is_grounded);
+}
+
+#[test]
+fn an_unknown_test_scene_lists_the_ones_there_are() {
+    let output = game(&["--headless", "--test-scene", "nope"]);
+    assert_eq!(output.status.code(), Some(2));
+    assert_eq!(text(&output.stdout), "");
+    let scenes = "The scenes are: flat, wall, step, gap, ceiling, corner, edge.";
+    let stderr = text(&output.stderr);
+    assert!(stderr.contains("'nope'") && stderr.contains(scenes));
+}
+
 #[test]
 fn the_same_run_prints_the_same() {
     let run = || game(&["--headless", "--ticks", "120"]).stdout;

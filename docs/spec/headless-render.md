@@ -13,7 +13,7 @@ The headless mode runs the game from the command line with no player, and writes
 ## Model
 
 - **`Args`** (`game`): the parsed command line, for the window and headless alike.
-- **A scene** (planned): what the run starts from, a named test scene or a new instance ([debug-tools](debug-tools.md#test-scenes)).
+- **What a run starts from** (`sim`): a new `Instance`, or a named `TestScene` ([debug-tools](debug-tools.md#test-scenes)).
 - **A script** (planned): a replay's `Actions`, one entry per change ([debug-tools](debug-tools.md#replays)).
 - **The state dump** (`game`): what a run prints ([below](#the-state-dump)).
 
@@ -27,7 +27,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 | --- | --- | --- | --- |
 | Check the assets | `cargo run -- --check assets` | no | built ([data](data.md#the-check)) |
 | Run the simulation | `cargo run -- --headless --ticks N --every N --hold KEYS` | no | built ([a run](#a-run)) |
-| Run it in a test scene | the same, with `--test-scene NAME` | no | [todo](../todo/debug-tools-test-scenes.md) |
+| Run it in a test scene | the same, with `--test-scene NAME` | no | built ([debug-tools](debug-tools.md#test-scenes)) |
 | Save a frame | the same, with `--out PATH` | no, but a graphics driver | [todo](../todo/headless-render-frame.md) |
 | Play a script | the same, with `--script PATH` | no, unless with `--out` | [todo](../todo/debug-tools-replays.md) |
 | Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --out PATH` | as a frame | [todo](../todo/headless-render-screens.md) |
@@ -41,7 +41,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 
 1. The command line is parsed before any window exists, and a headless run never opens one.
 2. `data::assets::init` runs. A file that doesn't parse is a warning on stderr.
-3. A new instance is made ([world](world.md#a-new-instance)) and stepped `--ticks` times with no clock, by the same `sim::step` as the window, with empty `Actions` or those that `--hold` holds. A named scene and a script's `Actions` are planned.
+3. A new instance is made ([world](world.md#a-new-instance)), in a [test scene](debug-tools.md#test-scenes) with `--test-scene NAME`, and stepped `--ticks` times with no clock, by the same `sim::step` as the window, with empty `Actions` or those that `--hold` holds. A script's `Actions` are planned.
 4. The dump of the state it ends in goes to stdout. With `--out` (planned), the last tick is also drawn on the canvas by the normal code and saved.
 
 With `--every N`, each tick that N divides is dumped as well, starting with tick 0, so a path can be followed. The last tick is always the last line, once.

@@ -95,9 +95,33 @@ fn the_usage_has_the_default_number_of_ticks() {
     assert!(USAGE.contains(&format!("The default is {DEFAULT_TICKS}.")));
 }
 
+/// With no `--headless` it is for the window, which no test opens.
+#[test]
+fn a_test_scene_is_understood_with_and_without_headless() {
+    for scene in &test_scenes::TEST_SCENES {
+        for headless in [false, true] {
+            let mut args = vec!["--test-scene", scene.name];
+            if headless {
+                args.push("--headless");
+            }
+            let expected = Args {
+                headless,
+                test_scene: Some(scene),
+                ..Args::default()
+            };
+            assert_eq!(parse(&args), Ok(expected), "{args:?}");
+        }
+    }
+}
+
+#[test]
+fn the_usage_lists_the_test_scenes() {
+    assert!(USAGE.contains(&format!(" {}.", test_scenes::names())));
+}
+
 #[test]
 fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
-    let cases: [(&[&str], &str); 21] = [
+    let cases: [(&[&str], &str); 25] = [
         (&["--chek", "assets"], "Unknown option '--chek'."),
         (&["assets"], "Unknown option 'assets'."),
         (&["--check"], "'--check' needs a value."),
@@ -148,6 +172,20 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
         (
             &["--check", "assets", "--headless"],
             "'--check' and '--headless' can't be used together.",
+        ),
+        (
+            &["--check", "assets", "--test-scene", "wall"],
+            "'--check' and '--test-scene' can't be used together.",
+        ),
+        (&["--test-scene"], "'--test-scene' needs a value."),
+        (
+            &["--test-scene", "--headless"],
+            "'--test-scene' needs a value.",
+        ),
+        (
+            &["--test-scene", "nope"],
+            "'--test-scene' can't be 'nope'. \
+             The scenes are: flat, wall, step, gap, ceiling, corner, edge.",
         ),
     ];
     for (args, message) in cases {

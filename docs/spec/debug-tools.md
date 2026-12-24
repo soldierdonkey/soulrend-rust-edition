@@ -23,7 +23,9 @@ Period prints this frame's debug output to stdout: the player, window sizes, too
 
 ### Test scenes
 
-Small maps built for one question each. They are in `sim`, so that tests, headless runs and the window can share them. Starting one from the command line is planned ([debug-tools-test-scenes](../todo/debug-tools-test-scenes.md)).
+Small maps built for one question each. They are in `sim`, so that tests, headless runs and the window share them.
+
+`--test-scene NAME` starts in one: with `--headless` it is what the run steps ([headless-render](headless-render.md#a-run)), and without, the window opens in play with no menu first ([main-loop](main-loop.md#start)). An unknown name is a bad command line, and the message lists the scenes.
 
 | Name | Question | Start |
 | --- | --- | --- |
