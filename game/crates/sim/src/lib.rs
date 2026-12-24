@@ -3,6 +3,7 @@
 //! Positions are in blocks; y grows downward.
 
 pub mod creature;
+pub mod digest;
 pub mod environment;
 pub mod helper;
 pub mod instance;

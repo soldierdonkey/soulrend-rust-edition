@@ -115,6 +115,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | rendering | `game/crates/data/src/palette.rs` | `Palette`, `HexColor` and `ModularSprite` |
 | rendering | `game/assets/soulrend/palettes/`, `game/assets/soulrend/window/`, `game/assets/config/`, `game/assets/entity/` | Palettes, window skins, the font, an unused player sprite |
 | headless-render | `game/crates/game/src/args.rs`, `game/crates/game/src/args/tests.rs` | `Args`, the parsed command line, and its tests |
+| headless-render | `game/crates/sim/src/digest.rs`, `game/crates/sim/src/digest/tests.rs` | `Instance::digest`, a hash of the simulation's state, and its tests |
 
 ## Planned tools
 

@@ -24,9 +24,11 @@ Run the simulation from the command line with no window, and print what happened
 ## Files
 
 - `game/crates/game/src/args.rs`, `game/crates/game/src/headless.rs` (new), `game/crates/game/src/main.rs`
+- `game/crates/sim/src/digest.rs` (new)
 - `game/crates/sim/src/terrain/hills.rs`, `game/crates/sim/src/player/inventory.rs`
 
 ## Notes
 
+- 2026-12-23: Inferred: the digest is `Instance::digest` in `sim`, so tests, scenes and replays share it (mirrors `game/crates/sim/src/step.rs`). It hashes `Debug` text, which every type under `Player` derives, with FNV-1a, whose values are published, unlike the standard library's hasher. It is promised only on one source, toolchain and system (mirrors [replays](../spec/debug-tools.md#replays)).
 - 2026-12-23: Inferred: `generate_hills` prints to stderr, and a slot swap prints behind the debug flag (mirrors `game/crates/game/src/tooltip.rs`). Behind the flag, the generator's line would never show: the flag is set only while a frame is drawn. So a headless run always has that line on stderr.
 - 2026-12-22: after [main-loop-fixed-tick](main-loop-fixed-tick.md), which gives it `sim::step` and `Instance::new`. `Player::new` works. `args.rs` exists since 2026-12-23 ([headless-render](../features/headless-render.md)).

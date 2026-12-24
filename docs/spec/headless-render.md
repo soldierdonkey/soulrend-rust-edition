@@ -47,6 +47,12 @@ Update this table in the commit that builds each part. Commands run from `game/`
 
 Scripts, replays and state dumps are RON. With one dump per line, each line is a whole RON value.
 
+### The digest
+
+`Instance::digest` is a 64-bit hash of the state. It covers all of the player, inventory and limbs included, and each scene's `scene_id`, starts, size and tiles. It leaves out names and descriptions, and the tick, which a dump prints beside it.
+
+Two runs that end in the same state have the same digest, on the same source, toolchain and system. It isn't for comparing across systems, whose `sin` and `acos` can differ in the last digit, or across a change to a state type, whose field names are part of what is hashed.
+
 ### The frame (planned)
 
 `draw_frame` draws a state on the canvas with no window, by the same code as the player's frames ([main-loop](main-loop.md#interfaces)), and `Gpu::read` gives its pixels ([rendering](rendering.md#the-2d-layer)). Both are built, and tests use them. What is left is the command that calls them and saves the pixels as a PNG.
