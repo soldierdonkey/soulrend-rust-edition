@@ -102,6 +102,33 @@ fn out_is_understood() {
 }
 
 #[test]
+fn camera_is_understood() {
+    for (point, camera) in [
+        ("12.5,8", vec2(12.5, 8.0)),
+        ("-3,0", vec2(-3.0, 0.0)),
+        ("0,-0.5", vec2(0.0, -0.5)),
+    ] {
+        let expected = Args {
+            headless: true,
+            out: Some("a.png".into()),
+            camera: Some(camera),
+            ..Args::default()
+        };
+        let args = ["--headless", "--out", "a.png", "--camera", point];
+        assert_eq!(parse(&args), Ok(expected), "{point}");
+    }
+}
+
+#[test]
+fn a_camera_that_isnt_a_point_is_an_error() {
+    for point in ["12", "1,2,3", "a,b", "1, 2", ",", "", "nan,0", "0,inf"] {
+        let args = ["--headless", "--out", "a.png", "--camera", point];
+        let message = format!("'--camera' can't be '{point}': it is X,Y, such as 12.5,8.");
+        assert_eq!(parse(&args), Err(message));
+    }
+}
+
+#[test]
 fn the_usage_has_the_default_number_of_ticks() {
     assert!(USAGE.contains(&format!("The default is {DEFAULT_TICKS}.")));
 }
@@ -132,7 +159,7 @@ fn the_usage_lists_the_test_scenes() {
 
 #[test]
 fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
-    let cases: [(&[&str], &str); 30] = [
+    let cases: [(&[&str], &str); 33] = [
         (&["--chek", "assets"], "Unknown option '--chek'."),
         (&["assets"], "Unknown option 'assets'."),
         (&["--check"], "'--check' needs a value."),
@@ -184,6 +211,15 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
         (&["--headless", "--out", ""], "'--out' needs a value."),
         (&["--out", "--headless"], "'--out' needs a value."),
         (&["--out", "a.png"], "'--out' needs '--headless'."),
+        (
+            &["--headless", "--out", "a.png", "--camera"],
+            "'--camera' needs a value.",
+        ),
+        (
+            &["--headless", "--camera", "1,2"],
+            "'--camera' needs '--out'.",
+        ),
+        (&["--camera", "1,2"], "'--camera' needs '--out'."),
         (
             &["--check", "assets", "--out", "a.png"],
             "'--out' needs '--headless'.",

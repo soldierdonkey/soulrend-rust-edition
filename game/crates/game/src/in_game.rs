@@ -33,7 +33,8 @@ impl InGameState {
         // The same creature for both, so that the player and the ground don't
         // shake against each other.
         let movement = &creature.movement;
-        let centre = (movement.position + movement.size / 2.0).into();
+        let player = movement.position + movement.size / 2.0;
+        let centre = self.camera.unwrap_or(player).into();
         draw_scene(canvas, scene, centre);
         draw_player(canvas, &creature, scene, centre);
     }

@@ -13,6 +13,7 @@ Runs parts of the game from the command line with no player. Behaviour and what 
 - `game/crates/sim/src/digest/tests.rs`: its tests
 - `game/crates/game/src/frame.rs`: `new_painter`, `new_canvas` and `draw_frame`, which draw the picture (it belongs to [main-loop](main-loop.md))
 - `game/crates/render/src/pixels.rs`: `Pixels::to_png` (it belongs to [rendering](rendering.md))
+- `game/crates/game/src/state.rs`: `InGameState::camera` (it belongs to [main-loop](main-loop.md))
 - `game/crates/game/src/main.rs`: what each command line starts, and the exit codes (it belongs to [main-loop](main-loop.md))
 
 ## How it works
@@ -23,7 +24,7 @@ With `--check assets`, `main` prints what `data::check::check_assets` finds ([da
 
 With `--headless`, `main` parses the assets and calls `headless::run`, which never touches winit, and touches wgpu only with `--out`. It makes an `Instance` ([world](world.md)), in a test scene if `--test-scene` names one ([debug-tools](debug-tools.md)), and `simulate` steps it and writes a `StateDump` ([its fields](../spec/headless-render.md#the-state-dump)). `simulate` writes to any `Write`, so a test can read what it wrote.
 
-With `--out`, `run` opens a `Drawing` first: the graphics device, and the `Painter` with its sprites. After `simulate`, it puts the instance in a new `InGameState`, and `Drawing::picture` draws one frame of it with `draw_frame` and a frame time of 0. No tick runs, and the state before the last tick is the same as the current one, so the instance is drawn exactly as it is. `save` writes the PNG. `Drawing::picture` takes any `Runtime` and `Inputs`, so it can draw a menu too.
+With `--out`, `run` opens a `Drawing` first: the graphics device, and the `Painter` with its sprites. After `simulate`, it puts the instance in a new `InGameState`, and `Drawing::picture` draws one frame of it with `draw_frame` and a frame time of 0. No tick runs, and the state before the last tick is the same as the current one, so the instance is drawn exactly as it is. `--camera` goes in `InGameState::camera`. `save` writes the PNG. `Drawing::picture` takes any `Runtime` and `Inputs`, so it can draw a menu too.
 
 An asset that the instance needs and that is missing or broken is a panic in `sim` (`global_panic!`). `quietly` turns it into a message, and `main` exits with code 1. A sprite or a font that doesn't decode goes the same way.
 
@@ -47,7 +48,7 @@ A picture of the player against a wall, to look at:
 $ cargo run -q -- --headless --test-scene wall --hold right --out target/headless/wall.png
 ```
 
-To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`, and a line to `USAGE`. If it only works with `--headless`, add it to the list in `Args::check_together`.
+To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`, and a line to `USAGE`. If it only works with `--headless`, add it to the list in `Args::check_together`. `point` reads an X,Y.
 
 `Instance::digest` hashes the state, so two runs can be compared by one number ([the digest](../spec/headless-render.md#the-digest)). It names every field of an `Instance`, its scenes and their tiles, so a new field doesn't compile until it is written or left out. The player goes in as its `Debug` text, so a new field there is covered by itself.
 
@@ -61,13 +62,14 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 - `args/tests.rs`: the default, each option, and the message for each kind of bad command line.
 - `headless/tests.rs`: which ticks a run writes, that a closed output is an error, not a panic, that `catch` turns a panic into its message, and that having no graphics driver is a message.
-- `game/crates/game/tests/headless.rs`, on the program itself: the exit codes 0 and 2, what goes to stdout and to stderr, that a dump can be parsed, that two runs print the same, that the player stands on the ground, that held directions move it, and that `--test-scene` starts in that scene. For `--out`: the picture's size, its colours and where the wall is; that it shows the last tick itself; that the dump is the same as without it; and that a file that can't be written is named, with exit code 1. The tests with `--out` need a GPU or a software graphics driver.
+- `game/crates/game/tests/headless.rs`, on the program itself: the exit codes 0 and 2, what goes to stdout and to stderr, that a dump can be parsed, that two runs print the same, that the player stands on the ground, that held directions move it, and that `--test-scene` starts in that scene. For `--out` and `--camera`: the picture's size, its colours and where the wall is; that it shows the last tick itself; that the camera moves the view and stays on the map; that the dump is the same as without it; and that a file that can't be written is named, with exit code 1. The tests with `--out` need a GPU or a software graphics driver.
 - `game/crates/sim/src/digest/tests.rs`: the hash's published values, equal runs, and one change to each part of the state.
 - By hand: that no graphics device opens without `--out`, and exit code 1 with no driver, on macOS with the GPU denied: `sandbox-exec -p '(version 1)(allow default)(deny mach-lookup)(deny iokit-open)' target/debug/game --headless`, with and without `--out`.
 - By hand: the exit codes of `cargo run -- --check assets`. And exit code 1 of a headless run, since the assets in the program are sound: in a scratch copy, with a wrong key in `Creature::new`, and with a kinematics file that doesn't parse.
 
 ## Changes
 
+- 2026-12-23: added `--camera`. Pictures of the first scene centred at 10,8 and at 44,12, where its wall at x = 45 shows, were looked at.
 - 2026-12-23: added `--out`. Pictures of a new instance and of six test scenes were looked at: the ground, the walls, the player's body and the prompt are where the dump says. Not compared with the running game yet ([headless-render-frame](../todo/headless-render-frame.md)).
 - 2026-12-23: added `--test-scene`, for a headless run and for the window ([debug-tools](debug-tools.md)).
 - 2026-12-23: the headless run is complete. By hand on macOS: 600 ticks with a line for each were identical in a debug and a release build, walking right and jumping left. A run also worked with the window server and the GPU denied to it (`sandbox-exec`). Not tried: a real SSH session, Linux or Windows.

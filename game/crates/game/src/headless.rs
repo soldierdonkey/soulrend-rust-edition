@@ -52,8 +52,10 @@ pub fn run(args: &Args) -> Result<(), String> {
     if let (Some(path), Some(drawing)) = (&args.out, drawing) {
         // A new `InGameState`, which draws the instance exactly as it is: one
         // that has been played draws between its last two ticks.
+        let mut in_game = InGameState::new(instance);
+        in_game.camera = args.camera;
         let mut game = Runtime {
-            current_state: GameState::InGame(InGameState::new(instance)),
+            current_state: GameState::InGame(in_game),
         };
         save(&drawing.picture(&mut game, &Inputs::default()), path)?;
     }

@@ -28,7 +28,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 | Check the assets | `cargo run -- --check assets` | no | built ([data](data.md#the-check)) |
 | Run the simulation | `cargo run -- --headless --ticks N --every N --hold KEYS` | no | built ([a run](#a-run)) |
 | Run it in a test scene | the same, with `--test-scene NAME` | no | built ([debug-tools](debug-tools.md#test-scenes)) |
-| Save a frame | the same, with `--out PATH` | no, but a graphics driver | built ([the frame](#the-frame)) |
+| Save a frame | the same, with `--out PATH`, and `--camera X,Y` to look elsewhere | no, but a graphics driver | built ([the frame](#the-frame)) |
 | Play a script | the same, with `--script PATH` | no, unless with `--out` | [todo](../todo/debug-tools-replays.md) |
 | Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --out PATH` | as a frame | [todo](../todo/headless-render-screens.md) |
 | Draw the debug overlay | `--overlay` with `--out` | as a frame | [todo](../todo/debug-tools-overlay.md) |
@@ -48,7 +48,7 @@ With `--every N`, each tick that N divides is dumped as well, starting with tick
 
 `--hold` takes `left`, `right`, `up` (which jumps) and `down`, with commas between them, and holds them from the first tick to the last. Opposite directions are an error. A dash can't be held: it is a press.
 
-`--ticks 0` prints the new instance as it is made. An option that only a headless run has is an error without `--headless`.
+`--ticks 0` prints the new instance as it is made. An option that only a headless run has is an error without `--headless`, and `--camera` is one without `--out`.
 
 ### The state dump
 
@@ -77,6 +77,7 @@ Two runs that end in the same state have the same digest, on the same source, to
 
 - **The picture is the canvas:** 1920x1080 whatever the display is, with the canvas's own numbers and no colour profile. A wide-gamut screen on macOS shows the game's window more vivid ([rendering](rendering.md#the-window)).
 - **It is of the tick itself.** The window draws between two ticks, up to one tick behind.
+- **The view** follows the player, as in play. `--camera X,Y` centres it on another point, in blocks, and it stays on the map ([rendering](rendering.md#the-camera)). That is the middle of the view, while a dump's `position` is a hitbox's top-left corner. The view is 15 blocks wide and 8.4 high.
 - **The path** is relative to the current folder. Its folders are made, a file that is there is replaced, and the file is a PNG whatever its name ends in.
 
 No window opens and no display is needed. It does need a graphics driver, which on a machine with no GPU, such as a CI runner, can be a software one. The graphics device opens before the simulation runs, so with no driver nothing is printed on stdout. Without `--out` no graphics device opens.

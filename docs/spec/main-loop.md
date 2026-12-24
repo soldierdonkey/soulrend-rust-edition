@@ -14,7 +14,7 @@ The main loop reads input, updates and draws the current game state on the canva
 
 - **`Runtime`** (`game`): `current_state: GameState`.
 - **`GameState`** (`game`): `MainMenu`, `InstanceManager`, `InstanceCreator` or `InGame(InGameState)`.
-- **`InGameState`** (`game`): `instance: Instance`, the simulation's whole state ([world](world.md#model)); `actions: Actions`, what the next tick is given; `clock: TickClock`; and `previous: Creature`, the player's creature one tick ago, which is only for drawing.
+- **`InGameState`** (`game`): `instance: Instance`, the simulation's whole state ([world](world.md#model)); `actions: Actions`, what the next tick is given; `clock: TickClock`; and two that are only for drawing: `previous: Creature`, the player's creature one tick ago, and `camera`, a point to look at in place of the player, which only a headless run sets.
 - **`TickClock`** (`game`): the time since the last tick, from which each frame's ticks are counted.
 - **`Inputs`** (`game`): one frame's keyboard and mouse. `mouse_position` is in canvas pixels, `mouse_down` is the left button held and `mouse_released` the left button let go since the last frame. `keys_down` and `keys_pressed` are the `Key`s held and just pressed.
 - **`Key`** (`game`): a key the game uses, named by its place on a US keyboard.
@@ -36,7 +36,7 @@ If the window or the graphics device can't be opened, the game prints why on std
 
 The frame time is from the start of the last frame to the start of this one. The first frame counts as a 60th of a second. While the window is hidden, step 3 is left out and the game goes on: a timer starts a frame a 60th of a second after the last one ended.
 
-In game, step 2 is three calls on `InGameState`. `read_inputs` turns the `Inputs` into `Actions`. `advance` runs the [ticks](#the-tick) that are due, and needs no graphics device. `draw` draws the scene centred on the player, then the player, and changes nothing.
+In game, step 2 is three calls on `InGameState`. `read_inputs` turns the `Inputs` into `Actions`. `advance` runs the [ticks](#the-tick) that are due, and needs no graphics device. `draw` draws the scene centred on the player, or on `camera` if it is set, then the player, and changes nothing.
 
 ### Game states
 

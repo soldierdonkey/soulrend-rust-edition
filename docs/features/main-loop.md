@@ -57,6 +57,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-23: added `InGameState::camera`, for a headless picture of another place ([headless-render](headless-render.md)). Play never sets it.
 - 2026-12-23: the `Painter` and its sprites are made by `new_painter`, which the window, the tests and headless runs share. Behaviour is unchanged. The window wasn't opened to check.
 - 2026-12-23: a tap on W that starts and ends between two ticks jumps, by the new `Actions::jump` ([movement](movement.md)). Not checked in the running game.
 - 2026-12-23: `--test-scene NAME` starts the window in a [test scene](debug-tools.md), with no menu first. Tested by the state it starts in, not by opening the window.

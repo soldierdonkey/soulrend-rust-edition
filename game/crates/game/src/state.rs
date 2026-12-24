@@ -1,3 +1,4 @@
+use glam::Vec2;
 use sim::creature::Creature;
 use sim::instance::Instance;
 use sim::player::Actions;
@@ -22,6 +23,8 @@ pub struct InGameState {
     pub clock: TickClock,
     /// What the next tick is given.
     pub actions: Actions,
+    /// The middle of the view, in blocks. `None` follows the player.
+    pub camera: Option<Vec2>,
 }
 
 impl InGameState {
@@ -31,6 +34,7 @@ impl InGameState {
             instance,
             clock: TickClock::default(),
             actions: Actions::new(),
+            camera: None,
         }
     }
 }

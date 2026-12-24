@@ -8,6 +8,7 @@ use std::num::NonZeroU32;
 use std::path::PathBuf;
 use std::str::FromStr;
 
+use glam::{Vec2, vec2};
 use sim::helper::direction::Direction;
 use sim::player::Actions;
 use sim::test_scenes::{self, TestScene};
@@ -28,6 +29,9 @@ Options:
                   or down, with commas between them. Needs --headless.
   --out PATH      Save what a player would see at the last tick as a PNG. Needs --headless,
                   and a GPU or a software graphics driver.
+  --camera X,Y    What the picture is centred on, in blocks from the map's top left,
+                  such as 12.5,8. It stays on the map. The default is the player.
+                  Needs --out.
   --test-scene NAME
                   Start in a small map made to test movement, in the window or with
                   --headless. The window skips the menus. NAME is one of:
@@ -48,6 +52,8 @@ pub struct Args {
     pub hold: Option<Actions>,
     /// Where to save a picture of the last tick.
     pub out: Option<PathBuf>,
+    /// The middle of that picture, in blocks. `None` follows the player.
+    pub camera: Option<Vec2>,
     /// Where the window or the headless run starts, in place of the menus or a
     /// new instance.
     pub test_scene: Option<&'static TestScene>,
@@ -89,6 +95,7 @@ impl Args {
                 "--every" => parsed.every = Some(whole_number(&option, &mut args, 1)?),
                 "--hold" => parsed.hold = Some(held(&value(&option, &mut args)?)?),
                 "--out" => parsed.out = Some(path(&option, &mut args)?),
+                "--camera" => parsed.camera = Some(point(&option, &mut args)?),
                 "--test-scene" => {
                     parsed.test_scene = Some(test_scene(&value(&option, &mut args)?)?);
                 }
@@ -112,6 +119,9 @@ impl Args {
                     "'--check' and '{option}' can't be used together."
                 )));
             }
+        }
+        if self.camera.is_some() && self.out.is_none() {
+            return Err(ArgsError("'--camera' needs '--out'.".to_string()));
         }
         let headless_only = [
             ("--ticks", self.ticks.is_some()),
@@ -143,6 +153,21 @@ fn path(option: &str, args: &mut impl Iterator<Item = String>) -> Result<PathBuf
         return Err(ArgsError(format!("'{option}' needs a value.")));
     }
     Ok(path.into())
+}
+
+/// The point after `option`: two numbers with a comma between them.
+fn point(option: &str, args: &mut impl Iterator<Item = String>) -> Result<Vec2, ArgsError> {
+    let value = value(option, args)?;
+    // `parse` takes "nan" and "inf" for numbers.
+    let number = |text: &str| text.parse().ok().filter(|number: &f32| number.is_finite());
+    value
+        .split_once(',')
+        .and_then(|(x, y)| Some(vec2(number(x)?, number(y)?)))
+        .ok_or_else(|| {
+            ArgsError(format!(
+                "'{option}' can't be '{value}': it is X,Y, such as 12.5,8."
+            ))
+        })
 }
 
 /// The number after `option`. `lowest` is the least that `T` can hold.

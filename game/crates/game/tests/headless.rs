@@ -179,6 +179,28 @@ fn the_picture_is_of_the_last_tick_itself() {
     assert_eq!(head, Some(hitbox + 32));
 }
 
+/// The view is 15 blocks wide, and a little over 8 high.
+#[test]
+fn the_camera_moves_the_picture_and_stays_on_the_map() {
+    let folder = folder("camera");
+    let wall = |camera: &[&str]| {
+        let args = [&["--test-scene", "wall", "--ticks", "1"], camera].concat();
+        picture(&args, &folder.join("a.png")).1
+    };
+    // Where the wall starts, on a row that nothing else is on.
+    let left = |picture: &Pixels| (0..1920).find(|&x| picture.get(x, 300) != BACKGROUND);
+    let player = wall(&[]);
+    assert_eq!(left(&player), Some(11 * 128));
+    // The middle of the player, who is at 8,6: the same picture.
+    assert!(wall(&["--camera", "8.5,7"]) == player);
+    // The view starts at 2, and the wall is at 12.
+    assert_eq!(left(&wall(&["--camera", "9.5,7"])), Some(10 * 128));
+    // The last 15 of the map's 20 blocks.
+    let corner = wall(&["--camera", "100,100"]);
+    assert_eq!(left(&corner), Some(7 * 128));
+    assert!(wall(&["--camera", "12.5,5.78125"]) == corner);
+}
+
 #[test]
 fn a_picture_changes_nothing_in_the_dump() {
     let path = folder("same_dump").join("a.png");
@@ -221,7 +243,7 @@ fn help_goes_to_stdout() {
 
 #[test]
 fn a_bad_command_line_exits_2_with_the_usage_on_stderr() {
-    let cases: [&[&str]; 9] = [
+    let cases: [&[&str]; 10] = [
         &["--headless", "--nonsense"],
         &["--headless", "--ticks"],
         &["--headless", "--ticks", "-1"],
@@ -230,6 +252,7 @@ fn a_bad_command_line_exits_2_with_the_usage_on_stderr() {
         &["--headless", "--hold", "jump"],
         &["--headless", "--hold", "up,down"],
         &["--headless", "--out"],
+        &["--headless", "--camera", "1,2"],
         &["--headless", "--check", "assets"],
     ];
     for args in cases {
