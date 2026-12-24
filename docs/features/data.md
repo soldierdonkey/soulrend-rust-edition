@@ -45,7 +45,7 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 
 ## Changes
 
-- 2026-12-23: `check_assets` lists what is wrong with the asset files: those that don't parse, and references to keys that don't exist.
+- 2026-12-23: `check_assets` lists what is wrong with the asset files: those that don't parse, that nothing reads or that share a key, and references to keys that don't exist.
 - 2026-12-23: `levenshtein` gives equal strings a distance of zero, and counts a changed letter once. `closest` picks the suggestions for every registry and for a palette's colours, in the same order every time.
 - 2026-12-22: the loader reads RON beside JSON, with the new dependency `ron`. `AssetError` gives the file's path as well as its key.
 - 2026-12-22: `FONT_SIZE` 64 to 32, and `LINE_HEIGHT` and `PROMPT_FONT_SIZE` added, for the new font ([rendering](rendering.md)).

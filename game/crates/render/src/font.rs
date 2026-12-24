@@ -6,12 +6,10 @@ mod tests;
 
 use std::sync::LazyLock;
 
-use data::assets;
+use data::assets::{self, FONT_PATH};
 use fontdue::{FontSettings, Metrics};
 
-const PATH: &str = "config/font.ttf";
-
-static FONT: LazyLock<Font> = LazyLock::new(|| load(assets::file(PATH)));
+static FONT: LazyLock<Font> = LazyLock::new(|| load(assets::file(FONT_PATH)));
 
 /// The font. The first call reads it from the embedded files, and panics if it
 /// is missing or broken. `sprites::init` calls this, so that stops the game at
@@ -21,9 +19,10 @@ pub fn get() -> &'static Font {
 }
 
 fn load(bytes: Option<&[u8]>) -> Font {
-    let bytes = bytes.unwrap_or_else(|| panic!("Registry Error: Could not find font '{PATH}'."));
+    let bytes =
+        bytes.unwrap_or_else(|| panic!("Registry Error: Could not find font '{FONT_PATH}'."));
     Font::from_bytes(bytes)
-        .unwrap_or_else(|e| panic!("Registry Error: Could not decode font '{PATH}': {e}"))
+        .unwrap_or_else(|e| panic!("Registry Error: Could not decode font '{FONT_PATH}': {e}"))
 }
 
 pub struct Font(fontdue::Font);

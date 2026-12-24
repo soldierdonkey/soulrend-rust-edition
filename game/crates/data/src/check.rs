@@ -8,7 +8,7 @@ use std::collections::{BTreeSet, HashMap};
 use std::fmt;
 use std::path::Path;
 
-use crate::assets::{self, LoadedAssets, SPRITES};
+use crate::assets::{self, DATA_FOLDERS, FONT_PATH, LoadedAssets, SPRITES};
 use crate::items::ItemType;
 use crate::levenshtein::closest;
 use crate::palette::ModularSpriteLayer;
@@ -23,6 +23,7 @@ const SUGGESTIONS: usize = 3;
 pub struct AssetProblem {
     /// Under `assets/`.
     pub path: String,
+    /// Empty if the file is too few folders deep to have one.
     pub key: String,
     pub message: String,
     /// The keys most like a missing one.
@@ -31,7 +32,11 @@ pub struct AssetProblem {
 
 impl fmt::Display for AssetProblem {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        write!(f, "{} ({}): {}", self.key, self.path, self.message)?;
+        if self.key.is_empty() {
+            write!(f, "{}: {}", self.path, self.message)?;
+        } else {
+            write!(f, "{} ({}): {}", self.key, self.path, self.message)?;
+        }
         if !self.closest.is_empty() {
             write!(f, ". Closest: {}", self.closest.join(", "))?;
         }
@@ -48,6 +53,8 @@ pub fn check_assets() -> Vec<AssetProblem> {
 fn check<'a>(files: impl IntoIterator<Item = (&'a Path, &'a [u8])>) -> Vec<AssetProblem> {
     let loaded = assets::load(files);
     let mut checker = Checker::new(&loaded);
+    checker.unread_files();
+    checker.shared_keys();
     checker.parse_errors();
     checker.tiles();
     checker.items();
@@ -64,7 +71,7 @@ fn check<'a>(files: impl IntoIterator<Item = (&'a Path, &'a [u8])>) -> Vec<Asset
 }
 
 /// The file being checked.
-struct From<'a> {
+struct CheckedFile<'a> {
     path: String,
     key: &'a str,
 }
@@ -92,14 +99,14 @@ impl<'a> Checker<'a> {
         }
     }
 
-    fn from(&self, registry: &str, key: &'a str) -> From<'a> {
-        From {
+    fn from(&self, registry: &str, key: &'a str) -> CheckedFile<'a> {
+        CheckedFile {
             path: self.loaded.path_of(registry, key),
             key,
         }
     }
 
-    fn report(&mut self, from: &From, message: String, closest: Vec<String>) {
+    fn report(&mut self, from: &CheckedFile, message: String, closest: Vec<String>) {
         self.problems.push(AssetProblem {
             path: from.path.clone(),
             key: from.key.to_string(),
@@ -110,7 +117,7 @@ impl<'a> Checker<'a> {
 
     /// Reports `key` unless one of the registries has it. The first of them
     /// names what is missing.
-    fn needs(&mut self, from: &From, field: &str, registries: &[&str], key: &str) {
+    fn needs(&mut self, from: &CheckedFile, field: &str, registries: &[&str], key: &str) {
         let known = || {
             registries
                 .iter()
@@ -127,20 +134,69 @@ impl<'a> Checker<'a> {
     }
 
     /// A texture that is drawn: a PNG, or a modular sprite baked from some.
-    fn sprite(&mut self, from: &From, field: &str, key: &str) {
+    fn sprite(&mut self, from: &CheckedFile, field: &str, key: &str) {
         self.needs(from, field, &[SPRITES, "modularsprite"], key);
     }
 
     /// The textures that `draw_3_patch_window` draws.
-    fn three_patch(&mut self, from: &From, field: &str, key: &str) {
+    fn three_patch(&mut self, from: &CheckedFile, field: &str, key: &str) {
         for part in ["corner", "side", "center"] {
             self.sprite(from, field, &format!("{key}/{part}"));
         }
     }
 
+    /// Files that the game embeds and never looks at.
+    fn unread_files(&mut self) {
+        for path in &self.loaded.without_key {
+            let name = Path::new(path).file_name().unwrap_or_default();
+            // Such as the `.DS_Store` that macOS leaves in a folder.
+            let hidden = name.to_string_lossy().starts_with('.');
+            if hidden || Path::new(path) == Path::new(FONT_PATH) {
+                continue;
+            }
+            let file = CheckedFile {
+                path: path.clone(),
+                key: "",
+            };
+            let message = "isn't read: it isn't in `<namespace>/<type>/`".to_string();
+            self.report(&file, message, Vec::new());
+        }
+        for unread in &self.loaded.unread {
+            let file = CheckedFile {
+                path: unread.path.clone(),
+                key: &unread.key,
+            };
+            let folder = &unread.folder;
+            let message = format!("isn't read: no registry reads the type folder `{folder}`");
+            let folders = closest(DATA_FOLDERS.iter().copied(), folder, SUGGESTIONS);
+            self.report(&file, message, folders);
+        }
+    }
+
+    /// Two files that give one key in one registry: only the last read counts.
+    fn shared_keys(&mut self) {
+        let mut first_paths: HashMap<(&str, &str), &str> = HashMap::new();
+        for source in &self.loaded.sources {
+            let id = (source.registry, source.key.as_str());
+            let Some(first) = first_paths.get(&id) else {
+                first_paths.insert(id, &source.path);
+                continue;
+            };
+            let message = format!(
+                "has the same key in {} as {first}, so only one of them is used",
+                source.registry
+            );
+            let file = CheckedFile {
+                path: source.path.clone(),
+                key: &source.key,
+            };
+            self.report(&file, message, Vec::new());
+        }
+    }
+
     fn parse_errors(&mut self) {
         for error in &self.loaded.errors {
-            let from = From {
+            let from = CheckedFile {
                 path: error.path.clone(),
                 key: &error.key,
             };
@@ -209,7 +265,7 @@ impl<'a> Checker<'a> {
     }
 
     /// The base has to be a PNG: a modular sprite isn't baked from another.
-    fn layer(&mut self, from: &From, layer: &ModularSpriteLayer) {
+    fn layer(&mut self, from: &CheckedFile, layer: &ModularSpriteLayer) {
         self.needs(from, "base", &[SPRITES], &layer.base);
         self.needs(from, "palette", &["palette"], &layer.palette);
     }
@@ -222,7 +278,7 @@ impl<'a> Checker<'a> {
         }
     }
 
-    fn window(&mut self, from: &From, field: &str, window: &WindowType) {
+    fn window(&mut self, from: &CheckedFile, field: &str, window: &WindowType) {
         match window {
             WindowType::Ui(window) => self.three_patch(from, field, &window.sprite),
             WindowType::Background(sprite) => self.sprite(from, field, sprite),
@@ -231,7 +287,7 @@ impl<'a> Checker<'a> {
     }
 
     /// The looks are those that `iter_widgets` in `game` draws.
-    fn widgets(&mut self, from: &From, widgets: &WidgetList) {
+    fn widgets(&mut self, from: &CheckedFile, widgets: &WidgetList) {
         for widget in &widgets.list {
             match &widget.kind {
                 WidgetKind::TextButton { action, slice, .. } => {
@@ -266,7 +322,7 @@ impl<'a> Checker<'a> {
         }
     }
 
-    fn action(&mut self, from: &From, action: &UiAction) {
+    fn action(&mut self, from: &CheckedFile, action: &UiAction) {
         if let UiAction::OpenMenu(screen) = action {
             self.needs(from, "action", &["uiscreen"], screen);
         }

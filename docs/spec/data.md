@@ -22,7 +22,7 @@ Every file under `game/assets/` is embedded in the binary and parsed at start in
 
 A file at `game/assets/<namespace>/<type>/<path>/<name>.<ext>` gets the key `<namespace>:<path>/<name>`. The type folder isn't in the key. A file named `main` or `data` takes its folder's key, so `game/assets/test/tiles/grass/` holds both the tile `test:grass` (`data.json`) and the sprite `test:grass` (`main.png`).
 
-Files fewer than two folders deep are ignored, except the font, which is read from `game/assets/config/font.ttf`.
+Files fewer than two folders deep are ignored, except the font, which is read from `game/assets/config/font.ttf` (`FONT_PATH`).
 
 ### From JSON to RON
 
@@ -32,7 +32,7 @@ In RON, an optional field is written as its plain value, without `Some(...)` (th
 
 ### Which registry
 
-The extension decides first: `png` is a sprite (made in `render`), `wav` and `ogg` a sound, `lang` a language file. A data file (`json` or `ron`) goes by its type folder, and each registry accepts several spellings, listed in `declare_registries!` in `game/crates/data/src/assets.rs`. A data file in a folder that no registry lists is skipped without a message.
+The extension decides first: `png` is a sprite (made in `render`), `wav` and `ogg` a sound, `lang` a language file. A data file (`json` or `ron`) goes by its type folder, and each registry accepts several spellings, listed in `declare_registries!` in `game/crates/data/src/assets.rs`. A data file in a folder that no registry lists is skipped, and only [the check](#the-check) says so.
 
 ### After parsing
 
@@ -55,6 +55,8 @@ The extension decides first: `png` is a sprite (made in `render`), `wav` and `og
   - a modular sprite's bases, which have to be PNGs, and palettes
   - a screen's windows, each look of its widgets that is drawn ([menus](menus.md#widgets)), and the screen that `OpenMenu` names
   - every part and sprite of a body ([kinematics](kinematics.md#the-files))
+- A file that nothing reads: a data file whose type folder no registry lists, and any file fewer than two folders deep but the font. A file whose name starts with a dot is let off.
+- Two files that give one key in one registry, or two PNGs that give one sprite.
 - A palette with no `thresholds`, or a modular sprite with no `layers`.
 
 It doesn't decode PNGs or the font: one that is broken still stops the game at start. Keys written in the code aren't checked either.
@@ -82,7 +84,7 @@ It doesn't decode PNGs or the font: one that is broken still stops the game at s
 
 - **A file that doesn't parse** is reported and left out; the game goes on until something needs it.
 - **`init` called twice:** the first call wins, with a warning per registry.
-- **Two files with one key and kind:** the one read later wins, with no message.
+- **Two files with one key and kind:** the one read later wins, and only [the check](#the-check) says so.
 - **A reference to a missing asset** isn't noticed at start, only by [the check](#the-check). In the game it is usually a panic when something first draws it.
 
 ## Deferred

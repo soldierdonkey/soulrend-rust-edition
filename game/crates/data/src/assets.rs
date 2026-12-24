@@ -69,6 +69,9 @@ impl DataFormat {
     }
 }
 
+/// The game's font. It is the one file that has no key.
+pub const FONT_PATH: &str = "config/font.ttf";
+
 /// The type folder and the registry key of `<namespace>/<type>/<path>`, or
 /// `None` for a file that isn't that deep. A file named `main` or `data` takes
 /// its folder's key.
@@ -120,6 +123,15 @@ pub(crate) const SPRITES: &str = "sprites";
 pub(crate) struct KeySource {
     /// The registry's name in `declare_registries!`, or `SPRITES`.
     pub(crate) registry: &'static str,
+    pub(crate) key: String,
+    /// Under `assets/`.
+    pub(crate) path: String,
+}
+
+/// A data file that no registry reads, because of its type folder.
+#[derive(Debug, Clone)]
+pub(crate) struct UnreadFile {
+    pub(crate) folder: String,
     pub(crate) key: String,
     /// Under `assets/`.
     pub(crate) path: String,
@@ -204,7 +216,14 @@ macro_rules! declare_registries {
             pub(crate) errors: Vec<AssetError>,
             /// In the order they were read.
             pub(crate) sources: Vec<KeySource>,
+            /// The paths of files that are too few folders deep to have a key.
+            pub(crate) without_key: Vec<String>,
+            /// Data files in a type folder that no registry reads.
+            pub(crate) unread: Vec<UnreadFile>,
         }
+
+        /// Every type folder that a registry reads data files from.
+        pub(crate) const DATA_FOLDERS: &[&str] = &[$( $($folder),+ ),*];
 
         impl LoadedAssets {
             fn add_source(&mut self, registry: &'static str, key: &str, path: &Path) {
@@ -292,7 +311,10 @@ macro_rules! declare_registries {
         }
 
         fn load_file(path: &Path, bytes: &[u8], ctx: &mut LoadedAssets) {
-            let Some((asset_type, registry_key)) = registry_key(path) else { return; };
+            let Some((asset_type, registry_key)) = registry_key(path) else {
+                ctx.without_key.push(path.display().to_string());
+                return;
+            };
             let extension = path.extension().and_then(|s| s.to_str()).unwrap_or("");
 
             // Media Asset Routing Engine
@@ -330,7 +352,11 @@ macro_rules! declare_registries {
                         }
                     }
                 )*
-                _ => {}
+                _ => ctx.unread.push(UnreadFile {
+                    folder: asset_type,
+                    key: registry_key,
+                    path: path.display().to_string(),
+                }),
             }
         }
 
@@ -568,6 +594,6 @@ mod tests {
             key("soulrend/window/button/hover/side.png"),
             some("window", "soulrend:button/hover/side")
         );
-        assert_eq!(key("config/font.ttf"), None);
+        assert_eq!(key(FONT_PATH), None);
     }
 }

@@ -265,3 +265,58 @@ fn a_bodys_missing_references_are_reported() {
         ]
     );
 }
+
+#[test]
+fn a_file_that_nothing_reads_is_reported() {
+    let tile = r#"(name: "Air", tile_type: Empty)"#;
+    assert_eq!(
+        report(&[
+            ("a/tils/air.ron", tile),
+            ("a/tils/air.png", ""),
+            ("a/air.ron", tile),
+            ("air.png", ""),
+            (FONT_PATH, ""),
+            (".DS_Store", ""),
+            ("a/.DS_Store", ""),
+        ]),
+        [
+            "a/air.ron: isn't read: it isn't in `<namespace>/<type>/`",
+            "a:air (a/tils/air.ron): isn't read: no registry reads the type folder `tils`. \
+             Closest: tile, tiles, arms",
+            "air.png: isn't read: it isn't in `<namespace>/<type>/`",
+        ]
+    );
+}
+
+#[test]
+fn two_files_with_one_key_and_kind_are_reported() {
+    let air = r#"(name: "Air", tile_type: Empty)"#;
+    // The colour that the palette holds has the key of the colour's own file.
+    let palette = r#"(
+        name: "P", colors: {"main": "self/main"}, thresholds: [(0, "main")],
+        integrated_colors: {"main": 0},
+    )"#;
+    assert_eq!(
+        report(&[
+            // One key in three kinds is how an item and its sprite are named.
+            ("a/tiles/air.png", ""),
+            (
+                "a/tiles/air.json",
+                r#"{"name": "Air", "tile_type": "Empty"}"#
+            ),
+            ("a/sounds/air.ogg", ""),
+            ("a/tile/air/data.ron", air),
+            ("a/items/air/main.png", ""),
+            ("a/colors/p/main/data.ron", "(hex: 0)"),
+            ("a/palettes/p.ron", palette),
+        ]),
+        [
+            "a:air (a/items/air/main.png): has the same key in sprites as a/tiles/air.png, \
+             so only one of them is used",
+            "a:p/main (a/palettes/p.ron): has the same key in hexcolor as \
+             a/colors/p/main/data.ron, so only one of them is used",
+            "a:air (a/tile/air/data.ron): has the same key in tiles as a/tiles/air.json, \
+             so only one of them is used",
+        ]
+    );
+}
