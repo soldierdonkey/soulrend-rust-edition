@@ -1,6 +1,6 @@
 # movement-snap-to-far-side
 
-A body moving slowly up or down beside a tile can snap to the tile's far side, up to 3 blocks away. Play doesn't reach it with today's jump, but a change to `gravity` or `jump_force` could, so fix it before anyone tunes the jump.
+A body moving slowly up or down beside a tile can snap to the tile's far side, up to 3 blocks away. Play doesn't reach it with today's jump, but a change to `gravity` or `jump_speed` could, so fix it before anyone tunes the jump.
 
 - **Feature:** `movement` ([doc](../features/movement.md))
 - **Added:** 2026-12-23
@@ -29,7 +29,7 @@ The first two were proposed when this was written, and the rest settled while bu
 | A falling body put back under a roof | Inferred: the same, the other way up. It keeps its velocity and isn't grounded, so it goes on falling (mirrors the row above) |
 | Which side it was on | The side of the tile that the x pass's `inset` of the box is on, so the rule covers exactly the overlaps that the x move lets through |
 | A body already deeper in a tile than `skin` | Inferred: on neither side, so its velocity decides, as before (mirrors the spec's [edge cases](../spec/movement.md#edge-cases)) |
-| Movement values | `gravity`, `walk_speed`, `jump_force` and `skin` stay as they are |
+| Movement values | `gravity`, `walk_speed`, `jump_speed` and `skin` stay as they are |
 
 ## Steps
 

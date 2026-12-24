@@ -5,6 +5,7 @@
 mod tests;
 
 use data::consts::{FONT_SIZE, LINE_HEIGHT, TILE_SIZE};
+use data::params::Params;
 use glam::Vec2;
 use sim::creature::Creature;
 use sim::instance::Instance;
@@ -45,11 +46,13 @@ pub fn draw_overlay(
     instance: &Instance,
     shown: &Creature,
     central_coordinates: (f32, f32),
+    params: &Params,
 ) {
     let map = &instance.scene().tiles;
     let corner = view_corner(map, central_coordinates);
     // Only the player exists. Other creatures are drawn in the same way.
-    draw_creature(canvas, map, corner, &instance.player.creature, shown);
+    let skin = params.movement.skin;
+    draw_creature(canvas, map, corner, &instance.player.creature, shown, skin);
     draw_numbers(canvas, &numbers(instance));
 }
 
@@ -59,10 +62,11 @@ fn draw_creature(
     corner: Vec2,
     current: &Creature,
     shown: &Creature,
+    skin: f32,
 ) {
     let hitbox = current.movement.hitbox();
     for checking_x in [true, false] {
-        for tile in map.solid_tiles_near(hitbox, checking_x) {
+        for tile in map.solid_tiles_near(hitbox, checking_x, skin) {
             outline(canvas, on_canvas(tile, corner), TILE_COLOR);
         }
     }

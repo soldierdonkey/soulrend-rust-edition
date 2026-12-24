@@ -2,6 +2,8 @@ use std::f32::consts::{FRAC_PI_2, PI, TAU};
 
 use glam::vec2;
 
+use data::params::Params;
+
 use super::*;
 use crate::creature::Creature;
 
@@ -15,7 +17,7 @@ fn limb_keys(limbs: &[Limb]) -> Vec<&String> {
 #[test]
 fn a_new_creature_has_the_limbs_its_body_names() {
     assets::init();
-    let creature = Creature::new();
+    let creature = Creature::new(&Params::for_tests());
     let kinematics = &creature.kinematics;
     let body = assets::kinematics::get(&creature.movement.kinematics_id).unwrap();
 
@@ -52,7 +54,7 @@ fn a_new_creature_has_the_limbs_its_body_names() {
 #[test]
 fn a_new_creature_is_at_rest() {
     assets::init();
-    let kinematics = Creature::new().kinematics;
+    let kinematics = Creature::new(&Params::for_tests()).kinematics;
     for limb in kinematics.limbs() {
         let angles = [
             limb.upper.angle,
@@ -361,7 +363,7 @@ fn knees_bend_forward_and_elbows_back() {
 #[test]
 fn each_joint_balances_its_own_way() {
     assets::init();
-    let mut kinematics = Creature::new().kinematics;
+    let mut kinematics = Creature::new(&Params::for_tests()).kinematics;
     let end = vec2(0.2, 0.2);
 
     let leg = &mut kinematics.leg_set.legs[0];
@@ -398,7 +400,7 @@ fn leg_angles(leg_set: &LegSet) -> Vec<f32> {
 #[test]
 fn the_walk_is_the_same_at_any_step_length() {
     assets::init();
-    let mut coarse = Creature::new().kinematics.leg_set;
+    let mut coarse = Creature::new(&Params::for_tests()).kinematics.leg_set;
     let mut fine = coarse.clone();
     walk(&mut coarse, 30);
     walk(&mut fine, 120);
@@ -411,7 +413,7 @@ fn the_walk_is_the_same_at_any_step_length() {
 #[test]
 fn one_long_update_lands_as_many_legs_as_short_ones() {
     assets::init();
-    let mut long = Creature::new().kinematics.leg_set;
+    let mut long = Creature::new(&Params::for_tests()).kinematics.leg_set;
     let mut short = long.clone();
     let walk_speed = assets::legset::get(&long.registry_data).unwrap().walk_speed;
     // Three landings, and half of the wait for the fourth.
@@ -429,7 +431,7 @@ fn one_long_update_lands_as_many_legs_as_short_ones() {
 #[test]
 fn a_turn_through_a_pace_of_zero_keeps_its_place_in_the_walk() {
     assets::init();
-    let mut leg_set = Creature::new().kinematics.leg_set;
+    let mut leg_set = Creature::new(&Params::for_tests()).kinematics.leg_set;
     let dt = 1.0 / 60.0;
     let pace_change = assets::legset::get(&leg_set.registry_data)
         .unwrap()
@@ -447,7 +449,7 @@ fn a_turn_through_a_pace_of_zero_keeps_its_place_in_the_walk() {
 #[test]
 fn a_leg_set_with_no_legs_does_nothing() {
     assets::init();
-    let mut leg_set = Creature::new().kinematics.leg_set;
+    let mut leg_set = Creature::new(&Params::for_tests()).kinematics.leg_set;
     leg_set.legs.clear();
     walk(&mut leg_set, 30);
     assert_eq!(leg_set.current_leg, 0);
@@ -467,7 +469,7 @@ fn leg_ends(leg_set: &LegSet) -> Vec<Vec2> {
 #[test]
 fn one_leg_and_three_legs_can_walk() {
     assets::init();
-    let two = Creature::new().kinematics.leg_set;
+    let two = Creature::new(&Params::for_tests()).kinematics.leg_set;
     let mut one = two.clone();
     one.legs.pop();
     // The third leg has no `friction` in the file, so it grips.

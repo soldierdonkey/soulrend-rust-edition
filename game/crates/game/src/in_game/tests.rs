@@ -3,6 +3,7 @@ use std::path::PathBuf;
 
 use data::assets;
 use data::items::ArmorSlot;
+use data::params::Params;
 use glam::vec2;
 use sim::helper::direction::Direction;
 use sim::instance::Instance;
@@ -17,13 +18,13 @@ use crate::state::GameState;
 
 fn new_game() -> InGameState {
     assets::init();
-    InGameState::new(Instance::new())
+    InGameState::new(Instance::new(&Params::for_tests()))
 }
 
 /// One frame, without drawing it.
 fn frame(state: &mut InGameState, inputs: &Inputs, frame_time: f32) {
     state.read_inputs(inputs);
-    state.advance(frame_time);
+    state.advance(frame_time, &Params::for_tests());
 }
 
 fn holding(keys: &[Key]) -> Inputs {
@@ -74,19 +75,25 @@ fn the_same_keys_give_the_same_state_at_any_frame_rate() {
 fn a_stall_doesnt_pass_the_player_through_a_tile() {
     const STALL: f32 = 0.1;
     assets::init();
+    let params = Params::for_tests();
     let mut scene = Scene::new("a".into(), "b".into(), "c".into(), (20, 40));
     scene.tiles = SceneMap::new(20, 40);
     for tile in &mut scene.tiles.tiles[20] {
         tile.update("test:grass".to_string());
     }
-    let mut state = InGameState::new(Instance::with_scene(scene));
+    let mut state = InGameState::new(Instance::with_scene(scene, &params));
     let creature = &mut state.instance.player.creature;
     creature.movement.position = vec2(8.0, 17.0);
     creature.movement.velocity.y = 40.0;
 
     // In one step of the whole stall it would pass through.
     let mut in_one_step = creature.clone();
-    in_one_step.update(&Actions::new(), &state.instance.scene().tiles, STALL);
+    in_one_step.update(
+        &Actions::new(),
+        &state.instance.scene().tiles,
+        STALL,
+        &params.movement,
+    );
     assert!(in_one_step.movement.position.y > 21.0);
 
     frame(&mut state, &Inputs::default(), STALL);
@@ -238,7 +245,7 @@ const SCRIPT: &str = "(version: 1, scene: \"gap\", ticks: 61, inputs: [
 /// The script in play, before its first tick.
 fn scripted(text: &str) -> InGameState {
     assets::init();
-    let mut runtime = Runtime::new();
+    let mut runtime = Runtime::new(Params::for_tests());
     runtime.play(Playback::of(text));
     let GameState::InGame(state) = runtime.current_state else {
         panic!("the script hasn't started");
@@ -251,9 +258,9 @@ fn scripted(text: &str) -> InGameState {
 fn a_script_ends_in_play_as_it_does_headless() {
     let mut playback = Playback::of(SCRIPT);
     let mut state = scripted(SCRIPT);
-    let mut headless = playback.instance();
+    let mut headless = playback.instance(&Params::for_tests());
     while headless.tick < playback.end() {
-        playback.step(&mut headless);
+        playback.step(&mut headless, &Params::for_tests());
     }
 
     let mut live = pressing(Key::A);
@@ -335,7 +342,7 @@ fn a_recording_plays_back_to_the_same_state() {
     for scene in [None, test_scenes::get("gap"), test_scenes::get("flat")] {
         let mut runtime = Runtime {
             recording: true,
-            ..Runtime::new()
+            ..Runtime::new(Params::for_tests())
         };
         runtime.start(scene);
         let end = play_by_hand(&mut runtime);
@@ -351,9 +358,9 @@ fn a_recording_plays_back_to_the_same_state() {
         assert!(text.contains(&end));
 
         let mut playback = Playback::of(&text);
-        let mut instance = playback.instance();
+        let mut instance = playback.instance(&Params::for_tests());
         while instance.tick < playback.end() {
-            playback.step(&mut instance);
+            playback.step(&mut instance, &Params::for_tests());
         }
         assert_eq!(replay::digest(&instance), end);
         assert_eq!(playback.take_mismatch(), None);
@@ -369,7 +376,7 @@ fn the_last_instance_played_replaces_the_file() {
     replay::check_writable(&path).unwrap();
     let mut runtime = Runtime {
         recording: true,
-        ..Runtime::new()
+        ..Runtime::new(Params::for_tests())
     };
     for ticks in [50, 3] {
         runtime.start(None);
@@ -402,7 +409,7 @@ fn a_tick_that_panicked_is_in_the_recording() {
     assets::init();
     let mut recording = Recording::new(None);
     recording.tick(&Actions::new());
-    let replay = recording.finish(&Instance::new());
+    let replay = recording.finish(&Instance::new(&Params::for_tests()));
     assert_eq!(replay.ticks(), 1);
 }
 
@@ -410,7 +417,7 @@ fn a_tick_that_panicked_is_in_the_recording() {
 #[test]
 fn only_a_recorded_instance_is_finished() {
     assets::init();
-    let mut runtime = Runtime::new();
+    let mut runtime = Runtime::new(Params::for_tests());
     runtime.open_instance_manager();
     assert!(runtime.finished.is_none());
     runtime.start(None);

@@ -22,7 +22,7 @@ Runs parts of the game from the command line with no player. Behaviour and what 
 
 With `--check assets`, `main` prints what `data::check::check_assets` finds ([data](data.md)) and never calls `app::run`.
 
-With `--headless`, `main` parses the assets and calls `headless::run`, which never touches winit, and touches wgpu only with `--out`. It makes an `Instance` ([world](world.md)), in a test scene if `--test-scene` names one ([debug-tools](debug-tools.md)), and `simulate` steps it and writes a `StateDump` ([its fields](../spec/headless-render.md#the-state-dump)). `simulate` writes to any `Write`, so a test can read what it wrote.
+With `--headless`, `main` parses the assets, reads the params ([data](data.md)) and calls `headless::run`, which never touches winit, and touches wgpu only with `--out`. It makes an `Instance` ([world](world.md)), in a test scene if `--test-scene` names one ([debug-tools](debug-tools.md)), and `simulate` steps it and writes a `StateDump` ([its fields](../spec/headless-render.md#the-state-dump)). `simulate` writes to any `Write`, so a test can read what it wrote.
 
 With `--out`, `run` opens a `Drawing` first: the graphics device, and the `Painter` with its sprites. After `simulate`, it puts the instance in a new `InGameState`, and `Drawing::picture` draws one frame of it with `draw_frame` and a frame time of 0. No tick runs, and the state before the last tick is the same as the current one, so the instance is drawn exactly as it is. `--camera` goes in `InGameState::camera`, and `--overlay` in `Runtime::overlay`. `save` writes the PNG. `Drawing::picture` takes any `Runtime` and `Inputs`, so it can draw a menu too.
 
@@ -32,16 +32,16 @@ An asset that the instance needs and that is missing or broken is a panic in `si
 
 ```
 $ cargo run -q -- --headless --ticks 120 2>/dev/null
-(scene:"first_scene",tick:120,digest:"035f8ae97b49413e",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:120,digest:"01106d7d6c0c51f5",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true)])
 ```
 
 Walking right, with a line every 10 ticks:
 
 ```
 $ cargo run -q -- --headless --ticks 20 --every 10 --hold right 2>/dev/null
-(scene:"first_scene",tick:0,digest:"c617deb2ac6b79d1",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false)])
-(scene:"first_scene",tick:10,digest:"825322615629641a",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
-(scene:"first_scene",tick:20,digest:"3cf8cd244fc4db17",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:0,digest:"3c074cd02a8648b8",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false)])
+(scene:"first_scene",tick:10,digest:"135773c37f527175",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:20,digest:"3d8990c0d36ce1da",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
 ```
 
 A picture of the player against a wall, to look at:

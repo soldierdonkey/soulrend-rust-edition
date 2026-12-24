@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::mem;
 
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use data::params::Params;
 use glam::{Vec2, vec2};
 use sim::instance::Instance;
 use sim::test_scenes::TestScene;
@@ -15,6 +16,9 @@ mod tests;
 
 pub struct Runtime {
     pub current_state: GameState,
+    /// What the instance and everything drawn is given. They stay the same for
+    /// the whole run.
+    pub params: Params,
     /// Record every instance that is played.
     pub recording: bool,
     /// The recording of an instance that has ended, until it is saved.
@@ -23,9 +27,10 @@ pub struct Runtime {
     pub overlay: bool,
 }
 impl Runtime {
-    pub fn new() -> Self {
+    pub fn new(params: Params) -> Self {
         Runtime {
             current_state: GameState::MainMenu,
+            params,
             recording: false,
             finished: None,
             overlay: false,
@@ -34,7 +39,7 @@ impl Runtime {
 
     /// Starts play, in a test scene or in a new instance.
     pub fn start(&mut self, scene: Option<&'static TestScene>) {
-        let mut game = InGameState::new(Instance::starting_in(scene));
+        let mut game = InGameState::new(Instance::starting_in(scene, &self.params));
         if self.recording {
             game.tape = Tape::Record(Recording::new(scene));
         }
@@ -43,7 +48,7 @@ impl Runtime {
 
     /// Starts a script.
     pub fn play(&mut self, mut playback: Playback) {
-        let mut game = InGameState::new(playback.instance());
+        let mut game = InGameState::new(playback.instance(&self.params));
         game.tape = Tape::Play(playback);
         self.current_state = GameState::InGame(game);
     }

@@ -1,3 +1,4 @@
+use data::params::AttributeParams;
 use serde::Deserialize;
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -8,12 +9,12 @@ pub struct Attributes {
     pub stamina_regen: f32,
 }
 impl Attributes {
-    pub fn new() -> Self {
+    pub fn new(params: &AttributeParams) -> Self {
         Self {
-            max_hp: 100.0,
-            max_mp: 100.0,
-            max_stamina: 100.0,
-            stamina_regen: 5.0, // Stamina regenerates at 5 points per second
+            max_hp: params.max_hp,
+            max_mp: params.max_mp,
+            max_stamina: params.max_stamina,
+            stamina_regen: params.stamina_regen,
         }
     }
 }

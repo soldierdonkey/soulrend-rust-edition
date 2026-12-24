@@ -22,6 +22,7 @@ Instances, worlds, scenes and tiles, and the hills generator. Behaviour is in th
 
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
+| `player.start` | `game/assets/config/params.ron` | in the file | Where a new player starts. It has to be clear of the terrain |
 | `frequency` | `game/crates/sim/src/terrain/hills.rs` | 0.09 | Lower is wider hills |
 | `amplitude` | `game/crates/sim/src/terrain/hills.rs` | 10 blocks | Hill height |
 | `base_height` | `game/crates/sim/src/terrain/hills.rs` | 10 blocks | Mean ground level, from the top |
@@ -33,6 +34,7 @@ Instances, worlds, scenes and tiles, and the hills generator. Behaviour is in th
 
 ## Changes
 
+- 2026-12-24: whatever makes an `Instance` is given `Params`, and the player starts at `player.start` ([data](data.md)). It is the same place as before.
 - 2026-12-23: added `SceneMap::solid_tiles_near`, and `Movement` uses `SceneMap::handle_collisions` ([movement](movement.md)).
 - 2026-12-23: added `Instance::starting_in`, a test scene or a new instance ([debug-tools](debug-tools.md)).
 - 2026-12-23: added `Instance::in_test_scene` ([debug-tools](debug-tools.md)).

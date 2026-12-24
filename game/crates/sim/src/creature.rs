@@ -1,3 +1,4 @@
+use data::params::{MovementParams, Params};
 use serde::Deserialize;
 
 use crate::helper::direction::Direction;
@@ -16,9 +17,9 @@ pub struct Creature {
 }
 
 impl Creature {
-    pub fn new() -> Self {
-        // Standing on the ground of the instance creator's scene, whose top is at y 11 here.
-        let movement = Movement::new(4.0, 9.0, "soulrend:test");
+    pub fn new(params: &Params) -> Self {
+        let (x, y) = params.player.start;
+        let movement = Movement::new(x, y, "soulrend:test", params.movement.friction);
         let kinematics = KinematicsData::new(&movement.kinematics_id);
         Self {
             movement,
@@ -38,8 +39,14 @@ impl Creature {
 
     /// One step: moves the creature, turns it the way it is asked to go, and
     /// poses its limbs.
-    pub fn update(&mut self, actions: &Actions, scene_map: &SceneMap, dt: f32) {
-        self.movement.update(actions, scene_map, dt);
+    pub fn update(
+        &mut self,
+        actions: &Actions,
+        scene_map: &SceneMap,
+        dt: f32,
+        params: &MovementParams,
+    ) {
+        self.movement.update(actions, scene_map, dt, params);
         match actions.direction {
             Direction::Left => self.facing = Facing::Left,
             Direction::Right => self.facing = Facing::Right,

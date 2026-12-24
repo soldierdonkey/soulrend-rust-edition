@@ -1,3 +1,5 @@
+use data::params::Params;
+
 use crate::instance::Instance;
 use crate::player::Actions;
 
@@ -8,11 +10,11 @@ mod tests;
 pub const TICK_TIME: f32 = 1.0 / 60.0;
 
 /// One tick. It reads no clock and nothing random, so the same instance and
-/// actions always give the same result.
-pub fn step(instance: &mut Instance, actions: &Actions) {
+/// actions always give the same result, with the same params.
+pub fn step(instance: &mut Instance, actions: &Actions, params: &Params) {
     let player = &mut instance.player;
     let scene = instance.environment.scene_of(&player.creature);
     player.actions = actions.clone();
-    player.move_player(&scene.tiles, TICK_TIME);
+    player.move_player(&scene.tiles, TICK_TIME, &params.movement);
     instance.tick += 1;
 }

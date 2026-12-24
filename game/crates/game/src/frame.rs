@@ -101,12 +101,12 @@ fn draw_state(
         }
         GameState::InGame(in_game_state) => {
             in_game_state.read_inputs(inputs);
-            in_game_state.advance(frame_time);
+            in_game_state.advance(frame_time, &game.params);
             let ticked = Instant::now();
             if inputs.is_pressed(Key::Comma) {
                 game.overlay = !game.overlay;
             }
-            in_game_state.draw(canvas, game.overlay);
+            in_game_state.draw(canvas, game.overlay, &game.params);
             let drawn = Instant::now();
             if debug_frame() {
                 let player = &in_game_state.instance.player;

@@ -14,6 +14,7 @@ use std::path::Path;
 
 use data::assets;
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use data::params::Params;
 use data::ui::{SlotBinding, UiAction};
 use glam::{Vec2, vec2};
 use render::gpu::{Gpu, GpuError};
@@ -36,13 +37,13 @@ use crate::state::{GameState, InGameState};
 pub const DEFAULT_TICKS: u32 = 60;
 
 /// `data::assets::init` comes first.
-pub fn run(args: &Args) -> Result<(), String> {
+pub fn run(args: &Args, params: Params) -> Result<(), String> {
     if args.list_screens {
         return list_screens(&mut io::stdout().lock())
             .map_err(|error| format!("Output Error: Could not write the screens: {error}"));
     }
     if let (Some(screen), Some(path)) = (&args.screen, &args.out) {
-        return save_screen(screen, args, path);
+        return save_screen(screen, args, params, path);
     }
     let script = args.script.as_deref();
     let mut playback = script
@@ -54,19 +55,19 @@ pub fn run(args: &Args) -> Result<(), String> {
         None => None,
     };
     let mut instance = make_instance(|| match &mut playback {
-        Some(playback) => playback.instance(),
-        None => Instance::starting_in(args.test_scene),
+        Some(playback) => playback.instance(&params),
+        None => Instance::starting_in(args.test_scene, &params),
     })?;
     let out = &mut io::stdout().lock();
     match &mut playback {
         Some(playback) => simulate(&mut instance, playback.end(), args.every, out, |instance| {
-            playback.step(instance)
+            playback.step(instance, &params)
         }),
         None => {
             let actions = args.hold.clone().unwrap_or_default();
             let ticks = args.ticks.unwrap_or(DEFAULT_TICKS).into();
             simulate(&mut instance, ticks, args.every, out, |instance| {
-                sim::step(instance, &actions)
+                sim::step(instance, &actions, &params)
             })
         }
     }
@@ -83,7 +84,7 @@ pub fn run(args: &Args) -> Result<(), String> {
         let mut game = Runtime {
             current_state: GameState::InGame(in_game),
             overlay: args.overlay,
-            ..Runtime::new()
+            ..Runtime::new(params)
         };
         save(&drawing.picture(&mut game, &Inputs::default()), path)?;
     }
@@ -101,9 +102,9 @@ fn list_screens(out: &mut impl Write) -> io::Result<()> {
 }
 
 /// Draws a menu screen and saves the picture. `Args::check_keys` comes first.
-fn save_screen(screen: &str, args: &Args, path: &Path) -> Result<(), String> {
+fn save_screen(screen: &str, args: &Args, params: Params, path: &Path) -> Result<(), String> {
     let drawing = Drawing::open(Gpu::headless)?;
-    let mut game = game_for(screen, &args.items)?;
+    let mut game = game_for(screen, &args.items, params)?;
     let canvas = new_canvas(&drawing.painter);
     // A key in the screen's file that names nothing is a panic, and whoever has
     // just edited the file needs its message, not a backtrace.
@@ -118,10 +119,14 @@ fn save_screen(screen: &str, args: &Args, path: &Path) -> Result<(), String> {
 
 /// What a screen is drawn over: a new instance if it needs one, with these items
 /// in its slots.
-fn game_for(screen: &str, items: &[(SlotBinding, String)]) -> Result<Runtime, String> {
-    let mut game = Runtime::new();
+fn game_for(
+    screen: &str,
+    items: &[(SlotBinding, String)],
+    params: Params,
+) -> Result<Runtime, String> {
+    let mut game = Runtime::new(params);
     if assets::uiscreen::get(screen).is_some_and(|screen| screen.needs_instance()) {
-        let mut instance = make_instance(|| Instance::starting_in(None))?;
+        let mut instance = make_instance(|| Instance::starting_in(None, &game.params))?;
         for (slot, key) in items {
             let inventory = &mut instance.player.inventory;
             inventory.set_slot(slot, Some(Item::new(key.clone())));

@@ -6,9 +6,9 @@ use super::*;
 fn play(text: &str, ticks: Option<u32>) -> Instance {
     assets::init();
     let mut playback = Playback::new(Replay::parse(text).unwrap(), ticks);
-    let mut instance = playback.instance();
+    let mut instance = playback.instance(&Params::for_tests());
     while instance.tick < playback.end() {
-        playback.step(&mut instance);
+        playback.step(&mut instance, &Params::for_tests());
     }
     instance
 }
@@ -37,10 +37,10 @@ fn an_input_lasts_until_the_next_and_a_press_for_one_tick() {
         (tick: 6),
     ])";
     let mut playback = Playback::new(Replay::parse(text).unwrap(), None);
-    let mut instance = playback.instance();
+    let mut instance = playback.instance(&Params::for_tests());
     let given: Vec<Actions> = (0..6)
         .map(|_| {
-            playback.step(&mut instance);
+            playback.step(&mut instance, &Params::for_tests());
             instance.player.actions.clone()
         })
         .collect();
@@ -94,7 +94,7 @@ fn a_recording_is_written_as_a_script_is() {
         recording.tick(actions);
     }
     assets::init();
-    let replay = recording.finish(&Instance::new());
+    let replay = recording.finish(&Instance::new(&Params::for_tests()));
     let expected = format!(
         "(
     version: 1,
@@ -136,11 +136,11 @@ fn a_swap_is_made_between_two_ticks() {
             (after: 3, slot: Inventory(17)),
         ])",
     );
-    let mut instance = playback.instance();
+    let mut instance = playback.instance(&Params::for_tests());
     let mut slots = vec![];
     for tick in 0..=3 {
         if tick > 0 {
-            playback.step(&mut instance);
+            playback.step(&mut instance, &Params::for_tests());
         }
         let inventory = &instance.player.inventory;
         slots.push([
@@ -161,9 +161,9 @@ fn a_different_end_is_noticed_once() {
         let text = format!("(version: 1, ticks: 5, digest: \"{recorded}\")");
         // What comes after the replay isn't compared.
         let mut playback = Playback::new(Replay::parse(&text).unwrap(), Some(8));
-        let mut instance = playback.instance();
+        let mut instance = playback.instance(&Params::for_tests());
         for _ in 0..8 {
-            playback.step(&mut instance);
+            playback.step(&mut instance, &Params::for_tests());
         }
         assert_eq!(playback.take_mismatch().is_some(), is_different);
         assert_eq!(playback.take_mismatch(), None);

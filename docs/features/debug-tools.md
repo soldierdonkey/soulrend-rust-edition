@@ -140,4 +140,4 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 - A new field of `Actions` needs `skip_serializing_if`, so that a file leaves it out while it isn't asked for. If it is a press, it goes in `clear_presses` too.
 - After a change to movement or to the hills, `frame_log.ron` plays another run, so its frame times don't compare with older ones.
 - Raise `VERSION` in `replay.rs` when an old file would mean something else.
-- Look at the scenes again when `gravity`, `walk_speed`, `jump_force` or the player's size changes: a shorter jump could miss the far side of `gap` or not reach the roof in `ceiling`.
+- The test scenes are sized for the values that tests use ([data](data.md)). Look at the scenes again when `movement.gravity`, `movement.walk_speed`, `movement.jump_speed` or the player's size changes much in the game: a shorter jump could miss the far side of `gap` or not reach the roof in `ceiling`.

@@ -1,9 +1,13 @@
-use std::sync::Once;
+use std::sync::{LazyLock, Once};
+
+use data::params::Params;
 
 use super::*;
 use crate::test_scenes;
 
 const DT: f32 = 1.0 / 60.0;
+
+static PARAMS: LazyLock<MovementParams> = LazyLock::new(|| Params::for_tests().movement);
 
 /// The map of a test scene.
 fn map(name: &str) -> SceneMap {
@@ -20,7 +24,7 @@ fn body_at(x: f32, y: f32) -> Movement {
         position: Vec2::new(x, y),
         velocity: Vec2::ZERO,
         is_grounded: false,
-        friction: 25.0,
+        friction: PARAMS.friction,
         kinematics_id: String::new(),
         size: Vec2::new(0.5, 1.0),
     }
@@ -49,7 +53,7 @@ fn walk(direction: Direction) -> Actions {
 
 fn run(body: &mut Movement, map: &SceneMap, actions: &Actions, ticks: usize) {
     for _ in 0..ticks {
-        body.update(actions, map, DT);
+        body.update(actions, map, DT, &PARAMS);
     }
 }
 
@@ -345,9 +349,9 @@ fn mirrored(mut map: SceneMap) -> SceneMap {
 fn small_tick(body: &mut Movement, map: &SceneMap, actions: &Actions) {
     let before = body.clone();
     run(body, map, actions, 1);
-    let fall = (before.velocity.y + 22.0 * DT) * DT;
+    let fall = (before.velocity.y + PARAMS.gravity * DT) * DT;
     let put_back = body.position.y - before.position.y - fall;
-    let on_a_face = put_back.abs() < 0.02 + 1e-4;
+    let on_a_face = put_back.abs() < PARAMS.skin + 1e-4;
     assert!(on_a_face || body.is_grounded, "{before:?} to {body:?}");
     let moved = (body.position.y - before.position.y).abs();
     assert!(moved < 0.5, "{before:?} to {body:?}");
@@ -458,7 +462,8 @@ fn no_slow_body_snaps_past_a_tile() {
                 body.velocity.y = speed;
                 for _ in 0..10 {
                     let from = body.position.y;
-                    let furthest = (body.velocity.y.abs() + 22.0 * DT) * DT + 0.02 + 1e-4;
+                    let furthest =
+                        (body.velocity.y.abs() + PARAMS.gravity * DT) * DT + PARAMS.skin + 1e-4;
                     run(&mut body, map, &walk(Direction::Right), 1);
                     let moved = (body.position.y - from).abs();
                     assert!(moved <= furthest, "{overlap} {speed}: {from} to {body:?}");
@@ -480,5 +485,25 @@ fn a_body_that_starts_inside_the_ledge_comes_out_on_top() {
         run(&mut body, &map, &Actions::new(), 3);
         assert_eq!(body.position.y, 5.0);
         assert!(body.is_grounded);
+    }
+}
+
+/// A body whose side overlaps the ledge's column by 0.03 lands on it if `skin` is
+/// less than that, and falls past it if it is more.
+#[test]
+fn skin_is_how_far_a_body_can_reach_over_a_ledge_and_fall() {
+    let map = map("step");
+    for (skin, lands_at) in [(0.02, 5.0), (0.05, 6.0)] {
+        let params = MovementParams {
+            skin,
+            ..PARAMS.clone()
+        };
+        let mut body = body_at(9.03, 4.0);
+        body.size = Vec2::new(1.0, 2.0);
+        for _ in 0..60 {
+            body.update(&Actions::new(), &map, DT, &params);
+        }
+        assert!(body.is_grounded);
+        assert_eq!(body.position, Vec2::new(9.03, lands_at), "{skin}");
     }
 }

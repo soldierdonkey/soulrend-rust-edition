@@ -1,3 +1,4 @@
+use data::params::StatParams;
 use serde::Deserialize;
 
 use super::attributes::Attributes;
@@ -9,11 +10,11 @@ pub struct Stats {
     pub stamina: f32,
 }
 impl Stats {
-    pub fn new() -> Self {
+    pub fn new(params: &StatParams) -> Self {
         Self {
-            hp: 100.0,
-            mp: 100.0,
-            stamina: 100.0,
+            hp: params.hp,
+            mp: params.mp,
+            stamina: params.stamina,
         }
     }
     pub fn update(&mut self, delta_time: f32, attributes: &Attributes) {

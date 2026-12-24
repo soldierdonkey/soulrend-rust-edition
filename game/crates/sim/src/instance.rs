@@ -1,3 +1,5 @@
+use data::params::Params;
+
 use crate::environment::Environment;
 use crate::item::Item;
 use crate::player::Player;
@@ -17,23 +19,24 @@ pub struct Instance {
 
 impl Instance {
     /// What play starts from.
-    pub fn new() -> Self {
-        Self::with_scene(Scene::new(
+    pub fn new(params: &Params) -> Self {
+        let scene = Scene::new(
             "first_scene".to_string(),
             "First Scene".to_string(),
             "This is the first scene.".to_string(),
             (100, 50),
-        ))
+        );
+        Self::with_scene(scene, params)
     }
 
     /// One world with only this scene, and a new player standing in it.
-    pub fn with_scene(scene: Scene) -> Self {
+    pub fn with_scene(scene: Scene, params: &Params) -> Self {
         let mut world = World::new();
         world.add_scene(scene);
         let mut environment = Environment::new();
         environment.worlds.push(world);
 
-        let mut player = Player::new();
+        let mut player = Player::new(params);
         player.inventory.armor[0] = Some(Item::new("test:iron_axe".to_string()));
         player.creature.stand();
         Self {
@@ -45,16 +48,19 @@ impl Instance {
 
     /// What a run in a test scene starts from: `with_scene`, with the player at
     /// the scene's start.
-    pub fn in_test_scene(scene: &TestScene) -> Self {
-        let mut instance = Self::with_scene(scene.scene());
+    pub fn in_test_scene(scene: &TestScene, params: &Params) -> Self {
+        let mut instance = Self::with_scene(scene.scene(), params);
         instance.player.creature.movement.position = scene.start;
         instance
     }
 
     /// What a run starts from: a test scene if there is one, and a new instance
     /// if not.
-    pub fn starting_in(scene: Option<&TestScene>) -> Self {
-        scene.map_or_else(Self::new, Self::in_test_scene)
+    pub fn starting_in(scene: Option<&TestScene>, params: &Params) -> Self {
+        match scene {
+            Some(scene) => Self::in_test_scene(scene, params),
+            None => Self::new(params),
+        }
     }
 
     /// The scene the player is in.

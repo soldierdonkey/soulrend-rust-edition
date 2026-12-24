@@ -10,7 +10,7 @@ fn the_window_starts_in_the_menu_a_test_scene_or_a_script() {
     assets::init();
     let start = |args: &[&str]| {
         let args = Args::parse(args.iter().map(|arg| arg.to_string())).unwrap();
-        first_state(&args)
+        first_state(&args, Params::for_tests())
     };
     let scene = |args: &[&str]| match start(args).unwrap().current_state {
         GameState::InGame(game) => Some(game.instance.scene().scene_id.clone()),
@@ -38,7 +38,10 @@ fn the_window_starts_with_the_overlay_only_if_it_is_asked_for() {
                 test_scene,
                 ..Args::default()
             };
-            assert_eq!(first_state(&args).unwrap().overlay, overlay);
+            assert_eq!(
+                first_state(&args, Params::for_tests()).unwrap().overlay,
+                overlay
+            );
         }
     }
 }

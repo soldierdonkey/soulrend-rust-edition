@@ -58,6 +58,7 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 
 ## Changes
 
+- 2026-12-24: the simulation uses the `movement` and `player` params ([movement](movement.md)).
 - 2026-12-24: added `Params`, read from `game/assets/config/params.ron`, and the check covers that file. Nothing uses the values yet.
 - 2026-12-23: cargo notices a new asset file, so nothing has to be touched to rebuild.
 - 2026-12-23: `cargo test` fails on any problem in the assets, and the check is in rule 7 of [AGENTS.md](../../AGENTS.md).

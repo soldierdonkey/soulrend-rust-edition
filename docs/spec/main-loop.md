@@ -58,7 +58,7 @@ Leaving `InGame` drops the instance: nothing is saved but a recording, with `--r
 
 ### The tick
 
-`sim::step(instance, actions)` is one tick: it moves an `Instance` on by `TICK_TIME`, a 60th of a second. It reads no clock and nothing random, so the same instance and `Actions` always give the same result. The `Actions` it was given stay in `Player::actions`, and `Instance::tick` counts the ticks.
+`sim::step(instance, actions, params)` is one tick: it moves an `Instance` on by `TICK_TIME`, a 60th of a second. It reads no clock and nothing random, so the same instance, `Actions` and [params](data.md#the-params-file) always give the same result. The `Actions` it was given stay in `Player::actions`, and `Instance::tick` counts the ticks.
 
 **Which frame runs it.** `TickClock` adds up the frame times, and each frame runs the ticks that are due: none, one or several. So the simulation goes at one speed whatever the frame rate, and the same `Actions` at each tick give the same positions. A frame runs at most `MAX_TICKS`, and the time past those is dropped: after a stall, play goes on from where it was. Menus run no ticks, and a new instance starts with no time owed.
 

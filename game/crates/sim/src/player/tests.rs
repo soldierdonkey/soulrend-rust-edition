@@ -1,4 +1,5 @@
 use data::assets;
+use data::params::{AttributeParams, Params, PlayerParams, StatParams};
 use glam::Vec2;
 
 use super::*;
@@ -10,28 +11,33 @@ use crate::test_scenes;
 #[test]
 fn a_new_player_is_one_block_wide_and_two_tall() {
     assets::init();
-    let player = Player::new();
+    let player = Player::new(&Params::for_tests());
     assert_eq!(player.creature.movement.size, Vec2::new(1.0, 2.0));
 }
 
-/// In the instance creator's scene. A body that starts inside solid tiles is
-/// moved out of them in its first step.
+/// In the instance creator's scene, with the game's own params: `player.start`
+/// has to fit `terrain`. A body that starts inside solid tiles is moved out of
+/// them in its first step.
 #[test]
 fn a_new_player_starts_on_the_ground_and_not_in_it() {
     const DT: f32 = 1.0 / 60.0;
     assets::init();
+    let params = Params::embedded().unwrap();
     let map = Scene::new("a".into(), "b".into(), "c".into(), (100, 50)).tiles;
     for direction in [Direction::None, Direction::Right, Direction::Left] {
-        let mut player = Player::new();
+        let mut player = Player::new(&params);
         let start = player.creature.movement.position;
         let walks = !matches!(direction, Direction::None);
         player.actions.direction = direction;
-        player.move_player(&map, DT);
+        player.move_player(&map, DT, &params.movement);
         let movement = &player.creature.movement;
-        assert!(movement.is_grounded);
+        assert!(movement.is_grounded, "`player.start` isn't on the ground");
         assert_eq!(movement.velocity.x != 0.0, walks);
         let expected = Vec2::new(start.x + movement.velocity.x * DT, start.y);
-        assert_eq!(movement.position, expected);
+        assert_eq!(
+            movement.position, expected,
+            "`player.start` is in the ground"
+        );
     }
 }
 
@@ -40,7 +46,8 @@ fn a_new_player_starts_on_the_ground_and_not_in_it() {
 fn moving_the_player_moves_only_as_movement_does() {
     assets::init();
     let map = test_scenes::get("flat").unwrap().map();
-    let mut player = Player::new();
+    let params = Params::for_tests();
+    let mut player = Player::new(&params);
     player.creature.movement.position = Vec2::new(4.0, 5.0);
     let mut movement = player.creature.movement.clone();
 
@@ -58,8 +65,8 @@ fn moving_the_player_moves_only_as_movement_does() {
         player.actions.direction = direction;
         player.actions.vertical = vertical;
         for _ in 0..steps {
-            player.move_player(&map, 1.0 / 60.0);
-            movement.update(&player.actions, &map, 1.0 / 60.0);
+            player.move_player(&map, 1.0 / 60.0, &params.movement);
+            movement.update(&player.actions, &map, 1.0 / 60.0, &params.movement);
             let moved = &player.creature.movement;
             assert_eq!(moved.position, movement.position);
             assert_eq!(moved.velocity, movement.velocity);
@@ -82,4 +89,36 @@ fn every_slot_holds_its_own_item() {
     for (index, slot) in slots.iter().enumerate() {
         assert_eq!(inventory.read_slot(slot), &item(index), "{slot:?}");
     }
+}
+
+/// Each number is another one, so that none can stand in for another.
+#[test]
+fn a_new_player_has_what_the_params_say() {
+    assets::init();
+    let mut params = Params::for_tests();
+    params.movement.friction = 1.0;
+    params.player = PlayerParams {
+        start: (2.0, 3.0),
+        attributes: AttributeParams {
+            max_hp: 4.0,
+            max_mp: 5.0,
+            max_stamina: 6.0,
+            stamina_regen: 7.0,
+        },
+        stats: StatParams {
+            hp: 8.0,
+            mp: 9.0,
+            stamina: 10.0,
+        },
+    };
+    let player = Player::new(&params);
+    let movement = &player.creature.movement;
+    assert_eq!(movement.friction, 1.0);
+    assert_eq!(movement.position, Vec2::new(2.0, 3.0));
+    let attributes = player.attributes;
+    assert_eq!((attributes.max_hp, attributes.max_mp), (4.0, 5.0));
+    assert_eq!(attributes.max_stamina, 6.0);
+    assert_eq!(attributes.stamina_regen, 7.0);
+    let stats = player.stats;
+    assert_eq!((stats.hp, stats.mp, stats.stamina), (8.0, 9.0, 10.0));
 }

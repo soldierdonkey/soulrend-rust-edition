@@ -2,6 +2,7 @@ use std::collections::HashMap;
 use std::f32::consts::FRAC_PI_2;
 
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use data::params::Params;
 use sim::kinematics::Facing;
 use sim::player::Player;
 
@@ -17,7 +18,7 @@ const CORNER: (u32, u32) = (896, 412);
 /// Standing, with the hitbox's corner at 8,6 on the map.
 fn player(facing: Facing) -> Player {
     graphics();
-    let mut player = Player::new();
+    let mut player = Player::new(&Params::for_tests());
     let creature = &mut player.creature;
     creature.movement.position = vec2(8.0, 6.0);
     let height = creature.movement.size.y;

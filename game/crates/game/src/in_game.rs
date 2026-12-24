@@ -1,3 +1,4 @@
+use data::params::Params;
 use data::ui::SlotBinding;
 use render::canvas::Canvas;
 use render::overlay::draw_overlay;
@@ -24,19 +25,19 @@ impl InGameState {
 
     /// Runs the ticks that are due after a frame of `frame_time` seconds, which
     /// can be none. It draws nothing, so it needs no graphics device.
-    pub fn advance(&mut self, frame_time: f32) {
+    pub fn advance(&mut self, frame_time: f32, params: &Params) {
         for _ in 0..self.clock.ticks(frame_time) {
             if self.script_is_over() {
                 break;
             }
             self.previous = self.instance.player.creature.clone();
             match &mut self.tape {
-                Tape::Play(playback) => playback.step(&mut self.instance),
+                Tape::Play(playback) => playback.step(&mut self.instance, params),
                 tape => {
                     if let Tape::Record(recording) = tape {
                         recording.tick(&self.actions);
                     }
-                    sim::step(&mut self.instance, &self.actions);
+                    sim::step(&mut self.instance, &self.actions, params);
                     self.actions.clear_presses();
                 }
             }
@@ -63,7 +64,7 @@ impl InGameState {
 
     /// Draws the instance between its last two ticks, by the time since then, and
     /// the debug overlay over it if that is on.
-    pub fn draw(&self, canvas: &mut Canvas, overlay: bool) {
+    pub fn draw(&self, canvas: &mut Canvas, overlay: bool, params: &Params) {
         let creature = self.shown();
         let scene = self.instance.scene();
         // The same creature for everything, so that the player, the ground and the
@@ -74,7 +75,7 @@ impl InGameState {
         draw_scene(canvas, scene, centre);
         draw_player(canvas, &creature, scene, centre);
         if overlay {
-            draw_overlay(canvas, &self.instance, &creature, centre);
+            draw_overlay(canvas, &self.instance, &creature, centre, params);
         }
     }
 

@@ -20,11 +20,11 @@ Movement turns the player's actions into velocity and position each step, and st
 
 ### A step
 
-`Movement::update(actions, scene_map, dt)`, where `dt` is always `TICK_TIME` in play:
+`Movement::update(actions, scene_map, dt, params)`, where `dt` is always `TICK_TIME` in play, and `params` is the `movement` group of [the params](data.md#the-params-file):
 
-1. Left or right sets the horizontal velocity to the walk speed at once. With neither, `friction` brings it to zero.
-2. Up or `jump` jumps, if grounded: the vertical velocity is set to the jump speed.
-3. Gravity adds to the vertical velocity.
+1. Left or right sets the horizontal velocity to `walk_speed` at once. With neither, `friction` brings it to zero.
+2. Up or `jump` jumps, if grounded: the vertical velocity is set to `jump_speed`.
+3. `gravity` adds to the vertical velocity.
 4. Move on x and resolve collisions, then move on y and resolve them.
 
 A and D together stand still. A held Up jumps again on each landing. A `jump` in the air does nothing, and isn't kept for the landing. `dash` is read from the keyboard and does nothing yet.
@@ -46,30 +46,30 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 
 ## Interfaces
 
-- **Reads:** `Actions`, `SceneMap`, the time step; `KinematicsRegistryData` for the size, in `Movement::new`.
+- **Reads:** `Actions`, `SceneMap`, the time step, `MovementParams`; `KinematicsRegistryData` for the size, in `Movement::new`.
 - **Writes:** its own fields only.
 - `SceneMap::handle_collisions` resolves one axis for any box and velocity. It is given the box after that axis's move and `before` it. `Movement` calls it with its `hitbox`, and an entity that isn't a `Movement` can too.
 - `SceneMap::solid_tiles_near` is the solid tiles that `handle_collisions` compares a box with on one axis: those in the box and up to a block around it.
+- Both are given `skin`, the same one, so that they agree on which tiles count.
 
 ## Tunables
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
-| `gravity` | literal in `Movement::update` | Downward acceleration | blocks/s² |
-| `walk_speed` | same | Walk speed | blocks/s |
-| `jump_force` | same | Vertical speed at a jump | blocks/s |
-| `friction` | `Movement::new` | How fast a walk stops | blocks/s² |
-| `skin` | literal in `inset`, in `scene.rs` | The inset | blocks |
-
-They move to the params file ([data-params-file](../todo/data-params-file.md)).
+| `movement.gravity` | [the params file](data.md#the-params-file) | Downward acceleration | blocks/s² |
+| `movement.walk_speed` | same | Walk speed | blocks/s |
+| `movement.jump_speed` | same | Vertical speed at a jump, negative | blocks/s |
+| `movement.friction` | same | How fast a walk stops | blocks/s² |
+| `movement.skin` | same | The inset | blocks |
+| `player.attributes`, `player.stats` | same | What a new player's `Attributes` and `Stats` hold. Nothing uses them yet | points, points/s |
 
 ## Edge cases
 
 - **The map's edge isn't solid:** a body walks off it and falls.
 - **A body that starts inside solid tiles** is moved out of them in its first step: upwards, or sideways if it is walking. Inside by `skin` or more, it is on neither side of the tile, so its velocity decides: one that starts out rising is moved down instead, and if there is ground below it comes up over the next steps.
 - **A body wider or taller than a tile, or a stack of tiles:** each tile is resolved alone, by the same rules. In a corridor just as high as the body, it touches the roof and the floor in one step and walks on.
-- **A gap as wide as the body:** at 60 steps a second, a body one block wide walks over a gap one block wide. A step can end in line with the gap, but the body then drops by less than `skin`, so the next step carries it on and puts it back on top. The drop in one step is `gravity` × the step's length squared: 0.006 blocks at 60 steps a second, and more than `skin` below about 33, where the body could fall in. Play always steps 60 times a second. Dropped in line with the gap, it falls through.
-- **A body that moves further in one step than its own size and a tile's together** can pass through the tile. For the player that is 180 blocks/s down or 120 sideways.
+- **A gap as wide as the body:** at 60 steps a second, a body one block wide walks over a gap one block wide. A step can end in line with the gap, but the body then drops by less than `skin`, so the next step carries it on and puts it back on top. The drop in one step is `gravity` × the step's length squared. With today's values that is 0.006 blocks at 60 steps a second, and more than `skin` below about 33, where the body could fall in. Play always steps 60 times a second. Dropped in line with the gap, it falls through.
+- **A body that moves further in one step than its own size and a tile's together** can pass through the tile. For the player, whose size is in its body's file, that is 180 blocks/s down or 120 sideways.
 
 ## Deferred
 

@@ -1,3 +1,4 @@
+use data::params::{MovementParams, Params};
 use serde::Deserialize;
 
 use crate::creature::Creature;
@@ -22,19 +23,20 @@ pub struct Player {
     pub creature: Creature,
 }
 impl Player {
-    pub fn new() -> Self {
+    pub fn new(params: &Params) -> Self {
         Self {
             name: "Player".to_string(),
-            stats: Stats::new(),
-            attributes: Attributes::new(),
+            stats: Stats::new(&params.player.stats),
+            attributes: Attributes::new(&params.player.attributes),
             inventory: Inventory::new(),
             actions: Actions::new(),
-            creature: Creature::new(),
+            creature: Creature::new(params),
         }
     }
 
-    pub fn move_player(&mut self, scene: &SceneMap, delta_time: f32) {
-        self.creature.update(&self.actions, scene, delta_time);
+    pub fn move_player(&mut self, scene: &SceneMap, delta_time: f32, params: &MovementParams) {
+        self.creature
+            .update(&self.actions, scene, delta_time, params);
     }
 }
 

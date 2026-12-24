@@ -1,4 +1,5 @@
 use data::assets;
+use data::params::Params;
 use glam::{Vec2, vec2};
 
 use super::*;
@@ -21,8 +22,9 @@ fn walk(direction: Direction) -> Actions {
 }
 
 fn run(creature: &mut Creature, map: &SceneMap, actions: &Actions, ticks: usize) {
+    let params = Params::for_tests();
     for _ in 0..ticks {
-        creature.update(actions, map, DT);
+        creature.update(actions, map, DT, &params.movement);
     }
 }
 
@@ -30,7 +32,7 @@ fn run(creature: &mut Creature, map: &SceneMap, actions: &Actions, ticks: usize)
 fn standing_creature() -> (Creature, SceneMap) {
     assets::init();
     let map = test_scenes::get("wall").unwrap().map();
-    let mut creature = Creature::new();
+    let mut creature = Creature::new(&Params::for_tests());
     // Half a block above the ground.
     creature.movement.position = vec2(4.0, 8.0 - creature.movement.size.y - 0.5);
     run(&mut creature, &map, &Actions::new(), 60);

@@ -5,6 +5,7 @@ use super::*;
 use crate::replay::Playback;
 use data::assets;
 use data::consts::TILE_SIZE;
+use data::params::Params;
 use glam::{Vec2, vec2};
 use render::color::{BLACK, WHITE};
 use render::gpu::GpuError;
@@ -80,7 +81,7 @@ fn open_inventory(game: &mut Runtime) {
 fn playing() -> Runtime {
     let mut game = Runtime {
         current_state: GameState::InstanceCreator,
-        ..Runtime::new()
+        ..Runtime::new(Params::for_tests())
     };
     frame(&mut game, &pressing(Key::Space));
     assert!(matches!(game.current_state, GameState::InGame(_)));
@@ -114,7 +115,7 @@ fn every_state_draws_on_the_whole_canvas() {
     for current_state in states {
         let mut game = Runtime {
             current_state,
-            ..Runtime::new()
+            ..Runtime::new(Params::for_tests())
         };
         let picture = frame(&mut game, &Inputs::default());
         assert_eq!((picture.width, picture.height), (1920, 1080));
@@ -123,7 +124,7 @@ fn every_state_draws_on_the_whole_canvas() {
         assert!(colours.iter().all(|colour| colour[3] == 255));
     }
     // The main menu's file gives it a background, which reaches every corner.
-    let menu = frame(&mut Runtime::new(), &Inputs::default());
+    let menu = frame(&mut Runtime::new(Params::for_tests()), &Inputs::default());
     for (x, y) in [(0, 0), (1919, 0), (0, 1079), (1919, 1079)] {
         assert_ne!(menu.get(x, y), BACKGROUND_BYTES, "{x}, {y}");
     }
@@ -133,7 +134,7 @@ fn every_state_draws_on_the_whole_canvas() {
 fn the_prompts_are_red_and_near_the_top() {
     let mut game = Runtime {
         current_state: GameState::InstanceManager,
-        ..Runtime::new()
+        ..Runtime::new(Params::for_tests())
     };
     let picture = frame(&mut game, &Inputs::default());
     let expected = HashSet::from([RED_BYTES, BACKGROUND_BYTES]);
@@ -144,7 +145,7 @@ fn the_prompts_are_red_and_near_the_top() {
 
 #[test]
 fn the_play_button_follows_the_mouse_and_opens_the_manager() {
-    let mut game = Runtime::new();
+    let mut game = Runtime::new(Params::for_tests());
     let mut picture = |mouse_position, mouse_down| {
         let inputs = Inputs {
             mouse_position,
@@ -177,7 +178,7 @@ fn the_play_button_follows_the_mouse_and_opens_the_manager() {
 fn space_and_escape_move_one_state_at_a_time() {
     let mut game = Runtime {
         current_state: GameState::InstanceManager,
-        ..Runtime::new()
+        ..Runtime::new(Params::for_tests())
     };
     frame(&mut game, &pressing(Key::Space));
     assert!(matches!(game.current_state, GameState::InstanceCreator));
@@ -194,7 +195,7 @@ fn space_and_escape_move_one_state_at_a_time() {
 fn a_press_in_a_menu_doesnt_reach_a_new_instance() {
     let mut game = Runtime {
         current_state: GameState::InstanceCreator,
-        ..Runtime::new()
+        ..Runtime::new(Params::for_tests())
     };
     let mut inputs = pressing(Key::Space);
     inputs.keys_pressed.insert(Key::W);
@@ -214,7 +215,7 @@ fn a_press_in_a_menu_doesnt_reach_a_new_instance() {
 #[test]
 fn a_test_scene_starts_in_play_and_escape_leaves_it() {
     graphics();
-    let mut game = Runtime::new();
+    let mut game = Runtime::new(Params::for_tests());
     game.start(test_scenes::get("wall"));
     let picture = frame(&mut game, &Inputs::default());
     assert!(matches!(game.current_state, GameState::InGame(_)));
@@ -232,7 +233,7 @@ fn a_test_scene_starts_in_play_and_escape_leaves_it() {
 #[test]
 fn escape_leaves_a_script() {
     graphics();
-    let mut game = Runtime::new();
+    let mut game = Runtime::new(Params::for_tests());
     game.play(Playback::of("(version: 1, scene: \"flat\", ticks: 60)"));
     frame(&mut game, &pressing(Key::D));
     let GameState::InGame(state) = &game.current_state else {
@@ -249,7 +250,7 @@ fn escape_ends_a_recording() {
     let mut game = Runtime {
         current_state: GameState::InstanceCreator,
         recording: true,
-        ..Runtime::new()
+        ..Runtime::new(Params::for_tests())
     };
     frame(&mut game, &pressing(Key::Space));
     frame(&mut game, &pressing(Key::D));
@@ -335,7 +336,7 @@ fn the_overlay_changes_the_picture_and_not_the_state() {
 fn comma_turns_the_overlay_on_and_off_in_play() {
     graphics();
     let script = || {
-        let mut game = Runtime::new();
+        let mut game = Runtime::new(Params::for_tests());
         game.play(Playback::of("(version: 1, scene: \"flat\", ticks: 60)"));
         game
     };
@@ -459,7 +460,7 @@ fn a_click_on_a_slot_is_recorded() {
     let (_, painter) = graphics();
     let mut game = Runtime {
         recording: true,
-        ..Runtime::new()
+        ..Runtime::new(Params::for_tests())
     };
     game.start(None);
     open_inventory(&mut game);
@@ -472,7 +473,7 @@ fn a_click_on_a_slot_is_recorded() {
     assert!(state.instance.player.inventory.mouse_slot.is_some());
     game.open_instance_manager();
     let mut playback = Playback::new(game.finished.unwrap(), None);
-    assert_eq!(playback.instance().digest(), end);
+    assert_eq!(playback.instance(&Params::for_tests()).digest(), end);
 }
 
 /// The frame of the click still shows the inventory, and the next one is play as
@@ -516,7 +517,7 @@ fn play_and_menus_are_timed_apart() {
     let target = new_canvas(painter);
     let parts =
         |game: &mut Runtime| draw_frame(game, painter, &target, &Inputs::default(), 1.0 / 60.0);
-    let menu = parts(&mut Runtime::new());
+    let menu = parts(&mut Runtime::new(Params::for_tests()));
     assert!(menu.ticks.is_zero() && menu.scene.is_zero(), "{menu:?}");
     assert!(!menu.screen.is_zero());
     let play = parts(&mut playing());
@@ -555,7 +556,7 @@ fn escape_leaves_an_instance_with_a_screen_open() {
     ] {
         let mut game = Runtime {
             recording: true,
-            ..Runtime::new()
+            ..Runtime::new(Params::for_tests())
         };
         game.start(None);
         open_inventory(&mut game);
@@ -568,7 +569,7 @@ fn escape_leaves_an_instance_with_a_screen_open() {
         draw_frame(&mut game, painter, &new_canvas(painter), &inputs, 0.0);
         assert!(matches!(game.current_state, GameState::InstanceManager));
         let replay = game.finished.take().unwrap();
-        let instance = Playback::new(replay, None).instance();
+        let instance = Playback::new(replay, None).instance(&Params::for_tests());
         assert_eq!(instance.player.inventory.mouse_slot.is_some(), swaps);
 
         // The next instance starts with nothing open.

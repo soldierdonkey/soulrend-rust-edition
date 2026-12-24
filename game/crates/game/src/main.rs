@@ -2,6 +2,7 @@ use std::process::ExitCode;
 
 use data::assets;
 use data::check::check_assets;
+use data::params::Params;
 
 use crate::args::{Args, ArgsError, Check, USAGE};
 
@@ -44,11 +45,13 @@ fn main() -> ExitCode {
     if let Err(error) = args.check_keys() {
         return bad_command_line(&error);
     }
-    let result = if args.headless {
-        headless::run(&args)
-    } else {
-        app::run(&args)
-    };
+    let result = Params::embedded().and_then(|params| {
+        if args.headless {
+            headless::run(&args, params)
+        } else {
+            app::run(&args, params)
+        }
+    });
     match result {
         Ok(()) => ExitCode::SUCCESS,
         Err(message) => {

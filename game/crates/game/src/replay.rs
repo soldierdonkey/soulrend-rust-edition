@@ -8,6 +8,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::Path;
 
+use data::params::Params;
 use data::ui::SlotBinding;
 use ron::Options;
 use ron::extensions::Extensions;
@@ -354,8 +355,8 @@ impl Playback {
     }
 
     /// What it starts from, with the swaps made before the first tick.
-    pub fn instance(&mut self) -> Instance {
-        let mut instance = Instance::starting_in(self.replay.scene());
+    pub fn instance(&mut self, params: &Params) -> Instance {
+        let mut instance = Instance::starting_in(self.replay.scene(), params);
         self.swap(&mut instance);
         instance
     }
@@ -366,7 +367,7 @@ impl Playback {
     }
 
     /// Runs the next tick of an instance from `instance`.
-    pub fn step(&mut self, instance: &mut Instance) {
+    pub fn step(&mut self, instance: &mut Instance, params: &Params) {
         let tick = instance.tick + 1;
         if tick > self.replay.ticks {
             self.held = Actions::new();
@@ -376,7 +377,7 @@ impl Playback {
             self.held = input.actions.clone();
             self.next_input += 1;
         }
-        sim::step(instance, &self.held);
+        sim::step(instance, &self.held, params);
         self.held.clear_presses();
         self.swap(instance);
         if tick == self.replay.ticks {

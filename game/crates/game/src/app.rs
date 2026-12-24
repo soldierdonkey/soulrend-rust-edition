@@ -13,6 +13,7 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use data::assets;
+use data::params::Params;
 use glam::vec2;
 use render::gpu::Gpu;
 use render::painter::{Painter, Sprite};
@@ -39,10 +40,10 @@ const UNSHOWN_FRAME: Duration = Duration::from_micros(16_667);
 
 /// Runs the game until the player closes it, or until the end of a script. The
 /// error is a message for them. `data::assets::init` comes first.
-pub fn run(args: &Args) -> Result<(), String> {
+pub fn run(args: &Args, params: Params) -> Result<(), String> {
     let mut app = App {
         // Before the window opens, so that a bad file is an error without one.
-        first_state: Some(first_state(args)?),
+        first_state: Some(first_state(args, params)?),
         record: args.record.clone(),
         seconds: args.seconds,
         no_vsync: args.no_vsync,
@@ -58,8 +59,8 @@ pub fn run(args: &Args) -> Result<(), String> {
 }
 
 /// What the window shows first: a script, a test scene or the main menu.
-fn first_state(args: &Args) -> Result<Runtime, String> {
-    let mut runtime = Runtime::new();
+fn first_state(args: &Args, params: Params) -> Result<Runtime, String> {
+    let mut runtime = Runtime::new(params);
     runtime.overlay = args.overlay;
     if let Some(path) = &args.record {
         replay::check_writable(path)?;
@@ -241,7 +242,9 @@ impl ApplicationHandler for App {
     /// calls this from code that a panic can't pass through, so the game would
     /// abort, with its message above a page of backtrace.
     fn resumed(&mut self, event_loop: &ActiveEventLoop) {
-        let runtime = self.first_state.take().unwrap_or_else(Runtime::new);
+        let Some(runtime) = self.first_state.take() else {
+            return;
+        };
         let vsync = !self.no_vsync;
         match catch_unwind(AssertUnwindSafe(|| {
             OpenGame::new(event_loop, runtime, vsync)

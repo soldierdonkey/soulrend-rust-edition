@@ -17,23 +17,26 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 ## How it works
 
-`sim::step` ([main-loop](main-loop.md)) puts the tick's `Actions` in `Player::actions`, then calls `Player::move_player`, which calls `Creature::update`. That calls `Movement::update`, then poses the limbs ([kinematics](kinematics.md#how-it-works)).
+`sim::step` ([main-loop](main-loop.md)) puts the tick's `Actions` in `Player::actions`, then calls `Player::move_player`, which calls `Creature::update`. Each hands down the `movement` group of the params. That calls `Movement::update`, then poses the limbs ([kinematics](kinematics.md#how-it-works)).
 
 `Movement::update` moves its `hitbox` on one axis at a time, and gives it to `SceneMap::handle_collisions` after each, with the box `before` that move. That compares it with the tiles from `solid_tiles_near`, one after the other, by row. In the y pass, `before` with the x pass's `inset` tells which side of a tile the body came from: a tile that the x pass let it past is above or below that box ([collision](../spec/movement.md#collision)).
 
 ## Config / tunables
 
-| Key | File | Default | Effect |
-| --- | --- | --- | --- |
-| `gravity` | `game/crates/sim/src/movement.rs` | 22 blocks/s² | How fast a body falls |
-| `walk_speed` | `game/crates/sim/src/movement.rs` | 7 blocks/s | Walk speed |
-| `jump_force` | `game/crates/sim/src/movement.rs` | -11 blocks/s | Jump speed, upward |
-| `friction` | `game/crates/sim/src/movement.rs` | 25 blocks/s² | How fast a walk stops |
-| `skin` | `game/crates/sim/src/scene.rs`, in `inset` | 0.02 blocks | The collision inset |
+The values are in the file, and only there ([data](data.md#how-it-works)).
+
+| Key | File | Effect |
+| --- | --- | --- |
+| `movement.gravity` | `game/assets/config/params.ron` | How fast a body falls |
+| `movement.walk_speed` | `game/assets/config/params.ron` | Walk speed |
+| `movement.jump_speed` | `game/assets/config/params.ron` | Jump speed. Negative is up |
+| `movement.friction` | `game/assets/config/params.ron` | How fast a walk stops |
+| `movement.skin` | `game/assets/config/params.ron` | The collision inset |
+| `player.attributes`, `player.stats` | `game/assets/config/params.ron` | What a new player's `Attributes` and `Stats` hold. Nothing uses them yet |
 
 ## Tests
 
-`movement/tests.rs` runs in the [test scenes](../spec/debug-tools.md#test-scenes) at 60 steps a second. It builds `Movement` by hand, so a change to a body's file doesn't move it.
+`movement/tests.rs` runs in the [test scenes](../spec/debug-tools.md#test-scenes) at 60 steps a second. It builds `Movement` by hand and uses `Params::for_tests`, so neither a change to a body's file nor tuning the game moves it.
 
 - `falls_and_lands_on_the_ground`, `jumps_only_from_the_ground`, `a_jump_press_jumps_whatever_is_held_and_only_from_the_ground` (`flat`) and `walks_into_a_wall_and_stops` (`wall`), with a small body.
 - `a_body_as_wide_as_a_gap_falls_through_it` and `a_body_as_wide_as_a_gap_walks_over_it`, in `flat` and `wall` with columns changed by the test.
@@ -46,19 +49,23 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 - `ceiling` with a raised floor: `a_body_that_just_fits_goes_into_a_corridor`.
 - `step` and `ceiling`: `no_slow_body_snaps_past_a_tile`, for overlaps up to 0.024 blocks and speeds up to 1.5 blocks/s.
 - `step`: `a_body_that_starts_inside_the_ledge_comes_out_on_top`.
+- `step`: `skin_is_how_far_a_body_can_reach_over_a_ledge_and_fall`, for two values of `skin`.
 - `corner`: `a_wall_neither_slows_a_fall_nor_grounds_it`.
 - `edge`: `a_body_walks_off_either_end_of_the_map`.
 
 The other tests:
 
 - `a_new_player_is_one_block_wide_and_two_tall`: `Player::new` works.
-- `a_new_player_starts_on_the_ground_and_not_in_it`: in the instance creator's scene, with no key, D and A.
+- `a_new_player_starts_on_the_ground_and_not_in_it`: in the instance creator's scene, with no key, D and A. It uses the game's own params on purpose: `player.start` has to fit `terrain`. If it fails after tuning, move the start.
+- `a_new_player_has_what_the_params_say`: each number of `player`, and `friction`.
+- `step/tests.rs` ([main-loop](main-loop.md#tests)): `each_movement_value_changes_a_run`, so that no number is left in the code.
 - `moving_the_player_moves_only_as_movement_does`: `Player::move_player` moves exactly as `Movement::update` does alone, so posing the limbs changes nothing here.
 - `scene/tests.rs`: which tiles each pass looks at, beside the ground, a little into the next column, and at and past the map's edges.
 - `rect/tests.rs`: which edges and corners `Rect::contains` counts as inside, and that boxes that only touch overlap.
 
 ## Changes
 
+- 2026-12-24: the movement values, and a new player's `Attributes` and `Stats`, are in [the params file](../spec/data.md#the-params-file), and are handed down as `Params`. `jump_force` is `movement.jump_speed` there. No value changed: 74 headless runs with a line for each tick had the same digests before and after.
 - 2026-12-24: removed `Movement::acceleration`, which nothing read. The digests of a run are other numbers for that alone: in 74 headless runs with a line for each tick, everything but the digest was the same before and after.
 - 2026-12-23: a body moving slowly up or down beside a tile no longer snaps to the tile's far side, up to 3 blocks away. `SceneMap::handle_collisions` takes the box `before` the move, and the y pass puts the body back on the side it came from. Play didn't reach the fault: 74 headless runs with a line for each tick (every test scene, held directions and random input) printed the same before and after. No movement value changed.
 - 2026-12-23: the collision code is in one place. `Movement` calls `SceneMap::handle_collisions`, which was a second copy, and its search for tiles is `SceneMap::solid_tiles_near`. Nothing moves differently: 74 headless runs with a line for each tick (every test scene, held directions and random input) had the same digests before and after, in a debug and a release build.
@@ -76,5 +83,5 @@ The other tests:
 
 ## Gotchas
 
-- **The x move can still snap a body to a tile's far side**, which play doesn't reach today. The y move ignores less than `skin` of the body's sides, so a body can fall beside a tile while it overlaps the tile's side by that much. If it is then moving slowly away from the tile (under about 1.2 blocks/s), the x move snaps it through. Seen by placing a body by hand: in `gap`, from (5.982, 6.5), moving right at 1 block/s with no key held, it went to (4, 6) in one tick. In 7,800 walks towards that edge, let go at different places, it didn't happen, but a change to `friction` or `walk_speed` could bring it into play. The y move had the same fault, and `before` in `SceneMap::handle_collisions` is what fixed it there ([movement-snap-to-far-side](../todo/movement-snap-to-far-side.md#open-questions)).
+- **The x move can still snap a body to a tile's far side**, which play doesn't reach today. The y move ignores less than `skin` of the body's sides, so a body can fall beside a tile while it overlaps the tile's side by that much. If it is then moving slowly away from the tile (under about 1.2 blocks/s), the x move snaps it through. Seen by placing a body by hand: in `gap`, from (5.982, 6.5), moving right at 1 block/s with no key held, it went to (4, 6) in one tick. In 7,800 walks towards that edge, let go at different places, it didn't happen, but a change to `movement.friction` or `movement.walk_speed` could bring it into play. After tuning either, let go of the keys near ledges a few times. The y move had the same fault, and `before` in `SceneMap::handle_collisions` is what fixed it there ([movement-snap-to-far-side](../todo/movement-snap-to-far-side.md#open-questions)).
 - `Stats::update` (stamina regeneration) is never called.

@@ -1,4 +1,5 @@
 use data::assets;
+use data::params::Params;
 
 use super::*;
 use crate::helper::direction::Direction;
@@ -7,7 +8,7 @@ use crate::step;
 
 fn new_instance() -> Instance {
     assets::init();
-    Instance::new()
+    Instance::new(&Params::for_tests())
 }
 
 /// The hash's published test values.
@@ -29,11 +30,12 @@ fn the_hash_is_fnv_1a() {
 fn equal_runs_have_equal_digests() {
     let mut actions = Actions::new();
     actions.direction = Direction::Right;
+    let params = Params::for_tests();
     let run = || {
         let mut instance = new_instance();
         let start = instance.digest();
         for _ in 0..120 {
-            step(&mut instance, &actions);
+            step(&mut instance, &actions, &params);
         }
         (start, instance.digest())
     };

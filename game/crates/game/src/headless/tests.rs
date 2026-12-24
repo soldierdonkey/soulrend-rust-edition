@@ -5,7 +5,7 @@ use super::*;
 
 /// A tick with nothing asked for.
 fn stand(instance: &mut Instance) {
-    sim::step(instance, &Actions::new());
+    sim::step(instance, &Actions::new(), &Params::for_tests());
 }
 
 /// What a run writes, a line each. `every` is 0 for none.
@@ -13,7 +13,14 @@ fn lines(ticks: u64, every: u32) -> Vec<String> {
     assets::init();
     let mut out = Vec::new();
     let every = NonZeroU32::new(every);
-    simulate(&mut Instance::new(), ticks, every, &mut out, stand).unwrap();
+    simulate(
+        &mut Instance::new(&Params::for_tests()),
+        ticks,
+        every,
+        &mut out,
+        stand,
+    )
+    .unwrap();
     let text = String::from_utf8(out).unwrap();
     text.lines().map(str::to_string).collect()
 }
@@ -58,7 +65,13 @@ fn output_that_cant_be_written_is_an_error() {
         }
     }
     assets::init();
-    let result = simulate(&mut Instance::new(), 1, None, &mut Closed, stand);
+    let result = simulate(
+        &mut Instance::new(&Params::for_tests()),
+        1,
+        None,
+        &mut Closed,
+        stand,
+    );
     assert_eq!(result.unwrap_err().kind(), io::ErrorKind::BrokenPipe);
 }
 

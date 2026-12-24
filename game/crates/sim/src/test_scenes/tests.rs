@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use data::assets;
+use data::params::Params;
 
 use super::*;
 use crate::instance::Instance;
@@ -51,9 +52,10 @@ fn a_scene_is_found_by_its_name() {
 #[test]
 fn the_player_starts_at_the_scenes_start_and_clear_of_solid_tiles() {
     assets::init();
+    let params = Params::for_tests();
     for scene in &TEST_SCENES {
         let name = scene.name;
-        let instance = Instance::in_test_scene(scene);
+        let instance = Instance::in_test_scene(scene, &params);
         assert_eq!(instance.scene().scene_id, name);
         assert_eq!(instance.tick, 0);
         let movement = &instance.player.creature.movement;
@@ -81,9 +83,10 @@ fn the_player_starts_at_the_scenes_start_and_clear_of_solid_tiles() {
 #[test]
 fn the_player_starts_on_the_ground_except_in_corner() {
     assets::init();
+    let params = Params::for_tests();
     for scene in &TEST_SCENES {
-        let mut instance = Instance::in_test_scene(scene);
-        crate::step(&mut instance, &Actions::new());
+        let mut instance = Instance::in_test_scene(scene, &params);
+        crate::step(&mut instance, &Actions::new(), &params);
         let movement = &instance.player.creature.movement;
         let falls = scene.name == "corner";
         assert_eq!(movement.is_grounded, !falls, "{}", scene.name);

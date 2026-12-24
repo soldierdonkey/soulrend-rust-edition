@@ -9,7 +9,8 @@ use crate::threepatch::tests::graphics;
 /// A player who has just been put at `position` in a test scene, on the ground.
 fn standing(scene: &str, position: Vec2) -> Instance {
     graphics();
-    let mut instance = Instance::in_test_scene(test_scenes::get(scene).unwrap());
+    let mut instance =
+        Instance::in_test_scene(test_scenes::get(scene).unwrap(), &Params::for_tests());
     let movement = &mut instance.player.creature.movement;
     movement.position = position;
     movement.is_grounded = true;
@@ -24,7 +25,13 @@ fn draw(instance: &Instance, shown: &Creature) -> Pixels {
     let mut canvas = Canvas::new(painter, &target.texture, BLANK);
     let movement = &instance.player.creature.movement;
     let centre = movement.position + movement.size / 2.0;
-    draw_overlay(&mut canvas, instance, shown, centre.into());
+    draw_overlay(
+        &mut canvas,
+        instance,
+        shown,
+        centre.into(),
+        &Params::for_tests(),
+    );
     canvas.finish();
     gpu.read(&target.texture)
 }

@@ -1,4 +1,5 @@
 use data::assets;
+use data::params::MovementParams;
 use glam::Vec2;
 use serde::Deserialize;
 
@@ -23,28 +24,30 @@ pub struct Movement {
     pub size: Vec2,
 }
 impl Movement {
-    pub fn new(start_x: f32, start_y: f32, kinematics_id: &str) -> Self {
+    pub fn new(start_x: f32, start_y: f32, kinematics_id: &str, friction: f32) -> Self {
         let kinematics_data = assets::kinematics::get(kinematics_id)
             .unwrap_or_else(|| data::global_panic!(data kinematics kinematics_id));
         Self {
             position: Vec2::new(start_x, start_y),
             velocity: Vec2::new(0.0, 0.0),
             is_grounded: false,
-            friction: 25.0,
+            friction,
             kinematics_id: kinematics_id.to_string(),
             size: Vec2::new(kinematics_data.width, kinematics_data.height),
         }
     }
 
-    pub fn update(&mut self, actions: &Actions, scene_map: &SceneMap, dt: f32) {
-        let gravity = 22.0; // Blocks per second downward acceleration
-        let walk_speed = 7.0; // Run velocity limit in blocks
-        let jump_force = -11.0; // Immediate negative vertical impulse
-
+    pub fn update(
+        &mut self,
+        actions: &Actions,
+        scene_map: &SceneMap,
+        dt: f32,
+        params: &MovementParams,
+    ) {
         // --- Horizontal Input Handling ---
         match actions.direction {
-            Direction::Left => self.velocity.x = -walk_speed,
-            Direction::Right => self.velocity.x = walk_speed,
+            Direction::Left => self.velocity.x = -params.walk_speed,
+            Direction::Right => self.velocity.x = params.walk_speed,
             Direction::None => {
                 self.velocity.x = approach(self.velocity.x, 0.0, self.friction * dt);
             }
@@ -54,23 +57,23 @@ impl Movement {
         // --- Jump Input Handling ---
         let wants_to_jump = actions.jump || actions.vertical == Direction::Up;
         if wants_to_jump && self.is_grounded {
-            self.velocity.y = jump_force;
+            self.velocity.y = params.jump_speed;
             self.is_grounded = false;
         }
 
         // --- Apply Ambient Gravity ---
-        self.velocity.y += gravity * dt;
+        self.velocity.y += params.gravity * dt;
 
         // --- Move & Resolve Collision: X-Axis ---
         let before = self.hitbox();
         self.position.x += self.velocity.x * dt;
-        self.handle_collisions(scene_map, before, true);
+        self.handle_collisions(scene_map, before, true, params.skin);
 
         // --- Move & Resolve Collision: Y-Axis ---
         let before = self.hitbox();
         self.position.y += self.velocity.y * dt;
         self.is_grounded = false;
-        self.handle_collisions(scene_map, before, false);
+        self.handle_collisions(scene_map, before, false, params.skin);
     }
 
     /// Its box, in blocks.
@@ -78,7 +81,13 @@ impl Movement {
         Rect::new(self.position.x, self.position.y, self.size.x, self.size.y)
     }
 
-    fn handle_collisions(&mut self, scene_map: &SceneMap, before: Rect, checking_x: bool) {
+    fn handle_collisions(
+        &mut self,
+        scene_map: &SceneMap,
+        before: Rect,
+        checking_x: bool,
+        skin: f32,
+    ) {
         let mut bounds = self.hitbox();
         let is_grounded = Some(&mut self.is_grounded);
         scene_map.handle_collisions(
@@ -87,6 +96,7 @@ impl Movement {
             &mut self.velocity,
             checking_x,
             is_grounded,
+            skin,
         );
         self.position = Vec2::new(bounds.x, bounds.y);
     }

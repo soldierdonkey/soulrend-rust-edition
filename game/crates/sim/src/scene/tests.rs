@@ -1,5 +1,7 @@
 use std::sync::Once;
 
+use data::params::Params;
+
 use super::*;
 use crate::test_scenes;
 
@@ -12,7 +14,8 @@ fn near(x: f32, y: f32, checking_x: bool) -> Vec<(f32, f32)> {
     });
     let map = test_scenes::get("flat").unwrap().map();
     let bounds = Rect::new(x, y, 1.0, 2.0);
-    let tiles = map.solid_tiles_near(bounds, checking_x);
+    let skin = Params::for_tests().movement.skin;
+    let tiles = map.solid_tiles_near(bounds, checking_x, skin);
     tiles.map(|tile| (tile.x, tile.y)).collect()
 }
 
