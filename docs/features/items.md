@@ -25,6 +25,7 @@ That a tooltip is moved to the nearest whole pixel is tested in [rendering](rend
 
 ## Changes
 
+- 2026-12-23: `ArmorSlot` can be written to a file, for [replays](debug-tools.md#replays).
 - 2026-12-23: `swap_slots_safe` prints the two slots only in a frame of the debug printout, so a headless run's stdout has only its result ([headless-render](headless-render.md)).
 - 2026-12-23: `test:iron_axe` has a weapon `sprite`, the same as the item's, so it parses. Its file is RON now.
 - 2026-12-23: the tooltip is drawn at the whole pixel nearest to the mouse, by `draw_rich_text` ([rendering](rendering.md)).

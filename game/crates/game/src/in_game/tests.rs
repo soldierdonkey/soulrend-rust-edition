@@ -2,6 +2,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use data::assets;
+use data::items::ArmorSlot;
 use glam::vec2;
 use sim::helper::direction::Direction;
 use sim::instance::Instance;
@@ -257,6 +258,7 @@ fn a_script_ends_in_play_as_it_does_headless() {
 
     let mut live = pressing(Key::A);
     live.keys_pressed.insert(Key::W);
+    state.swap_with_mouse(&SlotBinding::Armor(ArmorSlot::Head));
     let mut frames = 0;
     while !state.script_is_over() {
         // The last frame that has ticks owes more than there are left.
@@ -288,7 +290,12 @@ fn play_by_hand(runtime: &mut Runtime) -> String {
         panic!("play hasn't started");
     };
     let start = state.instance.player.creature.movement.position;
+    // The axe, taken before the first tick and put down in play.
+    state.swap_with_mouse(&SlotBinding::Armor(ArmorSlot::Head));
     for number in 0..150 {
+        if number == 70 {
+            state.swap_with_mouse(&SlotBinding::Hotbar(3));
+        }
         let mut inputs = match number {
             0..30 => holding(&[Key::D]),
             // With A and D nothing is asked for.
@@ -316,6 +323,7 @@ fn play_by_hand(runtime: &mut Runtime) -> String {
     assert!(state.instance.player.actions.dash);
     let end = state.instance.player.creature.movement.position;
     assert!((end - start).length() > 1.0);
+    assert!(state.instance.player.inventory.hotbar[3].is_some());
     replay::digest(&state.instance)
 }
 
@@ -339,6 +347,7 @@ fn a_recording_plays_back_to_the_same_state() {
         fs::remove_dir_all(path.parent().unwrap()).unwrap();
         assert_eq!(text.matches("dash: true").count(), 3, "{text}");
         assert!(text.matches("jump: true").count() >= 2, "{text}");
+        assert_eq!(text.matches("after: ").count(), 2, "{text}");
         assert!(text.contains(&end));
 
         let mut playback = Playback::of(&text);

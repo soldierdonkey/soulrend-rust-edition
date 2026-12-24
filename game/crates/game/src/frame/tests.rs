@@ -335,6 +335,34 @@ fn the_inventory_draws_the_axe_and_its_tooltip() {
     assert!(changed.is_some(), "no tooltip");
 }
 
+/// By the screen itself, as a player's click would.
+#[test]
+fn a_click_on_a_slot_is_recorded() {
+    let (_, painter) = graphics();
+    let mut game = Runtime {
+        recording: true,
+        ..Runtime::new()
+    };
+    game.start(None);
+    let target = new_canvas(painter);
+    let mut canvas = Canvas::new(painter, &target.texture, BLACK);
+    let inputs = Inputs {
+        mouse_position: vec2(400.0, 210.0),
+        mouse_released: true,
+        ..Default::default()
+    };
+    game.render_screen(&mut canvas, "soulrend:inventory".to_string(), &inputs);
+    canvas.finish();
+    let GameState::InGame(state) = &game.current_state else {
+        panic!("play ended");
+    };
+    let end = state.instance.digest();
+    assert!(state.instance.player.inventory.mouse_slot.is_some());
+    game.open_instance_manager();
+    let mut playback = Playback::new(game.finished.unwrap(), None);
+    assert_eq!(playback.instance().digest(), end);
+}
+
 /// The view is 15 blocks wide and a little over 8 high, and stays on the map.
 #[test]
 fn a_tile_is_drawn_at_its_place_in_the_view() {

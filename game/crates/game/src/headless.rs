@@ -40,7 +40,7 @@ pub fn run(args: &Args) -> Result<(), String> {
         Some(_) => Some(Drawing::open(Gpu::headless)?),
         None => None,
     };
-    let mut instance = make_instance(|| match &playback {
+    let mut instance = make_instance(|| match &mut playback {
         Some(playback) => playback.instance(),
         None => Instance::starting_in(args.test_scene),
     })?;

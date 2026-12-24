@@ -4,7 +4,7 @@ Record the `Actions` of a run and play them back exactly. The owner can record a
 
 - **Feature:** `debug-tools` ([doc](../features/debug-tools.md))
 - **Added:** 2026-12-22
-- **Progress:** 5/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 7/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** a run recorded in a window ends in the same state digest when it is played back headless.
 
 ## Decisions
@@ -21,6 +21,7 @@ Settled on 2026-12-23. Change them here if the plan changes.
 | Escape while a script plays | Inferred: it leaves for the instance manager, as in any instance, and the script is dropped (mirrors `game/crates/game/src/frame.rs`) |
 | A `digest` in the file | Inferred: a recording has the digest it ended in, and another end is a warning with exit code 0, since the run finished (mirrors [exit codes](../spec/headless-render.md#exit-codes)) |
 | `--record` with `--headless` or `--script` | Inferred: a bad command line. Only what is played in the window is recorded (mirrors the step below: "when a windowed run ends") |
+| Slot swaps | Inferred: recorded, not refused, so a run can be recorded with a screen open. A click on a slot does nothing while a script plays (mirrors `Playback` in place of the keyboard) |
 | A panic | Inferred: it still saves the recording, since the file is for bugs (mirrors `catch_unwind` in `App::resumed`) |
 | `--script` with `--hold` or `--test-scene` | Inferred: a bad command line, since the script has its own input and scene (mirrors `Args::check_together`) |
 | A script that can't be read | Inferred: exit code 1 (mirrors [exit codes](../spec/headless-render.md#exit-codes): a file failed) |
@@ -32,8 +33,8 @@ Settled on 2026-12-23. Change them here if the plan changes.
 - [x] `--record PATH` writes one when a windowed run ends, by Escape or by closing the window.
 - [x] `--script PATH` plays one, headless or in a window, ignoring live input. A run ends at `--ticks` or the script's end, whichever is later.
 - [x] Refuse another version, and warn about another build. A script written by hand may leave the build out.
-- [ ] Record the slot swaps too, or refuse to record while a screen is open. Say which in [the spec](../spec/debug-tools.md#replays).
-- [ ] Tests: a recorded run and its replay end the same, and a hand-written script jumps the `gap` scene.
+- [x] Record the slot swaps too, or refuse to record while a screen is open. Say which in [the spec](../spec/debug-tools.md#replays).
+- [x] Tests: a recorded run and its replay end the same, and a hand-written script jumps the `gap` scene.
 - [ ] Document the format in the spec, with a short example an agent can copy, and mark it built.
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 - [ ] Checked by the owner in the running game ([the list](#to-check-in-the-running-game)). An agent can't open the window, and the todo is done when a run recorded in it plays back to the same digest.

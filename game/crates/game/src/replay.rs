@@ -8,13 +8,14 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::Path;
 
+use data::ui::SlotBinding;
 use ron::Options;
 use ron::extensions::Extensions;
 use ron::ser::PrettyConfig;
 use serde::{Deserialize, Serialize};
 use sim::helper::direction::Direction;
 use sim::instance::Instance;
-use sim::player::Actions;
+use sim::player::{Actions, Inventory};
 use sim::test_scenes::{self, TestScene};
 
 /// The format's version. Raise it when an old file would no longer mean the
@@ -40,6 +41,9 @@ pub struct Replay {
     /// In the order of their ticks.
     #[serde(default)]
     inputs: Vec<Input>,
+    /// In the order they were made.
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    swaps: Vec<Swap>,
     /// `Instance::digest` after the last tick, as a state dump prints it.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     digest: Option<String>,
@@ -53,6 +57,15 @@ struct Input {
     tick: u64,
     #[serde(default, skip_serializing_if = "is_nothing")]
     actions: Actions,
+}
+
+/// A slot of the inventory exchanged with what the mouse holds, once this many
+/// ticks have run.
+#[derive(Debug, PartialEq, Serialize, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Swap {
+    after: u64,
+    slot: SlotBinding,
 }
 
 fn is_nothing(actions: &Actions) -> bool {
@@ -172,6 +185,36 @@ impl Replay {
                 ));
             }
         }
+        self.check_swaps()
+    }
+
+    fn check_swaps(&self) -> Result<(), String> {
+        let inventory = Inventory::new();
+        let mut last = 0;
+        for Swap { after, slot } in &self.swaps {
+            if *after < last {
+                return Err(format!(
+                    "the swap after tick {after} comes after one at tick {last}. They go in order."
+                ));
+            }
+            last = *after;
+            if last > self.ticks {
+                return Err(format!(
+                    "there is a swap after tick {after}, and it ends at tick {}.",
+                    self.ticks
+                ));
+            }
+            let is_there = match slot {
+                SlotBinding::Hotbar(index) => *index < inventory.hotbar.len(),
+                SlotBinding::Inventory(index) => *index < inventory.inventory.len(),
+                SlotBinding::Armor(_) | SlotBinding::Mouse => true,
+            };
+            if !is_there {
+                return Err(format!(
+                    "there is no slot {slot:?}, which is in the swap after tick {after}."
+                ));
+            }
+        }
         Ok(())
     }
 
@@ -203,6 +246,7 @@ pub struct Recording {
     /// What the next tick is given if nothing changes.
     held: Actions,
     inputs: Vec<Input>,
+    swaps: Vec<Swap>,
 }
 
 impl Recording {
@@ -213,6 +257,7 @@ impl Recording {
             ticks: 0,
             held: Actions::new(),
             inputs: Vec::new(),
+            swaps: Vec::new(),
         }
     }
 
@@ -229,6 +274,13 @@ impl Recording {
         self.held.clear_presses();
     }
 
+    pub fn swap(&mut self, slot: &SlotBinding) {
+        self.swaps.push(Swap {
+            after: self.ticks,
+            slot: slot.clone(),
+        });
+    }
+
     pub fn finish(self, instance: &Instance) -> Replay {
         // A tick that panicked left a state that means nothing.
         let is_whole = self.ticks == instance.tick;
@@ -238,6 +290,7 @@ impl Recording {
             scene: self.scene.map(|scene| scene.name.to_string()),
             ticks: self.ticks,
             inputs: self.inputs,
+            swaps: self.swaps,
             digest: is_whole.then(|| digest(instance)),
         }
     }
@@ -254,6 +307,8 @@ pub struct Playback {
     end: u64,
     /// The first of `replay.inputs` that no tick has had.
     next_input: usize,
+    /// The first of `replay.swaps` that isn't made.
+    next_swap: usize,
     /// What the next tick is given, unless there is an `Input` for it.
     held: Actions,
     /// A warning, once the run has ended in another state than its recording.
@@ -285,19 +340,23 @@ impl Playback {
         Self::new(Replay::parse(text).unwrap(), None)
     }
 
-    fn new(replay: Replay, ticks: Option<u32>) -> Self {
+    /// It ends with the replay, or at `ticks` if that is later.
+    pub fn new(replay: Replay, ticks: Option<u32>) -> Self {
         Self {
             end: replay.ticks.max(ticks.unwrap_or(0).into()),
             replay,
             next_input: 0,
+            next_swap: 0,
             held: Actions::new(),
             mismatch: None,
         }
     }
 
-    /// What it starts from.
-    pub fn instance(&self) -> Instance {
-        Instance::starting_in(self.replay.scene())
+    /// What it starts from, with the swaps made before the first tick.
+    pub fn instance(&mut self) -> Instance {
+        let mut instance = Instance::starting_in(self.replay.scene());
+        self.swap(&mut instance);
+        instance
     }
 
     /// The last tick.
@@ -318,8 +377,20 @@ impl Playback {
         }
         sim::step(instance, &self.held);
         self.held.clear_presses();
+        self.swap(instance);
         if tick == self.replay.ticks {
             self.compare(instance);
+        }
+    }
+
+    /// Makes the swaps that come after the instance's last tick.
+    fn swap(&mut self, instance: &mut Instance) {
+        while let Some(swap) = self.replay.swaps.get(self.next_swap)
+            && swap.after == instance.tick
+        {
+            let inventory = &mut instance.player.inventory;
+            inventory.swap_slots_safe((&swap.slot, &SlotBinding::Mouse));
+            self.next_swap += 1;
         }
     }
 

@@ -68,16 +68,18 @@ This one jumps the gap (`game/crates/game/tests/scripts/jump_the_gap.ron`):
 | `scene` | A [test scene](#test-scenes)'s name | a new instance |
 | `ticks` | How many ticks it lasts | an error |
 | `inputs` | A list of `(tick, actions)`, in the order of their ticks | nothing is asked for |
+| `swaps` | A list of `(after, slot)`: the inventory slots exchanged with what the mouse holds, once `after` ticks have run | there are none |
 | `digest` | [The digest](headless-render.md#the-digest) of the state after the last tick | the end isn't compared |
 
 The fields of `actions` are those of [`Actions`](movement.md#model), and one that is left out isn't asked for: `direction` is `Left` or `Right`, `vertical` is `Up` or `Down`, and `jump` and `dash` are `true`.
 
 - **Ticks count from 1.** The input for tick 10 goes to the step that ends with `tick` 10 in a [state dump](headless-render.md#the-state-dump).
 - **An input is everything held from its tick on**, until the next input. It isn't a difference from the one before.
+- **A slot** is `Hotbar(0)` to `Hotbar(8)`, `Inventory(0)` to `Inventory(17)`, `Armor(Head)`, `Armor(Chest)`, `Armor(Legs)`, `Armor(Feet)` or `Mouse`. A swap `after: 0` comes before the first tick.
 - **A press counts for its own tick only**, as in play: `jump` and `dash` need no input that ends them. `vertical: Up` is W held, which jumps again on each landing.
 - **After `ticks`, everything is let go**, if `--ticks` makes the run longer. A lower `--ticks` doesn't cut it short.
 
-A field with an unknown name, a tick out of order or past the end, and an unknown scene are errors that say where they are.
+A field with an unknown name, a tick out of order or past the end, an unknown scene and a slot that doesn't exist are errors that say where they are.
 
 A recording is written in the same way, with its `build` and `digest`.
 
@@ -92,6 +94,7 @@ A recording is written in the same way, with its `build` and `digest`.
 | a panic while a frame is made | is saved, and has the tick that panicked, but no `digest` if that tick wasn't finished |
 | Ctrl+C in the terminal, or anything else that kills the program | is lost |
 
+- **Slot swaps are recorded**, since a screen makes them between two ticks and they change the state. So a run can be recorded with a screen open. No screen opens in play yet.
 - **One file:** the last instance played in a run replaces the one before.
 - **The path** is relative to the current folder, and its folders are made. That the file can be written is checked before the window opens, and if it can't, no window opens. A file that is there is kept until there is a recording to replace it. A new one is empty until then.
 - **On stderr,** a line says how many ticks were saved and where, or why they weren't, and at the end that nothing was played. A recording that wasn't saved makes the exit code 1, except after Cmd+Q on macOS.
@@ -100,7 +103,7 @@ A recording is written in the same way, with its `build` and `digest`.
 
 `--script PATH` plays a replay, with `--headless` ([a run](headless-render.md#a-run)) or in the window, which opens in play with no menu first. The run ends with the replay, or at `--ticks` if that is later. The file is read before the window opens.
 
-In the window it goes at the speed of play, and the frame rate changes nothing about it: each tick is given what the file says. The keys for play and the mouse do nothing. The others still work: Period prints, Escape leaves for the instance manager, where the script is over and the game goes on as usual, and closing the window ends the game. At the script's end the window closes.
+In the window it goes at the speed of play, and the frame rate changes nothing about it: each tick is given what the file says. The keys for play do nothing, and neither does a click on an inventory slot. The others still work: Period prints, Escape leaves for the instance manager, where the script is over and the game goes on as usual, and closing the window ends the game. At the script's end the window closes.
 
 If the state after the replay's last tick doesn't have the `digest` in the file, there is a warning on stderr. The exit code is still 0.
 

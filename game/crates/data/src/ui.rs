@@ -1,4 +1,4 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::items::ArmorSlot;
 
@@ -82,7 +82,7 @@ pub enum UiAction {
 }
 
 /// Identifiers mapping UI slots straight to actual live player equipment states
-#[derive(Debug, Deserialize, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq, Eq, Hash)]
 pub enum SlotBinding {
     Armor(ArmorSlot),
     Hotbar(usize),

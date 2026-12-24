@@ -115,12 +115,43 @@ fn a_recording_is_written_as_a_script_is() {
 
 #[test]
 fn a_replay_reads_back_as_it_was_written() {
-    let text = "(version: 1, build: \"b\", scene: \"gap\", ticks: 9, digest: \"d\", inputs: [
+    let text = "(version: 1, build: \"b\", scene: \"gap\", ticks: 9, digest: \"d\",
+    swaps: [(after: 0, slot: Armor(Head)), (after: 4, slot: Mouse)], inputs: [
         (tick: 1, actions: (direction: Left, vertical: Down, jump: true, dash: true)),
         (tick: 4),
     ])";
     let replay = Replay::parse(text).unwrap();
     assert_eq!(Replay::parse(&replay.to_ron().unwrap()), Ok(replay));
+}
+
+/// The axe goes from the head to the mouse, and on to the last two slots.
+#[test]
+fn a_swap_is_made_between_two_ticks() {
+    assets::init();
+    let mut playback = Playback::of(
+        "(version: 1, ticks: 3, swaps: [
+            (after: 0, slot: Armor(Head)),
+            (after: 2, slot: Hotbar(8)),
+            (after: 3, slot: Hotbar(8)),
+            (after: 3, slot: Inventory(17)),
+        ])",
+    );
+    let mut instance = playback.instance();
+    let mut slots = vec![];
+    for tick in 0..=3 {
+        if tick > 0 {
+            playback.step(&mut instance);
+        }
+        let inventory = &instance.player.inventory;
+        slots.push([
+            inventory.mouse_slot.is_some(),
+            inventory.hotbar[8].is_some(),
+            inventory.inventory[17].is_some(),
+        ]);
+    }
+    let mouse = [true, false, false];
+    let expected = [mouse, mouse, [false, true, false], [false, false, true]];
+    assert_eq!(slots, expected);
 }
 
 #[test]
@@ -185,6 +216,22 @@ fn a_bad_script_says_what_is_wrong() {
         (
             "version: 1, ticks: 9, inputs: [(tick: 3, actions: (jmup: true))]",
             "jmup",
+        ),
+        (
+            "version: 1, ticks: 9, swaps: [(after: 5, slot: Mouse), (after: 4, slot: Mouse)]",
+            "the swap after tick 4 comes after one at tick 5",
+        ),
+        (
+            "version: 1, ticks: 9, swaps: [(after: 10, slot: Mouse)]",
+            "a swap after tick 10, and it ends at tick 9",
+        ),
+        (
+            "version: 1, ticks: 9, swaps: [(after: 1, slot: Hotbar(9))]",
+            "no slot Hotbar(9)",
+        ),
+        (
+            "version: 1, ticks: 9, swaps: [(after: 1, slot: Inventory(18))]",
+            "no slot Inventory(18)",
         ),
     ];
     for (fields, expected) in cases {

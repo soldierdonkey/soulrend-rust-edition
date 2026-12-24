@@ -1,3 +1,4 @@
+use data::ui::SlotBinding;
 use render::canvas::Canvas;
 use render::player::draw_player;
 use render::scene::draw_scene;
@@ -44,6 +45,19 @@ impl InGameState {
     /// A script has had its last tick. Never true without one.
     pub fn script_is_over(&self) -> bool {
         matches!(&self.tape, Tape::Play(playback) if self.instance.tick >= playback.end())
+    }
+
+    /// Exchanges a slot of the inventory with what the mouse holds. A screen does
+    /// this between two ticks. A script has its own swaps, so then it does
+    /// nothing.
+    pub fn swap_with_mouse(&mut self, slot: &SlotBinding) {
+        match &mut self.tape {
+            Tape::Play(_) => return,
+            Tape::Record(recording) => recording.swap(slot),
+            Tape::Off => {}
+        }
+        let inventory = &mut self.instance.player.inventory;
+        inventory.swap_slots_safe((slot, &SlotBinding::Mouse));
     }
 
     /// Draws the instance between its last two ticks, by the time since then.

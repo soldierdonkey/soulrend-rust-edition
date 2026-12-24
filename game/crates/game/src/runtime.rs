@@ -39,7 +39,7 @@ impl Runtime {
     }
 
     /// Starts a script.
-    pub fn play(&mut self, playback: Playback) {
+    pub fn play(&mut self, mut playback: Playback) {
         let mut game = InGameState::new(playback.instance());
         game.tape = Tape::Play(playback);
         self.current_state = GameState::InGame(game);
