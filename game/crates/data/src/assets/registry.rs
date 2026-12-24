@@ -1,7 +1,7 @@
 use std::collections::HashMap;
 use std::sync::OnceLock;
 
-use crate::levenshtein::levenshtein;
+use crate::levenshtein::closest;
 
 /// Generic, thread-safe global registry wrapper
 pub struct Registry<T> {
@@ -62,15 +62,7 @@ impl<T> Registry<T> {
         let Some(map) = self.inner.get() else {
             return vec![];
         };
-        let mut distances: Vec<(&String, usize)> =
-            map.keys().map(|k| (k, levenshtein(k, key))).collect();
-
-        distances.sort_by_key(|&(_, dist)| dist);
-        distances
-            .into_iter()
-            .take(limit)
-            .map(|(k, _)| k.clone())
-            .collect()
+        closest(map.keys().map(String::as_str), key, limit)
     }
 }
 

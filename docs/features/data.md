@@ -7,7 +7,8 @@ Embeds `game/assets/` in the binary and parses it into typed registries. Behavio
 - `game/crates/data/src/assets.rs`: the embedded folder, keys, `declare_registries!`, `init`, and the tests
 - `game/crates/data/src/assets/registry.rs`: `Registry<T>`
 - `game/crates/data/src/debug.rs`: `global_panic!` and the debug flag
-- `game/crates/data/src/levenshtein.rs`: the distance behind "Did you mean"
+- `game/crates/data/src/levenshtein.rs`: `levenshtein` and `closest`, behind "Did you mean"
+- `game/crates/data/src/levenshtein/tests.rs`: its tests
 - `game/crates/data/src/consts.rs`: sizes that more than one crate uses
 - `game/assets/`: the content; each kind belongs to the feature that uses it
 
@@ -35,9 +36,11 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 - `embedded_assets_parse`: every data file parses except the two in `KNOWN_BROKEN`. Fixing one means taking it off the list.
 - `json_and_ron_parse_to_the_same_value`: one value from both formats, with an optional field present and one left out.
 - `keys_follow_the_path`: how a path becomes a key.
+- `levenshtein/tests.rs`: distances, and the order of the suggestions.
 
 ## Changes
 
+- 2026-12-23: `levenshtein` gives equal strings a distance of zero, and counts a changed letter once. `closest` picks the suggestions for every registry and for a palette's colours, in the same order every time.
 - 2026-12-22: the loader reads RON beside JSON, with the new dependency `ron`. `AssetError` gives the file's path as well as its key.
 - 2026-12-22: `FONT_SIZE` 64 to 32, and `LINE_HEIGHT` and `PROMPT_FONT_SIZE` added, for the new font ([rendering](rendering.md)).
 - 2026-12-22: moved into the workspace from the single crate, with behaviour unchanged. Sprites and the font moved to [rendering](rendering.md), so `init` needs no window and returns its errors.
@@ -45,5 +48,4 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 ## Gotchas
 
 - **Two files don't parse:** `test:iron_axe` and `soulrend:basic` ([data-asset-check](../todo/data-asset-check.md)).
-- **`levenshtein` is wrong:** two equal strings can get a distance above zero, because the insertion and substitution costs are swapped. Only the suggestions suffer ([data-asset-check](../todo/data-asset-check.md)).
 - **A new asset file may not be noticed** by cargo, which tracks only the files already embedded. Touch `game/crates/data/src/assets.rs` to rebuild.

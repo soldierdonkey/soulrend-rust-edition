@@ -2,7 +2,7 @@ use crate::assets;
 use serde::Deserialize;
 use std::collections::{BTreeMap, HashMap};
 
-use crate::levenshtein::levenshtein;
+use crate::levenshtein::closest;
 
 #[derive(Debug, Deserialize, Clone, Copy)]
 pub struct HexColor {
@@ -61,15 +61,7 @@ impl Palette {
 
     // Palette has a lookup. This is for error management.
     pub fn find_similar(&self, key: &str, limit: usize) -> Vec<String> {
-        let map = self.colors.keys();
-        let mut distances: Vec<(&String, usize)> = map.map(|k| (k, levenshtein(k, key))).collect();
-
-        distances.sort_by_key(|&(_, dist)| dist);
-        distances
-            .into_iter()
-            .take(limit)
-            .map(|(k, _)| k.clone())
-            .collect()
+        closest(self.colors.keys().map(String::as_str), key, limit)
     }
 }
 
