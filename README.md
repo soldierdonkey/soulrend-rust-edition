@@ -11,7 +11,7 @@ A 2D, side-view, roguelite remake of the Minecraft modpack *Soulrend - Dark Fant
 | `game/` | The Rust project: `Cargo.toml`, the pinned toolchain and `target/` |
 | `game/crates/` | The workspace's crates, one per folder. What goes where: [AGENTS.md](AGENTS.md#where-things-go). |
 | `game/assets/` | Textures, the font and the data files (JSON, moving to RON), embedded in the binary |
-| `game/scripts/` | Dev scripts (`check-crate-graph.sh`) |
+| `game/scripts/` | Dev scripts: `check.sh` runs every check, and `check-crate-graph.sh` is one of them |
 | `docs/` | Contributor docs. See [docs/README.md](docs/README.md). |
 | `.claude/` | Claude Code commands and skills (`/resolve`, `/bulk-todo`, `/detailed-complete`). See [agent-commands](docs/features/agent-commands.md). |
 | `CHANGELOG.md` | Changes a player would notice, newest first |
@@ -36,7 +36,7 @@ When the game closes, it prints how long its frames took ([the frame log](docs/s
 | Comma | Show or hide the debug overlay: hitboxes, the solid tiles near the player, its velocity and its position |
 | Period | Print this frame's debug output |
 
-The build and test commands are in rule 7 of [AGENTS.md](AGENTS.md).
+`./scripts/check.sh`, from `game/`, builds the game and runs every test and check. They are listed in rule 7 of [AGENTS.md](AGENTS.md).
 
 ## Workflow
 

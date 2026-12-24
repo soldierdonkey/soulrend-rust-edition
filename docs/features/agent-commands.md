@@ -6,11 +6,14 @@ Contributor rules, and the Claude Code command and skills. `AGENTS.md` holds the
 
 - `AGENTS.md`: documentation, testing and commit rules, plus conventions
 - `CLAUDE.md`: `@AGENTS.md`, so Claude Code loads the same rules
+- `game/scripts/check.sh`: runs every rule 7 check, and says which failed
 - `.claude/commands/resolve.md`: `/resolve <plan file>`
 - `.claude/skills/bulk-todo/SKILL.md`: `/bulk-todo <todo paths or slugs, or "all">`
 - `.claude/skills/detailed-complete/SKILL.md`: `/detailed-complete <todo path or slug>`
 
 ## How it works
+
+**`./scripts/check.sh`**, from `game/`, runs the checks in rule 7's first table one after another. It goes on after a failure, ends with `checks: ok` or, for example, `failed: lints formatting`, and exits 1 if any failed. A broken build makes the tests, the lints and the asset check fail too: read the first one named. A new check goes in the script and in the table.
 
 **`/resolve <plan file>`** settles a plan's open questions, most consequential first: detailed ones in chat with options and a recommendation, quick ones in a dialog. It writes each answer into the plan's `## Decisions`, updates the docs that mention the question, and commits them together. It never carries out the plan. Use it on `docs/decisions.md` or on a todo that isn't ready to start.
 
@@ -26,10 +29,11 @@ None.
 
 ## Tests
 
-None yet.
+- By hand, for `check.sh`, in a scratch copy of `game/`: an unused import and a badly spaced line gave `failed: lints formatting`, with the later checks still run, and an asset file that doesn't parse gave `failed: tests assets`. Both exited 1. As the repo is, it ends with `checks: ok` and exits 0, started from `game/` and from the repo root.
 
 ## Changes
 
+- 2026-12-24: added `check.sh`, which runs every rule 7 check. The lints fail on a warning (`-D warnings`): plain `cargo clippy` exits 0 when it finds one. The tests go on after a crate that fails (`--no-fail-fast`).
 - 2026-12-24: rule 9 and the skills say that tunable numbers are in the params file ([data](data.md)).
 - 2026-12-24: the skills say that the game prints its frame times, and that there is still no check for them.
 - 2026-12-23: rule 7 has the asset check, `cargo run -- --check assets`.

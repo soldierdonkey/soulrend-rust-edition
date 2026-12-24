@@ -30,6 +30,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | architecture | `game/Cargo.lock` | The resolved versions |
 | architecture | `game/rust-toolchain.toml` | The pinned toolchain, with clippy and rustfmt |
 | architecture | `game/scripts/check-crate-graph.sh` | Checks the crate graph's rules with `cargo tree` |
+| agent-commands | `game/scripts/check.sh` | Runs every check in rule 7 of `AGENTS.md`, and says which failed |
 | architecture | `game/crates/data/Cargo.toml`, `game/crates/sim/Cargo.toml`, `game/crates/render/Cargo.toml`, `game/crates/game/Cargo.toml` | Each crate's manifest |
 | architecture | `game/crates/data/src/lib.rs`, `game/crates/sim/src/lib.rs`, `game/crates/render/src/lib.rs` | Each library's module list |
 | data | `game/crates/data/src/assets.rs` | The embedded folder, keys, `declare_registries!`, `init`, and the tests |

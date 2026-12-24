@@ -27,13 +27,13 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
    - Docs go in the same commit as the change they describe.
 6. **Update the changelog.** For every change a player would notice, add a line to the topmost (unreleased) section of [CHANGELOG.md](CHANGELOG.md), starting with the feature name.
 7. **Test before committing.**
-   - Run these from `game/`, the workspace root, before every commit that touches code or assets. `default-members` is `game` alone, so pass `--workspace` to cover every crate:
+   - Run `./scripts/check.sh` from `game/`, the workspace root, before every commit that touches code or assets. It runs every check below, goes on after a failure, and ends with `checks: ok` or the names of those that failed. To run one alone, pass `--workspace` as written: `default-members` is `game` alone.
 
      | Check | Command |
      | --- | --- |
      | Build | `cargo build --workspace` |
-     | Tests | `cargo test --workspace` |
-     | Lints, no warnings | `cargo clippy --workspace --all-targets` |
+     | Tests | `cargo test --workspace --no-fail-fast` |
+     | Lints, no warnings | `cargo clippy --workspace --all-targets -- -D warnings` |
      | Formatting | `cargo fmt --all --check` |
      | Crate graph rules | `./scripts/check-crate-graph.sh` |
      | Assets | `cargo run -- --check assets` |
@@ -62,7 +62,7 @@ Settled design decisions are in [docs/decisions.md](docs/decisions.md). If a cha
 - [ ] `docs/README.md` index row exists
 - [ ] CHANGELOG.md updated (if a player would notice)
 - [ ] Only the intended files staged; the commit is one logical change
-- [ ] Rule 7 checks run, or it is stated which didn't apply
+- [ ] `./scripts/check.sh` passes, or it is stated which checks didn't apply
 - [ ] New content and tunables follow rule 9
 
 ## Conventions
