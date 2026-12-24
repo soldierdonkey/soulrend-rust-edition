@@ -138,11 +138,27 @@ Comma does nothing in the menus. Whether the overlay is on holds from one instan
 
 ### The frame log
 
-Planned ([debug-tools-frame-log](../todo/debug-tools-frame-log.md)). The mean and slowest frame times over a run.
+When a run in the window ends, how long its frames took is printed on stdout. This is always on, in every build, and the summary says which build it was. For each row there is the mean, the 99th percentile and the slowest, in milliseconds, with when the slowest was, in seconds from the start of the first frame.
+
+| Row | What it measures |
+| --- | --- |
+| `frame` | From one picture being shown to the next. This is the frame time: what the player gets |
+| `work` | From the start of the frame to its picture being shown, without `wait`: what the game's own code took on the CPU |
+| `wait` | Waiting for the display, or the GPU, to have room for a picture |
+
+- **`frame` and `work` answer different questions.** With vsync `frame` can't go below the display's own period, so code that got slower and still fits shows only in `work`. A stutter from outside the game's code shows only in `frame`.
+- **The first second is left out,** counted from the start of the first frame. A frame counts if the one before it was shown after that second.
+- **A frame counts only if it and the one before were shown.** The time that the window was hidden isn't a frame's. The summary says how many weren't shown.
+- **The 99th percentile** is by nearest rank: of 200 times in order, the 198th. It is always a time that was measured. With fewer than 100 frames it is the slowest.
+- **Each number is of its own row,** so the rows don't add up in the last two columns: the slowest `work` needn't be in the slowest `frame`.
+- **The GPU's own time isn't in it.** Pictures are sent to the GPU, which draws them later. A GPU that can't keep up shows in `wait` and `frame`.
+
+It is printed however the game is closed: the close button, Cmd+Q on macOS, or the end of a script. A recording is saved first. After a panic or Ctrl+C there is nothing, and neither is there if the window never opened. A headless run has no frame times.
 
 ## Interfaces
 
 - **Reads:** the state `sim` holds, and a replay file.
+- **Reads the clock:** the frame log only, in `game`. No time reaches `sim`.
 - **Writes:** stdout, the canvas, and the replay file, which only `app.rs` writes. No tool changes the simulation: a run with the tools on ends as one with them off.
 
 ## Tunables
@@ -152,6 +168,7 @@ Planned ([debug-tools-frame-log](../todo/debug-tools-frame-log.md)). The mean an
 | `VELOCITY_LINE_TIME` | `game/crates/render/src/overlay.rs` | How far ahead the velocity line reaches | s |
 | `LINE` | same | The thickness of the overlay's lines | canvas pixels |
 | `PANEL`, `PANEL_WIDTH`, `PADDING` | same | The panel's corner, its least width, and the space inside it | canvas pixels |
+| `SKIPPED` | `game/crates/game/src/frame_log.rs` | How much of a run's start the frame log leaves out | s |
 
 ## Edge cases
 
@@ -162,7 +179,7 @@ Planned ([debug-tools-frame-log](../todo/debug-tools-frame-log.md)). The mean an
 
 ## Deferred
 
-None.
+- **How long the GPU takes to draw.** It needs wgpu's timestamp queries.
 
 ## Rationale
 

@@ -10,6 +10,7 @@ mod args;
 mod config;
 mod controls;
 mod frame;
+mod frame_log;
 mod headless;
 mod in_game;
 mod input_state;

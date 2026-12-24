@@ -79,7 +79,7 @@ fontdue turns each letter into an image, once per size, and `Canvas::text` draws
 
 - **`Gpu::headless`, `Gpu::with_surface`**, then **`Painter::new`**: before anything is drawn.
 - **`Painter::target`** makes a texture to draw on, **`Canvas::new`** starts a picture on it, and **`Canvas::finish`** sends the picture. **`Gpu::read`** gives its `Pixels`, and **`Pixels::to_png`** a file with the same numbers in it.
-- **`WindowSurface::show`**: once a frame.
+- **`WindowSurface::show`**: once a frame. It returns how long it waited for the display, or `None` if nothing was shown.
 - **`sprites::init`** after `data::assets::init`, with the `Painter` that will draw the sprites. **`sprites::get`, `missing`**.
 - **`Font::measure_text`**, on `font::get()`: at any time, with no window.
 - **`draw_scene`, `draw_player`, `draw_overlay`, `draw_3_patch_window`, `draw_rich_text`, `draw_line_of_text`**: with the `Canvas` to draw on.

@@ -65,6 +65,7 @@ A `Painter` is made once from a `Gpu`. It turns `Pixels` into `Sprite`s, and mak
 
 ## Changes
 
+- 2026-12-23: `WindowSurface::show` returns how long it waited for the display, for the frame log ([debug-tools](debug-tools.md#the-frame-log)). Nothing is drawn differently.
 - 2026-12-23: added `overlay.rs`, which is [debug-tools](debug-tools.md)'s. Nothing else is drawn differently.
 - 2026-12-23: added `Pixels::to_png`, for [headless-render](headless-render.md).
 - 2026-12-23: `draw_player` takes a `Creature` in place of the `Player`. No pixel changed.

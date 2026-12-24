@@ -6,6 +6,7 @@ mod tests;
 
 use std::any::Any;
 use std::fmt::Display;
+use std::io::{self, Write};
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
 use std::path::PathBuf;
 use std::sync::Arc;
@@ -26,6 +27,7 @@ use winit::window::{Window, WindowId};
 use crate::args::Args;
 use crate::config::window_attributes;
 use crate::frame::{draw_canvas_on_window, draw_frame, new_canvas, new_painter};
+use crate::frame_log::FrameLog;
 use crate::input_state::InputState;
 use crate::replay::{self, Playback};
 use crate::runtime::Runtime;
@@ -97,7 +99,9 @@ struct OpenGame {
     canvas: Sprite,
     runtime: Runtime,
     input: InputState,
+    first_frame: Option<Instant>,
     last_frame: Option<Instant>,
+    log: FrameLog,
 }
 
 impl OpenGame {
@@ -121,7 +125,9 @@ impl OpenGame {
             painter,
             runtime,
             input: InputState::default(),
+            first_frame: None,
             last_frame: None,
+            log: FrameLog::default(),
         })
     }
 
@@ -130,6 +136,7 @@ impl OpenGame {
         let now = Instant::now();
         let frame_time = frame_time(self.last_frame, now);
         self.last_frame = Some(now);
+        let first = *self.first_frame.get_or_insert(now);
         // Asked for every frame, so a resize or another display needs no event.
         let size = self.window.inner_size();
         let inputs = self
@@ -142,9 +149,11 @@ impl OpenGame {
             &inputs,
             frame_time,
         );
-        self.surface.show(&self.painter, size.into(), |window| {
+        let waited = self.surface.show(&self.painter, size.into(), |window| {
             draw_canvas_on_window(window, &self.canvas)
-        })
+        });
+        self.log.add(now - first, first.elapsed(), waited);
+        waited.is_some()
     }
 }
 
@@ -268,7 +277,8 @@ impl ApplicationHandler for App {
         }
     }
 
-    /// However the game is closed. A recording ends with it.
+    /// However the game is closed. A recording ends with it, and then the frame
+    /// times are printed: after Cmd+Q on macOS there is no later place to.
     ///
     /// The window's surface has to go before the event loop does: on Wayland
     /// the loop holds the connection that the surface uses.
@@ -280,6 +290,16 @@ impl ApplicationHandler for App {
                 eprintln!("No instance was played, so nothing was recorded.");
             }
         }
-        self.game = None;
+        let Some(game) = self.game.take() else {
+            return;
+        };
+        let summary = game.log.summary(game.window.inner_size().into());
+        drop(game);
+        // Not `println!`, which panics if nothing reads stdout any more. macOS
+        // calls this from code that a panic can't pass through.
+        let mut stdout = io::stdout();
+        let _ = stdout
+            .write_all(summary.as_bytes())
+            .and_then(|()| stdout.flush());
     }
 }

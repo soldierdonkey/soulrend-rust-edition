@@ -32,7 +32,7 @@ After each frame that was shown, `App` asks winit for the next one. Showing the 
 
 After the last tick of a script, `App` ends the loop.
 
-When the loop ends, `exiting` drops `OpenGame`, and the surface with it, while the event loop still exists.
+When the loop ends, `exiting` saves a recording, drops `OpenGame`, and the surface with it, while the event loop still exists, and prints the frame times ([debug-tools](debug-tools.md#the-frame-log)).
 
 winit reports keys and the mouse as events. `InputState` collects them, and makes one `Inputs` for each frame, which is handed down as `&Inputs`. A test can build an `Inputs` by hand, or give `InputState` keys and positions.
 
@@ -59,6 +59,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-23: the game prints its frame times when it closes ([debug-tools](debug-tools.md#the-frame-log)). Not checked by opening the window.
 - 2026-12-23: added `InGameState::open_screen`, which `draw_state` draws over play in place of a commented-out call ([menus](menus.md)). `draw_screen` sets it. Nothing in play does.
 - 2026-12-23: `InGameState::draw` draws the debug overlay if `Runtime::overlay` is set, which `--overlay` and the new key Comma do ([debug-tools](debug-tools.md#the-overlay)). Without it, play is drawn as before.
 - 2026-12-23: added `draw_screen`, for headless pictures of menu screens ([headless-render](headless-render.md)). It and `draw_frame` share `draw_state`. The window draws as before, by the tests; it wasn't opened.
@@ -85,7 +86,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 - Whatever moves the player's creature at once, such as a change of scene, must also set `InGameState::previous`, or the player is drawn sliding there for a tick. Nothing does yet.
 - `draw_frame` with a frame time of 0 runs no tick. To draw an instance exactly as it is, give it a new `InGameState`, whose `previous` is the current creature. One that has been played is drawn between its last two ticks.
 - The game hasn't been run on Windows or Linux since the move to winit. What `app.rs` does for a minimised window on Windows, and for Wayland, comes from winit's source.
-- On macOS, Cmd+Q ends the process inside winit, so nothing after `app::run` happens; `exiting` still does. The close button does return from it.
+- On macOS, Cmd+Q ends the process inside winit, so nothing after `app::run` happens; `exiting` still does. So the frame times are printed there. The close button does return from it.
 - `exiting` doesn't run after a panic in a frame. So `App::frame` catches one, saves the recording and carries the panic on.
 - On macOS a panic can't pass through the code that calls `resumed`: the process would abort. So `resumed` catches one, and `run` carries it on.
 - Add a key to the list in `keys!` in `runtime.rs`; the enum and its place on the keyboard both come from it.

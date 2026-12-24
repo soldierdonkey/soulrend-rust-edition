@@ -3,6 +3,8 @@
 #[cfg(test)]
 mod tests;
 
+use std::time::{Duration, Instant};
+
 use wgpu::{
     Adapter, CompositeAlphaMode, CurrentSurfaceTexture, PresentMode, Surface, SurfaceColorSpace,
     SurfaceConfiguration, TextureFormat, TextureUsages,
@@ -62,9 +64,9 @@ impl WindowSurface {
 
     /// Draws a picture on a black window of this size, in the display's pixels,
     /// and shows it. This waits for the display when pictures come faster than
-    /// it can show them.
+    /// it can show them, and returns how long it waited.
     ///
-    /// False means that nothing was drawn: the window is hidden, its surface has
+    /// `None` means that nothing was drawn: the window is hidden, its surface has
     /// just been set up again, or the display had no room for a picture in time.
     /// That last one can take a second (on Vulkan); the others don't wait. Try
     /// again a little later.
@@ -73,26 +75,29 @@ impl WindowSurface {
         painter: &Painter,
         (width, height): (u32, u32),
         draw: impl FnOnce(&mut Canvas),
-    ) -> bool {
+    ) -> Option<Duration> {
         // A minimised window on Windows. A surface can't have this size.
         if width == 0 || height == 0 {
-            return false;
+            return None;
         }
         if (self.config.width, self.config.height) != (width, height) {
             (self.config.width, self.config.height) = (width, height);
             self.configure();
         }
-        let (frame, still_fits) = match self.surface.get_current_texture() {
+        let asked = Instant::now();
+        let texture = self.surface.get_current_texture();
+        let waited = asked.elapsed();
+        let (frame, still_fits) = match texture {
             CurrentSurfaceTexture::Success(frame) => (frame, true),
             CurrentSurfaceTexture::Suboptimal(frame) => (frame, false),
-            CurrentSurfaceTexture::Occluded | CurrentSurfaceTexture::Timeout => return false,
+            CurrentSurfaceTexture::Occluded | CurrentSurfaceTexture::Timeout => return None,
             CurrentSurfaceTexture::Outdated => {
                 self.configure();
-                return false;
+                return None;
             }
             CurrentSurfaceTexture::Lost => {
                 self.reconnect();
-                return false;
+                return None;
             }
             // wgpu has already panicked with the reason.
             CurrentSurfaceTexture::Validation => {
@@ -106,7 +111,7 @@ impl WindowSurface {
         if !still_fits {
             self.configure();
         }
-        true
+        Some(waited)
     }
 
     fn configure(&self) {

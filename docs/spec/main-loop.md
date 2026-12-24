@@ -74,7 +74,7 @@ The window, the keyboard and the mouse come from winit. It reports key and butto
 
 The window is drawn at the display's physical pixels, so the picture is sharp on a high-density display. Its colours are in [rendering](rendering.md#the-window).
 
-When the window loses focus, every key and the mouse button are let go, and that isn't a click. On macOS, a click on the window while another app is in front only brings the window forward: the game doesn't get it. The close button ends the game, and so does Cmd+Q on macOS. Either ends a recording, which is saved.
+When the window loses focus, every key and the mouse button are let go, and that isn't a click. On macOS, a click on the window while another app is in front only brings the window forward: the game doesn't get it. The close button ends the game, and so does Cmd+Q on macOS. Either ends a recording, which is saved, and prints the [frame times](debug-tools.md#the-frame-log).
 
 ## Interfaces
 
