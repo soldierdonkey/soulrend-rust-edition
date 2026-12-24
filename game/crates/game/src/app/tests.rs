@@ -52,3 +52,13 @@ fn a_frame_takes_as_long_as_since_the_last_one() {
     assert_eq!(frame_time(Some(start), after(8)), 0.008);
     assert_eq!(frame_time(Some(start), after(3000)), 3.0);
 }
+
+#[test]
+fn the_window_closes_once_its_seconds_are_up() {
+    let first = Instant::now();
+    let after = |ms| first + Duration::from_millis(ms);
+    assert!(!time_is_up(Some(30), Some(first), after(29_999)));
+    assert!(time_is_up(Some(30), Some(first), after(30_000)));
+    assert!(!time_is_up(None, Some(first), after(30_000)));
+    assert!(!time_is_up(Some(30), None, first));
+}

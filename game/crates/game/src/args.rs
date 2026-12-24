@@ -6,7 +6,6 @@ mod tests;
 use std::fmt;
 use std::num::NonZeroU32;
 use std::path::PathBuf;
-use std::str::FromStr;
 
 use data::assets;
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
@@ -57,6 +56,8 @@ Options:
                   last instance played replaces the one before.
   --script PATH   Play the input in a replay file, in the window or with --headless. The
                   run ends with it, or at --ticks if that is later, and the window closes.
+  --seconds N     Close the window by itself N seconds after its first frame, 2 or more.
+                  The first second isn't in the frame times that are printed then.
   --test-scene NAME
                   Start in a small map made to test movement, in the window or with
                   --headless. The window skips the menus. NAME is one of:
@@ -97,6 +98,8 @@ pub struct Args {
     pub record: Option<PathBuf>,
     /// A replay to play back.
     pub script: Option<PathBuf>,
+    /// Close the window this long after its first frame.
+    pub seconds: Option<u32>,
     /// Where the window or the headless run starts, in place of the menus or a
     /// new instance.
     pub test_scene: Option<&'static TestScene>,
@@ -148,6 +151,10 @@ impl Args {
                 "--list-screens" => parsed.list_screens = true,
                 "--record" => parsed.record = Some(path(&option, &mut args)?),
                 "--script" => parsed.script = Some(path(&option, &mut args)?),
+                "--seconds" => {
+                    // One second would leave nothing to measure.
+                    parsed.seconds = Some(whole_number(&option, &mut args, 2)?);
+                }
                 "--test-scene" => {
                     parsed.test_scene = Some(test_scene(&value(&option, &mut args)?)?);
                 }
@@ -206,7 +213,12 @@ impl Args {
         let press = ("--press", self.press);
         let click = ("--click", self.click);
         let list_screens = ("--list-screens", self.list_screens);
+        let seconds = ("--seconds", self.seconds.is_some());
         let not_together = [
+            // The frame times are the window's.
+            (seconds, headless),
+            (seconds, check),
+            (seconds, list_screens),
             (check, headless),
             (check, test_scene),
             (check, script),
@@ -321,14 +333,15 @@ fn on_canvas(option: &str, args: &mut impl Iterator<Item = String>) -> Result<Ve
     Ok(point)
 }
 
-/// The number after `option`. `lowest` is the least that `T` can hold.
-fn whole_number<T: FromStr>(
+/// The number after `option`, which is `lowest` or more.
+fn whole_number<T: TryFrom<u32>>(
     option: &str,
     args: &mut impl Iterator<Item = String>,
     lowest: u32,
 ) -> Result<T, ArgsError> {
     let value = value(option, args)?;
-    value.parse().map_err(|_| {
+    let number: Option<u32> = value.parse().ok().filter(|number| *number >= lowest);
+    number.and_then(|n| T::try_from(n).ok()).ok_or_else(|| {
         ArgsError(format!(
             "'{option}' can't be '{value}': it is a whole number from {lowest} to {}.",
             u32::MAX

@@ -15,6 +15,7 @@ Tools that show what the simulation is doing. Behaviour and what is built are in
 - `game/crates/game/src/app.rs`, `game/crates/game/src/runtime.rs`: when a recording starts, ends and is saved, whether the overlay is on, and when frame times are taken and printed (they belong to [main-loop](main-loop.md))
 - `game/crates/game/build.rs`: names the build a replay was recorded with
 - `game/crates/game/tests/scripts/jump_the_gap.ron`: a script, which the tests play
+- `game/crates/game/tests/scripts/frame_log.ron`: a script to measure the frame time with
 - `game/crates/game/src/frame_log.rs`: `FrameLog`, the frame times of a run and their summary
 - `game/crates/game/src/frame_log/tests.rs`: its tests
 - `game/crates/render/src/window_surface.rs`: `WindowSurface::show`, which measures the wait for the display (it belongs to [rendering](rendering.md))
@@ -72,6 +73,8 @@ cargo run -q -- --headless --test-scene wall --hold right --overlay --out target
 
 `OpenGame::frame` takes the time at a frame's start and once it is shown, and gives both to `FrameLog::add`, measured from the start of the first frame, with the `Parts` that `draw_frame` returns. `WindowSurface::show` returns how long it waited, or `None` if the frame wasn't shown. `FrameLog` reads no clock, so its tests make up the times. `App`'s `exiting` prints `FrameLog::summary`, after it has saved the recording. What the rows mean is in [the spec](../spec/debug-tools.md#the-frame-log).
 
+`--seconds N` goes from `Args::seconds` to `App`, which ends the event loop after the frame in which they are up, as at a script's end. `frame_log.ron` runs over the hills of a new instance for 31 seconds, so `--seconds 30` ends it.
+
 To add a row, add its name to `ROWS` and its time to the array in `FrameLog::add`.
 
 ## Config / tunables
@@ -93,7 +96,7 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 - [movement](movement.md#tests)'s tests answer each scene's question.
 - [headless-render](headless-render.md#tests)'s and [main-loop](main-loop.md#tests)'s cover `--test-scene`: the parsing, a headless run, and the window's first state.
 - `replay/tests.rs`: what may be left out, how long an input and a press last, the end of a replay, another version, another build, a different end, when a swap is made, what a recording is written as, that it reads back the same, and the message for each kind of bad file.
-- `game/crates/game/tests/headless.rs`: `jump_the_gap.ron` lands on the far side, and without its jump falls in; a file that can't be read is named, with exit code 1.
+- `game/crates/game/tests/headless.rs`: `jump_the_gap.ron` lands on the far side, and without its jump falls in; `frame_log.ron` stays on the map, crosses at least 30 blocks of it and is longer than 30 seconds; a file that can't be read is named, with exit code 1.
 - [main-loop](main-loop.md#tests)'s cover a script in play: it ends as it does headless, whatever the frame times and the keys held; and Escape. They cover recording too: play at uneven frame times, with a tap on W, dashes, two slot swaps and an end on a dash, is saved to a file that plays back to the same digest; the last instance replaces the file; Escape ends a recording; and a click on the inventory screen is in it.
 - `overlay/tests.rs`: where the outlines of a standing player and its ground are, of a wall, the colour in the air, the line's place and length, the hitbox where the player is drawn between two ticks, and the numbers and their panel. They all need a GPU or a software graphics driver.
 - [main-loop](main-loop.md#tests)'s `frame/tests.rs`: with the overlay and without, the same input gives the same digest after each frame, at two frame rates, and another picture; the hitbox moves with the drawn player; and Comma turns it on and off, in play and in a script, does nothing in a menu, holds for the next instance and isn't recorded. They need a driver too. `app/tests.rs`: the window starts with it only if asked.
@@ -101,12 +104,13 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 - By hand: files that those tests recorded, in a new instance and two test scenes, each 290 ticks, were played with `--headless --script`. The digests were the same, with no warning.
 - `frame_log/tests.rs`: the percentile, the mean and the slowest; that the first second and the time the window was hidden are left out; that waiting isn't work; the parts and what is left; and the summary's whole text, from made-up times.
 - [main-loop](main-loop.md#tests)'s `frame/tests.rs`: a menu has no time for ticks or a scene, and play has both. It needs a driver.
-- Not tested, since they need the window: the close button, Cmd+Q, saving after a panic, the window closing at a script's end, and the frame times being taken and printed.
+- Not tested, since they need the window: the close button, Cmd+Q, saving after a panic, the window closing at a script's end or after `--seconds`, and the frame times being taken and printed.
 - By hand: the build script. With nothing changed, `cargo build` doesn't run it and compiles nothing. It takes 10 ms. A comment added in `sim` changed `BUILD`, and taking it out brought the old one back. A change to `render`, to `main.rs` or to a test in `sim` didn't, and a release build has the same one.
 - By hand: each scene headless, with a line for every tick, in Changes. The window with `--test-scene` hasn't been opened.
 
 ## Changes
 
+- 2026-12-23: added `--seconds N`, and the script `frame_log.ron`. The script was played headless with a line every 60 ticks: the player goes from x 4 to 74, back to 18, to 72 and to 44, on the map all the way.
 - 2026-12-23: the frame times are split into the ticks, the scene, the screen and the rest.
 - 2026-12-23: the game prints its frame times when it closes. Only the arithmetic and the text are tested: nobody has seen it print yet, and no frame time has been measured.
 - 2026-12-23: Comma turns the overlay on and off in play. Tested by the frames the window draws, not by opening it. What is left of `debug-tools-overlay` is the owner's look at it ([the list](../todo/debug-tools-overlay.md#to-check-in-the-running-game)).
@@ -131,5 +135,6 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 - A new source of a run's behaviour outside `data`, `sim` and the assets goes in `SOURCES` in `build.rs`.
 - A change to a test in `data` or `sim` makes cargo compile `game` again too, about a second, since cargo watches the whole folder for the build script.
 - A new field of `Actions` needs `skip_serializing_if`, so that a file leaves it out while it isn't asked for. If it is a press, it goes in `clear_presses` too.
+- After a change to movement or to the hills, `frame_log.ron` plays another run, so its frame times don't compare with older ones.
 - Raise `VERSION` in `replay.rs` when an old file would mean something else.
 - Look at the scenes again when `gravity`, `walk_speed`, `jump_force` or the player's size changes: a shorter jump could miss the far side of `gap` or not reach the roof in `ceiling`.

@@ -173,6 +173,22 @@ fn a_script_jumps_the_gap() {
     assert!(state.creatures[0].position.y > 10.0);
 }
 
+/// It has to give every frame a scene to draw, and not the same one: the map is
+/// 100 blocks by 50.
+#[test]
+fn the_frame_log_script_stays_on_the_map_and_covers_it() {
+    let script = concat!(env!("CARGO_MANIFEST_DIR"), "/tests/scripts/frame_log.ron");
+    let states = states(&["--headless", "--script", script, "--every", "10"]);
+    let end = states.last().unwrap().tick;
+    assert!(end > 30 * 60, "--seconds 30 ends after the script: {end}");
+    let places = states.iter().map(|state| &state.creatures[0].position);
+    assert!(places.clone().all(|at| (0.0..99.0).contains(&at.x)));
+    assert!(places.clone().all(|at| (0.0..48.0).contains(&at.y)));
+    let left = places.clone().map(|at| at.x).fold(f32::MAX, f32::min);
+    let right = places.map(|at| at.x).fold(f32::MIN, f32::max);
+    assert!(right - left > 30.0, "from {left} to {right}");
+}
+
 #[test]
 fn a_replay_from_another_build_plays_with_a_warning() {
     let path = folder("other_build").join("old.ron");

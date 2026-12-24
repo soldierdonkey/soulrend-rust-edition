@@ -30,7 +30,7 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 
 After each frame that was shown, `App` asks winit for the next one. Showing the finished picture waits for the display, which sets the pace. After every frame `App` also sets a timer of a 60th of a second, which starts the next frame if nothing else has. That is what paces the game while the window is hidden, and it covers a request that is lost: Windows drops it when the window is minimised.
 
-After the last tick of a script, `App` ends the loop.
+After the last tick of a script, or once `--seconds` are up (`time_is_up`), `App` ends the loop.
 
 When the loop ends, `exiting` saves a recording, drops `OpenGame`, and the surface with it, while the event loop still exists, and prints the frame times ([debug-tools](debug-tools.md#the-frame-log)).
 
@@ -54,11 +54,12 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 - `input_state/tests.rs`: presses, repeats, taps between two frames, losing focus, and a resize with the mouse still.
 - `frame/tests.rs`: every state draws with no window; the main menu's background reaches the corners; how high the instance manager's prompts are; the play button's place, its looks and its click; Space and Escape through the states; that W pressed in a menu doesn't jump in the new instance; a test scene, from its first frame to Escape; a script, which only Escape gets out of; walking only when time passes; the player drawn between two ticks; where a tile is drawn; that the player is drawn in play; the debug overlay ([debug-tools](debug-tools.md#tests)); the inventory screen's axe and its tooltip; a screen open over play ([menus](menus.md#tests)); and the canvas upright between black bars. They need a GPU or a software graphics driver.
 - `game/crates/sim/src/step/tests.rs`: 600 ticks twice give equal states, one different tick doesn't, and a step moves the player by one tick.
-- `app/tests.rs`: the frame time, and what the window starts in: the menu, a test scene or a script.
+- `app/tests.rs`: the frame time, and what the window starts in: the menu, a test scene or a script; and when `--seconds` are up.
 - By hand, with `cargo run`: how smooth motion looks, the window itself, the click that brings it forward on macOS, when `App` starts a frame, closing, and the real keyboard and mouse.
 
 ## Changes
 
+- 2026-12-23: `--seconds N` closes the window by itself ([debug-tools](debug-tools.md#the-frame-log)). Not checked by opening the window.
 - 2026-12-23: `draw_frame` returns `Parts`, how long the ticks, the scene and the screen took ([debug-tools](debug-tools.md#the-frame-log)).
 - 2026-12-23: the game prints its frame times when it closes ([debug-tools](debug-tools.md#the-frame-log)). Not checked by opening the window.
 - 2026-12-23: added `InGameState::open_screen`, which `draw_state` draws over play in place of a commented-out call ([menus](menus.md)). `draw_screen` sets it. Nothing in play does.

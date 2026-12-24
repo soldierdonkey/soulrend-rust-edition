@@ -339,6 +339,58 @@ fn the_overlay_is_understood_in_the_window_and_with_out() {
     }
 }
 
+/// Without `--headless` they are for the window, which no test opens.
+#[test]
+fn seconds_is_understood_with_what_opens_the_window() {
+    for more in [
+        &[][..],
+        &["--script", "a.ron"],
+        &["--script", "a.ron", "--ticks", "90"],
+        &["--record", "a.ron", "--test-scene", "gap"],
+        &["--overlay"],
+    ] {
+        let expected = Args {
+            seconds: Some(30),
+            ..parse(more).unwrap()
+        };
+        let args = [more, &["--seconds", "30"]].concat();
+        assert_eq!(parse(&args), Ok(expected), "{more:?}");
+    }
+    assert_eq!(parse(&["--seconds", "2"]).unwrap().seconds, Some(2));
+}
+
+/// The first second isn't measured, so one would measure nothing.
+#[test]
+fn seconds_is_a_whole_number_from_2() {
+    for value in ["x", "-1", "1.5", "0", "1", ""] {
+        let message =
+            format!("'--seconds' can't be '{value}': it is a whole number from 2 to 4294967295.");
+        assert_eq!(parse(&["--seconds", value]), Err(message));
+    }
+    let message = "'--seconds' needs a value.".to_string();
+    assert_eq!(parse(&["--seconds"]), Err(message));
+}
+
+/// Nothing else has frame times.
+#[test]
+fn what_measures_frames_is_for_the_window_only() {
+    for option in [&["--seconds", "30"][..]] {
+        for other in [
+            &["--headless"][..],
+            &["--check", "assets"],
+            &["--list-screens"],
+        ] {
+            let message = format!("'{}' and '{}' can't be used together.", option[0], other[0]);
+            assert_eq!(parse(&[option, other].concat()), Err(message.clone()));
+            assert_eq!(parse(&[other, option].concat()), Err(message));
+        }
+        for other in ["--out", "--screen"] {
+            let args = [option, &[other, "a"]].concat();
+            assert_eq!(parse(&args), Err(format!("'{other}' needs '--headless'.")));
+        }
+    }
+}
+
 #[test]
 fn camera_is_understood() {
     for (point, camera) in [

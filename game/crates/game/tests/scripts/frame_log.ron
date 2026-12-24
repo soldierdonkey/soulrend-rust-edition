@@ -1,0 +1,12 @@
+// Runs and jumps back and forth over the hills of a new instance, to measure
+// the frame time (docs/features/debug-tools.md#the-frame-log).
+(
+    version: 1,
+    ticks: 1860, // 31 s, so that --seconds 30 is what ends the run.
+    inputs: [
+        (tick: 1, actions: (direction: Right, vertical: Up)),
+        (tick: 601, actions: (direction: Left, vertical: Up)),
+        (tick: 1101, actions: (direction: Right, vertical: Up)),
+        (tick: 1601, actions: (direction: Left, vertical: Up)),
+    ],
+)

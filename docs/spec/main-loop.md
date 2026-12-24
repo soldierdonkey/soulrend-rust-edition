@@ -24,7 +24,7 @@ The main loop reads input, updates and draws the current game state on the canva
 
 ### Start
 
-The command line is parsed first. The window opens if it has no options, or only `--overlay`, or with `--test-scene NAME` or `--script PATH`, which start the game in play with no menu first, in a [test scene](debug-tools.md#test-scenes) or as a [replay](debug-tools.md#playing-one) says. `--record PATH` can go with no other option or with `--test-scene`, and changes nothing that is seen. `--overlay` can go with any of these. The other options are in [headless-render](headless-render.md). From there the order matters. `data::assets::init` parses the assets and returns the ones that failed, which are printed to stderr. Then the window opens fullscreen, without changing the display's resolution, and the graphics device with it. `render::sprites::init` makes the textures, which needs the device. The registries' contents are then printed to stdout.
+The command line is parsed first. The window opens if it has no options, or only `--overlay` or `--seconds`, or with `--test-scene NAME` or `--script PATH`, which start the game in play with no menu first, in a [test scene](debug-tools.md#test-scenes) or as a [replay](debug-tools.md#playing-one) says. `--record PATH` can go with no other option or with `--test-scene`, and changes nothing that is seen. `--overlay` and [`--seconds N`](debug-tools.md#the-frame-log) can go with any of these. The other options are in [headless-render](headless-render.md). From there the order matters. `data::assets::init` parses the assets and returns the ones that failed, which are printed to stderr. Then the window opens fullscreen, without changing the display's resolution, and the graphics device with it. `render::sprites::init` makes the textures, which needs the device. The registries' contents are then printed to stdout.
 
 If the window or the graphics device can't be opened, the game prints why on stderr and exits with code 1.
 
@@ -52,7 +52,7 @@ stateDiagram-v2
     InGame --> InstanceManager: Escape
 ```
 
-At the end of a script the game closes.
+At the end of a script, or of `--seconds`, the game closes.
 
 Leaving `InGame` drops the instance: nothing is saved but a recording, with `--record`.
 

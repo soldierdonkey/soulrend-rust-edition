@@ -44,6 +44,7 @@ pub fn run(args: &Args) -> Result<(), String> {
         // Before the window opens, so that a bad file is an error without one.
         first_state: Some(first_state(args)?),
         record: args.record.clone(),
+        seconds: args.seconds,
         ..App::default()
     };
     EventLoop::new()
@@ -83,6 +84,8 @@ struct App {
     game: Option<OpenGame>,
     /// Where recordings are saved.
     record: Option<PathBuf>,
+    /// How long after the first frame to close the window, if not by hand.
+    seconds: Option<u32>,
     /// One has ended, whether or not it could be saved.
     has_recorded: bool,
     /// Why the game couldn't start, or that a recording wasn't saved.
@@ -163,6 +166,14 @@ fn frame_time(last: Option<Instant>, now: Instant) -> f32 {
     last.map_or(UNSHOWN_FRAME, |last| now - last).as_secs_f32()
 }
 
+/// Whether `--seconds` have gone by since the first frame started.
+fn time_is_up(seconds: Option<u32>, first_frame: Option<Instant>, now: Instant) -> bool {
+    let (Some(seconds), Some(first)) = (seconds, first_frame) else {
+        return false;
+    };
+    now - first >= Duration::from_secs(seconds.into())
+}
+
 impl App {
     /// Draws a frame, and sees to it that there is a next one.
     fn frame(&mut self, event_loop: &ActiveEventLoop) {
@@ -183,6 +194,9 @@ impl App {
             if let Some(warning) = game.runtime.take_mismatch() {
                 eprintln!("{warning}");
             }
+            event_loop.exit();
+        }
+        if time_is_up(self.seconds, game.first_frame, Instant::now()) {
             event_loop.exit();
         }
         // Escape can have ended one.
