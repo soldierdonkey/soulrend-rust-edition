@@ -13,7 +13,7 @@ A screen is a data file ([JSON or RON](data.md#from-json-to-ron)): a window and 
 
 All in `data`:
 
-- **`UiScreenRegistryData`**: `window: WindowType` and `widgets: WidgetList`.
+- **`UiScreenRegistryData`**: `window: WindowType` and `widgets: WidgetList`. A short example is the main menu's file, [`data.ron`](../../game/assets/soulrend/gui/background/main_menu/data.ron); how each type is written is in [data](data.md#from-json-to-ron).
 - **`WindowType`**: `Ui` (a three-patch window with a place and a size), `Background` (a full-canvas sprite) or `None`.
 - **`WidgetElement`**: `position`, `size` and a `WidgetKind`: `TextButton`, `SpriteButton`, `InventorySlot` or `Group`.
 - **`Centering`**: `Center`, `Coordinates(x, y)` or `Mouse`.

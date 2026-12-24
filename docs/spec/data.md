@@ -21,7 +21,7 @@ Every file under `game/assets/` is embedded in the binary and parsed at start in
 
 ### Keys
 
-A file at `game/assets/<namespace>/<type>/<path>/<name>.<ext>` gets the key `<namespace>:<path>/<name>`. The type folder isn't in the key. A file named `main` or `data` takes its folder's key, so `game/assets/test/tiles/grass/` holds both the tile `test:grass` (`data.json`) and the sprite `test:grass` (`main.png`).
+A file at `game/assets/<namespace>/<type>/<path>/<name>.<ext>` gets the key `<namespace>:<path>/<name>`. The type folder isn't in the key, but every folder under it is: `game/assets/soulrend/gui/gui/main_menu/play/normal.png` is `soulrend:gui/main_menu/play/normal`. A file named `main` or `data` takes its folder's key, so `game/assets/test/tiles/grass/` holds both the tile `test:grass` (`data.json`) and the sprite `test:grass` (`main.png`).
 
 Files fewer than two folders deep are ignored, except two that are read by their paths and have no key: the font, `game/assets/config/font.ttf` (`FONT_PATH`), and [the params file](#the-params-file), `game/assets/config/params.ron` (`PARAMS_PATH`).
 
@@ -29,7 +29,28 @@ Files fewer than two folders deep are ignored, except two that are read by their
 
 The loader accepts `ron` files beside `json` ones, by the same type folders and keys. Every new data file is RON, and a JSON file is converted when it is next edited. JSON support goes when no JSON file is left.
 
-In RON, an optional field is written as its plain value, without `Some(...)` (the `implicit_some` extension, on for every file), or left out.
+| Rust type | JSON | RON |
+| --- | --- | --- |
+| Struct | `{"border_size": 20, "padding": 20}` | `(border_size: 20, padding: 20)` |
+| Map, such as a palette's `colors` | `{"main": "self/main"}` | `{"main": "self/main"}` |
+| `Vec` | `["a", "b"]` | `["a", "b"]` |
+| Tuple, or an array of fixed size such as `[u8; 4]` | `[960, 240]` | `(960, 240)` |
+| Enum variant | `"Center"` | `Center` |
+| Variant with values | `{"Coordinates": [0, 300]}` | `Coordinates(0, 300)` |
+| Variant with named fields | `{"SpriteButton": {"action": "CloseCurrentMenu", "sprite": "a:b"}}` | `SpriteButton(action: CloseCurrentMenu, sprite: "a:b")` |
+| Variant that holds a struct, such as `Ui(UiSliceConfig)` | `{"Ui": {"sprite": "a:b", ...}}` | `Ui((sprite: "a:b", ...))`, with two pairs of brackets |
+
+- An `f32` can be written as a whole number.
+- An optional field is written as its plain value, without `Some(...)` (the `implicit_some` extension, on for every file), or left out.
+
+To convert a file:
+
+1. Before the change, save what shows it, with the command for that kind of change in rule 7 of [AGENTS.md](../../AGENTS.md).
+2. Write the `.ron` file in the same folder with the same name, so the key stays the same, and delete the `.json` in the same commit.
+3. Run the command again, and compare as rule 7 says.
+4. Grep the docs and the code for the old file name, comments included.
+
+`find game/assets -name '*.json'`, from the repo root, lists the files that are left.
 
 ### Which registry
 
