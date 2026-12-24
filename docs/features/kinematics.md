@@ -72,7 +72,7 @@ The drawing, in `game/crates/render/src/player/tests.rs`, needs a GPU or a softw
 
 - `a_standing_player_covers_the_right_pixels`, facing each way.
 - `every_part_is_in_its_place_and_order`: which texture is at chosen pixels. The body's three textures share no colour.
-- `a_limb_is_drawn_over_the_joints_of_the_one_before`: with one thigh lifted by the test, since no joint is under a later limb when standing. Only this test catches all the joints being drawn last.
+- `a_limb_is_drawn_over_the_joints_of_the_one_before`: with one thigh lifted by the test, since the only joint under a later limb when standing is a knee behind a hand, and they share a texture. Only this test catches all the joints being drawn last.
 - `a_player_between_pixels_is_drawn_at_the_nearest_whole_one`.
 - `a_torsos_offset_moves_it_up`: with torsos made in the test, offset up, down and not at all, since the player's has only a small offset up.
 - `a_body_that_isnt_registered_panics`: the body drawn is the one in `kinematics_id`.

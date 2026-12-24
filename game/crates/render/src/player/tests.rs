@@ -106,8 +106,9 @@ fn every_part_is_in_its_place_and_order() {
     }
 }
 
-/// Standing, no joint is under a later limb, so this lifts the left thigh until its
-/// knee is behind the right one.
+/// Standing, the only joint under a later limb is a knee behind a hand, and they
+/// share a texture. So this lifts the left thigh until its knee is behind the right
+/// thigh.
 #[test]
 fn a_limb_is_drawn_over_the_joints_of_the_one_before() {
     let mut player = player(Facing::Right);
