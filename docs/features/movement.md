@@ -59,6 +59,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-24: removed `Movement::acceleration`, which nothing read. The digests of a run are other numbers for that alone: in 74 headless runs with a line for each tick, everything but the digest was the same before and after.
 - 2026-12-23: a body moving slowly up or down beside a tile no longer snaps to the tile's far side, up to 3 blocks away. `SceneMap::handle_collisions` takes the box `before` the move, and the y pass puts the body back on the side it came from. Play didn't reach the fault: 74 headless runs with a line for each tick (every test scene, held directions and random input) printed the same before and after. No movement value changed.
 - 2026-12-23: the collision code is in one place. `Movement` calls `SceneMap::handle_collisions`, which was a second copy, and its search for tiles is `SceneMap::solid_tiles_near`. Nothing moves differently: 74 headless runs with a line for each tick (every test scene, held directions and random input) had the same digests before and after, in a debug and a release build.
 - 2026-12-23: `Actions` can be written to a file, and one read from a file may leave fields out, for [replays](debug-tools.md#replays). Movement is unchanged.

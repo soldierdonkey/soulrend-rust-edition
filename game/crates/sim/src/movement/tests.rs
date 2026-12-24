@@ -19,7 +19,6 @@ fn body_at(x: f32, y: f32) -> Movement {
     Movement {
         position: Vec2::new(x, y),
         velocity: Vec2::ZERO,
-        acceleration: 50.0,
         is_grounded: false,
         friction: 25.0,
         kinematics_id: String::new(),

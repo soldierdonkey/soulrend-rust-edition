@@ -16,7 +16,6 @@ pub struct Movement {
     pub position: Vec2,
     #[serde(with = "Vec2Def")]
     pub velocity: Vec2,
-    pub acceleration: f32,
     pub is_grounded: bool,
     pub friction: f32,
     pub kinematics_id: String,
@@ -30,7 +29,6 @@ impl Movement {
         Self {
             position: Vec2::new(start_x, start_y),
             velocity: Vec2::new(0.0, 0.0),
-            acceleration: 50.0,
             is_grounded: false,
             friction: 25.0,
             kinematics_id: kinematics_id.to_string(),
