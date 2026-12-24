@@ -30,7 +30,10 @@ impl InGameState {
             self.previous = self.instance.player.creature.clone();
             match &mut self.tape {
                 Tape::Play(playback) => playback.step(&mut self.instance),
-                Tape::Off => {
+                tape => {
+                    if let Tape::Record(recording) = tape {
+                        recording.tick(&self.actions);
+                    }
                     sim::step(&mut self.instance, &self.actions);
                     self.actions.clear_presses();
                 }

@@ -26,7 +26,7 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 
 ## How it works
 
-`main` parses the command line. With no options, or with `--test-scene` or `--script`, it parses the assets and calls `app::run` (a headless run never does), which gives winit an `App`. The first `Runtime` is made before that, by `first_state`: in the main menu, or already in play for a test scene (`Runtime::start`) or a script (`Runtime::play`). When winit is ready, `App` opens the window and makes everything that needs it (`OpenGame`): the window's surface, the `Painter` with its sprites (`new_painter`) and the canvas.
+`main` parses the command line. With no options, or with `--test-scene` or `--script`, it parses the assets and calls `app::run` (a headless run never does), which gives winit an `App`. The first `Runtime` is made before that, by `first_state`: in the main menu, or already in play for a test scene (`Runtime::start`) or a script (`Runtime::play`). With `--record`, `App::save_recording` writes the file ([debug-tools](debug-tools.md#replays)). When winit is ready, `App` opens the window and makes everything that needs it (`OpenGame`): the window's surface, the `Painter` with its sprites (`new_painter`) and the canvas.
 
 After each frame that was shown, `App` asks winit for the next one. Showing the finished picture waits for the display, which sets the pace. After every frame `App` also sets a timer of a 60th of a second, which starts the next frame if nothing else has. That is what paces the game while the window is hidden, and it covers a request that is lost: Windows drops it when the window is minimised.
 
@@ -59,6 +59,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-23: `--record` saves what is played ([debug-tools](debug-tools.md#replays)). Play goes back to the instance manager by `Runtime::open_instance_manager`.
 - 2026-12-23: `--script` plays a [replay](debug-tools.md#replays) in the window, which closes at its end. `Runtime::start` and `Runtime::play` replace `Runtime::in_test_scene`. Not checked by opening the window.
 - 2026-12-23: added `InGameState::camera`, for a headless picture of another place ([headless-render](headless-render.md)). Play never sets it.
 - 2026-12-23: the `Painter` and its sprites are made by `new_painter`, which the window, the tests and headless runs share. Behaviour is unchanged. The window wasn't opened to check.
@@ -82,5 +83,6 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 - `draw_frame` with a frame time of 0 runs no tick. To draw an instance exactly as it is, give it a new `InGameState`, whose `previous` is the current creature. One that has been played is drawn between its last two ticks.
 - The game hasn't been run on Windows or Linux since the move to winit. What `app.rs` does for a minimised window on Windows, and for Wayland, comes from winit's source.
 - On macOS, Cmd+Q ends the process inside winit, so nothing after `app::run` happens; `exiting` still does. The close button does return from it.
+- `exiting` doesn't run after a panic in a frame. So `App::frame` catches one, saves the recording and carries the panic on.
 - On macOS a panic can't pass through the code that calls `resumed`: the process would abort. So `resumed` catches one, and `run` carries it on.
 - Add a key to the list in `keys!` in `runtime.rs`; the enum and its place on the keyboard both come from it.

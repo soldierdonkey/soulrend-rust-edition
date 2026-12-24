@@ -83,6 +83,62 @@ fn another_version_is_refused_even_with_new_fields() {
     assert_eq!(Replay::parse(text), Err(message.to_string()));
 }
 
+/// Each line of what a recording is written as.
+#[test]
+fn a_recording_is_written_as_a_script_is() {
+    let mut recording = Recording::new(test_scenes::get("gap"));
+    let right = walking(Direction::Right);
+    let mut jump = right.clone();
+    jump.jump = true;
+    for actions in [&right, &right, &jump, &right, &Actions::new()] {
+        recording.tick(actions);
+    }
+    assets::init();
+    let replay = recording.finish(&Instance::new());
+    let expected = format!(
+        "(
+    version: 1,
+    build: \"{BUILD}\",
+    scene: \"gap\",
+    ticks: 5,
+    inputs: [
+        (tick: 1, actions: (direction: Right)),
+        (tick: 3, actions: (direction: Right, jump: true)),
+        (tick: 5),
+    ],
+)
+"
+    );
+    // No digest: the instance wasn't stepped with it, as after a panic.
+    assert_eq!(replay.to_ron().unwrap().replace("\r\n", "\n"), expected);
+}
+
+#[test]
+fn a_replay_reads_back_as_it_was_written() {
+    let text = "(version: 1, build: \"b\", scene: \"gap\", ticks: 9, digest: \"d\", inputs: [
+        (tick: 1, actions: (direction: Left, vertical: Down, jump: true, dash: true)),
+        (tick: 4),
+    ])";
+    let replay = Replay::parse(text).unwrap();
+    assert_eq!(Replay::parse(&replay.to_ron().unwrap()), Ok(replay));
+}
+
+#[test]
+fn a_different_end_is_noticed_once() {
+    let end = digest(&play("(version: 1, ticks: 5)", None));
+    for (recorded, is_different) in [(end.as_str(), false), ("0", true)] {
+        let text = format!("(version: 1, ticks: 5, digest: \"{recorded}\")");
+        // What comes after the replay isn't compared.
+        let mut playback = Playback::new(Replay::parse(&text).unwrap(), Some(8));
+        let mut instance = playback.instance();
+        for _ in 0..8 {
+            playback.step(&mut instance);
+        }
+        assert_eq!(playback.take_mismatch().is_some(), is_different);
+        assert_eq!(playback.take_mismatch(), None);
+    }
+}
+
 #[test]
 fn only_another_build_is_worth_a_warning() {
     let other = |build: &str| {

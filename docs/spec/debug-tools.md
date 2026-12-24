@@ -13,7 +13,7 @@ The debug tools are the scenes, replays, overlay and logs that show what the sim
 
 - **The debug flag** (`data`): `debug_frame()`, true for the frame in which Period was pressed.
 - **`TestScene`** (`sim`): a name, the question it asks, a small map and the player's starting position.
-- **`Replay`** (`game`): a version, a scene, a tick count, and `Actions` at the ticks where they change. **`Playback`** plays one.
+- **`Replay`** (`game`): a version, a scene, a tick count, and `Actions` at the ticks where they change. **`Recording`** makes one, and **`Playback`** plays one.
 
 ## Behaviour
 
@@ -41,7 +41,7 @@ The start is the top-left corner of the player's hitbox, in blocks. The maps are
 
 ### Replays
 
-A replay is a file with the `Actions` of a run. A script is a replay written by hand: the format is the same. Recording one is planned ([debug-tools-replays](../todo/debug-tools-replays.md)).
+A replay is a file with the `Actions` of a run. A script is a replay written by hand: the format is the same. `--record PATH` makes one from what is played in the window, and `--script PATH` plays one.
 
 #### The format
 
@@ -68,6 +68,7 @@ This one jumps the gap (`game/crates/game/tests/scripts/jump_the_gap.ron`):
 | `scene` | A [test scene](#test-scenes)'s name | a new instance |
 | `ticks` | How many ticks it lasts | an error |
 | `inputs` | A list of `(tick, actions)`, in the order of their ticks | nothing is asked for |
+| `digest` | [The digest](headless-render.md#the-digest) of the state after the last tick | the end isn't compared |
 
 The fields of `actions` are those of [`Actions`](movement.md#model), and one that is left out isn't asked for: `direction` is `Left` or `Right`, `vertical` is `Up` or `Down`, and `jump` and `dash` are `true`.
 
@@ -78,11 +79,30 @@ The fields of `actions` are those of [`Actions`](movement.md#model), and one tha
 
 A field with an unknown name, a tick out of order or past the end, and an unknown scene are errors that say where they are.
 
+A recording is written in the same way, with its `build` and `digest`.
+
+#### Recording one
+
+`--record PATH` saves what is played in the window, alone or with `--test-scene`. It starts with the instance, before its first tick, so the time in menus isn't in it. What each tick is given is recorded, not each frame, so the frame rate and stalls don't matter. A press between two ticks is in the tick that got it.
+
+| The instance ends by | The recording |
+| --- | --- |
+| Escape | is saved at once, and the game stays open |
+| closing the window, or Cmd+Q on macOS | is saved |
+| a panic while a frame is made | is saved, and has the tick that panicked, but no `digest` if that tick wasn't finished |
+| Ctrl+C in the terminal, or anything else that kills the program | is lost |
+
+- **One file:** the last instance played in a run replaces the one before.
+- **The path** is relative to the current folder, and its folders are made. That the file can be written is checked before the window opens, and if it can't, no window opens. A file that is there is kept until there is a recording to replace it. A new one is empty until then.
+- **On stderr,** a line says how many ticks were saved and where, or why they weren't, and at the end that nothing was played. A recording that wasn't saved makes the exit code 1, except after Cmd+Q on macOS.
+
 #### Playing one
 
 `--script PATH` plays a replay, with `--headless` ([a run](headless-render.md#a-run)) or in the window, which opens in play with no menu first. The run ends with the replay, or at `--ticks` if that is later. The file is read before the window opens.
 
 In the window it goes at the speed of play, and the frame rate changes nothing about it: each tick is given what the file says. The keys for play and the mouse do nothing. The others still work: Period prints, Escape leaves for the instance manager, where the script is over and the game goes on as usual, and closing the window ends the game. At the script's end the window closes.
+
+If the state after the replay's last tick doesn't have the `digest` in the file, there is a warning on stderr. The exit code is still 0.
 
 #### The build
 
@@ -101,7 +121,7 @@ Planned ([debug-tools-frame-log](../todo/debug-tools-frame-log.md)). The mean an
 ## Interfaces
 
 - **Reads:** the state `sim` holds.
-- **Writes:** stdout, the canvas, and replay files. No tool changes the simulation: a run with the tools on ends as one with them off.
+- **Writes:** stdout, the canvas, and the replay file, which only `app.rs` writes. No tool changes the simulation: a run with the tools on ends as one with them off.
 
 ## Tunables
 

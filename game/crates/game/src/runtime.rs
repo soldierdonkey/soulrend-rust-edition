@@ -1,4 +1,5 @@
 use std::collections::HashSet;
+use std::mem;
 
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use glam::{Vec2, vec2};
@@ -6,7 +7,7 @@ use sim::instance::Instance;
 use sim::test_scenes::TestScene;
 use winit::keyboard::KeyCode;
 
-use crate::replay::{Playback, Tape};
+use crate::replay::{Playback, Recording, Replay, Tape};
 use crate::state::{GameState, InGameState};
 
 #[cfg(test)]
@@ -14,17 +15,26 @@ mod tests;
 
 pub struct Runtime {
     pub current_state: GameState,
+    /// Record every instance that is played.
+    pub recording: bool,
+    /// The recording of an instance that has ended, until it is saved.
+    pub finished: Option<Replay>,
 }
 impl Runtime {
     pub fn new() -> Self {
         Runtime {
             current_state: GameState::MainMenu,
+            recording: false,
+            finished: None,
         }
     }
 
     /// Starts play, in a test scene or in a new instance.
     pub fn start(&mut self, scene: Option<&'static TestScene>) {
-        let game = InGameState::new(Instance::starting_in(scene));
+        let mut game = InGameState::new(Instance::starting_in(scene));
+        if self.recording {
+            game.tape = Tape::Record(Recording::new(scene));
+        }
         self.current_state = GameState::InGame(game);
     }
 
@@ -33,6 +43,32 @@ impl Runtime {
         let mut game = InGameState::new(playback.instance());
         game.tape = Tape::Play(playback);
         self.current_state = GameState::InGame(game);
+    }
+
+    /// Goes to the instance manager. If that leaves an instance that was being
+    /// recorded, the recording is `finished`.
+    pub fn open_instance_manager(&mut self) {
+        let left = mem::replace(&mut self.current_state, GameState::InstanceManager);
+        if let GameState::InGame(InGameState {
+            instance,
+            tape: Tape::Record(recording),
+            ..
+        }) = left
+        {
+            self.finished = Some(recording.finish(&instance));
+        }
+    }
+
+    /// The warning, once, of a script that ended in another state than its
+    /// recording.
+    pub fn take_mismatch(&mut self) -> Option<String> {
+        match &mut self.current_state {
+            GameState::InGame(InGameState {
+                tape: Tape::Play(playback),
+                ..
+            }) => playback.take_mismatch(),
+            _ => None,
+        }
     }
 
     pub fn script_is_over(&self) -> bool {

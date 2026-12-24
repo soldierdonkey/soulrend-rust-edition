@@ -60,6 +60,7 @@ fn pressing(key: Key) -> Inputs {
 fn playing() -> Runtime {
     let mut game = Runtime {
         current_state: GameState::InstanceCreator,
+        ..Runtime::new()
     };
     frame(&mut game, &pressing(Key::Space));
     assert!(matches!(game.current_state, GameState::InGame(_)));
@@ -91,7 +92,11 @@ fn every_state_draws_on_the_whole_canvas() {
         playing().current_state,
     ];
     for current_state in states {
-        let picture = frame(&mut Runtime { current_state }, &Inputs::default());
+        let mut game = Runtime {
+            current_state,
+            ..Runtime::new()
+        };
+        let picture = frame(&mut game, &Inputs::default());
         assert_eq!((picture.width, picture.height), (1920, 1080));
         let colours = colours(&picture);
         assert!(colours.len() > 1, "nothing was drawn");
@@ -108,6 +113,7 @@ fn every_state_draws_on_the_whole_canvas() {
 fn the_prompts_are_red_and_near_the_top() {
     let mut game = Runtime {
         current_state: GameState::InstanceManager,
+        ..Runtime::new()
     };
     let picture = frame(&mut game, &Inputs::default());
     let expected = HashSet::from([RED_BYTES, BACKGROUND_BYTES]);
@@ -156,6 +162,7 @@ fn the_play_button_follows_the_mouse_and_opens_the_manager() {
 fn space_and_escape_move_one_state_at_a_time() {
     let mut game = Runtime {
         current_state: GameState::InstanceManager,
+        ..Runtime::new()
     };
     frame(&mut game, &pressing(Key::Space));
     assert!(matches!(game.current_state, GameState::InstanceCreator));
@@ -172,6 +179,7 @@ fn space_and_escape_move_one_state_at_a_time() {
 fn a_press_in_a_menu_doesnt_reach_a_new_instance() {
     let mut game = Runtime {
         current_state: GameState::InstanceCreator,
+        ..Runtime::new()
     };
     let mut inputs = pressing(Key::Space);
     inputs.keys_pressed.insert(Key::W);
@@ -219,6 +227,22 @@ fn escape_leaves_a_script() {
     frame(&mut game, &pressing(Key::Escape));
     assert!(matches!(game.current_state, GameState::InstanceManager));
     assert!(!game.script_is_over());
+}
+
+#[test]
+fn escape_ends_a_recording() {
+    let mut game = Runtime {
+        current_state: GameState::InstanceCreator,
+        recording: true,
+        ..Runtime::new()
+    };
+    frame(&mut game, &pressing(Key::Space));
+    frame(&mut game, &pressing(Key::D));
+    assert!(game.finished.is_none());
+    // The frame of the Escape has a tick too.
+    frame(&mut game, &pressing(Key::Escape));
+    assert!(matches!(game.current_state, GameState::InstanceManager));
+    assert_eq!(game.finished.unwrap().ticks(), 2);
 }
 
 #[test]

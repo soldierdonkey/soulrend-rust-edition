@@ -22,7 +22,7 @@ use sim::instance::Instance;
 
 use crate::args::Args;
 use crate::frame::{draw_frame, new_canvas, new_painter};
-use crate::replay::Playback;
+use crate::replay::{Playback, digest};
 use crate::runtime::{Inputs, Runtime};
 use crate::state::{GameState, InGameState};
 
@@ -58,6 +58,9 @@ pub fn run(args: &Args) -> Result<(), String> {
         }
     }
     .map_err(|error| format!("Output Error: Could not write the state: {error}"))?;
+    if let Some(warning) = playback.as_mut().and_then(Playback::take_mismatch) {
+        eprintln!("{warning}");
+    }
 
     if let (Some(path), Some(drawing)) = (&args.out, drawing) {
         // A new `InGameState`, which draws the instance exactly as it is: one
@@ -66,6 +69,7 @@ pub fn run(args: &Args) -> Result<(), String> {
         in_game.camera = args.camera;
         let mut game = Runtime {
             current_state: GameState::InGame(in_game),
+            ..Runtime::new()
         };
         save(&drawing.picture(&mut game, &Inputs::default()), path)?;
     }
@@ -166,7 +170,7 @@ fn dump(instance: &Instance) -> io::Result<String> {
     ron::to_string(&StateDump {
         scene: &instance.scene().scene_id,
         tick: instance.tick,
-        digest: format!("{:016x}", instance.digest()),
+        digest: digest(instance),
         creatures: vec![CreatureDump::new(&player.name, &player.creature)],
     })
     .map_err(io::Error::other)

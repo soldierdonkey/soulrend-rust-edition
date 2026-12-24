@@ -50,6 +50,8 @@ With `--every N`, each tick that N divides is dumped as well, starting with tick
 
 `--ticks 0` prints the new instance as it is made. `--script PATH` plays a [replay file](debug-tools.md#replays), which has its own scene and input, so it can't go with `--test-scene` or `--hold`. The run ends with it, or at `--ticks` if that is later.
 
+`--record` is for the window only, so with `--headless` it is an error.
+
 An option that only a headless run has is an error without `--headless`, and `--camera` is one without `--out`.
 
 ### The state dump
@@ -95,7 +97,7 @@ The same command line gives the same dumps on the same build. This rests on the 
 | Code | Meaning |
 | --- | --- |
 | 0 | The run finished and its output was written, or the check found no problem |
-| 1 | The check found a problem. Or the assets, the scene, the window, the graphics device or a file, such as a script, failed: the message on stderr names which |
+| 1 | The check found a problem. Or the assets, the scene, the window, the graphics device or a file, such as a script or a recording, failed: the message on stderr names which |
 | 2 | Bad command line. What is wrong and the usage go to stderr |
 | 101 | A panic, which is a bug in the game. A headless run turns one into code 1 only while it makes the instance or the sprites; one in a tick or while drawing keeps its place in the code and its backtrace |
 

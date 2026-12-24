@@ -6,8 +6,10 @@ Tools that show what the simulation is doing. Behaviour and what is built are in
 
 - `game/crates/sim/src/test_scenes.rs`: `TestScene`, and `TEST_SCENES`, the small maps that each ask one question
 - `game/crates/sim/src/test_scenes/tests.rs`: its tests
-- `game/crates/game/src/replay.rs`: `Replay`, the file's format and its checks, and `Playback`, which plays one
+- `game/crates/game/src/replay.rs`: `Replay`, the file's format, its checks and saving it, `Recording`, which makes one, and `Playback`, which plays one
 - `game/crates/game/src/replay/tests.rs`: its tests
+- `game/crates/game/src/in_game.rs`, `game/crates/game/src/in_game/tests.rs`: where a tick is recorded or played, and the tests that record one and play it back (they belong to [main-loop](main-loop.md))
+- `game/crates/game/src/app.rs`, `game/crates/game/src/runtime.rs`: when a recording starts, ends and is saved (they belong to [main-loop](main-loop.md))
 - `game/crates/game/build.rs`: names the build a replay was recorded with
 - `game/crates/game/tests/scripts/jump_the_gap.ron`: a script, which the tests play
 - `game/crates/sim/src/player/actions.rs`: `Actions`, as a replay stores them (it belongs to [movement](movement.md))
@@ -36,6 +38,8 @@ To add a scene: an entry in `TEST_SCENES`, a test in `game/crates/sim/src/moveme
 
 In the window, `app::run` reads the file and `Runtime::play` puts the `Playback` in `InGameState::tape`. `read_inputs` then does nothing, and `advance` calls `Playback::step` in place of `sim::step`. It is the `Actions` that are replaced and not the `Inputs`, so Escape and the debug keys work. When `script_is_over`, `App` ends the event loop.
 
+With `--record`, `app::run` checks the file and sets `Runtime::recording`, so `Runtime::start` gives each instance a `Recording`. `advance` tells it the `Actions` just before `sim::step`, with the presses that `clear_presses` takes out afterwards. Whatever leaves the instance goes through `Runtime::open_instance_manager`, which puts the `Replay` in `Runtime::finished`. `App::save_recording` writes it after the frame, when the loop ends (`exiting`), and when a frame panics.
+
 `BUILD` in `replay.rs` is set by the build script, which hashes the files in its `SOURCES` ([the build](../spec/debug-tools.md#the-build)). Cargo runs it only when one of them has changed.
 
 To try a jump, copy `jump_the_gap.ron` and run it with a line every 10 ticks:
@@ -53,14 +57,17 @@ No numbers to tune. `VERSION` in `replay.rs` is the replay format's version. The
 - `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, and the player starts clear of solid tiles, on the ground except in `corner`.
 - [movement](movement.md#tests)'s tests answer each scene's question.
 - [headless-render](headless-render.md#tests)'s and [main-loop](main-loop.md#tests)'s cover `--test-scene`: the parsing, a headless run, and the window's first state.
-- `replay/tests.rs`: what may be left out, how long an input and a press last, the end of a replay, another version, another build, and the message for each kind of bad file.
+- `replay/tests.rs`: what may be left out, how long an input and a press last, the end of a replay, another version, another build, a different end, what a recording is written as, that it reads back the same, and the message for each kind of bad file.
 - `game/crates/game/tests/headless.rs`: `jump_the_gap.ron` lands on the far side, and without its jump falls in; a file that can't be read is named, with exit code 1.
-- [main-loop](main-loop.md#tests)'s cover a script in play: it ends as it does headless, whatever the frame times and the keys held; and Escape.
+- [main-loop](main-loop.md#tests)'s cover a script in play: it ends as it does headless, whatever the frame times and the keys held; and Escape. They cover recording too: play at uneven frame times, with a tap on W, dashes and an end on a dash, is saved to a file that plays back to the same digest; the last instance replaces the file; and Escape ends a recording.
+- By hand: files that those tests recorded, in a new instance and two test scenes, each 290 ticks, were played with `--headless --script`. The digests were the same, with no warning.
+- Not tested, since they need the window: the close button, Cmd+Q, saving after a panic, and the window closing at a script's end.
 - By hand: the build script. With nothing changed, `cargo build` doesn't run it and compiles nothing. It takes 10 ms. A comment added in `sim` changed `BUILD`, and taking it out brought the old one back. A change to `render`, to `main.rs` or to a test in `sim` didn't, and a release build has the same one.
 - By hand: each scene headless, with a line for every tick, in Changes. The window with `--test-scene` hasn't been opened.
 
 ## Changes
 
+- 2026-12-23: added `--record PATH`. Tested by the calls the window makes, not by opening it.
 - 2026-12-23: `--script` works in the window too. Tested by the calls the window makes, not by opening it.
 - 2026-12-23: a replay can name the build it was recorded with, and another one is a warning.
 - 2026-12-23: added `--script PATH` for a headless run. `jump_the_gap.ron` was played with a line every 10 ticks: it leaves the ground on tick 10 and is on the far side by tick 70.
@@ -70,6 +77,8 @@ No numbers to tune. `VERSION` in `replay.rs` is the replay format's version. The
 
 ## Gotchas
 
+- Ctrl+C loses a recording: catching it needs a new dependency.
+- Leave an instance by `Runtime::open_instance_manager`, or its recording is lost.
 - A new source of a run's behaviour outside `data`, `sim` and the assets goes in `SOURCES` in `build.rs`.
 - A change to a test in `data` or `sim` makes cargo compile `game` again too, about a second, since cargo watches the whole folder for the build script.
 - A new field of `Actions` needs `skip_serializing_if`, so that a file leaves it out while it isn't asked for. If it is a press, it goes in `clear_presses` too.

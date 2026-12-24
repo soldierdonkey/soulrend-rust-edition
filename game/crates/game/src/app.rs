@@ -7,6 +7,7 @@ mod tests;
 use std::any::Any;
 use std::fmt::Display;
 use std::panic::{AssertUnwindSafe, catch_unwind, resume_unwind};
+use std::path::PathBuf;
 use std::sync::Arc;
 use std::time::{Duration, Instant};
 
@@ -26,7 +27,7 @@ use crate::args::Args;
 use crate::config::window_attributes;
 use crate::frame::{draw_canvas_on_window, draw_frame, new_canvas, new_painter};
 use crate::input_state::InputState;
-use crate::replay::Playback;
+use crate::replay::{self, Playback};
 use crate::runtime::Runtime;
 
 /// How long the first frame counts as, and how long after a frame the next one
@@ -40,6 +41,7 @@ pub fn run(args: &Args) -> Result<(), String> {
     let mut app = App {
         // Before the window opens, so that a bad file is an error without one.
         first_state: Some(first_state(args)?),
+        record: args.record.clone(),
         ..App::default()
     };
     EventLoop::new()
@@ -54,6 +56,10 @@ pub fn run(args: &Args) -> Result<(), String> {
 /// What the window shows first: a script, a test scene or the main menu.
 fn first_state(args: &Args) -> Result<Runtime, String> {
     let mut runtime = Runtime::new();
+    if let Some(path) = &args.record {
+        replay::check_writable(path)?;
+        runtime.recording = true;
+    }
     if let Some(path) = &args.script {
         runtime.play(Playback::load(path, args.ticks)?);
     } else if args.test_scene.is_some() {
@@ -72,7 +78,11 @@ struct App {
     first_state: Option<Runtime>,
     /// `None` until winit says that a window can be opened.
     game: Option<OpenGame>,
-    /// Why the game couldn't start.
+    /// Where recordings are saved.
+    record: Option<PathBuf>,
+    /// One has ended, whether or not it could be saved.
+    has_recorded: bool,
+    /// Why the game couldn't start, or that a recording wasn't saved.
     failed: Option<String>,
     /// A panic while starting, such as a PNG that doesn't decode.
     panicked: Option<Box<dyn Any + Send>>,
@@ -149,17 +159,52 @@ impl App {
         let Some(game) = &mut self.game else {
             return;
         };
-        if game.frame() {
-            game.window.request_redraw();
+        match catch_unwind(AssertUnwindSafe(|| game.frame())) {
+            Ok(true) => game.window.request_redraw(),
+            Ok(false) => {}
+            Err(panic) => {
+                // What led to it is what a recording is for.
+                game.runtime.open_instance_manager();
+                self.save_recording();
+                resume_unwind(panic);
+            }
         }
         if game.runtime.script_is_over() {
+            if let Some(warning) = game.runtime.take_mismatch() {
+                eprintln!("{warning}");
+            }
             event_loop.exit();
         }
+        // Escape can have ended one.
+        self.save_recording();
         // Set after a shown frame too, though the redraw comes long before it.
         // Windows drops the request if the window is minimised first, and the
         // game would stand still until it is opened again.
         let next = Instant::now() + UNSHOWN_FRAME;
         event_loop.set_control_flow(ControlFlow::WaitUntil(next));
+    }
+
+    /// Saves the recording of an instance that has ended, if there is one. A
+    /// later one replaces it.
+    fn save_recording(&mut self) {
+        let (Some(game), Some(path)) = (&mut self.game, &self.record) else {
+            return;
+        };
+        let Some(replay) = game.runtime.finished.take() else {
+            return;
+        };
+        self.has_recorded = true;
+        // Printed at once: after Cmd+Q on macOS `run` never returns.
+        self.failed = match replay.save(path) {
+            Ok(()) => {
+                eprintln!("Recorded {} ticks to '{}'.", replay.ticks(), path.display());
+                None
+            }
+            Err(message) => {
+                eprintln!("{message}");
+                Some("Replay Error: The recording wasn't saved.".to_string())
+            }
+        };
     }
 }
 
@@ -222,9 +267,18 @@ impl ApplicationHandler for App {
         }
     }
 
+    /// However the game is closed. A recording ends with it.
+    ///
     /// The window's surface has to go before the event loop does: on Wayland
     /// the loop holds the connection that the surface uses.
     fn exiting(&mut self, _: &ActiveEventLoop) {
+        if let Some(game) = &mut self.game {
+            game.runtime.open_instance_manager();
+            self.save_recording();
+            if self.record.is_some() && !self.has_recorded {
+                eprintln!("No instance was played, so nothing was recorded.");
+            }
+        }
         self.game = None;
     }
 }

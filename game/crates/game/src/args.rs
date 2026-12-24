@@ -33,6 +33,8 @@ Options:
   --camera X,Y    What the picture is centred on, in blocks from the map's top left,
                   such as 12.5,8. It stays on the map. The default is the player.
                   Needs --out.
+  --record PATH   Save the input of what is played in the window, as a replay file. The
+                  last instance played replaces the one before.
   --script PATH   Play the input in a replay file, in the window or with --headless. The
                   run ends with it, or at --ticks if that is later, and the window closes.
   --test-scene NAME
@@ -57,6 +59,8 @@ pub struct Args {
     pub out: Option<PathBuf>,
     /// The middle of that picture, in blocks. `None` follows the player.
     pub camera: Option<Vec2>,
+    /// Where to save what is played in the window.
+    pub record: Option<PathBuf>,
     /// A replay to play back.
     pub script: Option<PathBuf>,
     /// Where the window or the headless run starts, in place of the menus or a
@@ -101,6 +105,7 @@ impl Args {
                 "--hold" => parsed.hold = Some(held(&value(&option, &mut args)?)?),
                 "--out" => parsed.out = Some(path(&option, &mut args)?),
                 "--camera" => parsed.camera = Some(point(&option, &mut args)?),
+                "--record" => parsed.record = Some(path(&option, &mut args)?),
                 "--script" => parsed.script = Some(path(&option, &mut args)?),
                 "--test-scene" => {
                     parsed.test_scene = Some(test_scene(&value(&option, &mut args)?)?);
@@ -119,11 +124,16 @@ impl Args {
         let headless = ("--headless", self.headless);
         let test_scene = ("--test-scene", self.test_scene.is_some());
         let script = ("--script", self.script.is_some());
+        let record = ("--record", self.record.is_some());
         let hold = ("--hold", self.hold.is_some());
         let not_together = [
             (check, headless),
             (check, test_scene),
             (check, script),
+            (check, record),
+            // Only what is played in the window is recorded.
+            (record, headless),
+            (record, script),
             // The script has its own scene and input.
             (script, test_scene),
             (script, hold),

@@ -1,14 +1,16 @@
-//! Replays: the `Actions` of a run, in a file that can be written by hand, and
-//! playing them back (docs/spec/debug-tools.md#replays).
+//! Replays: recording the `Actions` of a run in a file, which can also be written
+//! by hand, and playing them back (docs/spec/debug-tools.md#replays).
 
 #[cfg(test)]
 mod tests;
 
-use std::fs;
+use std::fs::{self, File, OpenOptions};
+use std::io::{self, Write};
 use std::path::Path;
 
 use ron::Options;
 use ron::extensions::Extensions;
+use ron::ser::PrettyConfig;
 use serde::{Deserialize, Serialize};
 use sim::helper::direction::Direction;
 use sim::instance::Instance;
@@ -38,6 +40,9 @@ pub struct Replay {
     /// In the order of their ticks.
     #[serde(default)]
     inputs: Vec<Input>,
+    /// `Instance::digest` after the last tick, as a state dump prints it.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    digest: Option<String>,
 }
 
 /// Everything asked for from this tick on, until the next `Input`. A press
@@ -66,7 +71,53 @@ fn format() -> Options {
     Options::default().with_default_extension(Extensions::IMPLICIT_SOME)
 }
 
+/// Opens the file to write to, having made its folders.
+fn open(path: &Path, options: &mut OpenOptions) -> io::Result<File> {
+    if let Some(folder) = path.parent() {
+        fs::create_dir_all(folder)?;
+    }
+    options.create(true).open(path)
+}
+
+fn cannot_write(path: &Path, error: &io::Error) -> String {
+    format!(
+        "Replay Error: Could not write '{}': {error}",
+        path.display()
+    )
+}
+
+/// Finds out before anyone plays that `Replay::save` can't work. What the file
+/// holds stays, until there is a recording to replace it. A new file is empty.
+pub fn check_writable(path: &Path) -> Result<(), String> {
+    open(path, OpenOptions::new().append(true))
+        .map(|_| ())
+        .map_err(|error| cannot_write(path, &error))
+}
+
 impl Replay {
+    pub fn ticks(&self) -> u64 {
+        self.ticks
+    }
+
+    /// Replaces a file that is there.
+    pub fn save(&self, path: &Path) -> Result<(), String> {
+        self.to_ron()
+            .map_err(io::Error::other)
+            .and_then(|text| {
+                open(path, OpenOptions::new().write(true).truncate(true))?
+                    .write_all(text.as_bytes())
+            })
+            .map_err(|error| cannot_write(path, &error))
+    }
+
+    /// One line for each input.
+    fn to_ron(&self) -> ron::Result<String> {
+        let config = PrettyConfig::new().depth_limit(2);
+        format()
+            .to_string_pretty(self, config)
+            .map(|text| text + "\n")
+    }
+
     /// The error says what is wrong with the text, and where.
     fn parse(text: &str) -> Result<Self, String> {
         let header: Header = format().from_str(text).map_err(|e| e.to_string())?;
@@ -140,7 +191,61 @@ pub enum Tape {
     /// The keyboard.
     #[default]
     Off,
+    /// The keyboard, and they are noted.
+    Record(Recording),
     Play(Playback),
+}
+
+/// Notes what each tick of an instance is given.
+pub struct Recording {
+    scene: Option<&'static TestScene>,
+    ticks: u64,
+    /// What the next tick is given if nothing changes.
+    held: Actions,
+    inputs: Vec<Input>,
+}
+
+impl Recording {
+    /// Of an instance from `Instance::starting_in(scene)`, before its first tick.
+    pub fn new(scene: Option<&'static TestScene>) -> Self {
+        Self {
+            scene,
+            ticks: 0,
+            held: Actions::new(),
+            inputs: Vec::new(),
+        }
+    }
+
+    /// Goes just before each step, so that a tick that panics is in it.
+    pub fn tick(&mut self, actions: &Actions) {
+        self.ticks += 1;
+        if *actions != self.held {
+            self.inputs.push(Input {
+                tick: self.ticks,
+                actions: actions.clone(),
+            });
+        }
+        self.held = actions.clone();
+        self.held.clear_presses();
+    }
+
+    pub fn finish(self, instance: &Instance) -> Replay {
+        // A tick that panicked left a state that means nothing.
+        let is_whole = self.ticks == instance.tick;
+        Replay {
+            version: VERSION,
+            build: Some(BUILD.to_string()),
+            scene: self.scene.map(|scene| scene.name.to_string()),
+            ticks: self.ticks,
+            inputs: self.inputs,
+            digest: is_whole.then(|| digest(instance)),
+        }
+    }
+}
+
+/// As a state dump prints it.
+pub fn digest(instance: &Instance) -> String {
+    format!("{:016x}", instance.digest())
 }
 
 /// Plays a replay, for a headless run and the window alike.
@@ -151,6 +256,8 @@ pub struct Playback {
     next_input: usize,
     /// What the next tick is given, unless there is an `Input` for it.
     held: Actions,
+    /// A warning, once the run has ended in another state than its recording.
+    mismatch: Option<String>,
 }
 
 impl Playback {
@@ -184,6 +291,7 @@ impl Playback {
             replay,
             next_input: 0,
             held: Actions::new(),
+            mismatch: None,
         }
     }
 
@@ -210,5 +318,25 @@ impl Playback {
         }
         sim::step(instance, &self.held);
         self.held.clear_presses();
+        if tick == self.replay.ticks {
+            self.compare(instance);
+        }
+    }
+
+    fn compare(&mut self, instance: &Instance) {
+        let end = digest(instance);
+        if let Some(recorded) = &self.replay.digest
+            && *recorded != end
+        {
+            self.mismatch = Some(format!(
+                "Replay Warning: It ended in another state than its recording \
+                 (digest {end}, not {recorded})."
+            ));
+        }
+    }
+
+    /// The warning, once, if it ended in another state than its recording.
+    pub fn take_mismatch(&mut self) -> Option<String> {
+        self.mismatch.take()
     }
 }

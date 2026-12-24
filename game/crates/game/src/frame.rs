@@ -84,7 +84,7 @@ pub fn draw_frame(
                 RED,
             );
             if inputs.is_pressed(Key::Escape) {
-                game.current_state = GameState::InstanceManager;
+                game.open_instance_manager();
             }
             // game.render_screen(&mut canvas, "soulrend:inventory".to_string(), inputs);
         }

@@ -1,12 +1,16 @@
+use std::fs;
+use std::path::PathBuf;
+
 use data::assets;
 use glam::vec2;
 use sim::helper::direction::Direction;
 use sim::instance::Instance;
 use sim::player::Actions;
 use sim::scene::{Scene, SceneMap};
+use sim::test_scenes;
 
 use super::*;
-use crate::replay::Playback;
+use crate::replay::{self, Playback, Recording};
 use crate::runtime::{Key, Runtime};
 use crate::state::GameState;
 
@@ -269,6 +273,140 @@ fn a_script_ends_in_play_as_it_does_headless() {
     // Nothing goes on after the end.
     frame(&mut state, &live, 0.1);
     assert!(state.instance == headless);
+}
+
+/// A file of its own for one test, in the system's folder for such files.
+fn temporary(name: &str) -> PathBuf {
+    let folder = format!("soulrend-{name}-{}", std::process::id());
+    std::env::temp_dir().join(folder).join("replay.ron")
+}
+
+/// Plays as a window would, for 150 frames at uneven frame times, and ends in a
+/// tick with a dash.
+fn play_by_hand(runtime: &mut Runtime) -> String {
+    let GameState::InGame(state) = &mut runtime.current_state else {
+        panic!("play hasn't started");
+    };
+    let start = state.instance.player.creature.movement.position;
+    for number in 0..150 {
+        let mut inputs = match number {
+            0..30 => holding(&[Key::D]),
+            // With A and D nothing is asked for.
+            30..40 => holding(&[Key::A, Key::D]),
+            40..80 => holding(&[Key::W, Key::D]),
+            80..100 => holding(&[Key::S]),
+            _ => holding(&[Key::A]),
+        };
+        if number == 40 {
+            inputs.keys_pressed.insert(Key::W);
+        }
+        // Two dashes and a tap on W, with the key up again by the next frame.
+        // These frames are too short to have a tick each time.
+        if [21, 61].contains(&number) {
+            inputs.keys_pressed.insert(Key::R);
+        }
+        if number == 121 {
+            inputs.keys_pressed.insert(Key::W);
+        }
+        let times = [1.0 / 144.0, 1.0 / 240.0, 1.0 / 30.0, 1.0 / 60.0, 0.2];
+        frame(state, &inputs, times[number % 5]);
+    }
+    let last = pressing(Key::R);
+    frame(state, &last, 1.0 / 60.0);
+    assert!(state.instance.player.actions.dash);
+    let end = state.instance.player.creature.movement.position;
+    assert!((end - start).length() > 1.0);
+    replay::digest(&state.instance)
+}
+
+/// The file is played as `--headless --script` does. Its own test runs the
+/// program (`game/crates/game/tests/headless.rs`).
+#[test]
+fn a_recording_plays_back_to_the_same_state() {
+    assets::init();
+    for scene in [None, test_scenes::get("gap"), test_scenes::get("flat")] {
+        let mut runtime = Runtime {
+            recording: true,
+            ..Runtime::new()
+        };
+        runtime.start(scene);
+        let end = play_by_hand(&mut runtime);
+        runtime.open_instance_manager();
+        let replay = runtime.finished.take().unwrap();
+        let path = temporary("recording");
+        replay.save(&path).unwrap();
+        let text = fs::read_to_string(&path).unwrap();
+        fs::remove_dir_all(path.parent().unwrap()).unwrap();
+        assert_eq!(text.matches("dash: true").count(), 3, "{text}");
+        assert!(text.matches("jump: true").count() >= 2, "{text}");
+        assert!(text.contains(&end));
+
+        let mut playback = Playback::of(&text);
+        let mut instance = playback.instance();
+        while instance.tick < playback.end() {
+            playback.step(&mut instance);
+        }
+        assert_eq!(replay::digest(&instance), end);
+        assert_eq!(playback.take_mismatch(), None);
+    }
+}
+
+/// The owner's choice (docs/spec/debug-tools.md#recording-one).
+#[test]
+fn the_last_instance_played_replaces_the_file() {
+    assets::init();
+    let path = temporary("second");
+    // As before the window opens. It makes the folder.
+    replay::check_writable(&path).unwrap();
+    let mut runtime = Runtime {
+        recording: true,
+        ..Runtime::new()
+    };
+    for ticks in [50, 3] {
+        runtime.start(None);
+        let GameState::InGame(state) = &mut runtime.current_state else {
+            panic!("play hasn't started");
+        };
+        for tick in 0..ticks {
+            let keys: &[Key] = if tick % 2 == 0 { &[Key::D] } else { &[] };
+            frame(state, &holding(keys), 1.0 / 60.0);
+        }
+        runtime.open_instance_manager();
+        runtime.finished.take().unwrap().save(&path).unwrap();
+        // The check leaves a recording that is there alone.
+        replay::check_writable(&path).unwrap();
+        assert_eq!(Playback::load(&path, None).unwrap().end(), ticks);
+    }
+    // A folder can't be replaced by a file.
+    let folder = path.parent().unwrap();
+    let message = replay::check_writable(folder).unwrap_err();
+    assert!(
+        message.starts_with("Replay Error: Could not write"),
+        "{message}"
+    );
+    fs::remove_dir_all(folder).unwrap();
+}
+
+/// A tick that panics is the one a recording is wanted for.
+#[test]
+fn a_tick_that_panicked_is_in_the_recording() {
+    assets::init();
+    let mut recording = Recording::new(None);
+    recording.tick(&Actions::new());
+    let replay = recording.finish(&Instance::new());
+    assert_eq!(replay.ticks(), 1);
+}
+
+/// Leaving a menu or a game that isn't recorded gives nothing to save.
+#[test]
+fn only_a_recorded_instance_is_finished() {
+    assets::init();
+    let mut runtime = Runtime::new();
+    runtime.open_instance_manager();
+    assert!(runtime.finished.is_none());
+    runtime.start(None);
+    runtime.open_instance_manager();
+    assert!(runtime.finished.is_none());
 }
 
 /// A frame of no time draws the instance exactly as it is, as a headless run

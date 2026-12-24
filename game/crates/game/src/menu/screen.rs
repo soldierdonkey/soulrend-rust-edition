@@ -9,7 +9,7 @@ use sim::rect::Rect;
 
 use crate::menu::layout::{window_position, window_rect};
 use crate::runtime::{Inputs, Runtime};
-use crate::state::GameState::{self, InGame};
+use crate::state::GameState::InGame;
 
 impl Runtime {
     pub fn render_screen(
@@ -68,7 +68,7 @@ impl Runtime {
     pub fn process_ui_action(&mut self, canvas: &mut Canvas, input: &[UiAction], mouse: Vec2) {
         input.iter().for_each(|action| match action {
             UiAction::EnterInstanceManager => {
-                self.current_state = GameState::InstanceManager;
+                self.open_instance_manager();
             }
             UiAction::SwitchItemWithMouse(slot) => {
                 println!("Item Switch Request Caught with binding: {:?}", slot);
