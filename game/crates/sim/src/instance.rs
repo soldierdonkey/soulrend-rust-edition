@@ -10,6 +10,8 @@ use crate::world::World;
 pub struct Instance {
     pub player: Player,
     pub environment: Environment,
+    /// How many times it has been stepped.
+    pub tick: u64,
 }
 
 impl Instance {
@@ -36,6 +38,7 @@ impl Instance {
         Self {
             player,
             environment,
+            tick: 0,
         }
     }
 

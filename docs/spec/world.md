@@ -12,7 +12,7 @@ The world is the hierarchy from an instance down to its tiles, and the generator
 
 ## Model
 
-- **`Instance`** (`sim`): one playthrough: `player: Player` and `environment: Environment`. It holds everything the simulation changes, and nothing that is only for drawing.
+- **`Instance`** (`sim`): one playthrough: `player: Player`, `environment: Environment`, and `tick`, how many [ticks](main-loop.md#the-tick) it has been stepped. It holds everything the simulation changes, and nothing that is only for drawing.
 - **`Environment`** (`sim`): an instance's `worlds`.
 - **`World`** (`sim`): a dimension: `name`, `description`, `scenes`.
 - **`Scene`** (`sim`): `scene_id`, `name`, `description`, `starts` (unused), `tiles: SceneMap`.

@@ -52,9 +52,11 @@ stateDiagram-v2
 
 Leaving `InGame` drops the instance: nothing is saved.
 
-### The tick (planned)
+### The tick
 
-The simulation will step 60 times a second, each step 1/60 s long, apart from drawing. Drawing goes between the last two ticks, so motion is smooth at any frame rate ([main-loop-fixed-tick](../todo/main-loop-fixed-tick.md)).
+`sim::step(instance, actions)` is one tick: it moves an `Instance` on by `TICK_TIME`, a 60th of a second. It reads no clock and nothing random, so the same instance and `Actions` always give the same result. The `Actions` it was given stay in `Player::actions`, and `Instance::tick` counts the ticks.
+
+Not built yet: play still steps once a frame, by the frame time. The simulation will step 60 times a second, apart from drawing. Drawing goes between the last two ticks, so motion is smooth at any frame rate ([main-loop-fixed-tick](../todo/main-loop-fixed-tick.md)).
 
 ### Window and input
 
@@ -75,6 +77,7 @@ When the window loses focus, every key and the mouse button are let go, and that
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
+| `TICK_TIME` | `game/crates/sim/src/step.rs` | How long one tick is | s |
 | `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `game/crates/data/src/consts.rs` | The canvas size | canvas pixels |
 
 ## Edge cases

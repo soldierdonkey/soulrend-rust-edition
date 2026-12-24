@@ -4,13 +4,13 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 
 - **Feature:** `main-loop` ([doc](../features/main-loop.md))
 - **Added:** 2026-12-22
-- **Progress:** 2/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 3/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** the same actions give the same positions at any frame rate, a test shows it, and play looks as smooth as before.
 
 ## Steps
 
 - [x] Settle the tick rate: 60 Hz (the Tick row in [decisions](../decisions.md#decisions)).
-- [ ] Add `sim::step`: one tick over a simulation state in `sim` (the player and the environment), given `Actions`. Move that state out of `InGameState`, which keeps it as a field.
+- [x] Add `sim::step`: one tick over a simulation state in `sim` (the player and the environment), given `Actions`. Move that state out of `InGameState`, which keeps it as a field.
 - [x] Move the making of a new instance out of `instance_creator` into `sim`, so the menu and a headless run make the same one.
 - [ ] Split `in_game` into reading input, stepping, and drawing.
 - [ ] Run ticks from an accumulator in the main loop. Cap the ticks in one frame and drop the rest, so a stall doesn't snowball.
@@ -22,7 +22,7 @@ Step the simulation at a fixed rate and separate it from input and drawing. Toda
 
 ## Files
 
-- `game/crates/sim/src/step.rs` (new)
+- `game/crates/sim/src/step.rs`, `game/crates/sim/src/step/tests.rs`
 - `game/crates/sim/src/instance.rs`, `game/crates/sim/src/instance/tests.rs`
 - `game/crates/sim/src/environment.rs`, `game/crates/sim/src/creature.rs`
 - `game/crates/game/src/app.rs`, `game/crates/game/src/frame.rs`, `game/crates/game/src/state.rs`, `game/crates/game/src/in_game.rs`
@@ -38,6 +38,9 @@ Neither blocks a step: each is built as recommended.
 
 ## Notes
 
+- 2026-12-23: Inferred: `Instance` counts its ticks (mirrors the state dump in [headless-render](../spec/headless-render.md), which prints the tick).
+- 2026-12-23: Inferred: `TICK_TIME` is in `game/crates/sim/src/step.rs`, not `consts.rs` (mirrors rule 9: `consts.rs` is for sizes, and movement's numbers are in `sim` beside their use).
+- 2026-12-23: Inferred: `Movement`, `Creature` and `KinematicsData` still take the length of the step as `dt` (mirrors `game/crates/sim/src/kinematics/tests.rs`, which steps at several lengths). In play it will always be `TICK_TIME`.
 - 2026-12-23: Inferred: the simulation state is `sim::instance::Instance` (mirrors the term in [docs/README.md](../README.md#terms)), in a file of its own (mirrors `game/crates/sim/src/world.rs`). It derives `PartialEq` all the way down, so tests can compare two.
 - 2026-12-23: Inferred: the axe in the head slot is part of a new instance (mirrors what `instance_creator` did).
 - 2026-12-23: Inferred: a new instance's player is posed standing by `Creature::stand` (mirrors the first frame of play so far, which always followed an update). With ticks, a frame can be drawn before the first one.

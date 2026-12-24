@@ -24,7 +24,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Content | Data files under `game/assets/`, embedded in the binary, keyed `namespace:path` ([data](spec/data.md#keys)) |
 | Content format | RON. New files are RON, and an old JSON file is converted when it is next edited (2026-12-22) ([data](spec/data.md#from-json-to-ron)) |
 | Inventory | 9 hotbar slots, 18 inventory slots, 4 armour slots and the mouse slot ([items](spec/items.md#the-inventory)) |
-| Tick | The simulation steps at a fixed 60 Hz (2026-12-22) ([main-loop](spec/main-loop.md#the-tick-planned)) |
+| Tick | The simulation steps at a fixed 60 Hz (2026-12-22) ([main-loop](spec/main-loop.md#the-tick)) |
 | 2D drawing | Our own small 2D layer in `render`, on wgpu (2026-12-22) ([rendering](spec/rendering.md#the-2d-layer)) |
 | Window and input | winit (2026-12-22) ([main-loop](spec/main-loop.md#window-and-input)) |
 | Text | fontdue makes the letters, and our 2D layer draws them (2026-12-22) ([rendering](spec/rendering.md#the-font)) |

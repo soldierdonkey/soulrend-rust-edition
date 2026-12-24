@@ -12,6 +12,9 @@ pub mod movement;
 pub mod player;
 pub mod rect;
 pub mod scene;
+pub mod step;
 pub mod terrain;
 pub mod tile;
 pub mod world;
+
+pub use step::step;

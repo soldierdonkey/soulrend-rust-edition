@@ -16,6 +16,8 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 - `game/crates/game/src/runtime/tests.rs`: tests of window positions on the canvas
 - `game/crates/game/src/state.rs`: `GameState` and `InGameState`
 - `game/crates/game/src/in_game.rs`: one frame of play: input, movement, drawing
+- `game/crates/sim/src/step.rs`: `sim::step`, one tick of the simulation, and `TICK_TIME`
+- `game/crates/sim/src/step/tests.rs`: its tests
 - `game/crates/game/src/controls.rs`: `Inputs` into `Actions`
 - `game/crates/game/src/controls/tests.rs`: its tests
 
@@ -33,7 +35,9 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Config / tunables
 
-None.
+| Key | File | Default | Effect |
+| --- | --- | --- | --- |
+| `TICK_TIME` | `game/crates/sim/src/step.rs` | 1/60 s | How long one tick is |
 
 ## Tests
 
@@ -41,11 +45,13 @@ None.
 - `controls/tests.rs`: which keys give which `Actions`.
 - `input_state/tests.rs`: presses, repeats, taps between two frames, losing focus, and a resize with the mouse still.
 - `frame/tests.rs`: every state draws with no window; the main menu's background reaches the corners; how high the instance manager's prompts are; the play button's place, its looks and its click; Space and Escape through the states; walking by the frame time; where a tile is drawn; that the player is drawn in play; the inventory screen's axe and its tooltip; and the canvas upright between black bars. They need a GPU or a software graphics driver.
+- `game/crates/sim/src/step/tests.rs`: 600 ticks twice give equal states, one different tick doesn't, and a step moves the player by one tick.
 - `app/tests.rs`: the frame time.
 - By hand, with `cargo run`: the window itself, the click that brings it forward on macOS, when `App` starts a frame, closing, and the real keyboard and mouse.
 
 ## Changes
 
+- 2026-12-23: added `sim::step`, one tick over an `Instance`. The game doesn't call it yet.
 - 2026-12-23: `InGameState` holds an `Instance` ([world](world.md)) in place of a `Player` and an `Environment`. Behaviour is unchanged.
 - 2026-12-23: `main` parses the command line before anything else ([headless-render](headless-render.md)).
 - 2026-12-23: on macOS, a click that brings the window forward no longer presses what is under the mouse. It didn't with macroquad either.
