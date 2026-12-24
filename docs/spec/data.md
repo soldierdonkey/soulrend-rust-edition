@@ -31,7 +31,7 @@ In RON, an optional field is written as its plain value, without `Some(...)` (th
 
 ### Which registry
 
-The extension decides first: `png` is a sprite (made in `render`), `wav` and `ogg` a sound, `lang` a language file. A data file (`json` or `ron`) goes by its type folder, and each registry accepts several spellings, listed in `declare_registries!` in `game/crates/data/src/assets.rs`. A data file in a folder that no registry lists is skipped without a message, as `pose/` is today.
+The extension decides first: `png` is a sprite (made in `render`), `wav` and `ogg` a sound, `lang` a language file. A data file (`json` or `ron`) goes by its type folder, and each registry accepts several spellings, listed in `declare_registries!` in `game/crates/data/src/assets.rs`. A data file in a folder that no registry lists is skipped without a message.
 
 ### After parsing
 

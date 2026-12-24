@@ -4,7 +4,7 @@ Finish the kinematics rework that the last commits before the restructure began.
 
 - **Feature:** `kinematics` ([doc](../features/kinematics.md))
 - **Added:** 2026-12-22
-- **Progress:** 12/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 13/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** creating an instance starts play, and the player is drawn as a body that walks.
 
 ## Decisions
@@ -50,7 +50,7 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 - [x] Draw the torso, the head on top of it, the segments, and the joints over them, in `draw_player`. It takes the body from the creature's `kinematics_id`.
 - [x] Make the player twice as large, hitbox and body, 1 x 2 blocks: its files in `game/assets/soulrend/`, the walk's lengths with them, and the tests and docs that give its sizes.
 - [x] Raise the hips, shorten the torso and set `walk_speed` to 0.4: the legs in `limbs/test/`, `torso/test.ron` and `legs/test.ron`, with the tests and docs that give their numbers.
-- [ ] Delete `kinematics.rs.disabled`, `game/assets/soulrend/pose/` and `game/assets/test/demo/`, and say in the docs which commit has what they held.
+- [x] Delete `kinematics.rs.disabled`, `game/assets/soulrend/pose/` and `game/assets/test/demo/`, and say in the docs [which commit has what they held](../spec/kinematics.md#the-version-before-the-rework).
 - [ ] Checked in the running game.
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 
@@ -59,7 +59,8 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 - `game/Cargo.toml`, `game/crates/data/Cargo.toml` (`ron`)
 - `game/crates/data/src/assets.rs`: the loader, the head's registry, `KNOWN_BROKEN`
 - `game/crates/data/src/kinematics.rs`
-- `game/crates/sim/src/kinematics.rs`, `game/crates/sim/src/kinematics/tests.rs`, `game/crates/sim/src/kinematics.rs.disabled`
+- `game/crates/sim/src/kinematics.rs`, `game/crates/sim/src/kinematics/tests.rs`
+- `game/crates/sim/src/helper.rs`
 - `game/crates/sim/src/creature.rs`, `game/crates/sim/src/creature/tests.rs`, `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/tests.rs`, `game/crates/game/src/in_game.rs`, `game/crates/sim/src/movement.rs`, `game/crates/sim/src/movement/tests.rs`
 - `game/crates/render/src/player.rs`, `game/crates/render/src/player/tests.rs`, `game/crates/render/src/scene.rs`
 - `game/crates/game/src/frame/tests.rs`

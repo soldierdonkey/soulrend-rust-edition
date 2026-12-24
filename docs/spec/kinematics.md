@@ -146,8 +146,6 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 
 `Movement::new` takes the body's size from `width` and `height`. `KinematicsData::new` reads the keys of the leg set, the arm pairs, the limbs and their parts, and `walk_speed`. `KinematicsData::update` reads the leg set's numbers, the legs' `connection_point`, the `length` of segments and feet, and `balance`. `draw_player` reads the torso and the head, and every part's sizes and `sprite`. Nothing uses the weights yet.
 
-The version before the rework, with a planted foot and a sliding foot, is kept as comments in `game/crates/sim/src/kinematics.rs.disabled`. It isn't compiled.
-
 ## Interfaces
 
 - **Reads:** the registries ([data](data.md)), in `KinematicsData::new`, which `Creature::new` calls, and in `KinematicsData::update`.
@@ -175,8 +173,6 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 - **A knee can go below the ground** if the leg is long for the height of its hip, and it is then drawn over the tiles. The player's can't: with a thigh straight down, the lowest corner of the knee's sprite is at most 83 canvas pixels below the hip, and the ground is 102 below it.
 - **A long frame** can pass several landings in one update.
 - **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A torso, head or sprite that isn't registered makes `draw_player` panic the first time the body is drawn.
-- **`game/assets/test/demo/kinematics/main.json`** is never loaded: its type folder is `demo`. It would not parse either: it has no `other_limbs`.
-- **`game/assets/soulrend/pose/`** holds poses for the old version. No registry reads them.
 
 ## Deferred
 
@@ -187,3 +183,13 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 The player covers 2.8 blocks in one `walk_speed`. To stay planted until the next one lands, a foot would have to reach 1.4 blocks to each side, and the leg reaches 0.65 along the ground. So a foot has to slide, step faster, or leave the ground early. Leaving early keeps both the player's speed and `walk_speed`, and a gripping foot never slides.
 
 The player's `stride` of 1.2 takes 0.6 blocks to each side, close to all the leg reaches. It makes the steps long, and still leaves the knee a little bent as the foot lands.
+
+### The version before the rework
+
+It was deleted once the player was drawn, since nothing used it. It had three things that today's version doesn't:
+
+- blending between poses (`transition_to`), with a standing, a walking and a prone pose;
+- knockback on the head, the torso or a single limb (`apply_impulse_force`);
+- finding which part a point hits (`find_intersecting_segment`).
+
+Commit `217a0bf` still has it, commented out: `git show 217a0bf:game/crates/sim/src/kinematics.rs.disabled`. The poses are in `game/assets/soulrend/pose/` there (`standing.json`, `walking.json` and `prone.json`), and a body that never loaded is `game/assets/test/demo/kinematics/main.json`.

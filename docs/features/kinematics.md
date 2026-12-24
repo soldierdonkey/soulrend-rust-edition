@@ -10,10 +10,9 @@ A creature's body as segments and joints. A creature's limbs are built from its 
 - `game/crates/sim/src/kinematics/tests.rs`: their tests
 - `game/crates/sim/src/creature.rs`: `Creature::update`, which sets `facing` and poses the limbs
 - `game/crates/sim/src/creature/tests.rs`: its tests
-- `game/crates/sim/src/kinematics.rs.disabled`: the version before the rework, commented out and not compiled
 - `game/assets/soulrend/kinematics/`: the player's body, `soulrend:test`
 - `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/`: its parts
-- `game/assets/soulrend/pose/`, `game/assets/test/demo/`, `game/assets/test/limbs/`: old poses, an unloaded body, and limb textures
+- `game/assets/test/limbs/`: limb textures
 
 The drawing is in [rendering](rendering.md#files)'s `player.rs`.
 
@@ -86,6 +85,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-23: deleted the version before the rework, its poses and a body that never loaded. What it had, and where to find it, is in [the spec](../spec/kinematics.md#the-version-before-the-rework). Nothing a player sees changed, so it wasn't checked in the running game.
 - 2026-12-23: the player's hips are higher and its torso shorter from below, so it stands straighter, and `walk_speed` is 0.4 s. The legs keep their length and `stride`; the knees no longer go below the ground. Looked at in frames saved with no window, in a scratch copy: the first frame of play, standing, running and stopping both ways, a turn, a jump and its landing. Not checked in the running game.
 - 2026-12-23: the player is twice as large, 1 x 2 blocks. Every size in blocks doubled, and `stride` and `step_height` with them; fractions of the hitbox, times and weights stay. Looked at in frames saved with no window, in a scratch copy: the first frame of play, standing, walking and stopping both ways, a jump and its landing. Not checked in the running game.
 - 2026-12-23: `draw_player` draws the player's body. Added `KinematicsData::limbs`, `Segment::end`, and `blueprint` on `Limb` and `Segment`. Looked at in frames saved with no window, in a scratch copy: standing, walking and stopping both ways, a jump and its landing. Not checked in the running game.

@@ -65,9 +65,8 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | kinematics | `game/crates/data/src/kinematics.rs`, `game/crates/data/src/kinematics/tests.rs` | The registry types and their tests |
 | kinematics | `game/crates/sim/src/kinematics.rs`, `game/crates/sim/src/kinematics/tests.rs` | The per-creature state, the limb solver, the walk, and their tests |
 | kinematics | `game/crates/sim/src/creature/tests.rs` | A whole creature's walk, facing and arms |
-| kinematics | `game/crates/sim/src/kinematics.rs.disabled` | The version before the rework, commented out and not compiled |
 | kinematics | `game/assets/soulrend/kinematics/`, `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/` | The player's body and its parts |
-| kinematics | `game/assets/soulrend/pose/`, `game/assets/test/demo/`, `game/assets/test/limbs/` | Old poses, an unloaded body, limb textures |
+| kinematics | `game/assets/test/limbs/` | Limb textures |
 | items | `game/crates/data/src/items.rs` | `ItemRegistryData` and `ItemType` |
 | items | `game/crates/data/src/items/affixes.rs`, `game/crates/data/src/items/armor.rs`, `game/crates/data/src/items/rarity.rs`, `game/crates/data/src/items/weapons.rs` | Affixes, armour, rarity, and weapons with their moves |
 | items | `game/crates/sim/src/item.rs` | `Item`, one held item |
