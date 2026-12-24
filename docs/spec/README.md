@@ -15,7 +15,7 @@ A spec file describes what is built. A part that isn't built yet is marked **(pl
 - Foundations: [architecture](architecture.md) (the crates), [main-loop](main-loop.md) (the frame and the game states), [data](data.md) (assets and registries)
 - Simulation: [movement](movement.md), [world](world.md), [kinematics](kinematics.md), [items](items.md)
 - Presentation: [rendering](rendering.md), [menus](menus.md)
-- Tooling: [headless-render](headless-render.md), [debug-tools](debug-tools.md) (both planned)
+- Tooling: [headless-render](headless-render.md), [debug-tools](debug-tools.md) (both partly planned)
 
 Read architecture, main-loop and data first.
 

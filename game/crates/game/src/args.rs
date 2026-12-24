@@ -11,13 +11,22 @@ Usage: game [OPTIONS]
 With no options, the game opens fullscreen.
 
 Options:
+  --help          Print this and exit.
   --check assets  List what is wrong with the asset files, one problem a line, and exit.
-                  The exit code is 1 if there are any, and 0 if not. Opens no window.";
+                  The exit code is 1 if there are any, and 0 if not. Opens no window.
+  --headless      Run the simulation with no window, print the state it ends in, and exit.
+  --ticks N       How many ticks to run, 60 a second. The default is 60. Needs --headless.";
 
 /// What the command line asks for. The default is to open the game.
 #[derive(Debug, Default, PartialEq)]
 pub struct Args {
+    /// Print the usage. The rest of the command line isn't read.
+    pub help: bool,
     pub check: Option<Check>,
+    /// Run with no window.
+    pub headless: bool,
+    /// `None` if it wasn't given.
+    pub ticks: Option<u32>,
 }
 
 /// Something to check in place of running the game.
@@ -39,22 +48,61 @@ impl fmt::Display for ArgsError {
 impl Args {
     /// `args` leaves out the program's own name.
     pub fn parse(args: impl IntoIterator<Item = String>) -> Result<Self, ArgsError> {
+        let args: Vec<String> = args.into_iter().collect();
+        if args.iter().any(|arg| arg == "--help") {
+            return Ok(Self {
+                help: true,
+                ..Self::default()
+            });
+        }
         let mut args = args.into_iter();
         let mut parsed = Self::default();
         while let Some(option) = args.next() {
             match option.as_str() {
                 "--check" => parsed.check = Some(check(&value(&option, &mut args)?)?),
+                "--headless" => parsed.headless = true,
+                "--ticks" => {
+                    parsed.ticks = Some(whole_number(&option, &value(&option, &mut args)?)?)
+                }
                 _ => return Err(ArgsError(format!("Unknown option '{option}'."))),
             }
         }
+        parsed.check_together()?;
         Ok(parsed)
+    }
+
+    /// Options that are each right can still be wrong together. Any that is
+    /// ignored without `--headless` would open the game's window by surprise.
+    fn check_together(&self) -> Result<(), ArgsError> {
+        if self.headless && self.check.is_some() {
+            return Err(ArgsError(
+                "'--check' and '--headless' can't be used together.".to_string(),
+            ));
+        }
+        let headless_only = [("--ticks", self.ticks.is_some())];
+        for (option, given) in headless_only {
+            if given && !self.headless {
+                return Err(ArgsError(format!("'{option}' needs '--headless'.")));
+            }
+        }
+        Ok(())
     }
 }
 
-/// The argument after `option`.
+/// The argument after `option`. Another option there means it was left out.
 fn value(option: &str, args: &mut impl Iterator<Item = String>) -> Result<String, ArgsError> {
     args.next()
+        .filter(|value| !value.starts_with("--"))
         .ok_or_else(|| ArgsError(format!("'{option}' needs a value.")))
+}
+
+fn whole_number(option: &str, value: &str) -> Result<u32, ArgsError> {
+    value.parse().map_err(|_| {
+        ArgsError(format!(
+            "'{option}' can't be '{value}': it is a whole number from 0 to {}.",
+            u32::MAX
+        ))
+    })
 }
 
 fn check(name: &str) -> Result<Check, ArgsError> {

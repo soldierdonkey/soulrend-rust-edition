@@ -27,6 +27,7 @@ None.
 
 ## Changes
 
+- 2026-12-23: `game` depends on `ron` and `serde`, already in the workspace, to print a headless run's state. No version in `game/Cargo.lock` changed.
 - 2026-12-23: the script looks for wgpu, winit and `raw-window-handle` in `data` and `sim`, in place of macroquad and miniquad. It now also sees dependencies for other systems and optional ones. By hand: in a scratch copy, it caught each of them added to either crate, and wgpu's parts `wgpu-core` and `wgpu-hal`.
 - 2026-12-23: macroquad is gone from the manifests, and 14 packages from `game/Cargo.lock`. No other version changed; `glam` stays at 0.27. macroquad had turned on `glam`'s `scalar-math`, which is now off. It doesn't affect `Vec2`, the only `glam` type in use: a scratch test of 20,000 movement steps gave the same bits before and after.
 - 2026-12-23: `game` depends on winit 0.30. No version already in `game/Cargo.lock` changed. No code uses macroquad any more, but it is still in the manifests.

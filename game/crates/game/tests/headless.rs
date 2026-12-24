@@ -1,0 +1,114 @@
+//! Runs the game's own program with no window.
+//!
+//! Every command line here has `--headless` or `--help`. One with neither can
+//! open the game fullscreen if its parsing breaks: test those in `args/tests.rs`.
+
+use std::process::{Command, Output};
+
+use serde::Deserialize;
+
+/// A state dump, as a program that reads one would write it.
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct State {
+    scene: String,
+    tick: u64,
+    digest: String,
+    creatures: Vec<Creature>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(deny_unknown_fields)]
+struct Creature {
+    name: String,
+    position: Vec2,
+    velocity: Vec2,
+    is_grounded: bool,
+}
+
+#[derive(Debug, Deserialize, PartialEq)]
+struct Vec2 {
+    x: f32,
+    y: f32,
+}
+
+/// With no display to find, on the systems that name theirs in a variable.
+fn game(args: &[&str]) -> Output {
+    assert!(args.contains(&"--headless") || args.contains(&"--help"));
+    Command::new(env!("CARGO_BIN_EXE_game"))
+        .args(args)
+        .env_remove("DISPLAY")
+        .env_remove("WAYLAND_DISPLAY")
+        .output()
+        .unwrap()
+}
+
+fn text(bytes: &[u8]) -> &str {
+    std::str::from_utf8(bytes).unwrap()
+}
+
+/// The state on each line of a run that works.
+fn states(args: &[&str]) -> Vec<State> {
+    let output = game(args);
+    let stderr = text(&output.stderr);
+    assert_eq!(output.status.code(), Some(0), "{args:?}: {stderr}");
+    let lines = text(&output.stdout).lines();
+    lines.map(|line| ron::from_str(line).unwrap()).collect()
+}
+
+#[test]
+fn a_run_is_60_ticks_unless_it_is_told() {
+    for (args, tick) in [
+        (&["--headless"][..], 60),
+        (&["--headless", "--ticks", "7"], 7),
+    ] {
+        let states = states(args);
+        assert_eq!(states.len(), 1);
+        assert_eq!(states[0].tick, tick);
+    }
+}
+
+#[test]
+fn the_player_stands_where_it_started() {
+    let start = states(&["--headless", "--ticks", "0"]).remove(0);
+    let state = states(&["--headless", "--ticks", "120"]).remove(0);
+    assert_eq!(state.scene, "first_scene");
+    assert_eq!(state.digest.len(), 16);
+    assert_eq!(state.creatures.len(), 1);
+    let player = &state.creatures[0];
+    assert_eq!(player.name, "Player");
+    assert_eq!(player.position, start.creatures[0].position);
+    assert_eq!(player.velocity, Vec2 { x: 0.0, y: 0.0 });
+    assert!(player.is_grounded);
+}
+
+#[test]
+fn the_same_run_prints_the_same() {
+    let run = || game(&["--headless", "--ticks", "120"]).stdout;
+    assert_eq!(text(&run()), text(&run()));
+}
+
+#[test]
+fn help_goes_to_stdout() {
+    let output = game(&["--help"]);
+    assert_eq!(output.status.code(), Some(0));
+    assert!(text(&output.stdout).starts_with("Usage: game"));
+    assert_eq!(text(&output.stderr), "");
+}
+
+#[test]
+fn a_bad_command_line_exits_2_with_the_usage_on_stderr() {
+    let cases: [&[&str]; 5] = [
+        &["--headless", "--nonsense"],
+        &["--headless", "--ticks"],
+        &["--headless", "--ticks", "-1"],
+        &["--headless", "--ticks", "many"],
+        &["--headless", "--check", "assets"],
+    ];
+    for args in cases {
+        let output = game(args);
+        assert_eq!(output.status.code(), Some(2), "{args:?}");
+        assert_eq!(text(&output.stdout), "", "{args:?}");
+        assert!(text(&output.stderr).contains("\n\nUsage: game"), "{args:?}");
+    }
+}

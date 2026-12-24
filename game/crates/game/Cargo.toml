@@ -13,4 +13,6 @@ data.workspace = true
 sim.workspace = true
 render.workspace = true
 glam.workspace = true
+ron.workspace = true
+serde.workspace = true
 winit.workspace = true

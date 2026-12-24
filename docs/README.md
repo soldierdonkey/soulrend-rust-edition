@@ -49,6 +49,6 @@ One row per feature. Name = doc filename = CHANGELOG and commit prefix. Paths an
 | items | [features/items.md](features/items.md) | `game/crates/data/src/items/`, `game/crates/sim/src/player/inventory.rs` |
 | menus | [features/menus.md](features/menus.md) | `game/crates/game/src/menu/`, `game/crates/data/src/ui.rs` |
 | rendering | [features/rendering.md](features/rendering.md) | `game/crates/render/` |
-| headless-render | [features/headless-render.md](features/headless-render.md) | `game/crates/game/src/args.rs` |
+| headless-render | [features/headless-render.md](features/headless-render.md) | `game/crates/game/src/headless.rs`, `game/crates/game/src/args.rs` |
 
 Not built yet, so no feature doc: [debug-tools](spec/debug-tools.md). It gets its feature doc and a row here in the commit that builds its first part.

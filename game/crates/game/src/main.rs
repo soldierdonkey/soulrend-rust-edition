@@ -10,6 +10,7 @@ mod args;
 mod config;
 mod controls;
 mod frame;
+mod headless;
 mod in_game;
 mod input_state;
 mod menu;
@@ -30,9 +31,28 @@ fn main() -> ExitCode {
             return ExitCode::from(BAD_COMMAND_LINE);
         }
     };
-    match args.check {
-        Some(Check::Assets) => report_assets(),
-        None => open_game(),
+    if args.help {
+        println!("{USAGE}");
+        return ExitCode::SUCCESS;
+    }
+    if let Some(Check::Assets) = args.check {
+        return report_assets();
+    }
+
+    for error in assets::init() {
+        eprintln!("{error}");
+    }
+    let result = if args.headless {
+        headless::run(&args)
+    } else {
+        app::run()
+    };
+    match result {
+        Ok(()) => ExitCode::SUCCESS,
+        Err(message) => {
+            eprintln!("{message}");
+            ExitCode::FAILURE
+        }
     }
 }
 
@@ -47,18 +67,5 @@ fn report_assets() -> ExitCode {
         ExitCode::SUCCESS
     } else {
         ExitCode::FAILURE
-    }
-}
-
-fn open_game() -> ExitCode {
-    for error in assets::init() {
-        eprintln!("{error}");
-    }
-    match app::run() {
-        Ok(()) => ExitCode::SUCCESS,
-        Err(message) => {
-            eprintln!("{message}");
-            ExitCode::FAILURE
-        }
     }
 }

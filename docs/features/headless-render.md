@@ -6,6 +6,9 @@ Runs parts of the game from the command line with no player. Behaviour and what 
 
 - `game/crates/game/src/args.rs`: `Args`, the parsed command line, and `USAGE`
 - `game/crates/game/src/args/tests.rs`: its tests
+- `game/crates/game/src/headless.rs`: `run`, a run with no window, and the state dump
+- `game/crates/game/src/headless/tests.rs`: its tests
+- `game/crates/game/tests/headless.rs`: tests that run the program itself
 - `game/crates/sim/src/digest.rs`: `Instance::digest`, a hash of the simulation's state
 - `game/crates/sim/src/digest/tests.rs`: its tests
 - `game/crates/game/src/main.rs`: what each command line starts, and the exit codes (it belongs to [main-loop](main-loop.md))
@@ -16,26 +19,39 @@ Runs parts of the game from the command line with no player. Behaviour and what 
 
 With `--check assets`, `main` prints what `data::check::check_assets` finds ([data](data.md)) and never calls `app::run`.
 
-To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`, and a line to `USAGE`.
+With `--headless`, `main` parses the assets and calls `headless::run`, which never touches winit or wgpu. It makes an `Instance` ([world](world.md)), and `simulate` steps it and writes a `StateDump` ([its fields](../spec/headless-render.md#the-state-dump)). `simulate` writes to any `Write`, so a test can read what it wrote.
+
+```
+$ cargo run -q -- --headless --ticks 120 2>/dev/null
+(scene:"first_scene",tick:120,digest:"27b7a2bd47c8a7f5",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true)])
+```
+
+To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`, and a line to `USAGE`. If it only works with `--headless`, add it to the list in `Args::check_together`.
 
 `Instance::digest` hashes the state, so two runs can be compared by one number ([the digest](../spec/headless-render.md#the-digest)). It names every field of an `Instance`, its scenes and their tiles, so a new field doesn't compile until it is written or left out. The player goes in as its `Debug` text, so a new field there is covered by itself.
 
 ## Config / tunables
 
-None.
+| Key | File | Default | Effect |
+| --- | --- | --- | --- |
+| `DEFAULT_TICKS` | `game/crates/game/src/headless.rs` | 60 | How many ticks a headless run has without `--ticks` |
 
 ## Tests
 
-- `args/tests.rs`: the default, `--check assets`, and the message for each kind of bad command line.
+- `args/tests.rs`: the default, each option, and the message for each kind of bad command line.
+- `headless/tests.rs`: that a run writes one line, and that a closed output is an error, not a panic.
+- `game/crates/game/tests/headless.rs`, on the program itself: the exit codes 0 and 2, what goes to stdout and to stderr, that a dump can be parsed, that two runs print the same, and that the player stands on the ground.
 - `game/crates/sim/src/digest/tests.rs`: the hash's published values, equal runs, and one change to each part of the state.
-- By hand: the exit codes, with `cargo run -- --check assets` and bad command lines.
+- By hand: the exit codes of `cargo run -- --check assets`.
 
 ## Changes
 
-- 2026-12-23: added `Instance::digest`. Nothing calls it yet.
+- 2026-12-23: added `--headless`, `--ticks` and `--help`. Two options that don't go together are an error, and so is an option where another's value should be.
+- 2026-12-23: added `Instance::digest`.
 - 2026-12-23: created, with `args.rs` and `--check assets`.
 
 ## Gotchas
 
 - Never save a state's digest in a test or a file: a new field, or another system, changes it. Compare two runs.
-- A command line with no options opens the game fullscreen.
+- A command line with no options opens the game fullscreen. So a test that runs the program always passes `--headless` or `--help`, and what happens without them is tested in `args/tests.rs`.
+- Every headless run has one line on stderr from `generate_hills`.
