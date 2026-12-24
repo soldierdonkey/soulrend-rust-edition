@@ -14,11 +14,11 @@ Settled on 2026-12-23. Change them here if the plan changes.
 | Topic | Decision |
 | --- | --- |
 | Keeping up with the walk | A run: a foot grips, then both are off the ground until the next landing. The player's speed stays as it is ([the walk](../spec/kinematics.md#the-walk)) |
-| Player's size | Larger than 0.5 x 1 blocks, in a step of its own before the old files are dealt with. How much is question 7 |
+| Player's size | Twice as large, hitbox and body: a hitbox of 1 x 2 blocks, with every part and the walk's lengths scaled to match. A step of its own, before the old files are dealt with |
 
 ## Open questions
 
-Only question 7 blocks a step, "Make the player larger". The walk and the drawing are built with each recommendation, and all are best judged at "Checked in the running game". How they work now is in [the walk](../spec/kinematics.md#the-walk) and [drawing](../spec/kinematics.md#drawing).
+None of these blocks a step. The walk and the drawing are built with each recommendation, and all are best judged at "Checked in the running game". How they work now is in [the walk](../spec/kinematics.md#the-walk) and [drawing](../spec/kinematics.md#drawing).
 
 2. **What does `friction` mean?** Its old comment, "used for leg-drag walk animations", could be read two ways. Affects only leg sets with a value other than 1, and there are none yet.
    - a. Grip: 1 stays where it lands, 0 slides along under the body. **Recommended:** it is what friction means, and the player's legs are already 1.
@@ -37,10 +37,6 @@ Only question 7 blocks a step, "Make the player larger". The walk and the drawin
    - a. Every limb in front. **Recommended:** it is the order in the step and in the old version, and a raised thigh stays visible.
    - b. Legs behind, arms in front. The hips look cleaner, but a raised thigh disappears behind the torso.
    - c. The far arm and leg behind, the near ones in front, swapping when the creature turns. It has the most depth, but the parts swap at once on a turn, and the limbs' files would have to say which side is which.
-7. **How much larger should the player be?** Blocks "Make the player larger". The hitbox is 0.5 x 1 blocks, 64 x 128 canvas pixels.
-   - a. Twice, hitbox and body: 1 x 2 blocks. **Recommended:** it is the size of the old demo body, `game/assets/test/demo/`, and longer legs suit the player's speed. They no longer fit under a ceiling one block high.
-   - b. One and a half times, hitbox and body: 0.75 x 1.5 blocks.
-   - c. The body only, with the hitbox as it is. Movement doesn't change, but the body no longer matches what collides.
 
 ## Steps
 
@@ -64,7 +60,7 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 - [x] Solve a limb: from a hip or shoulder, a target and the way it bends, the angles of its upper and lower segments. In `sim`, with tests for a reachable target, one too far and one too close.
 - [x] Step the legs with the walk, using `walk_speed` and `friction` from `LegSetRegistryData`, in `Creature::update`. Make `Player::move_player` call it. The creature keeps which way it faces, which decides how knees and elbows bend. Arms hang at rest.
 - [x] Draw the torso, the head on top of it, the segments, and the joints over them, in `draw_player`. It takes the body from the creature's `kinematics_id`.
-- [ ] Make the player larger, by the size settled in question 7: its files in `game/assets/soulrend/`, the walk's lengths with them, and the tests and docs that give its sizes.
+- [ ] Make the player twice as large, hitbox and body, 1 x 2 blocks: its files in `game/assets/soulrend/`, the walk's lengths with them, and the tests and docs that give its sizes.
 - [ ] Decide what happens to `kinematics.rs.disabled`, `game/assets/soulrend/pose/` and `game/assets/test/demo/`, with the owner, once nothing is needed from them.
 - [ ] Checked in the running game.
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
@@ -83,6 +79,7 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 ## Notes
 
 - 2026-12-23: Keeping up with the walk (was question 1). Considered a run, a foot that slides, faster steps and a slower player. The run won: no foot slides, and the player's speed stays. The owner also asked for a larger player, as a step in between.
+- 2026-12-23: Player's size (was question 7). Considered twice as large, one and a half times, and a larger body on the same hitbox. Twice won: it is the size of the old demo body, and longer legs suit the player's speed. The player no longer fits under a ceiling one block high.
 - 2026-12-22: the steps of part 2 are inferred from the types and their comments. Check them against the owner's plan.
 - 2026-12-22: updated for the settled format and split around the wgpu rewrite. The head's fields and its place on top of the torso are proposals.
 - 2026-12-22: `test.json` names sprites that don't exist. The keys of the textures in `game/assets/test/limbs/` leave the folder out: `test:basalt_top`, `test:deepslate` and `test:acacia_log`. `iron_bars`, `deepslate_bricks` and `reinforced_deepslate_top` aren't in `game/assets/`.
