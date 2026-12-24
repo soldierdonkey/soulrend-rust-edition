@@ -37,6 +37,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Kinematics format | A body, torso, head (optional), leg set, arm pair, limb, segment and joint are each their own file, linked by key (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |
 | Body sizes | In blocks (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |
 | Held weapon | Set on the creature, not in its body's files (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |
+| Player's size | A hitbox 1 block wide and 2 tall (2026-12-23) ([kinematics](spec/kinematics.md#the-files)) |
 
 ## Open questions
 

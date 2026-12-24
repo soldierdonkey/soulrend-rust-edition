@@ -9,6 +9,7 @@ Kinematics describe a creature's body as segments and joints, so it can be posed
 - The Kinematics format row in [decisions](../decisions.md#decisions).
 - The Body sizes row in [decisions](../decisions.md#decisions).
 - The Held weapon row in [decisions](../decisions.md#decisions).
+- The Player's size row in [decisions](../decisions.md#decisions).
 
 ## Model
 
@@ -43,7 +44,7 @@ Sizes and lengths are in blocks, except those the types give as a fraction of th
 
 What each arm pair holds is the creature's own state, not in its body's files, so creatures can share a body and carry different weapons.
 
-The player's body is `soulrend:test`. Its torso, head, leg set and arm pair have the same key, each in its own type folder. Its limbs, segments and joints are under `soulrend:test/`, such as `soulrend:test/arm_left`; both arms share their segments and joints, and so do both legs.
+The player's body is `soulrend:test`. Its hitbox is 1 block wide and 2 tall, so the player doesn't fit under a ceiling one block high. Its torso, head, leg set and arm pair have the same key, each in its own type folder. Its limbs, segments and joints are under `soulrend:test/`, such as `soulrend:test/arm_left`; both arms share their segments and joints, and so do both legs.
 
 ### Angles
 
@@ -144,7 +145,7 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 
 ### What is used today
 
-`Movement::new` takes the body's size from `width` and `height`. `KinematicsData::new` reads the keys of the leg set, the arm pairs, the limbs and their parts, and `walk_speed`. `KinematicsData::update` reads the leg set's numbers, the legs' `connection_point`, the `length` of segments and feet, and `balance`. `draw_player` reads the torso and the head, and every part's sizes and `sprite`. Nothing uses the weights yet.
+`Movement::new` takes the body's size from `width` and `height`. `KinematicsData::new` reads the keys of the leg set, the arm pairs, the limbs and their parts, and `walk_speed`. `KinematicsData::update` reads the leg set's numbers, the legs' `connection_point`, the `length` of segments and feet, and `balance`. `draw_player` reads the torso and the head, every limb's `connection_point`, and every part's sizes and `sprite`. Nothing uses the weights yet.
 
 ## Interfaces
 
@@ -182,7 +183,13 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 
 The player covers 2.8 blocks in one `walk_speed`. To stay planted until the next one lands, a foot would have to reach 1.4 blocks to each side, and the leg reaches 0.65 along the ground. So a foot has to slide, step faster, or leave the ground early. Leaving early keeps both the player's speed and `walk_speed`, and a gripping foot never slides.
 
-The player's `stride` of 1.2 takes 0.6 blocks to each side, close to all the leg reaches. It makes the steps long, and still leaves the knee a little bent as the foot lands.
+The player's `stride` of 1.2 takes 0.6 blocks to each side, close to all the leg reaches. It makes the steps long, and still leaves the knee a little bent as the foot lands. `walk_speed` is 0.4 s for slower steps: at 0.2 s, both feet were off the ground for only 0.029 s of each step.
+
+The player's hips are high enough that each half of a standing leg is 44° from vertical. With lower hips it stood in a crouch. Shorter legs would also stand straighter, but they reach less far, so the steps would be shorter.
+
+The player is twice its first size. Longer legs suit its speed.
+
+`friction` could have been drag, with 1 for a leg dragged behind. Grip is what the word means, and it covers a limp and a shuffle.
 
 ### The version before the rework
 

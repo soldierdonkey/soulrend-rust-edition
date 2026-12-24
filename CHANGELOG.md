@@ -4,9 +4,7 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
-- kinematics: the player's hips are higher, so it crouches less, and it takes slower steps.
-- kinematics: the player is twice as large: one block wide and two high.
-- kinematics: the player is drawn, as a body whose legs step as it walks.
+- kinematics: the player is drawn, as a body one block wide and two high whose legs step as it walks.
 - rendering: the game needs a graphics driver for Metal, Vulkan or DirectX 12, where it used OpenGL.
 - main-loop: on macOS, the Dock shows a plain icon in place of the logo of the library the game was built on.
 - main-loop: on macOS, leaving fullscreen gives a window as big as the screen, where it was 800x600.

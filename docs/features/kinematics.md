@@ -28,7 +28,7 @@ The drawing is in [rendering](rendering.md#files)'s `player.rs`.
 
 ## Config / tunables
 
-The player's body, in `game/assets/soulrend/`. Weights have no effect yet.
+The player's body, in `game/assets/soulrend/`. Weights have no effect yet, and how a limb's weight is split between its parts is a first guess.
 
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
@@ -99,3 +99,5 @@ How the walk looks in motion can only be judged in the running game.
 
 - The parts of a body share its key, so search by type folder as well as key.
 - The torso has no weight: its type has no field for the old body's 20.
+- `walk_speed` and `friction` are also names in [movement](movement.md#config--tunables), for other things: the player's speed, and how fast a walk stops.
+- The body has no textures of its own yet. Block textures stand in: `test:basalt_top` for the torso, the head and the joints, `test:acacia_log` for the arms and `test:deepslate` for the legs.

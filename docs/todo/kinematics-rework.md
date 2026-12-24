@@ -4,7 +4,7 @@ Finish the kinematics rework that the last commits before the restructure began.
 
 - **Feature:** `kinematics` ([doc](../features/kinematics.md))
 - **Added:** 2026-12-22
-- **Progress:** 13/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 14/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** creating an instance starts play, and the player is drawn as a body that walks.
 
 ## Decisions
@@ -52,7 +52,7 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 - [x] Raise the hips, shorten the torso and set `walk_speed` to 0.4: the legs in `limbs/test/`, `torso/test.ron` and `legs/test.ron`, with the tests and docs that give their numbers.
 - [x] Delete `kinematics.rs.disabled`, `game/assets/soulrend/pose/` and `game/assets/test/demo/`, and say in the docs [which commit has what they held](../spec/kinematics.md#the-version-before-the-rework).
 - [ ] Checked in the running game.
-- [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
+- [x] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 
 ## Files
 
@@ -121,3 +121,6 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
   - Inferred: the torso is shortened from below, so its top, the head and the shoulders stay where they were (from "shorten the torso from below" in the Decisions).
   - Inferred: `step_height` stays 0.2 (the step doesn't name it, and with shorter legs, a smaller lift looked almost the same in frames).
   - Inferred: the torso's size is in whole canvas pixels, 108 x 92 (mirrors the sizes in `game/assets/soulrend/segments/`).
+- 2026-12-23, going over the docs:
+  - Inferred: the player's size gets a row in [decisions](../decisions.md#decisions), and the owner's other choices stay in [the spec](../spec/kinematics.md#rationale) (mirrors the Body sizes row there; other systems depend on the size, not on how one body walks).
+  - Inferred: CHANGELOG.md has one line for the drawn player, with its size in it (it hasn't been drawn in any version since that file began, so its growing and its higher hips compare with nothing a player saw).
