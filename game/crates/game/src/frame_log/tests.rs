@@ -4,10 +4,21 @@ const fn ms(ms: u64) -> Duration {
     Duration::from_millis(ms)
 }
 
+const PARTS: Parts = Parts {
+    ticks: ms(1),
+    scene: ms(2),
+    screen: ms(0),
+};
+
 /// Frames shown at these times, each started a millisecond before.
 fn shown_at(log: &mut FrameLog, times: &[u64]) {
     for &time in times {
-        log.add(ms(time - 1), ms(time), Some(Duration::ZERO));
+        log.add(
+            ms(time - 1),
+            ms(time),
+            Parts::default(),
+            Some(Duration::ZERO),
+        );
     }
 }
 
@@ -54,7 +65,7 @@ fn the_mean_and_the_slowest() {
 #[test]
 fn the_first_second_is_left_out() {
     let mut log = FrameLog::default();
-    log.add(ms(0), ms(100), None);
+    log.add(ms(0), ms(100), Parts::default(), None);
     shown_at(&mut log, &[500, 980, 1000, 1020, 1050]);
     assert_eq!(row(&log, "frame"), [20, 30]);
     assert_eq!(log.not_shown, 0);
@@ -65,8 +76,8 @@ fn the_first_second_is_left_out() {
 fn a_frame_after_a_hidden_one_isnt_counted() {
     let mut log = FrameLog::default();
     shown_at(&mut log, &[2000, 2010]);
-    log.add(ms(2010), ms(2012), None);
-    log.add(ms(4000), ms(4002), None);
+    log.add(ms(2010), ms(2012), Parts::default(), None);
+    log.add(ms(4000), ms(4002), Parts::default(), None);
     shown_at(&mut log, &[5000, 5030]);
     assert_eq!(row(&log, "frame"), [10, 30]);
     assert_eq!(log.not_shown, 2);
@@ -76,9 +87,13 @@ fn a_frame_after_a_hidden_one_isnt_counted() {
 fn waiting_isnt_work() {
     let mut log = FrameLog::default();
     shown_at(&mut log, &[2000]);
-    log.add(ms(2002), ms(2018), Some(ms(10)));
+    log.add(ms(2002), ms(2018), PARTS, Some(ms(10)));
     assert_eq!(row(&log, "frame"), [18]);
     assert_eq!(row(&log, "work"), [6]);
+    assert_eq!(row(&log, "ticks"), [1]);
+    assert_eq!(row(&log, "scene"), [2]);
+    assert_eq!(row(&log, "screen"), [0]);
+    assert_eq!(row(&log, "rest"), [3]);
     assert_eq!(row(&log, "wait"), [10]);
 }
 
@@ -101,7 +116,7 @@ fn a_run_with_no_frames_has_no_table() {
     assert_eq!(log.summary((800, 600)), expected(0));
     shown_at(&mut log, &[200, 500]);
     assert_eq!(log.summary((800, 600)), expected(0));
-    log.add(ms(1500), ms(1501), None);
+    log.add(ms(1500), ms(1501), Parts::default(), None);
     assert_eq!(log.summary((800, 600)), expected(1));
 }
 
@@ -109,8 +124,8 @@ fn a_run_with_no_frames_has_no_table() {
 fn the_summary_has_every_row() {
     let mut log = FrameLog::default();
     shown_at(&mut log, &[2000]);
-    log.add(ms(2002), ms(2018), Some(ms(10)));
-    log.add(ms(2018), ms(2028), Some(ms(1)));
+    log.add(ms(2002), ms(2018), PARTS, Some(ms(10)));
+    log.add(ms(2018), ms(2028), PARTS, Some(ms(1)));
     let expected = format!(
         "\
 Frame times in ms: 2 frames, 0 not shown, the first second left out
@@ -118,6 +133,10 @@ Frame times in ms: 2 frames, 0 not shown, the first second left out
               mean       99%   slowest
 frame       14.000    18.000    18.000  (at 2.0 s)
 work         7.500     9.000     9.000  (at 2.0 s)
+ticks        1.000     1.000     1.000  (at 2.0 s)
+scene        2.000     2.000     2.000  (at 2.0 s)
+screen       0.000     0.000     0.000  (at 2.0 s)
+rest         4.500     6.000     6.000  (at 2.0 s)
 wait         5.500    10.000    10.000  (at 2.0 s)
 "
     );

@@ -10,7 +10,18 @@ use std::time::Duration;
 const SKIPPED: Duration = Duration::from_secs(1);
 
 /// What is measured of each frame: the rows of the summary.
-const ROWS: [&str; 3] = ["frame", "work", "wait"];
+const ROWS: [&str; 7] = ["frame", "work", "ticks", "scene", "screen", "rest", "wait"];
+
+/// How long `draw_frame` took for each part of a frame.
+#[derive(Debug, Default, Clone, Copy)]
+pub struct Parts {
+    /// Reading the input and running the ticks that are due.
+    pub ticks: Duration,
+    /// Drawing the scene, the player and the debug overlay.
+    pub scene: Duration,
+    /// A menu, or in play the prompt and the open screen.
+    pub screen: Duration,
+}
 
 #[derive(Default)]
 pub struct FrameLog {
@@ -43,7 +54,7 @@ impl FrameLog {
     /// `start` and `end` are measured from the start of the first frame.
     /// `waited` is what `WindowSurface::show` returned: how long it waited for
     /// the display, or `None` if the frame wasn't shown.
-    pub fn add(&mut self, start: Duration, end: Duration, waited: Option<Duration>) {
+    pub fn add(&mut self, start: Duration, end: Duration, parts: Parts, waited: Option<Duration>) {
         let Some(wait) = waited else {
             if end >= SKIPPED {
                 self.not_shown += 1;
@@ -59,9 +70,16 @@ impl FrameLog {
         }
         let frame = end.saturating_sub(last);
         let work = end.saturating_sub(start).saturating_sub(wait);
+        let Parts {
+            ticks,
+            scene,
+            screen,
+        } = parts;
+        let rest = work.saturating_sub(ticks + scene + screen);
+        let times = [frame, work, ticks, scene, screen, rest, wait];
         self.frames.push(Frame {
             at: end.as_secs_f32(),
-            times: [frame, work, wait].map(|time| time.as_secs_f32() * 1000.0),
+            times: times.map(|time| time.as_secs_f32() * 1000.0),
         });
     }
 

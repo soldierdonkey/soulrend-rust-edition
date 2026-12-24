@@ -4,6 +4,8 @@
 #[cfg(test)]
 mod tests;
 
+use std::time::Instant;
+
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH, PROMPT_FONT_SIZE};
 use data::debug::{debug_frame, set_debug_frame};
 use data::ui::UiAction;
@@ -15,6 +17,7 @@ use render::sprites;
 use render::text::draw_line_of_text;
 use sim::rect::Rect;
 
+use crate::frame_log::Parts;
 use crate::menu::instance_creator::instance_creator;
 use crate::menu::instance_manager::instance_manager;
 use crate::menu::main_menu::main_menu;
@@ -40,18 +43,19 @@ pub fn new_canvas(painter: &Painter) -> Sprite {
 
 /// Updates the current state and draws it on `target`, from `new_canvas`.
 /// `frame_time` is how long the last frame took, in seconds. At 0 no tick
-/// runs.
+/// runs. Returns how long each part took.
 pub fn draw_frame(
     game: &mut Runtime,
     painter: &Painter,
     target: &Sprite,
     inputs: &Inputs,
     frame_time: f32,
-) {
+) -> Parts {
     set_debug_frame(inputs.is_pressed(Key::Period));
     let mut canvas = Canvas::new(painter, &target.texture, BACKGROUND);
-    draw_state(game, &mut canvas, inputs, frame_time);
+    let (_, parts) = draw_state(game, &mut canvas, inputs, frame_time);
     canvas.finish();
+    parts
 }
 
 /// Draws the screen with this key on `target`: opened over play if that is the
@@ -68,7 +72,7 @@ pub fn draw_screen(
     let mut canvas = Canvas::new(painter, &target.texture, BACKGROUND);
     let actions = if let GameState::InGame(in_game_state) = &mut game.current_state {
         in_game_state.open_screen = Some(screen.to_string());
-        draw_state(game, &mut canvas, inputs, 0.0)
+        draw_state(game, &mut canvas, inputs, 0.0).0
     } else {
         game.render_screen(&mut canvas, screen.to_string(), inputs)
     };
@@ -77,13 +81,14 @@ pub fn draw_screen(
 }
 
 /// Updates the current state and draws it. Returns the actions that a screen open
-/// over play carried out.
+/// over play carried out, and how long each part took.
 fn draw_state(
     game: &mut Runtime,
     canvas: &mut Canvas,
     inputs: &Inputs,
     frame_time: f32,
-) -> Vec<UiAction> {
+) -> (Vec<UiAction>, Parts) {
+    let start = Instant::now();
     match &mut game.current_state {
         GameState::MainMenu => {
             main_menu(game, canvas, inputs);
@@ -97,10 +102,12 @@ fn draw_state(
         GameState::InGame(in_game_state) => {
             in_game_state.read_inputs(inputs);
             in_game_state.advance(frame_time);
+            let ticked = Instant::now();
             if inputs.is_pressed(Key::Comma) {
                 game.overlay = !game.overlay;
             }
             in_game_state.draw(canvas, game.overlay);
+            let drawn = Instant::now();
             if debug_frame() {
                 let player = &in_game_state.instance.player;
                 let movement = &player.creature.movement;
@@ -127,10 +134,20 @@ fn draw_state(
             if inputs.is_pressed(Key::Escape) {
                 game.open_instance_manager();
             }
-            return actions.unwrap_or_default();
+            let parts = Parts {
+                ticks: ticked - start,
+                scene: drawn - ticked,
+                screen: drawn.elapsed(),
+            };
+            return (actions.unwrap_or_default(), parts);
         }
     }
-    vec![]
+    // A menu updates and draws in one call.
+    let parts = Parts {
+        screen: start.elapsed(),
+        ..Parts::default()
+    };
+    (vec![], parts)
 }
 
 /// Draws the finished canvas as large as fits. What it doesn't cover keeps the

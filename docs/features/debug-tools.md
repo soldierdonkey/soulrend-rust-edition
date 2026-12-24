@@ -70,7 +70,7 @@ cargo run -q -- --headless --test-scene wall --hold right --overlay --out target
 
 ### The frame log
 
-`OpenGame::frame` takes the time at a frame's start and once it is shown, and gives both to `FrameLog::add`, measured from the start of the first frame. `WindowSurface::show` returns how long it waited, or `None` if the frame wasn't shown. `FrameLog` reads no clock, so its tests make up the times. `App`'s `exiting` prints `FrameLog::summary`, after it has saved the recording. What the rows mean is in [the spec](../spec/debug-tools.md#the-frame-log).
+`OpenGame::frame` takes the time at a frame's start and once it is shown, and gives both to `FrameLog::add`, measured from the start of the first frame, with the `Parts` that `draw_frame` returns. `WindowSurface::show` returns how long it waited, or `None` if the frame wasn't shown. `FrameLog` reads no clock, so its tests make up the times. `App`'s `exiting` prints `FrameLog::summary`, after it has saved the recording. What the rows mean is in [the spec](../spec/debug-tools.md#the-frame-log).
 
 To add a row, add its name to `ROWS` and its time to the array in `FrameLog::add`.
 
@@ -99,13 +99,15 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 - [main-loop](main-loop.md#tests)'s `frame/tests.rs`: with the overlay and without, the same input gives the same digest after each frame, at two frame rates, and another picture; the hitbox moves with the drawn player; and Comma turns it on and off, in play and in a script, does nothing in a menu, holds for the next instance and isn't recorded. They need a driver too. `app/tests.rs`: the window starts with it only if asked.
 - `game/crates/game/tests/headless.rs`: `--overlay` changes the picture and not the dump, and the prompt is as without it.
 - By hand: files that those tests recorded, in a new instance and two test scenes, each 290 ticks, were played with `--headless --script`. The digests were the same, with no warning.
-- `frame_log/tests.rs`: the percentile, the mean and the slowest; that the first second and the time the window was hidden are left out; that waiting isn't work; and the summary's whole text, from made-up times.
+- `frame_log/tests.rs`: the percentile, the mean and the slowest; that the first second and the time the window was hidden are left out; that waiting isn't work; the parts and what is left; and the summary's whole text, from made-up times.
+- [main-loop](main-loop.md#tests)'s `frame/tests.rs`: a menu has no time for ticks or a scene, and play has both. It needs a driver.
 - Not tested, since they need the window: the close button, Cmd+Q, saving after a panic, the window closing at a script's end, and the frame times being taken and printed.
 - By hand: the build script. With nothing changed, `cargo build` doesn't run it and compiles nothing. It takes 10 ms. A comment added in `sim` changed `BUILD`, and taking it out brought the old one back. A change to `render`, to `main.rs` or to a test in `sim` didn't, and a release build has the same one.
 - By hand: each scene headless, with a line for every tick, in Changes. The window with `--test-scene` hasn't been opened.
 
 ## Changes
 
+- 2026-12-23: the frame times are split into the ticks, the scene, the screen and the rest.
 - 2026-12-23: the game prints its frame times when it closes. Only the arithmetic and the text are tested: nobody has seen it print yet, and no frame time has been measured.
 - 2026-12-23: Comma turns the overlay on and off in play. Tested by the frames the window draws, not by opening it. What is left of `debug-tools-overlay` is the owner's look at it ([the list](../todo/debug-tools-overlay.md#to-check-in-the-running-game)).
 - 2026-12-23: added the overlay and `--overlay`. Pictures of `wall`, `gap`, `corner`, `edge`, `ceiling` and a new instance were looked at: the outlines fit the body and the tiles, the line points the way the body moves, and the numbers are readable and are the dump's. Not checked in the running game.
@@ -122,7 +124,7 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 ## Gotchas
 
 - Print what comes at the end of a run in `exiting`, since `app::run` doesn't return after Cmd+Q on macOS. Don't use `println!` there: it panics if nothing reads stdout any more.
-- The frame log keeps 16 bytes for every frame, until the game closes.
+- The frame log keeps 32 bytes for every frame, until the game closes.
 - Anything new that changes the instance outside `sim::step` has to be recorded and played, as `InGameState::swap_with_mouse` is.
 - Ctrl+C loses a recording: catching it needs a new dependency.
 - Leave an instance by `Runtime::open_instance_manager`, or its recording is lost.

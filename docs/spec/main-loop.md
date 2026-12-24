@@ -79,7 +79,7 @@ When the window loses focus, every key and the mouse button are let go, and that
 ## Interfaces
 
 - **Reads:** the keyboard and mouse, through winit's events, in `game/crates/game/src/app.rs` only.
-- **`new_painter`**, once in a run, from a `Gpu` opened with or without a window. Then **`draw_frame`**, on a canvas from `new_canvas`: one frame of any state, with no window. **`draw_screen`** opens a [screen](menus.md) over play and draws both, or by itself in any other state, for a headless run.
+- **`new_painter`**, once in a run, from a `Gpu` opened with or without a window. Then **`draw_frame`**, on a canvas from `new_canvas`: one frame of any state, with no window. It returns how long its parts took (`Parts`), for the [frame log](debug-tools.md#the-frame-log). **`draw_screen`** opens a [screen](menus.md) over play and draws both, or by itself in any other state, for a headless run.
 - **Calls:** `sim::step`, in `InGameState::advance` in play (through `Playback::step` for a script), and `render` to draw.
 - **Writes:** `data::debug::set_debug_frame`, once per frame.
 

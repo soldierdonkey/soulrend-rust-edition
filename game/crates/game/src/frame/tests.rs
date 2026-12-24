@@ -508,6 +508,21 @@ fn a_click_on_close_closes_the_inventory_and_play_goes_on() {
     assert_eq!(state(&game).1, tick + 1);
 }
 
+/// For the frame log. How long they take depends on the machine, so only what has
+/// no time at all is certain.
+#[test]
+fn play_and_menus_are_timed_apart() {
+    let (_, painter) = graphics();
+    let target = new_canvas(painter);
+    let parts =
+        |game: &mut Runtime| draw_frame(game, painter, &target, &Inputs::default(), 1.0 / 60.0);
+    let menu = parts(&mut Runtime::new());
+    assert!(menu.ticks.is_zero() && menu.scene.is_zero(), "{menu:?}");
+    assert!(!menu.screen.is_zero());
+    let play = parts(&mut playing());
+    assert!(!play.ticks.is_zero() && !play.scene.is_zero(), "{play:?}");
+}
+
 /// The player walks on under it, as with no screen.
 #[test]
 fn play_goes_on_under_an_open_screen() {

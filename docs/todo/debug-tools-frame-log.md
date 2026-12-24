@@ -4,13 +4,13 @@ Measure the frame time. There is no figure at all today.
 
 - **Feature:** `debug-tools` ([doc](../features/debug-tools.md))
 - **Added:** 2026-12-22
-- **Progress:** 2/8 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 3/8 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** a release run prints its mean, 99th percentile and slowest frame when it ends, and rule 7 says when to run it.
 
 ## Steps
 
 - [x] Time each frame of a windowed run, leaving out the first second, and print the mean, the 99th percentile and the slowest at the end.
-- [ ] Time the parts apart: the ticks, drawing the scene, and drawing the screen.
+- [x] Time the parts apart: the ticks, drawing the scene, and drawing the screen.
 - [ ] Add `--seconds N`, which ends a windowed run by itself, so that with `--script` an agent can measure the same run twice.
 - [ ] Add `--no-vsync`, through `present_mode` in `game/crates/render/src/window_surface.rs`. Without it, a figure says no more than that the display's rate was kept.
 - [ ] Check in the running game that `--no-vsync` works on macOS (the owner).

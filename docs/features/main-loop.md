@@ -59,6 +59,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-23: `draw_frame` returns `Parts`, how long the ticks, the scene and the screen took ([debug-tools](debug-tools.md#the-frame-log)).
 - 2026-12-23: the game prints its frame times when it closes ([debug-tools](debug-tools.md#the-frame-log)). Not checked by opening the window.
 - 2026-12-23: added `InGameState::open_screen`, which `draw_state` draws over play in place of a commented-out call ([menus](menus.md)). `draw_screen` sets it. Nothing in play does.
 - 2026-12-23: `InGameState::draw` draws the debug overlay if `Runtime::overlay` is set, which `--overlay` and the new key Comma do ([debug-tools](debug-tools.md#the-overlay)). Without it, play is drawn as before.

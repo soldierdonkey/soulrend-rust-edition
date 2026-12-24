@@ -142,7 +142,7 @@ impl OpenGame {
         let inputs = self
             .input
             .frame(vec2(size.width as f32, size.height as f32));
-        draw_frame(
+        let parts = draw_frame(
             &mut self.runtime,
             &self.painter,
             &self.canvas,
@@ -152,7 +152,7 @@ impl OpenGame {
         let waited = self.surface.show(&self.painter, size.into(), |window| {
             draw_canvas_on_window(window, &self.canvas)
         });
-        self.log.add(now - first, first.elapsed(), waited);
+        self.log.add(now - first, first.elapsed(), parts, waited);
         waited.is_some()
     }
 }

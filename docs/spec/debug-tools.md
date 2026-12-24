@@ -144,6 +144,10 @@ When a run in the window ends, how long its frames took is printed on stdout. Th
 | --- | --- |
 | `frame` | From one picture being shown to the next. This is the frame time: what the player gets |
 | `work` | From the start of the frame to its picture being shown, without `wait`: what the game's own code took on the CPU |
+| `ticks` | Reading the input and running the [ticks](main-loop.md#the-tick) that are due |
+| `scene` | Drawing the scene, the player and the debug overlay |
+| `screen` | A menu; in play, the prompt and the screen open over it |
+| `rest` | What is left of `work`: sending the pictures to the GPU, and the window's input |
 | `wait` | Waiting for the display, or the GPU, to have room for a picture |
 
 - **`frame` and `work` answer different questions.** With vsync `frame` can't go below the display's own period, so code that got slower and still fits shows only in `work`. A stutter from outside the game's code shows only in `frame`.
@@ -151,7 +155,8 @@ When a run in the window ends, how long its frames took is printed on stdout. Th
 - **A frame counts only if it and the one before were shown.** The time that the window was hidden isn't a frame's. The summary says how many weren't shown.
 - **The 99th percentile** is by nearest rank: of 200 times in order, the 198th. It is always a time that was measured. With fewer than 100 frames it is the slowest.
 - **Each number is of its own row,** so the rows don't add up in the last two columns: the slowest `work` needn't be in the slowest `frame`.
-- **The GPU's own time isn't in it.** Pictures are sent to the GPU, which draws them later. A GPU that can't keep up shows in `wait` and `frame`.
+- **`ticks`, `scene`, `screen` and `rest` are the parts of `work`.** A menu updates and draws in one call, so all of it is `screen`, and `ticks` and `scene` are 0. In play, what a click on an open screen does is in `screen` too.
+- **The GPU's own time isn't in it.** `scene` is the cost of listing what to draw. Pictures are sent to the GPU, which draws them later. A GPU that can't keep up shows in `wait` and `frame`.
 
 It is printed however the game is closed: the close button, Cmd+Q on macOS, or the end of a script. A recording is saved first. After a panic or Ctrl+C there is nothing, and neither is there if the window never opened. A headless run has no frame times.
 
