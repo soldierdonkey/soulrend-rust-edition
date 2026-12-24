@@ -57,6 +57,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-23: the headless run is complete. By hand on macOS: 600 ticks with a line for each were identical in a debug and a release build, walking right and jumping left. A run also worked with the window server and the GPU denied to it (`sandbox-exec`). Not tried: a real SSH session, Linux or Windows.
 - 2026-12-23: a headless run whose instance can't be made prints why and exits with code 1. Checked by hand in a scratch copy, both ways.
 - 2026-12-23: added `--hold`.
 - 2026-12-23: added `--every`.

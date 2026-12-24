@@ -25,4 +25,4 @@ Small maps built to ask one question each. The only scene today is a hill from n
 
 ## Notes
 
-- 2026-12-22: after [headless-render-sim-run](headless-render-sim-run.md). The first three steps need nothing and can be done before.
+- 2026-12-22: after `headless-render-sim-run` (done, [headless-render](../features/headless-render.md)). The first three steps need nothing and can be done before.

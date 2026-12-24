@@ -30,4 +30,4 @@ Save what a player would see at a tick as a PNG, so an agent can look at a chang
 - 2026-12-23: the steps are rewritten for wgpu. `draw_frame` also runs the ticks due in the frame time it is given; at 0 it runs none, and with a new `InGameState` it draws the instance exactly as it is. The sprites are made by `sprites::init`, which needs a `Painter`; `graphics` in `game/crates/game/src/frame/tests.rs` shows the order.
 - 2026-12-23: until this is built, a test can draw a frame and check its pixels: `frame` in the same file.
 - 2026-12-22: the restructure compared frames in a scratch copy, saved from a small macroquad window. Two builds gave identical bytes.
-- 2026-12-22: after [headless-render-sim-run](headless-render-sim-run.md) and `rendering-wgpu` (done).
+- 2026-12-22: after `headless-render-sim-run` and `rendering-wgpu` (both done).
