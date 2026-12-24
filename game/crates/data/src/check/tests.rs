@@ -320,3 +320,10 @@ fn two_files_with_one_key_and_kind_are_reported() {
         ]
     );
 }
+
+/// The same check as `cargo run -- --check assets`.
+#[test]
+fn the_games_own_assets_have_no_problems() {
+    let lines: Vec<String> = check_assets().iter().map(AssetProblem::to_string).collect();
+    assert!(lines.is_empty(), "{lines:#?}");
+}
