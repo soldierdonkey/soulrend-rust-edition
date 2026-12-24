@@ -33,7 +33,7 @@ Positions are of centres. A widget's `Coordinates` are measured from its window'
 
 ### Screens today
 
-`soulrend:background/main_menu` is the main menu. `soulrend:inventory` is complete but its call in `game/crates/game/src/frame.rs` is commented out. The instance manager and creator are plain text and keys, not screens.
+`soulrend:background/main_menu` is the main menu. `soulrend:inventory` has the armour and hotbar slots, but no widgets for the 18 inventory slots, and its Close button isn't handled ([above](#widgets)). Its call in `game/crates/game/src/frame.rs` is commented out. The instance manager and creator are plain text and keys, not screens.
 
 `UiScreenRegistryData::needs_instance` says whether a screen works only in play: it has an inventory slot, or a button whose action uses the inventory (`SwitchItemWithMouse` or `Tooltip`), in a group or not. Of today's, only the inventory does.
 

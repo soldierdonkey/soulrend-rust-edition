@@ -3,6 +3,7 @@ use glam::Vec2;
 
 use super::*;
 use crate::helper::direction::Direction;
+use crate::item::Item;
 use crate::scene::Scene;
 use crate::test_scenes;
 
@@ -67,4 +68,18 @@ fn moving_the_player_moves_only_as_movement_does() {
         }
     }
     assert!(jumped && movement.position.x != 4.0, "the script moves it");
+}
+
+#[test]
+fn every_slot_holds_its_own_item() {
+    let mut inventory = Inventory::new();
+    let slots = inventory.slots();
+    assert_eq!(slots.len(), 4 + 9 + 18 + 1);
+    let item = |index: usize| Some(Item::new(index.to_string()));
+    for (index, slot) in slots.iter().enumerate() {
+        inventory.set_slot(slot, item(index));
+    }
+    for (index, slot) in slots.iter().enumerate() {
+        assert_eq!(inventory.read_slot(slot), &item(index), "{slot:?}");
+    }
 }

@@ -133,6 +133,48 @@ fn a_mouse_off_the_canvas_is_an_error() {
     }
 }
 
+#[test]
+fn every_slot_can_be_given_an_item() {
+    let slots = Inventory::new().slots();
+    let items: Vec<_> = slots
+        .into_iter()
+        .map(|slot| (slot, "c:d".to_string()))
+        .collect();
+    let mut args: Vec<String> = SCREEN.map(str::to_string).into();
+    for (slot, key) in &items {
+        args.extend(["--item".to_string(), format!("{}={key}", slot_name(slot))]);
+    }
+    assert_eq!(args[6], "armor:head=c:d");
+    assert_eq!(Args::parse(args).unwrap().items, items);
+}
+
+#[test]
+fn the_usage_has_the_last_slots() {
+    let inventory = Inventory::new();
+    for (slot, count) in [
+        ("hotbar", inventory.hotbar.len()),
+        ("inventory", inventory.inventory.len()),
+    ] {
+        let slots = format!("{slot}:0 to {slot}:{}", count - 1);
+        assert!(USAGE.contains(&slots), "{slots}");
+    }
+}
+
+#[test]
+fn an_item_that_isnt_a_slot_and_a_key_is_an_error() {
+    let item = |text| parse(&[&SCREEN[..], &["--item", text]].concat()).unwrap_err();
+    for text in ["hotbar:0", "hotbar:0=", "=test:iron_axe", ""] {
+        let message =
+            format!("'--item' can't be '{text}': it is SLOT=KEY, such as hotbar:0=test:iron_axe.");
+        assert_eq!(item(text), message);
+    }
+    assert_eq!(
+        item("hotbar:9=test:iron_axe"),
+        "'--item' has no slot 'hotbar:9'. \
+         The closest slots are: hotbar:0, hotbar:1, hotbar:2."
+    );
+}
+
 /// It is drawn over a new instance, and no tick is run.
 #[test]
 fn a_screen_isnt_a_run() {
@@ -166,6 +208,32 @@ fn an_unknown_screen_names_the_closest_ones() {
     assert!(message.starts_with(expected), "{message}");
     // Anything else has no keys to look for.
     assert_eq!(check_keys(&["--headless"]), Ok(()));
+}
+
+#[test]
+fn an_unknown_item_or_a_screen_with_no_slots_is_an_error() {
+    let item = |screen, item| {
+        check_keys(&[
+            "--headless",
+            "--out",
+            "a.png",
+            "--screen",
+            screen,
+            "--item",
+            item,
+        ])
+    };
+    let inventory = "soulrend:inventory";
+    assert_eq!(item(inventory, "hotbar:0=test:iron_axe"), Ok(()));
+    let message = item(inventory, "hotbar:0=test:iron_ax").unwrap_err();
+    let expected = "'--item' can't be 'test:iron_ax'. The closest items are: test:iron_axe";
+    assert!(message.starts_with(expected), "{message}");
+    assert_eq!(
+        item("soulrend:background/main_menu", "hotbar:0=test:iron_axe"),
+        Err("'--item' needs a screen with inventory slots, \
+             and 'soulrend:background/main_menu' has none."
+            .to_string())
+    );
 }
 
 #[test]
@@ -289,7 +357,7 @@ fn the_usage_lists_the_test_scenes() {
 
 #[test]
 fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
-    let cases: [(&[&str], &str); 54] = [
+    let cases: [(&[&str], &str); 55] = [
         (&["--chek", "assets"], "Unknown option '--chek'."),
         (&["assets"], "Unknown option 'assets'."),
         (&["--check"], "'--check' needs a value."),
@@ -402,6 +470,10 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
         (
             &["--headless", "--out", "a.png", "--mouse", "1,2"],
             "'--mouse' needs '--screen'.",
+        ),
+        (
+            &["--headless", "--item", "mouse=a:b"],
+            "'--item' needs '--screen'.",
         ),
         (&["--list-screens"], "'--list-screens' needs '--headless'."),
         (

@@ -21,10 +21,11 @@ None.
 
 ## Tests
 
-That a tooltip is moved to the nearest whole pixel is tested in [rendering](rendering.md#tests)'s `rich_text/tests.rs`. That the inventory screen draws the axe and its tooltip is tested in [main-loop](main-loop.md#tests)'s `frame/tests.rs`. Nothing else is tested yet.
+`game/crates/sim/src/player/tests.rs` tests that `slots` has every slot, and that each holds its own item. That a tooltip is moved to the nearest whole pixel is tested in [rendering](rendering.md#tests)'s `rich_text/tests.rs`. That the inventory screen draws the axe and its tooltip is tested in [main-loop](main-loop.md#tests)'s `frame/tests.rs`. Nothing else is tested yet.
 
 ## Changes
 
+- 2026-12-23: added `Inventory::slots`, from which `--item` takes the names of the slots ([headless-render](headless-render.md)).
 - 2026-12-23: `ArmorSlot` can be written to a file, for [replays](debug-tools.md#replays).
 - 2026-12-23: `swap_slots_safe` prints the two slots only in a frame of the debug printout, so a headless run's stdout has only its result ([headless-render](headless-render.md)).
 - 2026-12-23: `test:iron_axe` has a weapon `sprite`, the same as the item's, so it parses. Its file is RON now.

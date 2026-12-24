@@ -56,6 +56,8 @@ The inventory with the tooltip of the axe in the head slot:
 $ cargo run -q -- --headless --screen soulrend:inventory --mouse 400,210 --out target/headless/inventory.png
 ```
 
+`--item hotbar:0=test:iron_axe` puts an item in a slot first. The names of the slots come from `Inventory::slots`, so a new slot needs a name in `slot_name` before it compiles.
+
 To find where a widget is, add up the centres in the screen's file: the canvas's middle is 960,540, a window with `Center` is there, and each group and widget is measured from the centre of what it is in.
 
 With `--script`, the instance and each tick come from a `Playback` ([debug-tools](debug-tools.md#replays)). `simulate` takes the function that runs one tick, so it doesn't know where the `Actions` come from.
@@ -74,13 +76,14 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 - `args/tests.rs`: the default, each option, and the message for each kind of bad command line.
 - `headless/tests.rs`: which ticks a run writes, that a closed output is an error, not a panic, that `catch` turns a panic into its message, and that having no graphics driver is a message.
-- `game/crates/game/tests/headless.rs`, on the program itself: the exit codes 0 and 2, what goes to stdout and to stderr, that a dump can be parsed, that two runs print the same, that the player stands on the ground, that held directions move it, and that `--test-scene` starts in that scene. For `--out` and `--camera`: the picture's size, its colours and where the wall is; that it shows the last tick itself; that the camera moves the view and stays on the map; that the dump is the same as without it; and that a file that can't be written is named, with exit code 1. For `--script`, see [debug-tools](debug-tools.md#tests). For screens: that `--list-screens` prints the keys, that the inventory is over play and shows a tooltip under the mouse, that the main menu is drawn by itself and its button looks hovered, and that an unknown key exits with code 2. The tests with `--out` that draw need a GPU or a software graphics driver.
+- `game/crates/game/tests/headless.rs`, on the program itself: the exit codes 0 and 2, what goes to stdout and to stderr, that a dump can be parsed, that two runs print the same, that the player stands on the ground, that held directions move it, and that `--test-scene` starts in that scene. For `--out` and `--camera`: the picture's size, its colours and where the wall is; that it shows the last tick itself; that the camera moves the view and stays on the map; that the dump is the same as without it; and that a file that can't be written is named, with exit code 1. For `--script`, see [debug-tools](debug-tools.md#tests). For screens: that `--list-screens` prints the keys, that the inventory is over play and shows a tooltip under the mouse, that an item is drawn in the slot it is given, that the main menu is drawn by itself and its button looks hovered, and that an unknown key exits with code 2. The tests with `--out` that draw need a GPU or a software graphics driver.
 - `game/crates/sim/src/digest/tests.rs`: the hash's published values, equal runs, and one change to each part of the state.
 - By hand: that no graphics device opens without `--out`, and exit code 1 with no driver, on macOS with the GPU denied: `sandbox-exec -p '(version 1)(allow default)(deny mach-lookup)(deny iokit-open)' target/debug/game --headless`, with and without `--out`.
 - By hand: the exit codes of `cargo run -- --check assets`. And exit code 1 of a headless run, since the assets in the program are sound: in a scratch copy, with a wrong key in `Creature::new`, and with a kinematics file that doesn't parse.
 
 ## Changes
 
+- 2026-12-23: added `--item`. A picture with an axe in three slots and one held by the mouse was looked at.
 - 2026-12-23: added `--screen` and `--mouse`. The inventory with the axe's tooltip, and the main menu with its button normal and hovered, were saved and looked at.
 - 2026-12-23: added `--list-screens`.
 - 2026-12-23: added `--script` ([debug-tools](debug-tools.md)).
@@ -97,6 +100,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Gotchas
 
+- `soulrend:inventory` has no widgets for `inventory:0` to `inventory:17`: an item there is held, but nothing shows it.
 - Only one `Drawing` in a run or in a process: the sprites belong to the first `Painter`. So a unit test never opens one; the tests of whole pictures are in `game/crates/game/tests/headless.rs`.
 - `quietly` relies on panics unwinding. With `panic = "abort"` in a profile, it would stop working.
 - Never save a state's digest in a test or a file: a new field, or another system, changes it. Compare two runs.

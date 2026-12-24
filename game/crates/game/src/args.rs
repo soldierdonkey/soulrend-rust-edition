@@ -10,9 +10,12 @@ use std::str::FromStr;
 
 use data::assets;
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use data::items::ArmorSlot;
+use data::levenshtein::closest;
+use data::ui::SlotBinding;
 use glam::{Vec2, vec2};
 use sim::helper::direction::Direction;
-use sim::player::Actions;
+use sim::player::{Actions, Inventory};
 use sim::test_scenes::{self, TestScene};
 
 pub const USAGE: &str = "\
@@ -39,6 +42,10 @@ Options:
                   inventory slots is over a new instance. Needs --headless and --out.
   --mouse X,Y     Where the mouse is on the screen, in canvas pixels: 0,0 to 1920,1080.
                   The default is 0,0. Needs --screen.
+  --item SLOT=KEY Put an item in a slot, such as hotbar:0=test:iron_axe. It can be given
+                  more than once. The slots are armor:head, armor:chest, armor:legs,
+                  armor:feet, hotbar:0 to hotbar:8, inventory:0 to inventory:17, and mouse,
+                  what the mouse holds. Needs --screen, with a screen that has slots.
   --list-screens  Print the key of every menu screen, one a line, and exit. Needs --headless.
   --record PATH   Save the input of what is played in the window, as a replay file. The
                   last instance played replaces the one before.
@@ -70,6 +77,8 @@ pub struct Args {
     pub screen: Option<String>,
     /// Where the mouse is on it, in canvas pixels.
     pub mouse: Option<Vec2>,
+    /// The slots to fill before it is drawn, and the keys of the items.
+    pub items: Vec<(SlotBinding, String)>,
     /// Print every screen's key. Nothing is run.
     pub list_screens: bool,
     /// Where to save what is played in the window.
@@ -120,6 +129,7 @@ impl Args {
                 "--camera" => parsed.camera = Some(point(&option, &mut args)?),
                 "--screen" => parsed.screen = Some(value(&option, &mut args)?),
                 "--mouse" => parsed.mouse = Some(on_canvas(&option, &mut args)?),
+                "--item" => parsed.items.push(item(&value(&option, &mut args)?)?),
                 "--list-screens" => parsed.list_screens = true,
                 "--record" => parsed.record = Some(path(&option, &mut args)?),
                 "--script" => parsed.script = Some(path(&option, &mut args)?),
@@ -136,13 +146,27 @@ impl Args {
     /// What only the registries can tell, so `data::assets::init` comes first. It
     /// is as much a bad command line as anything `parse` finds.
     pub fn check_keys(&self) -> Result<(), ArgsError> {
-        if let Some(screen) = &self.screen
-            && assets::uiscreen::get(screen).is_none()
-        {
+        let Some(key) = &self.screen else {
+            return Ok(());
+        };
+        let Some(screen) = assets::uiscreen::get(key) else {
             return Err(ArgsError(format!(
-                "'--screen' can't be '{screen}'. The closest screens are: {}.",
-                assets::uiscreen::find_similar(screen).join(", ")
+                "'--screen' can't be '{key}'. The closest screens are: {}.",
+                assets::uiscreen::find_similar(key).join(", ")
             )));
+        };
+        if !self.items.is_empty() && !screen.needs_instance() {
+            return Err(ArgsError(format!(
+                "'--item' needs a screen with inventory slots, and '{key}' has none."
+            )));
+        }
+        for (_, item) in &self.items {
+            if assets::items::get(item).is_none() {
+                return Err(ArgsError(format!(
+                    "'--item' can't be '{item}'. The closest items are: {}.",
+                    assets::items::find_similar(item).join(", ")
+                )));
+            }
         }
         Ok(())
     }
@@ -162,6 +186,7 @@ impl Args {
         let camera = ("--camera", self.camera.is_some());
         let screen = ("--screen", self.screen.is_some());
         let mouse = ("--mouse", self.mouse.is_some());
+        let item = ("--item", !self.items.is_empty());
         let list_screens = ("--list-screens", self.list_screens);
         let not_together = [
             (check, headless),
@@ -205,6 +230,7 @@ impl Args {
         let needs = [
             (camera, out),
             (mouse, screen),
+            (item, screen),
             (every, headless),
             (hold, headless),
             (out, headless),
@@ -323,4 +349,39 @@ fn held(names: &str) -> Result<Actions, ArgsError> {
         *held = direction;
     }
     Ok(actions)
+}
+
+/// A slot and the key of an item, from SLOT=KEY.
+fn item(text: &str) -> Result<(SlotBinding, String), ArgsError> {
+    let (name, key) = text
+        .split_once('=')
+        .filter(|(name, key)| !name.is_empty() && !key.is_empty())
+        .ok_or_else(|| {
+            ArgsError(format!(
+                "'--item' can't be '{text}': it is SLOT=KEY, such as hotbar:0=test:iron_axe."
+            ))
+        })?;
+    let slots = Inventory::new().slots();
+    if let Some(slot) = slots.iter().find(|slot| slot_name(slot) == name) {
+        return Ok((slot.clone(), key.to_string()));
+    }
+    let names: Vec<String> = slots.iter().map(slot_name).collect();
+    let closest = closest(names.iter().map(String::as_str), name, 3);
+    Err(ArgsError(format!(
+        "'--item' has no slot '{name}'. The closest slots are: {}.",
+        closest.join(", ")
+    )))
+}
+
+/// What the command line calls a slot.
+fn slot_name(slot: &SlotBinding) -> String {
+    match slot {
+        SlotBinding::Armor(ArmorSlot::Head) => "armor:head".to_string(),
+        SlotBinding::Armor(ArmorSlot::Chest) => "armor:chest".to_string(),
+        SlotBinding::Armor(ArmorSlot::Legs) => "armor:legs".to_string(),
+        SlotBinding::Armor(ArmorSlot::Feet) => "armor:feet".to_string(),
+        SlotBinding::Hotbar(index) => format!("hotbar:{index}"),
+        SlotBinding::Inventory(index) => format!("inventory:{index}"),
+        SlotBinding::Mouse => "mouse".to_string(),
+    }
 }

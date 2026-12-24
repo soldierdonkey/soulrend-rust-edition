@@ -13,6 +13,7 @@ use std::path::Path;
 
 use data::assets;
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use data::ui::SlotBinding;
 use glam::{Vec2, vec2};
 use render::gpu::{Gpu, GpuError};
 use render::painter::{Painter, Sprite};
@@ -21,6 +22,7 @@ use serde::Serialize;
 use sim::creature::Creature;
 use sim::helper::Vec2Def;
 use sim::instance::Instance;
+use sim::item::Item;
 
 use crate::args::Args;
 use crate::frame::{draw_frame, draw_screen, new_canvas, new_painter};
@@ -99,7 +101,7 @@ fn list_screens(out: &mut impl Write) -> io::Result<()> {
 /// Draws a menu screen and saves the picture. `Args::check_keys` comes first.
 fn save_screen(screen: &str, args: &Args, path: &Path) -> Result<(), String> {
     let drawing = Drawing::open(Gpu::headless)?;
-    let mut game = game_for(screen)?;
+    let mut game = game_for(screen, &args.items)?;
     let canvas = new_canvas(&drawing.painter);
     // A key in the screen's file that names nothing is a panic, and whoever has
     // just edited the file needs its message, not a backtrace.
@@ -108,11 +110,16 @@ fn save_screen(screen: &str, args: &Args, path: &Path) -> Result<(), String> {
     save(&drawing.gpu.read(&canvas.texture), path)
 }
 
-/// What a screen is drawn over: a new instance if it needs one.
-fn game_for(screen: &str) -> Result<Runtime, String> {
+/// What a screen is drawn over: a new instance if it needs one, with these items
+/// in its slots.
+fn game_for(screen: &str, items: &[(SlotBinding, String)]) -> Result<Runtime, String> {
     let mut game = Runtime::new();
     if assets::uiscreen::get(screen).is_some_and(|screen| screen.needs_instance()) {
-        let instance = make_instance(|| Instance::starting_in(None))?;
+        let mut instance = make_instance(|| Instance::starting_in(None))?;
+        for (slot, key) in items {
+            let inventory = &mut instance.player.inventory;
+            inventory.set_slot(slot, Some(Item::new(key.clone())));
+        }
         game.current_state = GameState::InGame(InGameState::new(instance));
     }
     Ok(game)

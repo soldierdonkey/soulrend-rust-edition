@@ -1,5 +1,5 @@
 use data::debug::debug_frame;
-use data::items::slot_to_index;
+use data::items::{ArmorSlot, slot_to_index};
 use data::ui::SlotBinding;
 use serde::Deserialize;
 
@@ -22,6 +22,20 @@ impl Inventory {
             armor: Default::default(),
             mouse_slot: Default::default(),
         }
+    }
+    /// Every slot there is.
+    pub fn slots(&self) -> Vec<SlotBinding> {
+        let armor = [
+            ArmorSlot::Head,
+            ArmorSlot::Chest,
+            ArmorSlot::Legs,
+            ArmorSlot::Feet,
+        ];
+        let mut slots: Vec<SlotBinding> = armor.map(SlotBinding::Armor).into();
+        slots.extend((0..self.hotbar.len()).map(SlotBinding::Hotbar));
+        slots.extend((0..self.inventory.len()).map(SlotBinding::Inventory));
+        slots.push(SlotBinding::Mouse);
+        slots
     }
     pub fn get_selected_hotbar_item(&self) -> &Option<Item> {
         &self.hotbar[self.hotbar_selected]

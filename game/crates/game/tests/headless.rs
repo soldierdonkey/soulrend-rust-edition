@@ -290,6 +290,17 @@ fn a_screen_with_slots_is_drawn_over_a_new_instance() {
     assert_ne!(differences(&over, &away, 460..800, 0..1080), 0);
 }
 
+/// The first slot of the hotbar is 120x120 about 400,870.
+#[test]
+fn an_item_is_drawn_in_its_slot() {
+    let path = folder("item").join("a.png");
+    let inventory = |args: &[&str]| screen("soulrend:inventory", args, &path).1;
+    let filled = inventory(&["--item", "hotbar:0=test:iron_axe"]);
+    let changed = |rows| differences(&filled, &inventory(&[]), 0..1920, rows);
+    assert_ne!(changed(810..930), 0);
+    assert_eq!(changed(0..810) + changed(930..1080), 0);
+}
+
 /// The play button is 960x240 about 960,840.
 #[test]
 fn a_screen_with_no_slots_is_drawn_by_itself() {

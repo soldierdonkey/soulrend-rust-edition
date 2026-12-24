@@ -22,7 +22,7 @@ Items are defined by data files and held in the player's inventory by key. An it
 
 ### The inventory
 
-Nine hotbar slots, 18 inventory slots, four armour slots (head, chest, legs, feet) and `mouse_slot`, what the pointer is carrying. `swap_slots_safe` exchanges two slots; a click on a slot swaps it with the mouse slot. Any item fits any slot, armour slots included.
+Nine hotbar slots, 18 inventory slots, four armour slots (head, chest, legs, feet) and `mouse_slot`, what the pointer is carrying. `Inventory::slots` lists every slot. `swap_slots_safe` exchanges two slots; a click on a slot swaps it with the mouse slot. Any item fits any slot, armour slots included.
 
 ### The tooltip
 
