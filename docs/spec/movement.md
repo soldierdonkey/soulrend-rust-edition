@@ -54,6 +54,8 @@ They move to the params file ([data-params-file](../todo/data-params-file.md)).
 ## Edge cases
 
 - **The map's edge isn't solid:** a body walks off it and falls.
+- **A body that starts inside solid tiles** is moved out of them in its first step: upwards, or sideways if it is walking.
+- **A gap as wide as the body:** a body one block wide walks over a gap one block wide, since it fits only within `skin` of exact alignment and a step moves it further than that. Dropped in line with the gap, it falls through.
 - **A step longer than a tile's width of movement** can pass through a tile; see the long frame in [main-loop](main-loop.md#edge-cases).
 
 ## Deferred

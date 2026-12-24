@@ -3,12 +3,34 @@ use glam::Vec2;
 
 use super::*;
 use crate::helper::direction::Direction;
+use crate::scene::Scene;
 
 #[test]
-fn a_new_player_is_half_a_block_wide_and_one_tall() {
+fn a_new_player_is_one_block_wide_and_two_tall() {
     assets::init();
     let player = Player::new();
-    assert_eq!(player.creature.movement.size, Vec2::new(0.5, 1.0));
+    assert_eq!(player.creature.movement.size, Vec2::new(1.0, 2.0));
+}
+
+/// In the instance creator's scene. A body that starts inside solid tiles is
+/// moved out of them in its first step.
+#[test]
+fn a_new_player_starts_on_the_ground_and_not_in_it() {
+    const DT: f32 = 1.0 / 60.0;
+    assets::init();
+    let map = Scene::new("a".into(), "b".into(), "c".into(), (100, 50)).tiles;
+    for direction in [Direction::None, Direction::Right, Direction::Left] {
+        let mut player = Player::new();
+        let start = player.creature.movement.position;
+        let walks = !matches!(direction, Direction::None);
+        player.actions.direction = direction;
+        player.move_player(&map, DT);
+        let movement = &player.creature.movement;
+        assert!(movement.is_grounded);
+        assert_eq!(movement.velocity.x != 0.0, walks);
+        let expected = Vec2::new(start.x + movement.velocity.x * DT, start.y);
+        assert_eq!(movement.position, expected);
+    }
 }
 
 /// Posing the creature's limbs leaves its movement alone.
@@ -20,7 +42,7 @@ fn moving_the_player_moves_only_as_movement_does() {
         tile.update("test:grass".to_string());
     }
     let mut player = Player::new();
-    player.creature.movement.position = Vec2::new(4.0, 6.0);
+    player.creature.movement.position = Vec2::new(4.0, 5.0);
     let mut movement = player.creature.movement.clone();
 
     // (direction, vertical, steps)

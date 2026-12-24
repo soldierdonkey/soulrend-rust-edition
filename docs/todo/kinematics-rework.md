@@ -4,7 +4,7 @@ Finish the kinematics rework that the last commits before the restructure began.
 
 - **Feature:** `kinematics` ([doc](../features/kinematics.md))
 - **Added:** 2026-12-22
-- **Progress:** 10/14 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 11/14 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** creating an instance starts play, and the player is drawn as a body that walks.
 
 ## Decisions
@@ -27,10 +27,11 @@ None of these blocks a step. The walk and the drawing are built with each recomm
    - a. Gather below the hips with the knees bent. **Recommended:** landing is smooth, and nothing leaves the hitbox.
    - b. Keep running.
    - c. Stretch down, which puts the feet below the hitbox.
-4. **Are `stride` 0.6, `step_height` 0.1 and `pace_change` 70 right?** Affects only `game/assets/soulrend/legs/test.ron`, and the test that uses its numbers.
-   - a. Keep them until the player is drawn. **Recommended:** at 0.6 the leg is at 80% of its length at full stride, and 70 reaches full pace in 0.1 s.
-   - b. Choose others now.
-5. **Is standing too crouched?** Each leg segment is 61° from vertical, with the knee 0.205 blocks forward (26 canvas pixels). It follows from the body's sizes: legs of 0.469 blocks under hips 0.289 blocks above the ground. Affects the leg's `segments/` file, and through it how far a foot can reach. Seen in saved frames: standing, the body is 83 canvas pixels wide on a hitbox of 64, and while walking the trailing knee goes up to 4 pixels below the ground, drawn over the tiles.
+4. **Are `stride` 1.2, `step_height` 0.2, `pace_change` 70 and `walk_speed` 0.2 right?** At twice the size, both feet are off the ground for only 0.029 s of each 0.2 s step, where it was 0.114 s, and the legs swing almost three times as fast past the body. Affects only `game/assets/soulrend/legs/test.ron` and the tests that use its numbers.
+   - a. Keep them, and judge in the running game. **Recommended:** no foot slides, it is still a run, and only watching it can settle the look.
+   - b. `walk_speed` 0.4: the same walk as the small body's, at half the pace. Both feet are off the ground for 0.229 s of each 0.4 s, and it takes 2.5 steps a second in place of 5.
+   - c. `stride` 1.4: one foot is always down at full speed, so it is a walk. That goes against the settled run.
+5. **Is standing too crouched?** Each leg segment is 61° from vertical, with the knee 0.410 blocks forward (53 canvas pixels). It follows from the body's sizes: legs of 0.938 blocks under hips 0.578 blocks above the ground. Affects the leg's `segments/` file, and through it how far a foot can reach. Seen in saved frames: standing, the body is 166 canvas pixels wide on a hitbox of 128, and while walking the trailing knee goes up to 8 pixels below the ground, drawn over the tiles.
    - a. Leave the lengths, look at it drawn, then shorten the leg segments if it looks wrong. **Recommended:** it can't be judged before then.
    - b. Shorten the leg segments now.
 6. **Are the legs in front of the torso or behind it?** Affects only the order in `draw_player`.
@@ -60,7 +61,7 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 - [x] Solve a limb: from a hip or shoulder, a target and the way it bends, the angles of its upper and lower segments. In `sim`, with tests for a reachable target, one too far and one too close.
 - [x] Step the legs with the walk, using `walk_speed` and `friction` from `LegSetRegistryData`, in `Creature::update`. Make `Player::move_player` call it. The creature keeps which way it faces, which decides how knees and elbows bend. Arms hang at rest.
 - [x] Draw the torso, the head on top of it, the segments, and the joints over them, in `draw_player`. It takes the body from the creature's `kinematics_id`.
-- [ ] Make the player twice as large, hitbox and body, 1 x 2 blocks: its files in `game/assets/soulrend/`, the walk's lengths with them, and the tests and docs that give its sizes.
+- [x] Make the player twice as large, hitbox and body, 1 x 2 blocks: its files in `game/assets/soulrend/`, the walk's lengths with them, and the tests and docs that give its sizes.
 - [ ] Decide what happens to `kinematics.rs.disabled`, `game/assets/soulrend/pose/` and `game/assets/test/demo/`, with the owner, once nothing is needed from them.
 - [ ] Checked in the running game.
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
@@ -71,7 +72,7 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 - `game/crates/data/src/assets.rs`: the loader, the head's registry, `KNOWN_BROKEN`
 - `game/crates/data/src/kinematics.rs`
 - `game/crates/sim/src/kinematics.rs`, `game/crates/sim/src/kinematics/tests.rs`, `game/crates/sim/src/kinematics.rs.disabled`
-- `game/crates/sim/src/creature.rs`, `game/crates/sim/src/creature/tests.rs`, `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/tests.rs`, `game/crates/game/src/in_game.rs`, `game/crates/sim/src/movement.rs`
+- `game/crates/sim/src/creature.rs`, `game/crates/sim/src/creature/tests.rs`, `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/tests.rs`, `game/crates/game/src/in_game.rs`, `game/crates/sim/src/movement.rs`, `game/crates/sim/src/movement/tests.rs`
 - `game/crates/render/src/player.rs`, `game/crates/render/src/player/tests.rs`, `game/crates/render/src/scene.rs`
 - `game/crates/game/src/frame/tests.rs`
 - `game/assets/soulrend/kinematics/`, and `torso/`, `head/`, `legs/`, `arms/`, `limbs/`, `segments/` and `joints/` beside it (new)
@@ -119,3 +120,8 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
   - Inferred: the body's corner is rounded to a whole pixel, and its parts aren't (mirrors the rounding in `draw_player` before this step, and `draw_rich_text`).
   - Inferred: a missing sprite panics (mirrors the item slot in `game/crates/game/src/menu/widget.rs`).
   - Inferred: the commented-out drawing code in `render/src/player.rs` and `sim/src/creature.rs` is deleted; this step replaces it.
+- 2026-12-23, making the player twice as large:
+  - Inferred: the player starts at (4, 9), so its feet stay where they were (keeps the place in `game/crates/sim/src/creature.rs`).
+  - Inferred: `walk_speed`, `pace_change`, `friction` and the weights keep their values (from "the walk's lengths" in the step; a time, a rate and ratios aren't lengths, and nothing uses the weights).
+  - Inferred: tests of a whole creature take its size from `movement.size` (mirrors `foot_at_rest` in `game/crates/sim/src/creature/tests.rs`).
+  - Inferred: the movement tests keep their hand-built 0.5 x 1 body (mirrors the comment on `body_at` in `game/crates/sim/src/movement/tests.rs`).

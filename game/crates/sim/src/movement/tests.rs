@@ -75,3 +75,29 @@ fn jumps_only_from_the_ground() {
         "a held jump in the air adds nothing"
     );
 }
+
+/// The gap is a shaft one block wide between columns 4 and 6. Pushing either
+/// side of it neither stops the fall nor moves the body.
+#[test]
+fn a_body_as_wide_as_a_gap_falls_through_it() {
+    let mut map = arena();
+    for row in &mut map.tiles {
+        for x in [4, 6] {
+            row[x].update("test:grass".to_string());
+        }
+    }
+    let mut body = body_at(5.0, 2.0);
+    body.size = Vec2::new(1.0, 2.0);
+    let mut actions = Actions::new();
+    for tick in 0..60 {
+        actions.direction = if tick % 2 == 0 {
+            Direction::Right
+        } else {
+            Direction::Left
+        };
+        run(&mut body, &map, &actions, 1);
+        assert_eq!(body.position.x, 5.0, "tick {tick}");
+    }
+    assert!(body.is_grounded);
+    assert_eq!(body.position.y, 6.0);
+}

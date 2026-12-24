@@ -25,7 +25,7 @@ The world is the hierarchy from an instance down to its tiles, and the generator
 
 `Scene::new` fills its map with `generate_hills(width, height, seed)`: a line of ground heights from four octaves of OpenSimplex noise, with `test:grass` below it and `utility:air` above. The seed is fixed at 3, so every scene of one size is the same. `HillType` has a second set of numbers, `Hills`, that nothing selects.
 
-The instance creator makes one world with one 100 x 50 scene.
+The instance creator makes one world with one 100 x 50 scene. The player starts at (4, 9), standing on its ground.
 
 ## Interfaces
 

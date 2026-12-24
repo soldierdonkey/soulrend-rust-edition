@@ -42,7 +42,8 @@ fn standing_creature() -> (Creature, SceneMap) {
     assets::init();
     let map = arena();
     let mut creature = Creature::new();
-    creature.movement.position = vec2(4.0, 6.5);
+    // Half a block above the ground.
+    creature.movement.position = vec2(4.0, 8.0 - creature.movement.size.y - 0.5);
     run(&mut creature, &map, &Actions::new(), 60);
     assert!(creature.movement.is_grounded);
     (creature, map)
@@ -115,12 +116,13 @@ fn walking_steps_the_legs_in_turn() {
     assert!(back.abs_diff_eq(vec2(-0.1121, -0.0101), 1e-3), "{back}");
 
     // Not on tick 12, when the leg changes: rounding decides which side it falls.
-    run(&mut creature, &map, &right, 14);
+    run(&mut creature, &map, &right, 16);
     assert_eq!(creature.kinematics.leg_set.current_leg, 1);
     let lifted = offset(&creature, 0);
-    assert!((lifted.y + 0.0997).abs() < 1e-3, "{lifted}");
+    // Near the top of its swing.
+    assert!(lifted.abs_diff_eq(vec2(-0.0187, -0.1999), 1e-3), "{lifted}");
 
-    run(&mut creature, &map, &right, 12);
+    run(&mut creature, &map, &right, 10);
     assert_eq!(creature.kinematics.leg_set.current_leg, 0);
 }
 
@@ -128,11 +130,11 @@ fn walking_steps_the_legs_in_turn() {
 fn a_gripping_foot_stays_put_on_the_ground() {
     let (mut creature, map) = standing_creature();
     let right = walk(Direction::Right);
-    // Leg 1 lands on tick 12 or 13, and grips until tick 17.
+    // Leg 1 lands on tick 12 or 13, and grips until tick 22.
     run(&mut creature, &map, &right, 14);
     let in_the_world = |creature: &Creature| creature.movement.position + foot(creature, 1);
     let landed = in_the_world(&creature);
-    for _ in 0..3 {
+    for _ in 0..8 {
         run(&mut creature, &map, &right, 1);
         let now = in_the_world(&creature);
         assert!(now.abs_diff_eq(landed, 1e-3), "{landed} to {now}");
@@ -166,7 +168,7 @@ fn feet_stay_within_reach() {
                 // A target out of reach would leave the leg straight.
                 assert!(foot.length() < length - 0.01, "leg {leg}: {foot}");
                 assert!(foot.y <= foot_at_rest(&creature, leg).y + 1e-4, "{foot}");
-                assert!(foot.distance(*before) < 0.2, "{before} jumps to {foot}");
+                assert!(foot.distance(*before) < 0.3, "{before} jumps to {foot}");
                 *before = foot;
             }
         }
@@ -216,9 +218,10 @@ fn a_creature_faces_the_way_it_last_went() {
 #[test]
 fn pushing_a_wall_stands_still() {
     let (mut creature, map) = standing_creature();
-    creature.movement.position.x = 11.0;
+    let at_the_wall = 12.0 - creature.movement.size.x;
+    creature.movement.position.x = at_the_wall - 0.5;
     run(&mut creature, &map, &walk(Direction::Right), 30);
-    assert_eq!(creature.movement.position.x, 11.5);
+    assert_eq!(creature.movement.position.x, at_the_wall);
     assert_feet_at_rest(&creature);
 }
 

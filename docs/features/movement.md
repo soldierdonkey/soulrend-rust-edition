@@ -30,13 +30,15 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 ## Tests
 
-- `falls_and_lands_on_the_ground`, `walks_into_a_wall_and_stops`, `jumps_only_from_the_ground`, on a small map at 60 steps a second. They build `Movement` by hand, so a change to a body's file doesn't move them.
-- `a_new_player_is_half_a_block_wide_and_one_tall`: `Player::new` works.
+- `falls_and_lands_on_the_ground`, `walks_into_a_wall_and_stops`, `jumps_only_from_the_ground`, `a_body_as_wide_as_a_gap_falls_through_it`, on a small map at 60 steps a second. They build `Movement` by hand, so a change to a body's file doesn't move them.
+- `a_new_player_is_one_block_wide_and_two_tall`: `Player::new` works.
+- `a_new_player_starts_on_the_ground_and_not_in_it`: in the instance creator's scene, with no key, D and A.
 - `moving_the_player_moves_only_as_movement_does`: `Player::move_player` moves exactly as `Movement::update` does alone, so posing the limbs changes nothing here.
 - `rect/tests.rs`: which edges and corners `Rect::contains` counts as inside, and that boxes that only touch overlap.
 
 ## Changes
 
+- 2026-12-23: the player is 1 x 2 blocks ([kinematics](kinematics.md)), and starts at (4, 9), was (4, 10). Its feet stay where they were; from the old place the taller body started inside the ground, and was thrown out of it.
 - 2026-12-23: `Player::move_player` goes through `Creature::update`, which also poses the limbs. Movement is unchanged.
 - 2026-12-23: `Creature::new` builds the creature's limbs from the same body as its hitbox ([kinematics](kinematics.md)). Movement is unchanged.
 - 2026-12-22: added `Rect::contains`, which the menus use for the mouse ([menus](menus.md)). `overlaps` is unchanged.

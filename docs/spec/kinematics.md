@@ -98,7 +98,7 @@ Each update works out where every foot is, measured from its own hip, and [bends
 
 Forward is the way `pace` points. `half` shrinks with `pace`, so a slow walk takes small, low steps.
 
-At the player's 7 blocks per second a foot crosses its `stride` in 0.086 s, less than half of `walk_speed`. It then lifts, and both feet are off the ground until the next landing: a run. At 3 blocks per second or less, one foot is always down.
+At the player's 7 blocks per second a foot crosses its `stride` in 0.171 s, a little less than `walk_speed`. It then lifts, and both feet are off the ground for the 0.029 s until the next landing: a run. At 6 blocks per second or less, one foot is always down.
 
 | Situation | Feet |
 | --- | --- |
@@ -112,8 +112,8 @@ At the player's 7 blocks per second a foot crosses its `stride` in 0.086 s, less
 
 | `friction` | On the ground for | Slides over the ground at | Reach each side |
 | --- | --- | --- | --- |
-| 1 | 0.086 s | 0 | 0.3 blocks |
-| 0.5 | 0.171 s | 3.5 blocks/s | 0.3 blocks |
+| 1 | 0.171 s | 0 | 0.6 blocks |
+| 0.5 | 0.2 s | 3.5 blocks/s | 0.35 blocks |
 | 0.2 | 0.2 s | 5.6 blocks/s | 0.14 blocks |
 | 0 | always | 7 blocks/s | 0: it glides below its hip |
 
@@ -174,7 +174,7 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 - **`friction` shorter than `legs`:** the legs left out grip, as at 1. Extra values are ignored.
 - **`walk_speed`, `stride` and `pace_change` must be more than 0.** At a `walk_speed` of 0 the update would never end. The game doesn't check; a test does, for every leg set in `game/assets/`.
 - **A `stride` longer than the leg reaches** leaves the leg straight towards the foot's place.
-- **A knee can go below the ground.** When the player's foot is far behind its hip, the corner of the knee's sprite is up to 4 canvas pixels below the hitbox, and is drawn over the tiles.
+- **A knee can go below the ground.** When the player's foot is far behind its hip, the corner of the knee's sprite is up to 8 canvas pixels below the hitbox, and is drawn over the tiles.
 - **A long frame** can pass several landings in one update.
 - **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A torso, head or sprite that isn't registered makes `draw_player` panic the first time the body is drawn.
 - **`game/assets/test/demo/kinematics/main.json`** is never loaded: its type folder is `demo`. It would not parse either: it has no `other_limbs`.
@@ -186,4 +186,4 @@ None.
 
 ## Rationale
 
-The player covers 1.4 blocks in one `walk_speed`, and a leg reaches only about 0.4 blocks to each side. So a foot can't stay planted until the next one lands: it has to slide, step much faster, or leave the ground early. Leaving early keeps both the player's speed and `walk_speed`, and a gripping foot never slides.
+The player covers 1.4 blocks in one `walk_speed`, and a foot's `stride` is 1.2. So a foot doesn't stay planted until the next one lands: it has to slide, step faster, or leave the ground early. The leg isn't what limits it: it could reach about 0.8 blocks to each side, and 1.4 blocks takes 0.7. Leaving early keeps both the player's speed and `walk_speed`, and a gripping foot never slides.

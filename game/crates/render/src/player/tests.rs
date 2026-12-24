@@ -10,7 +10,7 @@ use crate::threepatch::tests::graphics;
 
 /// The hitbox's top-left corner on the canvas, for a `player` at 8,6 in a view
 /// around the middle of its hitbox.
-const CORNER: (u32, u32) = (928, 476);
+const CORNER: (u32, u32) = (896, 412);
 
 /// Standing, with the hitbox's corner at 8,6 on the map.
 fn player(facing: Facing) -> Player {
@@ -29,7 +29,7 @@ fn draw(player: &Player) -> Pixels {
     let target = painter.target(LOGICAL_WIDTH as u32, LOGICAL_HEIGHT as u32);
     let mut canvas = Canvas::new(painter, &target.texture, BLANK);
     let scene = Scene::new("a".into(), "b".into(), "c".into(), (20, 12));
-    draw_player(&mut canvas, player, &scene, (8.25, 6.5));
+    draw_player(&mut canvas, player, &scene, (8.5, 7.0));
     canvas.finish();
     gpu.read(&target.texture)
 }
@@ -61,14 +61,14 @@ fn textures() -> HashMap<[u8; 4], String> {
     colours
 }
 
-/// The soles are on the hitbox's last row, 603, and the knees stick out of it to
+/// The soles are on the hitbox's last row, 667, and the knees stick out of it to
 /// the front.
 #[test]
 fn a_standing_player_covers_the_right_pixels() {
     let right = draw(&player(Facing::Right));
-    assert_eq!(bounds(&right), [927, 478, 1009, 603]);
+    assert_eq!(bounds(&right), [894, 416, 1059, 667]);
     let left = draw(&player(Facing::Left));
-    assert_eq!(bounds(&left), [910, 478, 992, 603]);
+    assert_eq!(bounds(&left), [860, 416, 1025, 667]);
 }
 
 /// Pixels are from the hitbox's corner. A turn the wrong way leaves the ones
@@ -81,20 +81,23 @@ fn every_part_is_in_its_place_and_order() {
     let picture = draw(&player(Facing::Right));
     let textures = textures();
     for (x, y, expected, part) in [
-        (32, 10, STONE, "head"),
-        (32, 60, STONE, "torso"),
-        (4, 40, WOOD, "upper arm"),
-        (4, 80, WOOD, "forearm"),
-        (4, 64, STONE, "elbow, over the arm"),
-        (4, 94, STONE, "hand, over the arm"),
-        (51, 88, SLATE, "right thigh, over the torso *"),
-        (57, 121, SLATE, "right shin *"),
-        (70, 100, STONE, "right knee"),
-        (47, 126, STONE, "right foot"),
-        (48, 98, SLATE, "right thigh, over the left knee"),
-        (58, 94, STONE, "right hand, over the right thigh"),
-        (32, 1, None, "above the head"),
-        (4, 101, None, "below the hand"),
+        (64, 20, STONE, "head"),
+        (64, 120, STONE, "torso"),
+        (8, 80, WOOD, "upper arm"),
+        (8, 160, WOOD, "forearm"),
+        (8, 128, STONE, "elbow, over the arm"),
+        (8, 188, STONE, "hand, over the arm"),
+        (102, 176, SLATE, "right thigh, over the torso *"),
+        (114, 242, SLATE, "right shin *"),
+        (140, 200, STONE, "right knee"),
+        (94, 252, STONE, "right foot"),
+        (96, 196, SLATE, "right thigh, over the left knee"),
+        (116, 188, STONE, "right hand, over the right thigh"),
+        (8, 118, STONE, "elbow, near its top"),
+        (8, 198, STONE, "hand, near its bottom"),
+        (0, 100, WOOD, "upper arm, at its left edge"),
+        (64, 2, None, "above the head"),
+        (8, 202, None, "below the hand"),
     ] {
         let colour = picture.get(CORNER.0 + x, CORNER.1 + y);
         let found = textures.get(&colour).map(String::as_str);
@@ -111,7 +114,7 @@ fn a_player_between_pixels_is_drawn_at_the_nearest_whole_one() {
     // Not `assert_eq`, which would print every byte.
     assert!(draw(&player) == whole);
     player.creature.movement.position.x = 8.0 + 0.6 / TILE_SIZE;
-    assert_eq!(bounds(&draw(&player)), [928, 478, 1010, 603]);
+    assert_eq!(bounds(&draw(&player)), [895, 416, 1060, 667]);
 }
 
 /// The player's torso has no offset, so no picture shows which way it goes.

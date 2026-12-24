@@ -200,9 +200,9 @@ fn the_player_is_drawn_in_play() {
     let GameState::InGame(state) = &game.current_state else {
         panic!("play ended");
     };
-    // The middle of the head, 32 and 18 pixels from the hitbox's corner.
+    // The middle of the head, 64 and 36 pixels from the hitbox's corner.
     let left = (state.player.creature.movement.position.x * TILE_SIZE).round();
-    let head = picture.get(left as u32 + 32, 476 + 18);
+    let head = picture.get(left as u32 + 64, 412 + 36);
     assert_ne!(head, BACKGROUND_BYTES);
 }
 

@@ -33,13 +33,13 @@ The player's body, in `game/assets/soulrend/`. Weights have no effect yet.
 
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
-| `width`, `height` | `kinematics/test.ron` | 0.5, 1 blocks | The hitbox |
+| `width`, `height` | `kinematics/test.ron` | 1, 2 blocks | The hitbox |
 | `width`, `height`, `vertical_offset` | `torso/test.ron` | 0.84375, 0.46875, 0 of the hitbox | The torso's size and place |
-| `width`, `height`, `weight` | `head/test.ron` | 0.25, 0.25 blocks, 5 | The head |
+| `width`, `height`, `weight` | `head/test.ron` | 0.5, 0.5 blocks, 5 | The head |
 | `walk_speed` | `legs/test.ron` | 0.2 s | Time between one foot landing and the next |
 | `friction` | `legs/test.ron` | 1 per leg | How well a foot grips: 1 stays where it lands, 0 slides along under the body |
-| `stride` | `legs/test.ron` | 0.6 blocks | The most ground a foot covers in one step |
-| `step_height` | `legs/test.ron` | 0.1 blocks | How high a foot lifts in a full stride |
+| `stride` | `legs/test.ron` | 1.2 blocks | The most ground a foot covers in one step |
+| `step_height` | `legs/test.ron` | 0.2 blocks | How high a foot lifts in a full stride |
 | `pace_change` | `legs/test.ron` | 70 blocks/s² | How fast the feet take up a new speed |
 | `connection_point` | `limbs/test/*.ron` | per limb, of the hitbox | Shoulders and hips |
 | `length`, `width`, `weight` | `segments/test/*.ron`, `joints/test/*.ron` | per part, blocks | Half limbs, and the joints over them |
@@ -47,7 +47,7 @@ The player's body, in `game/assets/soulrend/`. Weights have no effect yet.
 ## Tests
 
 - `every_key_the_players_body_names_is_registered`: every part and sprite, from the body down to the joints.
-- `a_new_player_is_half_a_block_wide_and_one_tall` (`game/crates/sim/src/player/tests.rs`): `Player::new` works, and takes its size from the body.
+- `a_new_player_is_one_block_wide_and_two_tall` (`game/crates/sim/src/player/tests.rs`): `Player::new` works, and takes its size from the body.
 - `a_new_creature_has_the_limbs_its_body_names`: the keys in a new creature's state are those in the body's files. The player's limbs use one key for both `upper` and `lower`, so it wouldn't notice those two swapped.
 - `a_new_creature_is_at_rest`: the angles and the walk's starting state.
 - `a_limb_that_isnt_registered_panics`, `a_segment_that_isnt_registered_panics`.
@@ -85,6 +85,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-23: the player is twice as large, 1 x 2 blocks. Every size in blocks doubled, and `stride` and `step_height` with them; fractions of the hitbox, times and weights stay. Looked at in frames saved with no window, in a scratch copy: the first frame of play, standing, walking and stopping both ways, a jump and its landing. Not checked in the running game.
 - 2026-12-23: `draw_player` draws the player's body. Added `KinematicsData::limbs`, `Segment::end`, and `blueprint` on `Limb` and `Segment`. Looked at in frames saved with no window, in a scratch copy: standing, walking and stopping both ways, a jump and its landing. Not checked in the running game.
 - 2026-12-23: the legs step with the walk, and arms hang. Added `Facing`, `LegSet::pace`, and `stride`, `step_height` and `pace_change` in `LegSetRegistryData`. `Player::move_player` calls `Creature::update`. The player isn't drawn yet, so it wasn't checked in the running game.
 - 2026-12-23: added `solve_limb` and `Bend`. Nothing calls them yet, so nothing was checked in the running game.

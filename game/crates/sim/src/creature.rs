@@ -17,7 +17,8 @@ pub struct Creature {
 
 impl Creature {
     pub fn new() -> Self {
-        let movement = Movement::new(4.0, 10.0, "soulrend:test");
+        // Standing on the ground of the instance creator's scene, whose top is at y 11 here.
+        let movement = Movement::new(4.0, 9.0, "soulrend:test");
         let kinematics = KinematicsData::new(&movement.kinematics_id);
         Self {
             movement,

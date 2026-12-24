@@ -1,6 +1,6 @@
 (
-    width: 0.25,
-    height: 0.25,
+    width: 0.5,
+    height: 0.5,
     weight: 5.0,
     sprite: "test:basalt_top",
 )
