@@ -26,4 +26,4 @@ Save a menu screen as a PNG, with the mouse at a given place, so an agent that e
 
 ## Notes
 
-- 2026-12-22: after [headless-render-frame](headless-render-frame.md). `test:iron_axe` has to parse first ([data-asset-check](data-asset-check.md)). At 400,210 the restructure's check showed the axe's tooltip.
+- 2026-12-22: after [headless-render-frame](headless-render-frame.md). `test:iron_axe` parses since 2026-12-23. At 400,210 the restructure's check showed the axe's tooltip.

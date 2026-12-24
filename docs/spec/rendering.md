@@ -61,7 +61,7 @@ A modular sprite is baked from layers, later ones over earlier ones. Each pixel 
 
 ### Three-patch windows
 
-`draw_3_patch_window(canvas, id, rect)` stretches `<id>/center`, and draws `<id>/corner` four times and `<id>/side` four times, rotated. The border is `border_size` from the three-patch's JSON, or the textures' own size if it has none.
+`draw_3_patch_window(canvas, id, rect)` stretches `<id>/center`, and draws `<id>/corner` four times and `<id>/side` four times, rotated. The border is `border_size` from the three-patch's data file, or the textures' own size if it has none.
 
 ### The font
 
@@ -88,12 +88,11 @@ fontdue turns each letter into an image, once per size, and `Canvas::text` draws
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
-| `border_size`, `padding` | `game/assets/<namespace>/window/<id>/data.json` | A window's border, and the space inside a tooltip | canvas pixels |
+| `border_size`, `padding` | `game/assets/<namespace>/window/<id>/data.ron` (or `data.json`) | A window's border, and the space inside a tooltip | canvas pixels |
 | `TILE_SIZE`, `FONT_SIZE`, `LINE_HEIGHT`, `PROMPT_FONT_SIZE` | `game/crates/data/src/consts.rs` | A block, rich text, the step between its lines, and prompts | canvas pixels |
 
 ## Edge cases
 
-- **`soulrend:basic`** has no `padding`, so its JSON doesn't parse and it falls back to its textures' size.
 - **A missing corner, side or center** panics, naming all three.
 - **A PNG that doesn't decode** stops the game at start, naming its key.
 - **A font that is missing or doesn't decode** stops the game at start, naming its file.

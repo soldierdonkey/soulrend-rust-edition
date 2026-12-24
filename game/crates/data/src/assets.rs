@@ -531,17 +531,10 @@ declare_registries! {
 mod tests {
     use super::*;
 
-    /// Files known not to parse, each with an open todo
-    /// (docs/todo/data-asset-check.md). Take a key out when its file is fixed;
-    /// never add one to get a change through.
-    const KNOWN_BROKEN: [&str; 2] = ["soulrend:basic", "test:iron_axe"];
-
     #[test]
     fn embedded_assets_parse() {
-        let mut errors = init();
-        errors.sort_by(|a, b| a.key.cmp(&b.key));
-        let keys: Vec<&str> = errors.iter().map(|e| e.key.as_str()).collect();
-        assert_eq!(keys, KNOWN_BROKEN, "{errors:#?}");
+        let errors = init();
+        assert!(errors.is_empty(), "{errors:#?}");
 
         // `self` in a palette is its own key, and its colours are registered.
         let crimson = palette::get("soulrend:crimson").unwrap();
@@ -583,7 +576,7 @@ mod tests {
         let key = |path: &str| registry_key(Path::new(path));
         let some = |kind: &str, key: &str| Some((kind.to_string(), key.to_string()));
         assert_eq!(
-            key("test/items/iron_axe.json"),
+            key("test/items/iron_axe.ron"),
             some("items", "test:iron_axe")
         );
         assert_eq!(

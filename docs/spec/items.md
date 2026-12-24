@@ -2,7 +2,7 @@
 
 ## Summary
 
-Items are defined by JSON and held in the player's inventory by key. An item's tooltip is written from its registry entry.
+Items are defined by data files and held in the player's inventory by key. An item's tooltip is written from its registry entry.
 
 ## Decisions
 
@@ -41,7 +41,7 @@ None.
 
 ## Edge cases
 
-- **An item whose key isn't registered** panics when its slot is drawn. `test:iron_axe`, which the instance creator puts in the head slot, is one: its JSON lacks the weapon's `sprite`.
+- **An item whose key isn't registered** panics when its slot is drawn.
 
 ## Deferred
 

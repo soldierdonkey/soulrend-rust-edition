@@ -40,7 +40,7 @@ None.
 - `runtime/tests.rs`: window positions on the canvas, with and without black bars.
 - `controls/tests.rs`: which keys give which `Actions`.
 - `input_state/tests.rs`: presses, repeats, taps between two frames, losing focus, and a resize with the mouse still.
-- `frame/tests.rs`: every state draws with no window; the main menu's background reaches the corners; how high the instance manager's prompts are; the play button's place, its looks and its click; Space and Escape through the states; walking by the frame time; where a tile is drawn; that the player is drawn in play; and the canvas upright between black bars. They need a GPU or a software graphics driver.
+- `frame/tests.rs`: every state draws with no window; the main menu's background reaches the corners; how high the instance manager's prompts are; the play button's place, its looks and its click; Space and Escape through the states; walking by the frame time; where a tile is drawn; that the player is drawn in play; the inventory screen's axe and its tooltip; and the canvas upright between black bars. They need a GPU or a software graphics driver.
 - `app/tests.rs`: the frame time.
 - By hand, with `cargo run`: the window itself, the click that brings it forward on macOS, when `App` starts a frame, closing, and the real keyboard and mouse.
 

@@ -4,7 +4,7 @@ A command that checks every asset and exits, so an agent that edits a data file 
 
 - **Feature:** `data` ([doc](../features/data.md))
 - **Added:** 2026-12-22
-- **Progress:** 5/8 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 6/8 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `cargo run -- --check assets` lists every problem, exits 1 if there are any and 0 if not, and opens no window.
 
 ## Decisions
@@ -23,7 +23,7 @@ Proposed on 2026-12-22 when this was written. Change them here if the plan chang
 - [x] Check references: a tile's sprite, an item's `sprite` and `palette`, a palette's colours, a modular sprite's bases and palettes, a screen's window and widget sprites (each of `normal`, `hover`, `pressed`), a palette's `background`, and the kinematics keys. Sprite keys come from `files_with_extension("png")` and the modular sprites, so no window is needed.
 - [x] Report a data file (JSON or RON) in a type folder that no registry reads, two files with one key and kind, and two-part paths, which are ignored today.
 - [x] Parse the command line before the window opens (below), and add `--check assets`. Print one line per problem: the key, the file, the problem, and the closest keys.
-- [ ] Fix `test:iron_axe` (its weapon needs a `sprite`) and `soulrend:basic` (it needs a `padding`), and take them off `KNOWN_BROKEN`. The owner decides about anything else it finds.
+- [x] Fix `test:iron_axe` (its weapon needs a `sprite`) and `soulrend:basic` (it needs a `padding`), and take them off `KNOWN_BROKEN`. The owner decides about anything else it finds.
 - [ ] Make the check a test, so `cargo test` fails on a new problem. Add the command to rule 7 of [AGENTS.md](../../AGENTS.md) and mark it built in [the status table](../spec/headless-render.md#status).
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
 
@@ -32,10 +32,12 @@ Proposed on 2026-12-22 when this was written. Change them here if the plan chang
 - `game/crates/data/src/check.rs` (new)
 - `game/crates/data/src/assets.rs`, `game/crates/data/src/levenshtein.rs`
 - `game/crates/game/src/args.rs` (new), `game/crates/game/src/main.rs`
-- `game/assets/test/items/iron_axe.json`, `game/assets/soulrend/window/basic/data.json`
+- `game/assets/test/items/iron_axe.ron`, `game/assets/soulrend/window/basic/data.ron`
 
 ## Notes
 
+- 2026-12-23: Inferred: the axe's weapon `sprite` is `test:iron_axe`, the item's own (mirrors `game/assets/test/items/iron_axe.png`, the only axe texture).
+- 2026-12-23: Inferred: `soulrend:basic` has a `padding` of 20, equal to its `border_size` (mirrors `game/assets/soulrend/window/button/normal/data.json`; only `soulrend:dark`, the tooltips' window, has 40).
 - 2026-12-23: Inferred: the problems go to stdout and their number to stderr (mirrors `docs/spec/headless-render.md#interfaces`).
 - 2026-12-23: Inferred: the feature doc of `headless-render` is created here, since `--check assets` is its first part (mirrors the note under the index in `docs/README.md`).
 - 2026-12-23: Inferred: a file whose name starts with a dot isn't reported, because macOS leaves `.DS_Store` files (mirrors `.gitignore`).

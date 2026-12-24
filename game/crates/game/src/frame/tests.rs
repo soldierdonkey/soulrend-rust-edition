@@ -206,6 +206,35 @@ fn the_player_is_drawn_in_play() {
     assert_ne!(head, BACKGROUND_BYTES);
 }
 
+/// A new instance has an axe in the head slot, whose middle is at 400,210. The
+/// screen isn't opened in play yet, so this draws it directly.
+#[test]
+fn the_inventory_draws_the_axe_and_its_tooltip() {
+    let (gpu, painter) = graphics();
+    let mut game = playing();
+    let mut draw = |mouse_position: Vec2| {
+        let target = new_canvas(painter);
+        let mut canvas = Canvas::new(painter, &target.texture, BLACK);
+        let inputs = Inputs {
+            mouse_position,
+            ..Default::default()
+        };
+        game.render_screen(&mut canvas, "soulrend:inventory".to_string(), &inputs);
+        canvas.finish();
+        gpu.read(&target.texture)
+    };
+    let (away, over) = (draw(vec2(1900.0, 1070.0)), draw(vec2(400.0, 210.0)));
+    // An empty slot is the same as the one below, which is 140 further down.
+    let slot = |x, y| away.get(x, y) != away.get(x, y + 140);
+    assert!(
+        (340..460).any(|x| (150..270).any(|y| slot(x, y))),
+        "no axe in the slot"
+    );
+    // The tooltip reaches out of the slot, to the right of the mouse.
+    let changed = bounds(&over, |x, y| x >= 460 && over.get(x, y) != away.get(x, y));
+    assert!(changed.is_some(), "no tooltip");
+}
+
 /// The view is 15 blocks wide and a little over 8 high, and stays on the map.
 #[test]
 fn a_tile_is_drawn_at_its_place_in_the_view() {

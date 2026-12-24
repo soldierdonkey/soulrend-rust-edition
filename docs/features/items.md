@@ -21,10 +21,11 @@ None.
 
 ## Tests
 
-That a tooltip is moved to the nearest whole pixel is tested in [rendering](rendering.md#tests)'s `rich_text/tests.rs`. Nothing else is tested yet.
+That a tooltip is moved to the nearest whole pixel is tested in [rendering](rendering.md#tests)'s `rich_text/tests.rs`. That the inventory screen draws the axe and its tooltip is tested in [main-loop](main-loop.md#tests)'s `frame/tests.rs`. Nothing else is tested yet.
 
 ## Changes
 
+- 2026-12-23: `test:iron_axe` has a weapon `sprite`, the same as the item's, so it parses. Its file is RON now.
 - 2026-12-23: the tooltip is drawn at the whole pixel nearest to the mouse, by `draw_rich_text` ([rendering](rendering.md)).
 - 2026-12-23: `draw_tooltip` takes the `Canvas` it draws on ([rendering](rendering.md)).
 - 2026-12-22: `draw_tooltip` takes `Vec2` from `glam`, not through macroquad.
@@ -33,5 +34,4 @@ That a tooltip is moved to the nearest whole pixel is tested in [rendering](rend
 
 ## Gotchas
 
-- `test:iron_axe` doesn't parse, so the inventory screen would panic on it ([data-asset-check](../todo/data-asset-check.md)).
 - `swap_slots_safe` prints both slots on every swap.

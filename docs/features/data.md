@@ -37,7 +37,7 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 
 ## Tests
 
-- `embedded_assets_parse`: every data file parses except the two in `KNOWN_BROKEN`. Fixing one means taking it off the list.
+- `embedded_assets_parse`: every data file parses.
 - `json_and_ron_parse_to_the_same_value`: one value from both formats, with an optional field present and one left out.
 - `keys_follow_the_path`: how a path becomes a key.
 - `check/tests.rs`: each kind of problem, in files in memory.
@@ -45,6 +45,7 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 
 ## Changes
 
+- 2026-12-23: every data file parses: `test:iron_axe` and `soulrend:basic` are fixed.
 - 2026-12-23: `check_assets` lists what is wrong with the asset files: those that don't parse, that nothing reads or that share a key, and references to keys that don't exist.
 - 2026-12-23: `levenshtein` gives equal strings a distance of zero, and counts a changed letter once. `closest` picks the suggestions for every registry and for a palette's colours, in the same order every time.
 - 2026-12-22: the loader reads RON beside JSON, with the new dependency `ron`. `AssetError` gives the file's path as well as its key.
@@ -53,5 +54,4 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 
 ## Gotchas
 
-- **Two files don't parse:** `test:iron_axe` and `soulrend:basic` ([data-asset-check](../todo/data-asset-check.md)).
 - **A new asset file may not be noticed** by cargo, which tracks only the files already embedded. Touch `game/crates/data/src/assets.rs` to rebuild.
