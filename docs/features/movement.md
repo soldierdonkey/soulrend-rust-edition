@@ -30,7 +30,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 ## Tests
 
-- `falls_and_lands_on_the_ground`, `walks_into_a_wall_and_stops`, `jumps_only_from_the_ground`, `a_body_as_wide_as_a_gap_falls_through_it`, on a small map at 60 steps a second. They build `Movement` by hand, so a change to a body's file doesn't move them.
+- `falls_and_lands_on_the_ground`, `walks_into_a_wall_and_stops`, `jumps_only_from_the_ground`, `a_body_as_wide_as_a_gap_falls_through_it`, `a_body_as_wide_as_a_gap_walks_over_it`, on a small map at 60 steps a second. They build `Movement` by hand, so a change to a body's file doesn't move them.
 - `a_new_player_is_one_block_wide_and_two_tall`: `Player::new` works.
 - `a_new_player_starts_on_the_ground_and_not_in_it`: in the instance creator's scene, with no key, D and A.
 - `moving_the_player_moves_only_as_movement_does`: `Player::move_player` moves exactly as `Movement::update` does alone, so posing the limbs changes nothing here.

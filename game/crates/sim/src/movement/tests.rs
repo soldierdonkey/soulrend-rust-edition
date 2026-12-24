@@ -101,3 +101,29 @@ fn a_body_as_wide_as_a_gap_falls_through_it() {
     assert!(body.is_grounded);
     assert_eq!(body.position.y, 6.0);
 }
+
+/// The gap is column 5, with no floor. The starts are spread over the length
+/// of one step, so that some walks have a step that ends in line with the gap.
+#[test]
+fn a_body_as_wide_as_a_gap_walks_over_it() {
+    let mut map = arena();
+    for row in &mut map.tiles {
+        row[5].update("utility:air".to_string());
+    }
+    let mut actions = Actions::new();
+    actions.direction = Direction::Right;
+    let mut dips = 0;
+    for start in 0..12 {
+        let mut body = body_at(2.0 + start as f32 * 0.01, 6.0);
+        body.size = Vec2::new(1.0, 2.0);
+        for _ in 0..120 {
+            run(&mut body, &map, &actions, 1);
+            if !body.is_grounded {
+                dips += 1;
+            }
+        }
+        // Past the gap, and stopped by the wall.
+        assert_eq!(body.position, Vec2::new(11.0, 6.0), "start {start}");
+    }
+    assert!(dips > 0, "no step ended in line with the gap");
+}

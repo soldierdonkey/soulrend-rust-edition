@@ -55,7 +55,7 @@ They move to the params file ([data-params-file](../todo/data-params-file.md)).
 
 - **The map's edge isn't solid:** a body walks off it and falls.
 - **A body that starts inside solid tiles** is moved out of them in its first step: upwards, or sideways if it is walking.
-- **A gap as wide as the body:** a body one block wide walks over a gap one block wide, since it fits only within `skin` of exact alignment and a step moves it further than that. Dropped in line with the gap, it falls through.
+- **A gap as wide as the body:** at 60 steps a second, a body one block wide walks over a gap one block wide. A step can end in line with the gap, but the body then drops by less than `skin`, so the next step carries it on and puts it back on top. The drop in one step is `gravity` × the step's length squared: 0.006 blocks at 60 steps a second, and more than `skin` below about 33, where the body can fall in. Dropped in line with the gap, it falls through.
 - **A step longer than a tile's width of movement** can pass through a tile; see the long frame in [main-loop](main-loop.md#edge-cases).
 
 ## Deferred
