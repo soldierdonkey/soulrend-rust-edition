@@ -111,6 +111,11 @@ impl Gpu {
         instance: &Instance,
         surface: Option<&Surface<'_>>,
     ) -> Result<(Self, Adapter), GpuError> {
+        // For checks on a machine with no driver (`check.sh --no-graphics`). It
+        // makes a test that draws fail there even if the machine has one.
+        if cfg!(no_graphics) {
+            return Err(GpuError::NoAdapter("Built with no_graphics.".into()));
+        }
         let adapter = pollster::block_on(instance.request_adapter(&RequestAdapterOptions {
             // Sorts a software driver last, so it is used only if there is no GPU.
             power_preference: PowerPreference::HighPerformance,

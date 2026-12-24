@@ -1,13 +1,22 @@
 #!/bin/sh
 # Run every check in rule 7 (AGENTS.md). A failure doesn't stop it: at the end it
 # says which checks failed, and exits 1 if any did. Opens no window.
+#
+# --no-graphics is for CI, which has no graphics driver: the game is built so that
+# it can't open a graphics device, and the tests marked with
+# `#[cfg_attr(no_graphics, ignore = "draws")]` are ignored. It builds everything
+# again, so give it its own CARGO_TARGET_DIR on a machine you work on.
 set -u
 cd "$(dirname "$0")/.." || exit 1
 
-if [ $# -gt 0 ]; then
-    echo "usage: check.sh" >&2
+case "$*" in
+"") ;;
+--no-graphics) export RUSTFLAGS="--cfg no_graphics" ;;
+*)
+    echo "usage: check.sh [--no-graphics]" >&2
     exit 2
-fi
+    ;;
+esac
 
 failed=""
 check() {

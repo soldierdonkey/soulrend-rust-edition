@@ -41,3 +41,8 @@ winit = "0.30.13"
 # `new()` is the constructor everywhere, and some (Player, Creature) read the
 # asset registries, which a `Default` shouldn't do.
 new_without_default = "allow"
+
+[workspace.lints.rust]
+# `scripts/check.sh --no-graphics` sets `no_graphics`: no graphics device opens,
+# and the tests marked with it, those that draw, are ignored.
+unexpected_cfgs = { level = "warn", check-cfg = ["cfg(no_graphics)"] }

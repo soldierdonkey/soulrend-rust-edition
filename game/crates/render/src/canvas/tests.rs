@@ -14,7 +14,8 @@ const W: [u8; 4] = [255, 255, 255, 255];
 const BLUE: Color = Color::new(0.0, 0.0, 1.0, 1.0);
 
 /// Needs a GPU or a software driver. With neither, every test that calls this
-/// fails with `Gpu`'s message.
+/// fails with `Gpu`'s message. CI has neither, so mark each one with
+/// `#[cfg_attr(no_graphics, ignore = "draws")]`.
 fn painter() -> &'static Painter {
     static PAINTER: LazyLock<Result<Painter, GpuError>> =
         LazyLock::new(|| Gpu::headless().map(|gpu| Painter::new(&gpu)));
@@ -64,6 +65,7 @@ fn a_line_has_half_its_thickness_on_each_side() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn neighbours_with_one_texture_are_one_draw_call() {
     let target = painter().target(8, 8);
     let (a, b) = (four_colours(), four_colours());
@@ -82,6 +84,7 @@ fn neighbours_with_one_texture_are_one_draw_call() {
 
 /// wgpu panics if the pipeline doesn't suit the texture. A window's is BGRA.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_bgra_texture_can_be_drawn_onto() {
     let gpu = &painter().gpu;
     let texture = gpu.device.create_texture(&TextureDescriptor {
@@ -139,6 +142,7 @@ fn assert_near(actual: [u8; 4], expected: [u8; 4]) {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_sprite_keeps_its_pixels() {
     let pixels = draw(4, 4, |canvas| {
         canvas.sprite(&four_colours(), at(1.0, 1.0, 2.0, 2.0), whole());
@@ -147,6 +151,7 @@ fn a_sprite_keeps_its_pixels() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_stretched_sprite_has_hard_edges() {
     let pixels = draw(6, 4, |canvas| {
         canvas.sprite(&four_colours(), at(0.0, 0.0, 6.0, 4.0), whole());
@@ -156,6 +161,7 @@ fn a_stretched_sprite_has_hard_edges() {
 
 /// Placed as a three-patch window's corners are.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn quarter_turns_point_each_corner_outwards() {
     let corner = four_colours();
     let pixels = draw(4, 4, |canvas| {
@@ -171,6 +177,7 @@ fn quarter_turns_point_each_corner_outwards() {
 /// The part is inside the sprite, away from every edge, so that drawing any
 /// other part gives other pixels.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn part_of_a_sprite_in_a_colour() {
     let rows = [[R, R, R, R], [R, G, W, B], [R, R, R, R]];
     let sprite = painter().sprite(&Pixels::new(4, 3, rows.concat().concat()));
@@ -188,6 +195,7 @@ fn part_of_a_sprite_in_a_colour() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_line_is_as_thick_as_asked() {
     let line = |y: f32, thickness: f32| {
         let pixels = draw(4, 6, |canvas| {
@@ -216,6 +224,7 @@ fn a_line_is_as_thick_as_asked() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn an_upright_line_is_thick_to_the_sides() {
     let pixels = draw(5, 4, |canvas| {
         canvas.line(vec2(2.0, 1.0), vec2(2.0, 3.0), 2.0, WHITE);
@@ -224,6 +233,7 @@ fn an_upright_line_is_thick_to_the_sides() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn between_pixels_the_centres_decide() {
     // x starts after pixel 1's centre, and y before it.
     let pixels = draw(5, 4, |canvas| {
@@ -233,6 +243,7 @@ fn between_pixels_the_centres_decide() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn shapes_that_meet_on_a_centre_share_no_pixel() {
     let half_white = Color::new(1.0, 1.0, 1.0, 0.5);
     let pixels = draw(5, 1, |canvas| {
@@ -245,6 +256,7 @@ fn shapes_that_meet_on_a_centre_share_no_pixel() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn later_things_cover_earlier_ones() {
     let pixels = draw(4, 4, |canvas| {
         canvas.rect(at(0.0, 0.0, 4.0, 4.0), Color::new(1.0, 0.0, 0.0, 1.0));
@@ -255,6 +267,7 @@ fn later_things_cover_earlier_ones() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn half_transparent_is_half_of_each() {
     let see_through = painter().sprite(&Pixels::new(2, 1, [[255, 0, 0, 0], W].concat()));
     let pixels = draw(3, 1, |canvas| {
@@ -271,6 +284,7 @@ fn half_transparent_is_half_of_each() {
 
 /// `RED`'s green is 40.8 of 255: drawn it is 40, and as the clear colour 41.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn drawn_colours_drop_the_fraction_and_the_clear_colour_rounds() {
     let target = painter().target(2, 1);
     let mut canvas = Canvas::new(painter(), &target.texture, RED);
@@ -283,6 +297,7 @@ fn drawn_colours_drop_the_fraction_and_the_clear_colour_rounds() {
 
 /// Copied rows are padded to 256 bytes, which is 64 pixels.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn rows_come_back_without_padding() {
     for width in [1, 63, 64, 65, 1920] {
         let pixels = draw(width, 3, |canvas| {
@@ -303,6 +318,7 @@ fn rows_come_back_without_padding() {
 /// As the window shows the game: one picture is drawn, then another shows it,
 /// larger, with a bar on each side.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_finished_canvas_can_be_drawn_onto_another() {
     let small = painter().target(2, 2);
     let mut canvas = Canvas::new(painter(), &small.texture, BLANK);
@@ -315,6 +331,7 @@ fn a_finished_canvas_can_be_drawn_onto_another() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn each_canvas_clears_what_was_there() {
     let target = painter().target(2, 1);
     let mut canvas = Canvas::new(painter(), &target.texture, BLACK);
@@ -357,6 +374,7 @@ const GI: [&str; 11] = [
 ];
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn text_stands_on_its_baseline() {
     let target = painter().target(16, 11);
     let mut canvas = Canvas::new(painter(), &target.texture, BLACK);
@@ -366,6 +384,7 @@ fn text_stands_on_its_baseline() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn text_grows_in_whole_squares() {
     let target = painter().target(64, 44);
     let mut canvas = Canvas::new(painter(), &target.texture, BLACK);
@@ -383,6 +402,7 @@ fn text_grows_in_whole_squares() {
 /// inside the width. The 1 is there because it starts a square, 6 pixels, after
 /// its own left edge.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn text_is_inside_its_measured_rectangle() {
     let target = painter().target(256, 96);
     let mut canvas = Canvas::new(painter(), &target.texture, BLACK);
@@ -401,6 +421,7 @@ fn text_is_inside_its_measured_rectangle() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn half_transparent_text_is_half_of_each() {
     let pixels = draw(6, 9, |canvas| {
         canvas.rect(at(0.0, 0.0, 6.0, 9.0), BLUE);
@@ -412,6 +433,7 @@ fn half_transparent_text_is_half_of_each() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_line_of_text_is_one_draw_call_and_spaces_are_none() {
     let target = painter().target(8, 8);
     let mut canvas = Canvas::new(painter(), &target.texture, BLACK);
@@ -427,6 +449,7 @@ fn a_line_of_text_is_one_draw_call_and_spaces_are_none() {
 /// two of these fill most of a page. The É is too tall for a normal one, and the
 /// dash too wide.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_full_page_doesnt_disturb_the_letters_on_it() {
     // Its own, so that no other test has made these letters.
     let gpu = &painter().gpu;

@@ -9,8 +9,9 @@ use sim::rect::Rect;
 
 const CRIMSON: &str = "soulrend:crimson";
 
-/// Baking looks palettes and colours up in the registries.
-fn init_assets() {
+/// For tests that read the registries and don't draw. Baking looks palettes and
+/// colours up in them.
+pub(crate) fn init_assets() {
     static ONCE: Once = Once::new();
     ONCE.call_once(|| {
         assets::init();
@@ -227,6 +228,7 @@ fn baked_sprites_are_added_and_replace_a_png_with_their_key() {
 
 /// Needs a GPU or a software driver, and fails on a machine with neither.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn every_sprite_draws_its_own_pixels() {
     // As the game will hold them.
     static SPRITES: Registry<Sprite> = Registry::new();

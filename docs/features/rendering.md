@@ -76,6 +76,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Changes
 
+- 2026-12-24: a build with `--cfg no_graphics`, for CI, opens no graphics device ([agent-commands](agent-commands.md#how-it-works)). Nothing is drawn differently.
 - 2026-12-24: the sizes of rich text and of its rules and lines are in [the params file](../spec/data.md#the-params-file). `draw_rich_text` takes them as `TextParams`, and its corner as a `Vec2`. No pixel changed.
 - 2026-12-23: `Gpu::with_surface` takes `vsync`, for `--no-vsync` ([debug-tools](debug-tools.md#the-frame-log)). With it on, the window is shown as before. Without it, only the choice of the mode is tested: no window was opened.
 - 2026-12-23: `WindowSurface::show` returns how long it waited for the display, for the frame log ([debug-tools](debug-tools.md#the-frame-log)). Nothing is drawn differently.
@@ -100,7 +101,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Gotchas
 
-- The `gpu`, `canvas`, `threepatch`, `rich_text` and `player` tests, and `every_sprite_draws_its_own_pixels`, need a GPU or a software graphics driver, and fail without one.
+- The `gpu`, `canvas`, `threepatch`, `rich_text` and `player` tests, and `every_sprite_draws_its_own_pixels`, need a GPU or a software graphics driver, and fail without one. CI leaves out the marked ones ([agent-commands](agent-commands.md#how-it-works)).
 - DirectX 12 has never been run, only type-checked for Windows from macOS. On a Windows machine with a Vulkan driver, the tests use Vulkan.
 - A `Color` becomes bytes by dropping the fraction, not rounding ([rendering](../spec/rendering.md#model)).
 - Keep font sizes multiples of 8 ([rendering](../spec/rendering.md#the-font)).

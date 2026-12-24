@@ -3,7 +3,8 @@
 //! Every command line here has `--headless` or `--help`. One with neither can
 //! open the game fullscreen if its parsing breaks: test those in `args/tests.rs`.
 //!
-//! The runs with `--out` need a GPU or a software graphics driver.
+//! The runs with `--out` need a GPU or a software graphics driver. CI has neither,
+//! so mark a test that has one with `#[cfg_attr(no_graphics, ignore = "draws")]`.
 
 use std::collections::HashSet;
 use std::fs;
@@ -346,6 +347,7 @@ fn picture(args: &[&str], path: &Path) -> (State, Pixels) {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn out_saves_the_last_tick_as_a_png() {
     // Two folders that aren't there yet.
     let path = folder("out_saves").join("a/b/wall.png");
@@ -381,6 +383,7 @@ fn differences(a: &Pixels, b: &Pixels, columns: Range<u32>, rows: Range<u32>) ->
 
 /// A new instance has an axe in the head slot, whose middle is at 400,210.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_screen_with_slots_is_drawn_over_a_new_instance() {
     let path = folder("inventory").join("a.png");
     let (printed, away) = screen("soulrend:inventory", &[], &path);
@@ -396,6 +399,7 @@ fn a_screen_with_slots_is_drawn_over_a_new_instance() {
 
 /// The first slot of the hotbar is 120x120 about 400,870.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn an_item_is_drawn_in_its_slot() {
     let path = folder("item").join("a.png");
     let inventory = |args: &[&str]| screen("soulrend:inventory", args, &path).1;
@@ -413,6 +417,7 @@ fn actions(printed: &str) -> Vec<UiAction> {
 
 /// Both ways: into an empty hand, and from the hand into an empty slot.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn clicking_a_slot_swaps_it_with_the_mouse() {
     let path = folder("click_slot").join("a.png");
     let inventory = |args: &[&str]| screen("soulrend:inventory", args, &path);
@@ -438,6 +443,7 @@ fn clicking_a_slot_swaps_it_with_the_mouse() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_click_on_nothing_changes_nothing() {
     let path = folder("click_nothing").join("a.png");
     let inventory = |args: &[&str]| screen("soulrend:inventory", args, &path);
@@ -448,6 +454,7 @@ fn a_click_on_nothing_changes_nothing() {
 
 /// The instance manager has only red text.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_click_that_leaves_the_screen_shows_what_comes_next() {
     let path = folder("click_play").join("a.png");
     let args = ["--mouse", "960,840", "--click"];
@@ -460,6 +467,7 @@ fn a_click_that_leaves_the_screen_shows_what_comes_next() {
 
 /// What comes next is play, as a run of no ticks draws it.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn clicking_close_shows_play_without_the_inventory() {
     let folder = folder("click_close");
     let args = ["--mouse", "1080,660", "--click"];
@@ -471,6 +479,7 @@ fn clicking_close_shows_play_without_the_inventory() {
 
 /// The play button is 960x240 about 960,840.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_screen_with_no_slots_is_drawn_by_itself() {
     let path = folder("main_menu").join("a.png");
     let menu = |args: &[&str]| screen("soulrend:background/main_menu", args, &path).1;
@@ -490,6 +499,7 @@ fn a_screen_with_no_slots_is_drawn_by_itself() {
 
 /// A slot has no pressed look, and only letting go swaps.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn pressing_on_a_slot_changes_nothing() {
     let path = folder("press_slot").join("a.png");
     let hovered = screen("soulrend:inventory", &["--mouse", "400,210"], &path);
@@ -499,6 +509,7 @@ fn pressing_on_a_slot_changes_nothing() {
 
 /// Not between the last two, as in the window. A tick of walking is 15 pixels.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_picture_is_of_the_last_tick_itself() {
     let path = folder("last_tick").join("walk.png");
     let (state, picture) = picture(&["--ticks", "20", "--hold", "right"], &path);
@@ -511,6 +522,7 @@ fn the_picture_is_of_the_last_tick_itself() {
 
 /// The view is 15 blocks wide, and a little over 8 high.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_camera_moves_the_picture_and_stays_on_the_map() {
     let folder = folder("camera");
     let wall = |camera: &[&str]| {
@@ -532,6 +544,7 @@ fn the_camera_moves_the_picture_and_stays_on_the_map() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_picture_changes_nothing_in_the_dump() {
     let path = folder("same_dump").join("a.png");
     let args = ["--headless", "--ticks", "30", "--every", "10"];
@@ -541,6 +554,7 @@ fn a_picture_changes_nothing_in_the_dump() {
 
 /// The player stands at 11,6 against the wall. The view's corner is at 4,1.5625.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_overlay_is_in_the_picture_and_not_in_the_state() {
     let folder = folder("overlay");
     let wall = |name: &str, more: &[&str]| {
@@ -566,6 +580,7 @@ fn the_overlay_is_in_the_picture_and_not_in_the_state() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_picture_that_cant_be_written_is_named() {
     let folder = folder("cant_write");
     let file = folder.join("file");

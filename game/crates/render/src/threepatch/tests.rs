@@ -9,6 +9,7 @@ use crate::pixels::Pixels;
 
 /// The assets, and a graphics device for the sprites. Needs a GPU or a software
 /// driver. With neither, every test that calls this fails with `Gpu`'s message.
+/// CI has neither, so mark each one with `#[cfg_attr(no_graphics, ignore = "draws")]`.
 /// Every test that draws a sprite by its key has to use this one: the sprites
 /// can only be drawn by the `Painter` that made them.
 pub(crate) fn graphics() -> &'static (Gpu, Painter) {
@@ -34,6 +35,7 @@ fn window(rect: Rect) -> Pixels {
 
 /// Its corners can be see-through, so they aren't looked at.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_window_reaches_the_edges_of_its_rectangle_and_no_further() {
     let picture = window(Rect::new(20.0, 30.0, 200.0, 120.0));
     let drawn = |x: u32, y: u32| picture.get(x, y) != [0; 4];
@@ -50,6 +52,7 @@ fn a_window_reaches_the_edges_of_its_rectangle_and_no_further() {
 /// Every corner and side is the same sprite, turned to face outwards. So the
 /// border of a square window looks the same after a quarter turn.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_border_is_the_same_on_every_side() {
     let picture = window(Rect::new(20.0, 20.0, 200.0, 200.0));
     let border = assets::threepatch::get("soulrend:dark")

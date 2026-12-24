@@ -69,6 +69,7 @@ fn textures() -> HashMap<[u8; 4], String> {
 /// The soles are on the hitbox's last row, 667, and the knees stick out of it to
 /// the front.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_standing_player_covers_the_right_pixels() {
     let right = draw(&player(Facing::Right));
     assert_eq!(bounds(&right), [894, 416, 1048, 667]);
@@ -79,6 +80,7 @@ fn a_standing_player_covers_the_right_pixels() {
 /// Pixels are from the hitbox's corner. A turn the wrong way leaves the ones
 /// marked * bare.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn every_part_is_in_its_place_and_order() {
     const STONE: Option<&str> = Some("test:basalt_top");
     const WOOD: Option<&str> = Some("test:acacia_log");
@@ -114,6 +116,7 @@ fn every_part_is_in_its_place_and_order() {
 /// share a texture. So this lifts the left thigh until its knee is behind the right
 /// thigh.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_limb_is_drawn_over_the_joints_of_the_one_before() {
     let mut player = player(Facing::Right);
     let left = &mut player.creature.kinematics.leg_set.legs[0];
@@ -125,6 +128,7 @@ fn a_limb_is_drawn_over_the_joints_of_the_one_before() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_player_between_pixels_is_drawn_at_the_nearest_whole_one() {
     let mut player = player(Facing::Right);
     let whole = draw(&player);
@@ -150,6 +154,7 @@ fn a_torsos_offset_moves_it_up() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 #[should_panic(expected = "Could not find kinematics blueprint 'soulrend:missing'")]
 fn a_body_that_isnt_registered_panics() {
     let mut player = player(Facing::Right);

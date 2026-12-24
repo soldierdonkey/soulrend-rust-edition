@@ -2,7 +2,7 @@
 //! `init` runs after there is a `Painter`, and after `data::assets::init`.
 
 #[cfg(test)]
-mod tests;
+pub(crate) mod tests;
 
 use std::collections::HashMap;
 

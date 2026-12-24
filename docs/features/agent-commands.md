@@ -7,6 +7,9 @@ Contributor rules, and the Claude Code command and skills. `AGENTS.md` holds the
 - `AGENTS.md`: documentation, testing and commit rules, plus conventions
 - `CLAUDE.md`: `@AGENTS.md`, so Claude Code loads the same rules
 - `game/scripts/check.sh`: runs every rule 7 check, and says which failed
+- `.github/workflows/checks.yml`: runs `check.sh --no-graphics` on Linux, for every push to `master`
+- `game/Cargo.toml`: declares `no_graphics`, so that a misspelt mark is a warning
+- `game/crates/render/src/gpu.rs`: opens no graphics device with `no_graphics`
 - `.claude/commands/resolve.md`: `/resolve <plan file>`
 - `.claude/skills/bulk-todo/SKILL.md`: `/bulk-todo <todo paths or slugs, or "all">`
 - `.claude/skills/detailed-complete/SKILL.md`: `/detailed-complete <todo path or slug>`
@@ -14,6 +17,13 @@ Contributor rules, and the Claude Code command and skills. `AGENTS.md` holds the
 ## How it works
 
 **`./scripts/check.sh`**, from `game/`, runs the checks in rule 7's first table one after another. It goes on after a failure, ends with `checks: ok` or, for example, `failed: lints formatting`, and exits 1 if any failed. A broken build makes the tests, the lints and the asset check fail too: read the first one named. A new check goes in the script and in the table.
+
+**CI** is a GitHub Actions workflow that runs `./scripts/check.sh --no-graphics` on Linux for every push to `master`. It draws nothing, by the owner's choice while the game is early: no graphics driver is installed. `--no-graphics` builds with `--cfg no_graphics`, which does two things:
+
+- It ignores the tests marked with `#[cfg_attr(no_graphics, ignore = "draws")]`. The mark is beside the test and there is no other list. Without the option, every test runs.
+- `Gpu` refuses to open a device, on any machine. So a test that draws and isn't marked fails, and never passes by luck on a runner that has a driver.
+
+So whoever adds a test that opens a graphics device marks it. To try what CI does, run it from `game/` with its own target folder, since it builds everything again: `CARGO_TARGET_DIR=target/no-graphics ./scripts/check.sh --no-graphics`. To add drawing to CI later, install a driver there and drop the option.
 
 **`/resolve <plan file>`** settles a plan's open questions, most consequential first: detailed ones in chat with options and a recommendation, quick ones in a dialog. It writes each answer into the plan's `## Decisions`, updates the docs that mention the question, and commits them together. It never carries out the plan. Use it on `docs/decisions.md` or on a todo that isn't ready to start.
 
@@ -30,9 +40,13 @@ None.
 ## Tests
 
 - By hand, for `check.sh`, in a scratch copy of `game/`: an unused import and a badly spaced line gave `failed: lints formatting`, with the later checks still run, and an asset file that doesn't parse gave `failed: tests assets`. Both exited 1. As the repo is, it ends with `checks: ok` and exits 0, started from `game/` and from the repo root.
+- By hand, for CI, on macOS, in a scratch copy whose `Gpu` never opens a device: `check.sh --no-graphics` passed, and each of the 81 marked tests failed when run, so none is left out without a reason. With one mark removed and one misspelt, it gave `failed: tests lints`.
+- By hand: the workspace and its tests pass clippy for `x86_64-unknown-linux-gnu`, from macOS. That links and runs nothing.
+- **The workflow has never run**, and nothing has been built or tested on Linux since the move to wgpu.
 
 ## Changes
 
+- 2026-12-24: added the CI workflow, `check.sh --no-graphics`, and the mark on the tests that draw. `the_numbers_are_the_ticks` in `render` no longer opens a graphics device, which it didn't need.
 - 2026-12-24: added `check.sh`, which runs every rule 7 check. The lints fail on a warning (`-D warnings`): plain `cargo clippy` exits 0 when it finds one. The tests go on after a crate that fails (`--no-fail-fast`).
 - 2026-12-24: rule 9 and the skills say that tunable numbers are in the params file ([data](data.md)).
 - 2026-12-24: the skills say that the game prints its frame times, and that there is still no check for them.

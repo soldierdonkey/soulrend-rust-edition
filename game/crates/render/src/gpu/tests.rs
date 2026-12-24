@@ -20,6 +20,7 @@ impl HasDisplayHandle for NoWindow {
 
 /// Needs a GPU or a software driver, and fails on a machine with neither.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn opens_with_no_window() {
     let gpu = Gpu::headless().unwrap_or_else(|e| panic!("{e}"));
     assert!(gpu.device.limits().max_texture_dimension_2d >= LOGICAL_WIDTH as u32);

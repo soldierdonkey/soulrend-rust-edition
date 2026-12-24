@@ -4,11 +4,12 @@ use sim::test_scenes;
 use super::*;
 use crate::color::BLANK;
 use crate::pixels::Pixels;
+use crate::sprites::tests::init_assets;
 use crate::threepatch::tests::graphics;
 
 /// A player who has just been put at `position` in a test scene, on the ground.
 fn standing(scene: &str, position: Vec2) -> Instance {
-    graphics();
+    init_assets();
     let mut instance =
         Instance::in_test_scene(test_scenes::get(scene).unwrap(), &Params::for_tests());
     let movement = &mut instance.player.creature.movement;
@@ -52,6 +53,7 @@ const HITBOX: Option<[u32; 4]> = Some([512, 568, 639, 823]);
 const GROUND: Option<[u32; 4]> = Some([384, 824, 767, 951]);
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_standing_players_hitbox_and_ground_are_outlined() {
     let instance = standing("flat", Vec2::new(4.0, 6.0));
     let picture = draw(&instance, &instance.player.creature);
@@ -77,6 +79,7 @@ fn a_standing_players_hitbox_and_ground_are_outlined() {
 /// The view's corner is at 4,1.5625, the wall is column 12, and the search goes
 /// up to row 5.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_wall_beside_the_player_is_outlined() {
     let instance = standing("wall", Vec2::new(11.0, 6.0));
     let picture = draw(&instance, &instance.player.creature);
@@ -84,6 +87,7 @@ fn the_wall_beside_the_player_is_outlined() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn in_the_air_the_hitbox_is_another_colour() {
     let mut instance = standing("flat", Vec2::new(4.0, 6.0));
     instance.player.creature.movement.is_grounded = false;
@@ -94,6 +98,7 @@ fn in_the_air_the_hitbox_is_another_colour() {
 
 /// 5 blocks a second is 128 canvas pixels in the line's 0.2 s.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_velocity_is_a_line_from_the_middle() {
     for (velocity, expected) in [
         (Vec2::new(5.0, 0.0), [576, 694, 703, 697]),
@@ -109,6 +114,7 @@ fn the_velocity_is_a_line_from_the_middle() {
 /// Between two ticks the player is drawn beside where the last tick left it. The
 /// tiles are the ones that the tick knows.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_hitbox_is_where_the_player_is_shown() {
     let instance = standing("flat", Vec2::new(4.0, 6.0));
     let mut shown = instance.player.creature.clone();
@@ -138,6 +144,7 @@ fn the_numbers_are_the_ticks() {
 /// The prompt's last row is 87. The panel is as wide for a fast fall as for a
 /// player who stands.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_numbers_are_on_a_panel_under_the_prompt() {
     let mut instance = standing("flat", Vec2::new(4.0, 6.0));
     let movement = &mut instance.player.creature.movement;

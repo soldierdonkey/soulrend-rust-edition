@@ -34,6 +34,7 @@ const BLUE: Color = Color::from_rgba(0, 0, 255, 255);
 
 /// The assets, and a graphics device for the sprites. Needs a GPU or a software
 /// driver. With neither, every test that calls this fails with `Gpu`'s message.
+/// CI has neither, so mark each one with `#[cfg_attr(no_graphics, ignore = "draws")]`.
 fn graphics() -> &'static (Gpu, Painter) {
     static GRAPHICS: LazyLock<Result<(Gpu, Painter), GpuError>> = LazyLock::new(|| {
         assets::init();
@@ -105,6 +106,7 @@ fn colours(pixels: &Pixels) -> HashSet<[u8; 4]> {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn every_state_draws_on_the_whole_canvas() {
     let states = [
         GameState::MainMenu,
@@ -131,6 +133,7 @@ fn every_state_draws_on_the_whole_canvas() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_prompts_are_red_and_near_the_top() {
     let mut game = Runtime {
         current_state: GameState::InstanceManager,
@@ -146,6 +149,7 @@ fn the_prompts_are_red_and_near_the_top() {
 /// A size that is still written in the code, or read in place of another, would
 /// give the same picture.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn each_prompt_and_tooltip_size_changes_a_picture() {
     type Change = fn(&mut Params);
     let (gpu, painter) = graphics();
@@ -199,6 +203,7 @@ fn each_prompt_and_tooltip_size_changes_a_picture() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_play_button_follows_the_mouse_and_opens_the_manager() {
     let mut game = Runtime::new(Params::for_tests());
     let mut picture = |mouse_position, mouse_down| {
@@ -230,6 +235,7 @@ fn the_play_button_follows_the_mouse_and_opens_the_manager() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn space_and_escape_move_one_state_at_a_time() {
     let mut game = Runtime {
         current_state: GameState::InstanceManager,
@@ -247,6 +253,7 @@ fn space_and_escape_move_one_state_at_a_time() {
 
 /// A tap on W belongs to the state whose frame it is in.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_press_in_a_menu_doesnt_reach_a_new_instance() {
     let mut game = Runtime {
         current_state: GameState::InstanceCreator,
@@ -268,6 +275,7 @@ fn a_press_in_a_menu_doesnt_reach_a_new_instance() {
 
 /// As `--test-scene` starts the window.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_test_scene_starts_in_play_and_escape_leaves_it() {
     graphics();
     let mut game = Runtime::new(Params::for_tests());
@@ -286,6 +294,7 @@ fn a_test_scene_starts_in_play_and_escape_leaves_it() {
 
 /// The keyboard's other keys do nothing, but this one is the game's.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn escape_leaves_a_script() {
     graphics();
     let mut game = Runtime::new(Params::for_tests());
@@ -301,6 +310,7 @@ fn escape_leaves_a_script() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn escape_ends_a_recording() {
     let mut game = Runtime {
         current_state: GameState::InstanceCreator,
@@ -317,6 +327,7 @@ fn escape_ends_a_recording() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_player_walks_only_when_time_passes() {
     /// Where the player is after `frames` frames of holding D.
     fn walk(frames: usize, frame_time: f32) -> f32 {
@@ -340,6 +351,7 @@ fn the_player_walks_only_when_time_passes() {
 /// By the end of the second the player has landed. Near the map's left edge the
 /// view doesn't follow the player across, but it does down.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_player_is_drawn_in_play() {
     let mut game = playing();
     for _ in 0..60 {
@@ -358,6 +370,7 @@ fn the_player_is_drawn_in_play() {
 /// Walking, jumping and dashing for a second, at a frame a tick and at more than
 /// two. Behind a `&` the overlay can't change the instance, and this shows it.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_overlay_changes_the_picture_and_not_the_state() {
     let (gpu, painter) = graphics();
     let target = new_canvas(painter);
@@ -388,6 +401,7 @@ fn the_overlay_changes_the_picture_and_not_the_state() {
 
 /// In a script as in play, since only its `Actions` come from the file.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn comma_turns_the_overlay_on_and_off_in_play() {
     graphics();
     let script = || {
@@ -421,6 +435,7 @@ fn comma_turns_the_overlay_on_and_off_in_play() {
 
 /// The input is recorded, and what is looked at isn't.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn comma_isnt_recorded() {
     let record = |key| {
         let mut game = Runtime {
@@ -440,6 +455,7 @@ fn comma_isnt_recorded() {
 
 /// The hitbox is around the body between two ticks too.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_overlay_moves_with_the_drawn_player() {
     let (gpu, painter) = graphics();
     let target = new_canvas(painter);
@@ -461,6 +477,7 @@ fn the_overlay_moves_with_the_drawn_player() {
 /// Half a tick after the first tick of holding D, the head is halfway along what
 /// the tick moved it.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_frame_between_two_ticks_draws_the_player_between_them() {
     let (gpu, painter) = graphics();
     let mut game = playing();
@@ -483,6 +500,7 @@ fn a_frame_between_two_ticks_draws_the_player_between_them() {
 /// A new instance has an axe in the head slot, whose middle is at 400,210. The
 /// screen isn't opened in play yet, so this draws it directly.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_inventory_draws_the_axe_and_its_tooltip() {
     let (gpu, painter) = graphics();
     let mut game = playing();
@@ -511,6 +529,7 @@ fn the_inventory_draws_the_axe_and_its_tooltip() {
 
 /// By the screen itself, as a player's click would.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_click_on_a_slot_is_recorded() {
     let (_, painter) = graphics();
     let mut game = Runtime {
@@ -534,6 +553,7 @@ fn a_click_on_a_slot_is_recorded() {
 /// The frame of the click still shows the inventory, and the next one is play as
 /// it was before.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_click_on_close_closes_the_inventory_and_play_goes_on() {
     let (gpu, painter) = graphics();
     let target = new_canvas(painter);
@@ -567,6 +587,7 @@ fn a_click_on_close_closes_the_inventory_and_play_goes_on() {
 /// For the frame log. How long they take depends on the machine, so only what has
 /// no time at all is certain.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn play_and_menus_are_timed_apart() {
     let (_, painter) = graphics();
     let target = new_canvas(painter);
@@ -581,6 +602,7 @@ fn play_and_menus_are_timed_apart() {
 
 /// The player walks on under it, as with no screen.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn play_goes_on_under_an_open_screen() {
     let walk = |open: bool| {
         let mut game = playing();
@@ -602,6 +624,7 @@ fn play_goes_on_under_an_open_screen() {
 /// Alone, and in the frame of a click on Close or on a slot, which is carried out
 /// first.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn escape_leaves_an_instance_with_a_screen_open() {
     graphics();
     for (mouse, clicked, swaps) in [
@@ -638,6 +661,7 @@ fn escape_leaves_an_instance_with_a_screen_open() {
 
 /// No screen has this action yet.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 #[should_panic(expected = "OpenMenu")]
 fn an_action_that_cant_be_carried_out_is_named() {
     let (_, painter) = graphics();
@@ -649,6 +673,7 @@ fn an_action_that_cant_be_carried_out_is_named() {
 
 /// The view is 15 blocks wide and a little over 8 high, and stays on the map.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_tile_is_drawn_at_its_place_in_the_view() {
     let (gpu, painter) = graphics();
     let terrain = Params::for_tests().terrain;
@@ -688,6 +713,7 @@ fn quarters_in_a_window(width: u32, height: u32) -> Pixels {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn the_canvas_is_upright_and_centred_between_black_bars() {
     let (green, blue) = (GREEN.to_bytes(), BLUE.to_bytes());
     // Bars above and below; at the sides; and larger than the canvas, as on a

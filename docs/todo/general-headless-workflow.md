@@ -39,4 +39,7 @@ Settled on 2026-12-23. Change them here if the plan changes.
 - 2026-12-23: The look. Considered a reader, and approved PNGs in the repo compared locally. The owner chose a reader for now. PNGs can be added later with the same commands.
 - 2026-12-24: Inferred: `check.sh` moves to `game/` itself, goes on after a failure and exits 1 (mirrors `game/scripts/check-crate-graph.sh`).
 - 2026-12-24: Inferred: the lints run with `-D warnings`, in the script and in rule 7 (mirrors rule 7: "Lints, no warnings").
+- 2026-12-24: CI. The workflow is written, but its step stays open until the owner asks for a push and the run passes. What was tried here is in [agent-commands](../features/agent-commands.md#tests). A first run could still fail on linking on Linux, on a test that expects an exact number (`sin` and `acos` can differ there in the last digit), or on the 30 minute limit.
+- 2026-12-24: Inferred: the tests that draw have a mark beside them, not a list of names in the script or the workflow (mirrors `#[ignore]`, and rule 4: each fact in one place).
+- 2026-12-24: Inferred: no cache, no path filter and no button in the workflow (mirrors the CI row above: every push, minimal).
 - 2026-12-24: Inferred: `check.sh` and the CI workflow belong to `agent-commands` (mirrors this todo's Files list).

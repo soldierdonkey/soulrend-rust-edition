@@ -1,0 +1,23 @@
+# The checks of rule 7 (AGENTS.md), on Linux, for every push to master. Nothing
+# here draws: there is no graphics driver, and the tests that draw are left out
+# (docs/features/agent-commands.md#how-it-works).
+name: checks
+on:
+  push:
+    branches: [master]
+permissions:
+  contents: read
+jobs:
+  linux:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: game
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # The one in game/rust-toolchain.toml, with its clippy and rustfmt.
+      - run: rustup toolchain install --no-self-update
+      - run: ./scripts/check.sh --no-graphics

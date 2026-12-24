@@ -33,6 +33,7 @@ fn bounds(lines: &[&str], colour: [u8; 4]) -> [u32; 4] {
 /// An M is 28 pixels high, and as wide without the gap after it. The top line's
 /// baseline is that far down.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn text_is_drawn_from_its_corner_in_its_colour() {
     assert_eq!(bounds(&["§color:main§M"], MAIN), [10, 10, 37, 37]);
     let two = ["§color:main§M", "M§color:highlight§M"];
@@ -42,6 +43,7 @@ fn text_is_drawn_from_its_corner_in_its_colour() {
 
 /// A space draws nothing itself, and is 16 wide.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn lines_through_and_under_text_are_two_pixels_thick() {
     let under = ["M§color:main§§underline§ "];
     assert_eq!(bounds(&under, MAIN), [42, 41, 57, 42]);
@@ -50,6 +52,7 @@ fn lines_through_and_under_text_are_two_pixels_thick() {
 }
 
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_rule_is_four_pixels_thick_and_as_wide_as_fits() {
     assert_eq!(bounds(&["§hr:main§"], MAIN), [10, 22, 109, 25]);
 }
@@ -57,6 +60,7 @@ fn a_rule_is_four_pixels_thick_and_as_wide_as_fits() {
 /// A size that is still written in the code, or read in place of another, would
 /// give the same picture.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn each_text_size_changes_the_picture() {
     type Change = fn(&mut TextParams);
     let changes: [(&str, Change); 7] = [
@@ -108,6 +112,7 @@ fn tooltip(corner: Vec2) -> Pixels {
 
 /// At half a pixel, rows and columns of the letters would be uneven.
 #[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_tooltip_between_pixels_is_drawn_at_the_nearest_whole_one() {
     for (between, whole) in [
         (vec2(400.5, 210.5), vec2(401.0, 211.0)),

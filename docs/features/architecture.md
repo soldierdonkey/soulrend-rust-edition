@@ -27,6 +27,7 @@ None.
 
 ## Changes
 
+- 2026-12-24: the shared lints in `game/Cargo.toml` declare `no_graphics`, which CI builds with ([agent-commands](agent-commands.md#how-it-works)).
 - 2026-12-23: `game` has a build script, with the standard library only, which names the build for [replays](debug-tools.md).
 - 2026-12-23: `game` depends on `ron` and `serde`, already in the workspace, to print a headless run's state. No version in `game/Cargo.lock` changed.
 - 2026-12-23: the script looks for wgpu, winit and `raw-window-handle` in `data` and `sim`, in place of macroquad and miniquad. It now also sees dependencies for other systems and optional ones. By hand: in a scratch copy, it caught each of them added to either crate, and wgpu's parts `wgpu-core` and `wgpu-hal`.

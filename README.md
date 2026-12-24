@@ -14,6 +14,7 @@ A 2D, side-view, roguelite remake of the Minecraft modpack *Soulrend - Dark Fant
 | `game/scripts/` | Dev scripts: `check.sh` runs every check, and `check-crate-graph.sh` is one of them |
 | `docs/` | Contributor docs. See [docs/README.md](docs/README.md). |
 | `.claude/` | Claude Code commands and skills (`/resolve`, `/bulk-todo`, `/detailed-complete`). See [agent-commands](docs/features/agent-commands.md). |
+| `.github/` | The checks that run on GitHub for every push to `master`. See [agent-commands](docs/features/agent-commands.md#how-it-works). |
 | `CHANGELOG.md` | Changes a player would notice, newest first |
 
 For a map of every file and the feature it belongs to, see **[docs/feature-map.md](docs/feature-map.md)**.

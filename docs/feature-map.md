@@ -12,6 +12,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | agent-commands | `.claude/commands/resolve.md` | `/resolve <plan file>`: settle a plan's open questions |
 | agent-commands | `.claude/skills/bulk-todo/SKILL.md` | `/bulk-todo <todos>`: clear several todos with sub-agents |
 | agent-commands | `.claude/skills/detailed-complete/SKILL.md` | `/detailed-complete <todo>`: complete one todo step by step with sub-agents |
+| agent-commands | `.github/workflows/checks.yml` | Runs `check.sh --no-graphics` on Linux, for every push to `master` |
 | readme | `README.md` | What the project is, its status, how to run it and the workflow |
 | changelog | `CHANGELOG.md` | Changes a player would notice, newest first |
 | — | `.gitignore` | The paths git ignores |
