@@ -7,13 +7,14 @@ mod tests;
 use std::fmt::Display;
 use std::fs;
 use std::io::{self, Write};
+use std::mem;
 use std::num::NonZeroU32;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::Path;
 
 use data::assets;
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
-use data::ui::SlotBinding;
+use data::ui::{SlotBinding, UiAction};
 use glam::{Vec2, vec2};
 use render::gpu::{Gpu, GpuError};
 use render::painter::{Painter, Sprite};
@@ -105,8 +106,12 @@ fn save_screen(screen: &str, args: &Args, path: &Path) -> Result<(), String> {
     let canvas = new_canvas(&drawing.painter);
     // A key in the screen's file that names nothing is a panic, and whoever has
     // just edited the file needs its message, not a backtrace.
-    quietly(|| show_screen(&mut game, &drawing.painter, &canvas, screen, args))
+    let clicked = quietly(|| show_screen(&mut game, &drawing.painter, &canvas, screen, args))
         .map_err(|error| format!("Screen Error: Could not draw '{screen}': {error}"))?;
+    if let Some(actions) = clicked {
+        write_actions(&actions, &mut io::stdout().lock())
+            .map_err(|error| format!("Output Error: Could not write the actions: {error}"))?;
+    }
     save(&drawing.gpu.read(&canvas.texture), path)
 }
 
@@ -125,14 +130,45 @@ fn game_for(screen: &str, items: &[(SlotBinding, String)]) -> Result<Runtime, St
     Ok(game)
 }
 
-/// Draws the screen on `canvas` with the mouse where the command line says.
-fn show_screen(game: &mut Runtime, painter: &Painter, canvas: &Sprite, screen: &str, args: &Args) {
+/// Draws the screen on `canvas` with the mouse as the command line says. With a
+/// click, it draws the frame after that one, and returns what the click did.
+fn show_screen(
+    game: &mut Runtime,
+    painter: &Painter,
+    canvas: &Sprite,
+    screen: &str,
+    args: &Args,
+) -> Option<Vec<UiAction>> {
     // In a window of the canvas's size, its pixels are the canvas's.
     let window = vec2(LOGICAL_WIDTH, LOGICAL_HEIGHT);
     let mut input = InputState::default();
     input.mouse_moved(args.mouse.unwrap_or_default());
-    input.mouse_button(args.press);
-    draw_screen(game, painter, canvas, screen, &input.frame(window));
+    input.mouse_button(args.press || args.click);
+    if !args.click {
+        draw_screen(game, painter, canvas, screen, &input.frame(window));
+        return None;
+    }
+
+    input.mouse_button(false);
+    let state = mem::discriminant(&game.current_state);
+    // Actions are carried out after everything is drawn, so this frame shows the
+    // screen as it was before them.
+    let actions = draw_screen(game, painter, canvas, screen, &input.frame(window));
+    let after = input.frame(window);
+    if mem::discriminant(&game.current_state) == state {
+        draw_screen(game, painter, canvas, screen, &after);
+    } else {
+        // The click left the screen.
+        draw_frame(game, painter, canvas, &after, 0.0);
+    }
+    Some(actions)
+}
+
+/// One line of RON: a list, which is empty if nothing was clicked.
+fn write_actions(actions: &[UiAction], out: &mut impl Write) -> io::Result<()> {
+    let line = ron::to_string(actions).map_err(io::Error::other)?;
+    writeln!(out, "{line}")?;
+    out.flush()
 }
 
 /// What pictures are drawn with. Only a run that saves one opens it, since it

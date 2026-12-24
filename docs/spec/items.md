@@ -41,6 +41,7 @@ None.
 
 ## Edge cases
 
+- **A tooltip near the canvas's right or bottom edge** is cut off there: it always starts at the mouse. In the inventory that happens over the last hotbar slot.
 - **An item whose key isn't registered** panics when its slot is drawn.
 
 ## Deferred

@@ -11,6 +11,8 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+use data::items::ArmorSlot;
+use data::ui::{SlotBinding, UiAction};
 use render::pixels::Pixels;
 use serde::Deserialize;
 
@@ -299,6 +301,75 @@ fn an_item_is_drawn_in_its_slot() {
     let changed = |rows| differences(&filled, &inventory(&[]), 0..1920, rows);
     assert_ne!(changed(810..930), 0);
     assert_eq!(changed(0..810) + changed(930..1080), 0);
+}
+
+/// The actions on the one line that a click prints.
+fn actions(printed: &str) -> Vec<UiAction> {
+    assert_eq!(printed.lines().count(), 1, "{printed}");
+    ron::from_str(printed).unwrap()
+}
+
+/// Both ways: into an empty hand, and from the hand into an empty slot.
+#[test]
+fn clicking_a_slot_swaps_it_with_the_mouse() {
+    let path = folder("click_slot").join("a.png");
+    let inventory = |args: &[&str]| screen("soulrend:inventory", args, &path);
+    let head = SlotBinding::Armor(ArmorSlot::Head);
+    let (printed, taken) = inventory(&["--mouse", "400,210", "--click"]);
+    let expected = [
+        UiAction::Tooltip(head.clone()),
+        UiAction::SwitchItemWithMouse(head),
+    ];
+    assert_eq!(actions(&printed), expected);
+    // The hand has the axe now, and an empty slot has no tooltip.
+    let (_, before) = inventory(&["--mouse", "400,210"]);
+    assert_ne!(differences(&taken, &before, 460..1610, 0..1080), 0);
+
+    let hotbar = SlotBinding::Hotbar(0);
+    let mouse = ["--mouse", "400,870"];
+    let click = ["--item", "mouse=test:iron_axe", "--click"];
+    let (printed, put) = inventory(&[&mouse[..], &click].concat());
+    assert_eq!(actions(&printed), [UiAction::SwitchItemWithMouse(hotbar)]);
+    // As if it had been there from the start.
+    let item = ["--item", "hotbar:0=test:iron_axe"];
+    assert!(inventory(&[&mouse[..], &item].concat()).1 == put);
+}
+
+#[test]
+fn a_click_on_nothing_changes_nothing() {
+    let path = folder("click_nothing").join("a.png");
+    let inventory = |args: &[&str]| screen("soulrend:inventory", args, &path);
+    let (printed, clicked) = inventory(&["--mouse", "1000,300", "--click"]);
+    assert_eq!(printed, "[]\n");
+    assert!(inventory(&["--mouse", "1000,300"]).1 == clicked);
+}
+
+/// The instance manager has only red text.
+#[test]
+fn a_click_that_leaves_the_screen_shows_what_comes_next() {
+    let path = folder("click_play").join("a.png");
+    let args = ["--mouse", "960,840", "--click"];
+    let (printed, picture) = screen("soulrend:background/main_menu", &args, &path);
+    assert_eq!(actions(&printed), [UiAction::EnterInstanceManager]);
+    let pixels = picture.bytes.as_chunks::<4>().0;
+    let colours: HashSet<[u8; 4]> = pixels.iter().copied().collect();
+    assert_eq!(colours, HashSet::from([BACKGROUND, [229, 40, 56, 255]]));
+}
+
+/// The menus don't handle `CloseCurrentMenu` yet. When they do, this changes.
+#[test]
+fn an_action_that_cant_be_carried_out_is_named() {
+    let path = folder("click_close").join("a.png");
+    let out = path.to_str().unwrap();
+    let args = ["--headless", "--screen", "soulrend:inventory", "--out", out];
+    let output = game(&[&args[..], &["--mouse", "1080,660", "--click"]].concat());
+    let stderr = text(&output.stderr);
+    assert_eq!(output.status.code(), Some(1), "{stderr}");
+    assert_eq!(text(&output.stdout), "");
+    assert!(stderr.contains("Screen Error: Could not draw 'soulrend:inventory'"));
+    assert!(stderr.contains("CloseCurrentMenu"), "{stderr}");
+    assert!(!stderr.contains("panicked"), "{stderr}");
+    assert!(!path.exists());
 }
 
 /// The play button is 960x240 about 960,840.

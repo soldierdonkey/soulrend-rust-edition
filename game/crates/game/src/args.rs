@@ -48,6 +48,8 @@ Options:
                   what the mouse holds. Needs --screen, with a screen that has slots.
   --press         Hold the left button down at --mouse, for a button's pressed look.
                   Nothing is clicked. Needs --mouse.
+  --click         Click at --mouse, print the actions, and draw what comes after them.
+                  Needs --mouse.
   --list-screens  Print the key of every menu screen, one a line, and exit. Needs --headless.
   --record PATH   Save the input of what is played in the window, as a replay file. The
                   last instance played replaces the one before.
@@ -83,6 +85,8 @@ pub struct Args {
     pub items: Vec<(SlotBinding, String)>,
     /// Hold the button down there.
     pub press: bool,
+    /// Click there first.
+    pub click: bool,
     /// Print every screen's key. Nothing is run.
     pub list_screens: bool,
     /// Where to save what is played in the window.
@@ -135,6 +139,7 @@ impl Args {
                 "--mouse" => parsed.mouse = Some(on_canvas(&option, &mut args)?),
                 "--item" => parsed.items.push(item(&value(&option, &mut args)?)?),
                 "--press" => parsed.press = true,
+                "--click" => parsed.click = true,
                 "--list-screens" => parsed.list_screens = true,
                 "--record" => parsed.record = Some(path(&option, &mut args)?),
                 "--script" => parsed.script = Some(path(&option, &mut args)?),
@@ -193,6 +198,7 @@ impl Args {
         let mouse = ("--mouse", self.mouse.is_some());
         let item = ("--item", !self.items.is_empty());
         let press = ("--press", self.press);
+        let click = ("--click", self.click);
         let list_screens = ("--list-screens", self.list_screens);
         let not_together = [
             (check, headless),
@@ -212,6 +218,8 @@ impl Args {
             (screen, camera),
             (screen, script),
             (screen, test_scene),
+            // A click lets go of the button, and a press holds it.
+            (press, click),
             // It runs and draws nothing.
             (list_screens, ticks),
             (list_screens, every),
@@ -238,6 +246,7 @@ impl Args {
             (mouse, screen),
             (item, screen),
             (press, mouse),
+            (click, mouse),
             (every, headless),
             (hold, headless),
             (out, headless),

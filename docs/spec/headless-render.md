@@ -30,7 +30,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 | Run it in a test scene | the same, with `--test-scene NAME` | no | built ([debug-tools](debug-tools.md#test-scenes)) |
 | Save a frame | the same, with `--out PATH`, and `--camera X,Y` to look elsewhere | no, but a graphics driver | built ([the frame](#the-frame)) |
 | Play a script | the same, with `--script PATH` | no, but as a frame with `--out` | built ([debug-tools](debug-tools.md#replays)) |
-| Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --item SLOT=KEY --press --out PATH` | as a frame | built ([a menu screen](#a-menu-screen)); `--click` is a [todo](../todo/headless-render-screens.md) |
+| Save a menu screen | `cargo run -- --headless --screen KEY --mouse X,Y --out PATH`, with `--item SLOT=KEY`, and `--press` or `--click` | as a frame | built ([a menu screen](#a-menu-screen)) |
 | List the menu screens | `cargo run -- --headless --list-screens` | no | built ([a menu screen](#a-menu-screen)) |
 | Draw the debug overlay | `--overlay` with `--out` | as a frame | [todo](../todo/debug-tools-overlay.md) |
 
@@ -68,7 +68,7 @@ One line, with these fields:
 
 ### Formats
 
-State dumps, scripts and replays are RON. Each line of dumps is a whole RON value.
+State dumps, scripts, replays and the actions of a click are RON. Each line of dumps is a whole RON value, and so is the line of actions. `--list-screens` and `--check` print plain text.
 
 ### The digest
 
@@ -91,17 +91,31 @@ The same command gives the same picture on the same machine. Another GPU can dif
 
 ### A menu screen
 
-`--screen KEY` draws a [screen](menus.md) and saves it at `--out`, in place of a run: no tick runs, and no state is dumped. The picture is of the canvas, as [a frame](#the-frame) is, and needs a graphics driver too. The game's own code draws the screen, so it looks as it would in the window.
+`--screen KEY` draws a [screen](menus.md) and saves it at `--out`, in place of a run: no tick runs, and no state is dumped. stdout is empty, except for what [a click](#a-click) did. The picture is of the canvas, as [a frame](#the-frame) is, and needs a graphics driver too. The game's own code draws the screen, so it looks as it would in the window.
 
 - **What it is over.** A screen that uses the inventory ([`needs_instance`](menus.md#screens-today)) is drawn over a new instance, at tick 0, with the prompt of play. Any other is drawn by itself.
 - **The mouse** is at `--mouse X,Y`, in canvas pixels, and at 0,0 without it. What is under it looks hovered, and an item there shows its tooltip. A point off the canvas is an error.
 - **`--press`** holds the left button down at `--mouse`, which it needs, so a button there has its pressed look. Nothing is clicked. A slot has no pressed look.
+- **`--click`** clicks at `--mouse`, which it needs ([below](#a-click)). It can't go with `--press`: a click lets go of the button, and a press holds it.
 - **`--item SLOT=KEY`** puts an item in a slot of the new instance first, over what is there. It can be given more than once. The slots are `armor:head`, `armor:chest`, `armor:legs`, `armor:feet`, `hotbar:0` to `hotbar:8`, `inventory:0` to `inventory:17`, and `mouse`, what the mouse holds. Any item fits any slot ([items](items.md#the-inventory)). On a screen that has no use for the inventory it is an error.
 - **It isn't a run,** so it can't go with `--ticks`, `--every`, `--hold`, `--camera`, `--test-scene` or `--script`. `--record` is for the window only.
 - **A screen or an item that isn't in the registry** is a bad command line: the message has the closest ones. A file that didn't parse isn't in the registry, and the warning about it is above that message.
-- **A screen that can't be drawn,** such as one that names a sprite that isn't there, is a message and exit code 1. No picture is saved.
+- **A screen that can't be drawn,** such as one whose window skin or background isn't there, is a message and exit code 1. No picture is saved. A `SpriteButton` with no texture is only left out of the picture, as in the game: run `--check assets` too, which finds both.
 
 `--list-screens` prints the key of every screen in the registry, one a line, in alphabetical order. It runs and draws nothing, so it needs no graphics driver, and it goes with no other option but `--headless`.
+
+#### A click
+
+`--click` presses and lets go of the left button at `--mouse`. The menus carry out what that does, the actions are printed, and the picture is of the frame after: the inventory once two slots are exchanged, for example, with the item in the mouse's hand.
+
+```
+$ cargo run -q -- --headless --screen soulrend:inventory --mouse 400,210 --click --out swap.png 2>/dev/null
+[Tooltip(Armor(Head)),SwitchItemWithMouse(Armor(Head))]
+```
+
+- **The line** is a RON list of the [`UiAction`s](menus.md#model) that the frame of the click carried out, in order, and `[]` if there were none. `Tooltip` is one of them, since the mouse is over an item.
+- **If the click leaves the screen,** the picture is of what comes next. The main menu's play button gives the instance manager.
+- **An action that the menus don't handle yet** ([menus](menus.md#widgets)), such as the inventory's Close button, is a message that names it and exit code 1. Nothing goes to stdout, and no picture is saved.
 
 ### Determinism
 

@@ -93,7 +93,7 @@ pub enum WidgetKind {
 }
 
 /// All possible actions a UI button can execute
-#[derive(Debug, Deserialize, Clone)]
+#[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub enum UiAction {
     CloseCurrentMenu,
     EnterInstanceManager,

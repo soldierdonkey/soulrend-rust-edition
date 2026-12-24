@@ -54,6 +54,7 @@ None.
 - **An inventory slot or tooltip outside `InGame`** panics.
 - **`Center` on a widget** centres it on the canvas, not on its window. Use `Coordinates` for widgets.
 - **A click where two widgets overlap** does both actions, in list order.
+- **A `SpriteButton` whose texture isn't there** isn't drawn, but can still be clicked. A missing window skin or background panics.
 - **An inventory slot's skin** is always `ITEM_SIZE`, whatever the widget's `size`.
 
 ## Deferred

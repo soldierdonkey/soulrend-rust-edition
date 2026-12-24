@@ -122,17 +122,19 @@ fn a_screen_is_understood_with_and_without_the_mouse() {
 }
 
 #[test]
-fn press_is_understood() {
-    let expected = Args {
+fn press_and_click_are_understood() {
+    let expected = |press, click| Args {
         headless: true,
         out: Some("a.png".into()),
         screen: Some("a:b".to_string()),
         mouse: Some(vec2(1.0, 2.0)),
-        press: true,
+        press,
+        click,
         ..Args::default()
     };
-    let args = [&SCREEN[..], &["--mouse", "1,2", "--press"]].concat();
-    assert_eq!(parse(&args), Ok(expected));
+    let with = |option| parse(&[&SCREEN[..], &["--mouse", "1,2", option]].concat());
+    assert_eq!(with("--press"), Ok(expected(true, false)));
+    assert_eq!(with("--click"), Ok(expected(false, true)));
 }
 
 /// `parse` doesn't look for the key: no assets are parsed yet.
@@ -371,7 +373,7 @@ fn the_usage_lists_the_test_scenes() {
 
 #[test]
 fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
-    let cases: [(&[&str], &str); 57] = [
+    let cases: [(&[&str], &str); 59] = [
         (&["--chek", "assets"], "Unknown option '--chek'."),
         (&["assets"], "Unknown option 'assets'."),
         (&["--check"], "'--check' needs a value."),
@@ -493,6 +495,11 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
         (
             &["--headless", "--out", "a.png", "--screen", "a:b", "--press"],
             "'--press' needs '--mouse'.",
+        ),
+        (&["--click"], "'--click' needs '--mouse'."),
+        (
+            &["--press", "--click"],
+            "'--press' and '--click' can't be used together.",
         ),
         (&["--list-screens"], "'--list-screens' needs '--headless'."),
         (
