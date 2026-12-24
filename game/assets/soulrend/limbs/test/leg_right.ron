@@ -1,5 +1,5 @@
 (
-    connection_point: (0.744, 0.711),
+    connection_point: (0.744, 0.6),
     upper: "soulrend:test/leg",
     lower: "soulrend:test/leg",
     connection: "soulrend:test/foot",

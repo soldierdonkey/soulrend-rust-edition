@@ -34,9 +34,9 @@ The player's body, in `game/assets/soulrend/`. Weights have no effect yet.
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
 | `width`, `height` | `kinematics/test.ron` | 1, 2 blocks | The hitbox |
-| `width`, `height`, `vertical_offset` | `torso/test.ron` | 0.84375, 0.46875, 0 of the hitbox | The torso's size and place |
+| `width`, `height`, `vertical_offset` | `torso/test.ron` | 0.84375, 0.359375, 0.0546875 of the hitbox | The torso's size and place |
 | `width`, `height`, `weight` | `head/test.ron` | 0.5, 0.5 blocks, 5 | The head |
-| `walk_speed` | `legs/test.ron` | 0.2 s | Time between one foot landing and the next |
+| `walk_speed` | `legs/test.ron` | 0.4 s | Time between one foot landing and the next |
 | `friction` | `legs/test.ron` | 1 per leg | How well a foot grips: 1 stays where it lands, 0 slides along under the body |
 | `stride` | `legs/test.ron` | 1.2 blocks | The most ground a foot covers in one step |
 | `step_height` | `legs/test.ron` | 0.2 blocks | How high a foot lifts in a full stride |
@@ -73,8 +73,9 @@ The drawing, in `game/crates/render/src/player/tests.rs`, needs a GPU or a softw
 
 - `a_standing_player_covers_the_right_pixels`, facing each way.
 - `every_part_is_in_its_place_and_order`: which texture is at chosen pixels. The body's three textures share no colour.
+- `a_limb_is_drawn_over_the_joints_of_the_one_before`: with one thigh lifted by the test, since no joint is under a later limb when standing. Only this test catches all the joints being drawn last.
 - `a_player_between_pixels_is_drawn_at_the_nearest_whole_one`.
-- `a_torsos_offset_moves_it_up`: with a torso made in the test, since the player's has no offset.
+- `a_torsos_offset_moves_it_up`: with torsos made in the test, offset up, down and not at all, since the player's has only a small offset up.
 - `a_body_that_isnt_registered_panics`: the body drawn is the one in `kinematics_id`.
 
 `the_player_is_drawn_in_play` (`game/crates/game/src/frame/tests.rs`) covers the call from the game.
@@ -85,6 +86,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-23: the player's hips are higher and its torso shorter from below, so it stands straighter, and `walk_speed` is 0.4 s. The legs keep their length and `stride`; the knees no longer go below the ground. Looked at in frames saved with no window, in a scratch copy: the first frame of play, standing, running and stopping both ways, a turn, a jump and its landing. Not checked in the running game.
 - 2026-12-23: the player is twice as large, 1 x 2 blocks. Every size in blocks doubled, and `stride` and `step_height` with them; fractions of the hitbox, times and weights stay. Looked at in frames saved with no window, in a scratch copy: the first frame of play, standing, walking and stopping both ways, a jump and its landing. Not checked in the running game.
 - 2026-12-23: `draw_player` draws the player's body. Added `KinematicsData::limbs`, `Segment::end`, and `blueprint` on `Limb` and `Segment`. Looked at in frames saved with no window, in a scratch copy: standing, walking and stopping both ways, a jump and its landing. Not checked in the running game.
 - 2026-12-23: the legs step with the walk, and arms hang. Added `Facing`, `LegSet::pace`, and `stride`, `step_height` and `pace_change` in `LegSetRegistryData`. `Player::move_player` calls `Creature::update`. The player isn't drawn yet, so it wasn't checked in the running game.

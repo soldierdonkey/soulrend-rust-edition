@@ -1,4 +1,5 @@
 use std::collections::HashMap;
+use std::f32::consts::FRAC_PI_2;
 
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use sim::kinematics::Facing;
@@ -66,9 +67,9 @@ fn textures() -> HashMap<[u8; 4], String> {
 #[test]
 fn a_standing_player_covers_the_right_pixels() {
     let right = draw(&player(Facing::Right));
-    assert_eq!(bounds(&right), [894, 416, 1059, 667]);
+    assert_eq!(bounds(&right), [894, 416, 1048, 667]);
     let left = draw(&player(Facing::Left));
-    assert_eq!(bounds(&left), [860, 416, 1025, 667]);
+    assert_eq!(bounds(&left), [871, 416, 1025, 667]);
 }
 
 /// Pixels are from the hitbox's corner. A turn the wrong way leaves the ones
@@ -87,11 +88,10 @@ fn every_part_is_in_its_place_and_order() {
         (8, 160, WOOD, "forearm"),
         (8, 128, STONE, "elbow, over the arm"),
         (8, 188, STONE, "hand, over the arm"),
-        (102, 176, SLATE, "right thigh, over the torso *"),
+        (102, 150, SLATE, "right thigh, over the torso *"),
         (114, 242, SLATE, "right shin *"),
         (140, 200, STONE, "right knee"),
         (94, 252, STONE, "right foot"),
-        (96, 196, SLATE, "right thigh, over the left knee"),
         (116, 188, STONE, "right hand, over the right thigh"),
         (8, 118, STONE, "elbow, near its top"),
         (8, 198, STONE, "hand, near its bottom"),
@@ -106,6 +106,19 @@ fn every_part_is_in_its_place_and_order() {
     }
 }
 
+/// Standing, no joint is under a later limb, so this lifts the left thigh until its
+/// knee is behind the right one.
+#[test]
+fn a_limb_is_drawn_over_the_joints_of_the_one_before() {
+    let mut player = player(Facing::Right);
+    let left = &mut player.creature.kinematics.leg_set.legs[0];
+    left.upper.angle = -FRAC_PI_2;
+    left.lower.angle = 0.0;
+    let picture = draw(&player);
+    let colour = picture.get(CORNER.0 + 96, CORNER.1 + 160);
+    assert_eq!(textures()[&colour], "test:deepslate");
+}
+
 #[test]
 fn a_player_between_pixels_is_drawn_at_the_nearest_whole_one() {
     let mut player = player(Facing::Right);
@@ -114,10 +127,10 @@ fn a_player_between_pixels_is_drawn_at_the_nearest_whole_one() {
     // Not `assert_eq`, which would print every byte.
     assert!(draw(&player) == whole);
     player.creature.movement.position.x = 8.0 + 0.6 / TILE_SIZE;
-    assert_eq!(bounds(&draw(&player)), [895, 416, 1060, 667]);
+    assert_eq!(bounds(&draw(&player)), [895, 416, 1049, 667]);
 }
 
-/// The player's torso has no offset, so no picture shows which way it goes.
+/// Offsets both ways and none: the player's torso has only a small one, up.
 #[test]
 fn a_torsos_offset_moves_it_up() {
     for (vertical_offset, y) in [(0.5, 0.0), (0.0, 1.5), (-0.5, 3.0)] {

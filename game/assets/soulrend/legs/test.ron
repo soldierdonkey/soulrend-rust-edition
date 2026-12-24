@@ -1,6 +1,6 @@
 (
     legs: ["soulrend:test/leg_left", "soulrend:test/leg_right"],
-    walk_speed: 0.2,
+    walk_speed: 0.4,
     friction: [1.0, 1.0],
     stride: 1.2,
     step_height: 0.2,

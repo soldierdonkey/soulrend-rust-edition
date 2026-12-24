@@ -4,7 +4,7 @@ Finish the kinematics rework that the last commits before the restructure began.
 
 - **Feature:** `kinematics` ([doc](../features/kinematics.md))
 - **Added:** 2026-12-22
-- **Progress:** 11/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 12/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** creating an instance starts play, and the player is drawn as a body that walks.
 
 ## Decisions
@@ -49,7 +49,7 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
 - [x] Step the legs with the walk, using `walk_speed` and `friction` from `LegSetRegistryData`, in `Creature::update`. Make `Player::move_player` call it. The creature keeps which way it faces, which decides how knees and elbows bend. Arms hang at rest.
 - [x] Draw the torso, the head on top of it, the segments, and the joints over them, in `draw_player`. It takes the body from the creature's `kinematics_id`.
 - [x] Make the player twice as large, hitbox and body, 1 x 2 blocks: its files in `game/assets/soulrend/`, the walk's lengths with them, and the tests and docs that give its sizes.
-- [ ] Raise the hips, shorten the torso and set `walk_speed` to 0.4: the legs in `limbs/test/`, `torso/test.ron` and `legs/test.ron`, with the tests and docs that give their numbers.
+- [x] Raise the hips, shorten the torso and set `walk_speed` to 0.4: the legs in `limbs/test/`, `torso/test.ron` and `legs/test.ron`, with the tests and docs that give their numbers.
 - [ ] Delete `kinematics.rs.disabled`, `game/assets/soulrend/pose/` and `game/assets/test/demo/`, and say in the docs which commit has what they held.
 - [ ] Checked in the running game.
 - [ ] Update the feature doc and its Files section, the [feature map](../feature-map.md), the index in [../README.md](../README.md), and CHANGELOG.md if a player would notice.
@@ -116,3 +116,7 @@ After `rendering-wgpu` (done), so that limbs are only ever drawn with wgpu (the 
   - Inferred: `walk_speed`, `pace_change`, `friction` and the weights keep their values (from "the walk's lengths" in the step; a time, a rate and ratios aren't lengths, and nothing uses the weights).
   - Inferred: tests of a whole creature take its size from `movement.size` (mirrors `foot_at_rest` in `game/crates/sim/src/creature/tests.rs`).
   - Inferred: the movement tests keep their hand-built 0.5 x 1 body (mirrors the comment on `body_at` in `game/crates/sim/src/movement/tests.rs`).
+- 2026-12-23, raising the hips:
+  - Inferred: the torso is shortened from below, so its top, the head and the shoulders stay where they were (from "shorten the torso from below" in the Decisions).
+  - Inferred: `step_height` stays 0.2 (the step doesn't name it, and with shorter legs, a smaller lift looked almost the same in frames).
+  - Inferred: the torso's size is in whole canvas pixels, 108 x 92 (mirrors the sizes in `game/assets/soulrend/segments/`).

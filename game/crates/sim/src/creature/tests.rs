@@ -112,17 +112,17 @@ fn walking_steps_the_legs_in_turn() {
     run(&mut creature, &map, &right, 1);
     assert_eq!(creature.kinematics.leg_set.current_leg, 0);
     let (front, back) = (offset(&creature, 0), offset(&creature, 1));
-    assert!(front.abs_diff_eq(vec2(0.0972, 0.0), 1e-3), "{front}");
-    assert!(back.abs_diff_eq(vec2(-0.1121, -0.0101), 1e-3), "{back}");
+    assert!(front.abs_diff_eq(vec2(0.2139, 0.0), 1e-3), "{front}");
+    assert!(back.abs_diff_eq(vec2(-0.2310, -0.0102), 1e-3), "{back}");
 
-    // Not on tick 12, when the leg changes: rounding decides which side it falls.
-    run(&mut creature, &map, &right, 16);
+    // Not on tick 24, when the leg changes: rounding decides which side it falls.
+    run(&mut creature, &map, &right, 27);
     assert_eq!(creature.kinematics.leg_set.current_leg, 1);
     let lifted = offset(&creature, 0);
     // Near the top of its swing.
-    assert!(lifted.abs_diff_eq(vec2(-0.0187, -0.1999), 1e-3), "{lifted}");
+    assert!(lifted.abs_diff_eq(vec2(-0.0545, -0.1991), 1e-3), "{lifted}");
 
-    run(&mut creature, &map, &right, 10);
+    run(&mut creature, &map, &right, 23);
     assert_eq!(creature.kinematics.leg_set.current_leg, 0);
 }
 
@@ -130,8 +130,8 @@ fn walking_steps_the_legs_in_turn() {
 fn a_gripping_foot_stays_put_on_the_ground() {
     let (mut creature, map) = standing_creature();
     let right = walk(Direction::Right);
-    // Leg 1 lands on tick 12 or 13, and grips until tick 22.
-    run(&mut creature, &map, &right, 14);
+    // Leg 1 lands on tick 24 or 25, and grips until tick 34.
+    run(&mut creature, &map, &right, 26);
     let in_the_world = |creature: &Creature| creature.movement.position + foot(creature, 1);
     let landed = in_the_world(&creature);
     for _ in 0..8 {

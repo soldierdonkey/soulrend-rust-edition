@@ -1,7 +1,7 @@
-// Fractions of the hitbox: 108 x 120 canvas pixels, centred.
+// Fractions of the hitbox: 108 x 92 canvas pixels, its top at the shoulders.
 (
     width: 0.84375,
-    height: 0.46875,
-    vertical_offset: 0.0,
+    height: 0.359375,
+    vertical_offset: 0.0546875,
     sprite: "test:basalt_top",
 )
