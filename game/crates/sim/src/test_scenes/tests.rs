@@ -1,0 +1,92 @@
+use std::collections::HashSet;
+
+use data::assets;
+
+use super::*;
+use crate::instance::Instance;
+use crate::player::Actions;
+use crate::rect::Rect;
+
+#[test]
+fn every_scene_is_well_formed() {
+    assets::init();
+    let names: HashSet<&str> = TEST_SCENES.iter().map(|scene| scene.name).collect();
+    assert_eq!(names.len(), TEST_SCENES.len(), "two scenes share a name");
+    for scene in &TEST_SCENES {
+        let name = scene.name;
+        let map = scene.map();
+        assert_eq!(map.tiles.len(), scene.rows.len(), "{name}");
+        for row in scene.rows {
+            assert_eq!(row.len(), map.width as usize, "{name}");
+        }
+        // The view is 15 blocks wide and a little over 8 high.
+        assert!(map.width >= 15 && map.height >= 9, "{name}");
+    }
+}
+
+#[test]
+fn a_map_has_the_tiles_its_rows_show() {
+    assets::init();
+    let map = get("step").unwrap().map();
+    for (x, y, solid) in [
+        (9, 7, false),
+        (10, 7, true),
+        (10, 6, false),
+        (0, 8, true),
+        (19, 9, true),
+    ] {
+        assert_eq!(map.tiles[y][x].tile_data.is_solid, solid, "({x}, {y})");
+    }
+}
+
+#[test]
+fn a_scene_is_found_by_its_name() {
+    for scene in &TEST_SCENES {
+        assert_eq!(get(scene.name), Some(scene));
+    }
+    assert_eq!(get("nope"), None);
+    assert_eq!(names(), "flat, wall, step, gap, ceiling, corner, edge");
+}
+
+#[test]
+fn the_player_starts_at_the_scenes_start_and_clear_of_solid_tiles() {
+    assets::init();
+    for scene in &TEST_SCENES {
+        let name = scene.name;
+        let instance = Instance::in_test_scene(scene);
+        assert_eq!(instance.scene().scene_id, name);
+        assert_eq!(instance.tick, 0);
+        let movement = &instance.player.creature.movement;
+        assert_eq!(movement.position, scene.start, "{name}");
+        // The maps are sized for this body.
+        assert_eq!(movement.size, vec2(1.0, 2.0));
+        // Touching counts as overlapping, so a little smaller than the body.
+        let inside = Rect::new(
+            scene.start.x + 0.01,
+            scene.start.y + 0.01,
+            movement.size.x - 0.02,
+            movement.size.y - 0.02,
+        );
+        for (y, row) in instance.scene().tiles.tiles.iter().enumerate() {
+            for (x, tile) in row.iter().enumerate() {
+                let bounds = Rect::new(x as f32, y as f32, 1.0, 1.0);
+                let clear = !tile.tile_data.is_solid || !inside.overlaps(&bounds);
+                assert!(clear, "{name}: starts in ({x}, {y})");
+            }
+        }
+    }
+}
+
+/// `corner` is about a fall, so it starts in the air.
+#[test]
+fn the_player_starts_on_the_ground_except_in_corner() {
+    assets::init();
+    for scene in &TEST_SCENES {
+        let mut instance = Instance::in_test_scene(scene);
+        crate::step(&mut instance, &Actions::new());
+        let movement = &instance.player.creature.movement;
+        let falls = scene.name == "corner";
+        assert_eq!(movement.is_grounded, !falls, "{}", scene.name);
+        assert_eq!(movement.position != scene.start, falls, "{}", scene.name);
+    }
+}

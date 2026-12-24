@@ -2,7 +2,7 @@
 
 ## Summary
 
-The debug tools are the scenes, replays, overlay and logs that show what the simulation is doing. Only the Period key's printout exists; the rest is planned.
+The debug tools are the scenes, replays, overlay and logs that show what the simulation is doing. The Period key's printout and the test scenes exist; the rest is planned.
 
 ## Decisions
 
@@ -12,7 +12,7 @@ The debug tools are the scenes, replays, overlay and logs that show what the sim
 ## Model
 
 - **The debug flag** (`data`): `debug_frame()`, true for the frame in which Period was pressed.
-- **A test scene** (planned): a name, a small map and a starting position.
+- **`TestScene`** (`sim`): a name, the question it asks, a small map and the player's starting position.
 - **A replay** (planned): a version, a scene, a tick count, and `Actions` at the ticks where they change.
 
 ## Behaviour
@@ -23,7 +23,19 @@ Period prints this frame's debug output to stdout: the player, window sizes, too
 
 ### Test scenes
 
-Planned ([debug-tools-test-scenes](../todo/debug-tools-test-scenes.md)). Small maps built for one question each, such as flat ground, a wall, a step and a gap. They are built in `sim`, so tests, the headless mode and the window share them.
+Small maps built for one question each. They are in `sim`, so that tests, headless runs and the window can share them. Starting one from the command line is planned ([debug-tools-test-scenes](../todo/debug-tools-test-scenes.md)).
+
+| Name | Question | Start |
+| --- | --- | --- |
+| `flat` | Does a body stay put, and how high and far does it jump? | (4, 6) |
+| `wall` | Does a wall stop a walk? | (8, 6), 3 blocks from it |
+| `step` | Does a step one block high stop a walk, and does a jump get onto it? | (6, 6), 3 blocks from it |
+| `gap` | Does a jump clear a gap that a walk falls into? It is 5 blocks wide | (4, 6), 1 block from it |
+| `ceiling` | Does a low roof cut a jump short? It is one block above the head | (9, 6), under it |
+| `corner` | Does pushing a wall slow a fall, or count as ground? | (5, 1), in the air, touching a wall on its left |
+| `edge` | What happens at the map's end? | (16, 6), 3 blocks from it |
+
+The start is the top-left corner of the player's hitbox, in blocks. The maps are drawn in the code (`TEST_SCENES`): `#` is `test:grass`, which is solid, and `.` is `utility:air`. Apart from its scene and its start, the instance is [a new one](world.md#a-new-instance), and the scene's name is its `scene_id`.
 
 ### Replays
 

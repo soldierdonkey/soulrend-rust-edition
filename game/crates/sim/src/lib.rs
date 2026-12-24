@@ -15,6 +15,7 @@ pub mod rect;
 pub mod scene;
 pub mod step;
 pub mod terrain;
+pub mod test_scenes;
 pub mod tile;
 pub mod world;
 

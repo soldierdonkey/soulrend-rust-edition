@@ -2,6 +2,7 @@ use crate::environment::Environment;
 use crate::item::Item;
 use crate::player::Player;
 use crate::scene::Scene;
+use crate::test_scenes::TestScene;
 use crate::world::World;
 
 /// One playthrough: all the state that the simulation changes, and nothing that
@@ -40,6 +41,14 @@ impl Instance {
             environment,
             tick: 0,
         }
+    }
+
+    /// What a run in a test scene starts from: `with_scene`, with the player at
+    /// the scene's start.
+    pub fn in_test_scene(scene: &TestScene) -> Self {
+        let mut instance = Self::with_scene(scene.scene());
+        instance.player.creature.movement.position = scene.start;
+        instance
     }
 
     /// The scene the player is in.

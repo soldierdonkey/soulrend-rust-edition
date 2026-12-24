@@ -2,15 +2,15 @@
 
 Small maps built to ask one question each. The only scene today is a hill from noise, where the ground's height at any column is an accident.
 
-- **Feature:** `debug-tools` (no doc yet: this todo's last step creates it from [the template](../_template.md), or adds to it)
+- **Feature:** `debug-tools` ([doc](../features/debug-tools.md))
 - **Added:** 2026-12-22
-- **Progress:** 0/7 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 2/7 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** `--test-scene NAME` starts any of the scenes, headless or in a window, and the movement tests use the same ones.
 
 ## Steps
 
-- [ ] Add `sim::test_scenes`: a name, a map and a starting position. Write the maps as rows of characters, so they can be read in the code.
-- [ ] The first scenes: `flat`, `wall`, `step` (one block up), `gap` (a jump across), `ceiling` (a low roof over a jump), `corner` (falling along a wall) and `edge` (the map's end).
+- [x] Add `sim::test_scenes`: a name, a map and a starting position. Write the maps as rows of characters, so they can be read in the code.
+- [x] The first scenes: `flat`, `wall`, `step` (one block up), `gap` (a jump across), `ceiling` (a low roof over a jump), `corner` (falling along a wall) and `edge` (the map's end).
 - [ ] Move the arena in `game/crates/sim/src/movement/tests.rs` to these, and add a test for each question the scenes ask.
 - [ ] Add `--test-scene NAME` to the command line for both kinds of run. An unknown name lists the ones there are and exits 2.
 - [ ] In a window, `--test-scene` skips the menus.
@@ -26,3 +26,9 @@ Small maps built to ask one question each. The only scene today is a hill from n
 ## Notes
 
 - 2026-12-22: after `headless-render-sim-run` (done, [headless-render](../features/headless-render.md)). The first three steps need nothing and can be done before.
+- Inferred: the maps are in Rust, not in `game/assets/`, though rule 9 puts content in data files (mirrors this todo's first step, and `arena()` in `game/crates/sim/src/movement/tests.rs`).
+- Inferred: `#` is `test:grass`, ground starts at row 8, and maps are 20 x 10 (mirrors the same `arena()`). `gap` is 24 wide, so that a second jump has room to land.
+- Inferred: `start` is the hitbox's top-left corner (mirrors `Movement::position`).
+- Inferred: `gap` is 5 blocks wide and `ceiling` has one block of headroom (from the jump's length and height, about 6.9 and 2.66 blocks; no precedent, and each is a few characters to change).
+- Inferred: `corner`'s wall is on the left (no other test has a collision while moving left).
+- Inferred: a scene's `question` is also its description (mirrors `Scene::description`), and the rest of its instance is a new one's, the axe included (mirrors `Instance::with_scene`).

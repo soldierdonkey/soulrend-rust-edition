@@ -28,7 +28,7 @@ The world is the hierarchy from an instance down to its tiles, and the generator
 
 ### A new instance
 
-`Instance::new` makes one world with one 100 x 50 scene. The player starts at (4, 9), standing on its ground, with a `test:iron_axe` in the head slot. `Instance::with_scene` makes the same from any scene. The instance creator uses `Instance::new`, and so does anything else that runs the game, so they all start the same.
+`Instance::new` makes one world with one 100 x 50 scene. The player starts at (4, 9), standing on its ground, with a `test:iron_axe` in the head slot. `Instance::with_scene` makes the same from any scene, and `Instance::in_test_scene` from a [test scene](debug-tools.md#test-scenes), with the player at its start. The instance creator uses `Instance::new`, and so does anything else that runs the game, so they all start the same.
 
 ## Interfaces
 
