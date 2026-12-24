@@ -23,7 +23,7 @@ They let an agent run the game, see it and check it without a person at the keyb
 9. [debug-tools-frame-log](todo/debug-tools-frame-log.md): measure the frame time.
 10. [general-headless-workflow](todo/general-headless-workflow.md): the rules, skills and CI use the tools.
 
-[data-params-file](todo/data-params-file.md) can go anywhere after the fixed tick, but after [movement-snap-to-far-side](todo/movement-snap-to-far-side.md), a fault that tuning the jump could bring into play. Moving content [from JSON to RON](spec/data.md#from-json-to-ron) runs alongside everything, a file at a time.
+[data-params-file](todo/data-params-file.md) can go anywhere after the fixed tick, but after [movement-snap-to-far-side](todo/movement-snap-to-far-side.md), a fault that tuning the jump could bring into play. [menus-close-crash](todo/menus-close-crash.md) can go anywhere after the overlay, but before anything opens the inventory in play. Moving content [from JSON to RON](spec/data.md#from-json-to-ron) runs alongside everything, a file at a time.
 
 ## Later
 

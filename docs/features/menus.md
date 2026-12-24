@@ -44,4 +44,4 @@ No key opens the inventory in the game. To look at a screen, save it with `--scr
 
 ## Gotchas
 
-None yet.
+- Clicking Close in the inventory panics. The fix is a todo: [menus-close-crash](../todo/menus-close-crash.md).
