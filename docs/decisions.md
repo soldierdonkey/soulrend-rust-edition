@@ -17,7 +17,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Units | One block is 1.0; y grows downward ([movement](spec/movement.md#model)) |
 | Canvas | A fixed 1920x1080 canvas scaled to the window with black bars ([rendering](spec/rendering.md#the-canvas)) |
 | Camera | Centred on any given point, not necessarily the player, and clamped to the map ([rendering](spec/rendering.md#the-camera)) |
-| Physics | Kinematic axis-aligned boxes against solid tiles. Entities don't push entities ([movement](spec/movement.md#collision)) |
+| Physics | Kinematic axis-aligned boxes against solid tiles. Entities don't push entities ([movement](spec/movement.md#collision)). Planned: a hit pushes a creature, and a fallen body is simulated ([todo](todo/general-first-fight.md#decisions)) |
 | Fluids | Planned, and completely static |
 | World | Installation > instance > world (dimension) > scene > tiles; one scene loaded at once; tiles can't be destroyed ([world](spec/world.md#model)) |
 | Generation | Noise for now; a structure-based system later ([world](spec/world.md#generation)) |
