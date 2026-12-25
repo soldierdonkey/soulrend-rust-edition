@@ -198,11 +198,11 @@ The state follows from how far the push would still carry the creature on the gr
 | `Falling` | Beyond a step, by a hit | | Its move ends, and it [falls](#falls). Its `Actions` are ignored |
 
 - **It gets worse** only when a push is added, or on landing. A later phase with a shorter `reach` doesn't make a stumble by itself.
-- **It gets better** only once `d` is below `balance.leave` times the boundary, so a state doesn't flicker.
+- **It gets better** only once `d` is at most `balance.leave` times the feet, so a state doesn't flicker.
 - **What pushed it** is every push of that tick. If one of them was a hit, they count as a hit.
 - **A hit on a `Stumbling` creature** makes it fall, however small it is and from whichever side. So a missed heavy swing is a real opening. By the sum alone, a hit from the front would cancel the push of the missed swing and steady the creature.
 - **A hit in the tick a stumble would begin** makes it fall too: if its own swing or a parry would have made it stumble without the hit, the hit doesn't cancel that.
-- **A stumble ends,** in a tick with no hit, once `d` is below `balance.leave` times the feet, but not before the move it ended would have been over.
+- **A stumble ends,** in a tick with no hit, once `d` is at most `balance.leave` times the feet, but not before the move it ended would have been over.
 - **In the air** there are no feet to stand on: a push is added, and the state stays as it is. It is read on landing, where the creature is after its move, and every push since the creature left the ground counts as that tick's. If there was none, what pushed it is every push of the last tick that had one. So a hit in the tick that it leaves the ground waits for the landing, and one in the tick that it lands counts at once. A wall in the air that ends a push leaves nothing of it to judge. A wall and a dummy's `hp` at 0 don't wait for the landing.
 - **Walking, turning, jumping and landing** add no push, so they never leave `Steady`.
 
@@ -229,7 +229,7 @@ So far, `Falling` is a long stumble: the creature stays on its feet, folded up i
 
 A second creature with the player's body, `soulrend:test`, and no mind: its `Actions` ask for nothing. Its `max_hp` is the player's, `player.attributes.max_hp`, and it starts with full `hp`. It never turns. It has no inventory: its scene says where it stands, which way it faces and what it holds (`DummyStart`).
 
-It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played with `--test-scene`. It stands across from the player and faces it. In the scene `dummy` it stands, with nothing in its hand.
+It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played with `--test-scene`. It stands across from the player and faces it. In the scenes `dummy` and `brink` it stands, with nothing in its hand.
 
 **(planned)** ([todo](../todo/general-first-fight.md), step 10). In another scene it starts the same swing every 120 ticks, so parries can be practised and tested: it asks for a strike in each tick whose number 120 divides. The 120 is a constant beside the scene. If the dummy can't act then, the strike is dropped like any press.
 

@@ -25,7 +25,7 @@ pub struct TestScene {
 
 /// The player is 1 x 2 blocks, so it stands on row 8 at y = 6. Its jump rises
 /// 2.66 blocks and carries a walk 6.9 blocks, which these are sized from.
-pub static TEST_SCENES: [TestScene; 8] = [
+pub static TEST_SCENES: [TestScene; 9] = [
     TestScene {
         name: "flat",
         question: "Does a body stay put, and how high and far does it jump?",
@@ -141,6 +141,32 @@ pub static TEST_SCENES: [TestScene; 8] = [
             weapon: None,
         }),
         rows: &LEVEL_GROUND,
+    },
+    TestScene {
+        name: "brink",
+        question: "Does a hit push a dummy off a ledge, and into a wall?",
+        start: vec2(5.0, 6.0),
+        // 3 blocks from the player, and its back to the edge.
+        dummy: Some(DummyStart {
+            start: vec2(9.0, 6.0),
+            facing: Facing::Left,
+            weapon: None,
+        }),
+        // The pit is two blocks deep, so that a jump gets out of it.
+        rows: &[
+            "............#.......",
+            "............#.......",
+            "............#.......",
+            "............#.......",
+            "............#.......",
+            "............#.......",
+            "............#.......",
+            "............#.......",
+            "##########..########",
+            "##########..########",
+            "####################",
+            "####################",
+        ],
     },
 ];
 

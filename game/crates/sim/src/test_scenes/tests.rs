@@ -50,7 +50,7 @@ fn a_scene_is_found_by_its_name() {
     assert_eq!(get("nope"), None);
     assert_eq!(
         names(),
-        "flat, wall, step, gap, ceiling, corner, edge, dummy"
+        "flat, wall, step, gap, ceiling, corner, edge, dummy, brink"
     );
 }
 
@@ -119,7 +119,7 @@ fn a_scenes_dummy_stands_across_from_the_player() {
         assert!(movement.is_grounded, "{name}");
         assert_eq!(movement.position, start.start, "{name}");
     }
-    assert_eq!(with_a_dummy, ["dummy"]);
+    assert_eq!(with_a_dummy, ["dummy", "brink"]);
 }
 
 /// `corner` is about a fall, so it starts in the air.

@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-25: `--test-scene` takes `brink` too ([debug-tools](debug-tools.md#changes)).
 - 2026-12-25: a dump says how a creature is pushed and which state of [balance](combat.md#changes) it is in. A line in which nobody is pushed or off balance is the same as before, and so are the digests.
 - 2026-12-25: the digests in the examples are new, since `Creature` has a `balance` ([combat](combat.md#changes)).
 - 2026-12-25: the digests in the examples are new, since `KinematicsData` and `LegSet` have new fields ([kinematics](kinematics.md#changes)).

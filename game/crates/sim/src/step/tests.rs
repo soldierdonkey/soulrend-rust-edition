@@ -371,6 +371,36 @@ fn a_hit_pushes_the_way_the_attacker_faces() {
     }
 }
 
+/// In `brink`: the first steps it to the edge, and the second carries it over, down
+/// two blocks and into the wall, whose face is at 12.
+#[test]
+fn two_hits_send_a_dummy_over_the_edge_and_into_the_wall() {
+    assets::init();
+    let params = Params::for_tests();
+    let scene = test_scenes::get("brink");
+    let mut instance = Instance::starting_in(scene, &params);
+    step(&mut instance, &Actions::new(), &params);
+    let gravity = params.movement.gravity;
+    let body = Stability::of(&instance.dummies[0].creature, gravity);
+    // Each carries it three quarters of a block.
+    let push = 0.75 * body.omega * body.weight;
+    let mut hit = || {
+        hit_with(&mut instance, &[pushing_strike(1.0, push), None]);
+        let mut fell = false;
+        for _ in 0..params.fall.wait + 60 {
+            step(&mut instance, &Actions::new(), &params);
+            fell |= instance.dummies[0].creature.balance.is_falling();
+        }
+        let dummy = &instance.dummies[0].creature;
+        assert_eq!(dummy.balance, Balance::default());
+        (dummy.movement.position, fell)
+    };
+    let (place, fell) = hit();
+    assert!(place.abs_diff_eq(vec2(9.75, 6.0), 1e-3), "{place}");
+    assert!(!fell);
+    assert_eq!(hit(), (vec2(11.0, 8.0), true));
+}
+
 /// Both hits still show in the tick that they land in, and no tick later. So hard a
 /// push makes a fall whatever the `reach` of a move.
 #[test]

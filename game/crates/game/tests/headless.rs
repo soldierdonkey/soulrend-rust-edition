@@ -223,7 +223,7 @@ fn an_unknown_test_scene_lists_the_ones_there_are() {
     let output = game(&["--headless", "--test-scene", "nope"]);
     assert_eq!(output.status.code(), Some(2));
     assert_eq!(text(&output.stdout), "");
-    let scenes = "The scenes are: flat, wall, step, gap, ceiling, corner, edge, dummy.";
+    let scenes = "The scenes are: flat, wall, step, gap, ceiling, corner, edge, dummy, brink.";
     let stderr = text(&output.stderr);
     assert!(stderr.contains("'nope'") && stderr.contains(scenes));
 }

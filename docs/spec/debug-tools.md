@@ -38,6 +38,7 @@ Small maps built for one question each. They are in `sim`, so that tests, headle
 | `corner` | Does pushing a wall slow a fall, or count as ground? | (5, 1), in the air, touching a wall on its left |
 | `edge` | What happens at the map's end? | (16, 6), 3 blocks from it |
 | `dummy` | Does a swing hit a dummy, and does a walk pass through it? | (6, 6). The dummy is at (10, 6), so 3 blocks from it, and faces the player with an empty hand |
+| `brink` | Does a hit push a dummy off a ledge, and into a wall? | (5, 6). The dummy is at (9, 6), as in `dummy`, with its back to the edge of a pit two blocks wide and two deep. Behind that is a wall |
 
 The start is the top-left corner of the player's hitbox, in blocks. The maps are drawn in the code (`TEST_SCENES`): `#` is `test:grass`, which is solid, and `.` is `utility:air`. Apart from its scene, its start and its dummy, the instance is [a new one](world.md#a-new-instance), and the scene's name is its `scene_id`.
 

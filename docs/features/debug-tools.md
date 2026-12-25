@@ -96,7 +96,7 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 ## Tests
 
 - `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, the player starts clear of solid tiles, on the ground except in `corner`, and a scene's dummy stands clear of them too, in view and facing the player.
-- [movement](movement.md#tests)'s tests answer each scene's question, and [combat](combat.md#tests)'s that of `dummy`.
+- [movement](movement.md#tests)'s tests answer each scene's question, and [combat](combat.md#tests)'s those of `dummy` and `brink`.
 - [headless-render](headless-render.md#tests)'s and [main-loop](main-loop.md#tests)'s cover `--test-scene`: the parsing, a headless run, and the window's first state.
 - `replay/tests.rs`: what may be left out, how long an input and a press last, a pick among them, the end of a replay, another version, another build, a different end, when a swap is made, what a recording is written as, that it reads back the same, and the message for each kind of bad file.
 - `game/crates/game/tests/headless.rs`: `jump_the_gap.ron` lands on the far side, and without its jump falls in; `frame_log.ron` stays on the map, crosses at least 30 blocks of it and is longer than 30 seconds; a file that can't be read is named, with exit code 1.
@@ -138,6 +138,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 
 ## Changes
 
+- 2026-12-25: added the test scene `brink`, with a ledge and a wall behind the dummy, for hits that push ([combat](combat.md#changes)). Played headless with the axe: the first hit takes the dummy to the edge, and the second over it, two blocks down and into the wall, where it falls. The other scenes are the same.
 - 2026-12-25: the overlay shows how each creature is [pushed](combat.md#changes), as a blue line, and its state of balance. They take the place of `is_grounded`, which the hitbox's colour says, so the panel is as high as before. It is 40 canvas pixels wider, for the longest line. Looked at in headless pictures of a hit and of the fall after four. Without the overlay no picture changed. Not checked in the running game.
 - 2026-12-25: a test fails if the outline of a part that was hit turns the wrong way. The overlay is the same.
 - 2026-12-25: the overlay shows the area that a strike has swept, the part it hit and each creature's `hp` ([combat](combat.md#changes)). Looked at in headless pictures: the swing at a dummy through each active tick, facing each way, from close, from as far as the axe reaches, and a miss. Without the overlay no picture changed. Not checked in the running game.

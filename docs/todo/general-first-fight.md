@@ -4,7 +4,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 - **Feature:** `general` (movement, kinematics, items, debug-tools, and a new feature, `combat`)
 - **Added:** 2026-12-25
-- **Progress:** 6/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 7/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, stumbles or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
 
 ## Decisions
@@ -40,7 +40,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 - [x] 4. More than one creature in an `Instance`, covered by the digest, the state dump, drawing and the overlay. A test scene with a standing dummy.
 - [x] 5. Moves: the file format, the phases, the locked facing, the slowed walk, the input, and the axe's overhead swing. `--check assets` finds a moveset, a move or a pose that doesn't exist, and phases or key poses that don't fit.
 - [x] 6. Hits: the sweep, one hit per swing, and `hp`. The overlay draws the swept area and the part that was hit. Tests: a fast swing can't skip a thin part, a high thrust, made in the test, misses a duck, two swings in one tick both land, and the creatures' order doesn't matter.
-- [ ] 7. Balance: `push`, moving the hitbox by it, the states, the flinch, the catching step and the stumble. Tests for each state, that a push carries a creature off a ledge, that a wall stops a slow one and a fast one makes a fall, and that walking, turning, jumping and landing never leave `Steady`.
+- [x] 7. Balance: `push`, moving the hitbox by it, the states, the flinch, the catching step and the stumble. Tests for each state, that a push carries a creature off a ledge, that a wall stops a slow one and a fast one makes a fall, and that walking, turning, jumping and landing never leave `Steady`.
 - [ ] 8. Missed swings cost balance, by `own_push`. A test that the axe's miss recovers, and that a hit during a stumble makes a fall.
 - [ ] 9. **The owner's check: does hitting the dummy feel right?** Tune the numbers with `--data` and the move's file. If it doesn't feel right, stop here and change the plan before building more.
 - [ ] 10. The dummy that swings, and being hit by it.
@@ -52,7 +52,12 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 
 ## Open questions
 
-None. Q1 to Q4 were settled on 2026-12-25. Give a new question the next free number, Q5: the Q-numbers in the older [notes](#notes) are of earlier questions.
+Q1 to Q4 were settled on 2026-12-25. Give a new question the next free number, Q6: the Q-numbers in the older [notes](#notes) are of earlier questions.
+
+**Q5. Should a hit alone be able to make a stumble?** "Done when" says that the dummy "flinches, stumbles or falls by how hard it was hit". By [the states](../spec/combat.md#the-states), a hit makes a flinch, a step or a fall, and never a stumble. It blocks nothing: A is built. It is best judged at step 9, with the dummy in front of the owner.
+
+- **A. No.** A stumble is what a creature does to itself, by a miss or by being parried, and any hit then makes it fall. The "stumbles" in "Done when" is the step. **Recommended:** a stumble then always means "strike now", which is easy to read.
+- **B. Yes.** A hit a little beyond a step makes a stumble, and one well beyond it a fall. It needs one more number, and changes the table of the states.
 
 ## Files
 
@@ -61,6 +66,7 @@ New:
 - `docs/features/combat.md`, `docs/spec/combat.md` (step 1)
 - `game/crates/data/src/moves.rs`, `game/crates/data/src/poses.rs`
 - `game/crates/sim/src/kinematics/pose.rs`, `game/crates/sim/src/kinematics/parts.rs`
+- `game/crates/sim/src/kinematics/footing.rs`, `game/crates/sim/src/helper/sum.rs`
 - `game/crates/sim/src/dummy.rs`
 - `game/crates/sim/src/combat.rs`, `game/crates/sim/src/combat/sweep.rs`, `game/crates/sim/src/balance.rs`, `game/crates/sim/src/fall.rs`
 - `game/assets/soulrend/movesets/`, `game/assets/soulrend/moves/`, `game/assets/soulrend/poses/`
@@ -72,7 +78,7 @@ Changed:
 - `game/crates/data/src/kinematics.rs`, `game/crates/data/src/key.rs`, `game/assets/soulrend/torso/test.ron`, `game/crates/sim/src/player/inventory.rs`, `game/crates/sim/src/player.rs`
 - `game/assets/soulrend/kinematics/test.ron`, `game/crates/data/src/lib.rs`, `game/crates/sim/src/lib.rs`
 - `game/crates/data/src/assets.rs`, `game/crates/data/src/check.rs`, `game/crates/data/src/params.rs`, `game/crates/data/src/items/weapons.rs`
-- `game/assets/config/params.ron`, `game/crates/data/test_values/params.ron`, `game/assets/test/items/iron_axe.ron`
+- `game/crates/sim/src/helper.rs`, `game/assets/config/params.ron`, `game/crates/data/test_values/params.ron`, `game/assets/test/items/iron_axe.ron`
 - `game/crates/sim/src/kinematics.rs`, `game/crates/sim/src/creature.rs`, `game/crates/sim/src/movement.rs`, `game/crates/sim/src/player/actions.rs`
 - `game/crates/sim/src/instance.rs`, `game/crates/sim/src/step.rs`, `game/crates/sim/src/digest.rs`, `game/crates/sim/src/test_scenes.rs`
 - `game/crates/game/src/frame.rs`, `game/crates/game/src/menu/layout.rs`, `game/crates/game/src/menu/widget.rs`, `game/crates/game/src/menu/screen.rs`, `game/crates/data/src/ui.rs`
@@ -216,3 +222,28 @@ Changed:
   - Inferred: the least `hp` of the player is a constant (mirrors `TICK_TIME` in `game/crates/sim/src/step.rs`; the owner settled the number)
   - Inferred: the overlay keeps the area and the part until the move ends, and `hp` shares a line (follows from the panel's room)
   - Inferred: a `damage` of 20 and the axe's `edge` of 0.3 to 1.0 are first values, to tune at step 9 (mirrors the example in `docs/spec/combat.md`)
+- 2026-12-25: step 7 built balance. How later steps use it:
+  - Step 8: `Balance::settle` takes a creature's own pushes as `own`, and `Creature::settle` gives it none yet. At the axe's `reach` of 0.4, a miss steps up to an `own_push` of 138 and stumbles above it. About 100 is a clear step. A miss pushes forward, so the flinch takes the blade towards the ground: look at it. A hit from the front less than about 20 ticks after a missed swing meets that push, and makes a step where it would have made a fall. Only a `Stumbling` creature is safe from that.
+  - Step 8: `moving_about_never_costs_balance` in `game/crates/sim/src/step/tests.rs` swings at nothing, which will cost balance then.
+  - Step 9: with one weapon and one move, every axe hit on a standing dummy is the same step, 0.75 blocks. It falls beside a wall and at the fourth hit. To see a flinch or a fall by force alone, try a `push` of 60 or 240 in `game/assets/soulrend/moves/axe/overhead.ron`. That takes a rebuild, not `--data`. A hit at the start of a jump carries a creature about 4 blocks.
+  - Step 10: the dummy's own swing goes on through a hit in its wind-up, so the player can't stop it by hitting first.
+  - Step 11: a parry's push goes in the attacker's `own`. A `Stability` is plain numbers, so a light and a heavy attacker need no two bodies.
+  - Step 12: `get_up` in the body's file is the pose to get up through, and `left` in `Falling` counts the ticks it lies still. A fall at a wall has to start with the push as the tick began, which `Creature::go` has at hand.
+  - The scene `brink` has a ledge and a wall behind the dummy. The first hit takes it to the edge, and the second over it and into the wall.
+- 2026-12-25: what step 7 left to infer, to review:
+  - Inferred: a push moves and dies away by the ground as the tick begins, and the state is read by the ground after the move (mirrors `duck_of` in `game/crates/sim/src/creature.rs`, and `find_blows`, which takes the creatures where they are after their own part)
+  - Inferred: `balance.wall_speed` is compared with the push as the tick began (follows from "when it reached the wall" in the spec)
+  - Inferred: a wall doesn't start a fallen creature's wait again, and the wait counts only on the ground (follows from "lain still" in the spec)
+  - Inferred: only a dummy at 0 gets its `hp` back (follows from the At 0 `hp` row in [decisions](../decisions.md#decisions))
+  - Inferred: the catching foot is the one on the side of the push, goes where the creature will come to rest, and the other follows (mirrors the planted foot in [kinematics](../spec/kinematics.md#the-walk))
+  - Inferred: the walk's cycle takes the push too only while the creature can't act (follows from "It steps until it has caught itself" in the spec)
+  - Inferred: the flinch leans the way of the push, at most as far as for a push that a step can catch (follows from `balance.flinch` in the spec)
+  - Inferred: the body's file names `stumble` and `get_up` (mirrors `duck` in `game/assets/soulrend/kinematics/test.ron`)
+  - Inferred: a move ended by a hit goes as the next tick begins (mirrors `CurrentMove`, which stays through its last tick)
+  - Inferred: a push is at most 60 blocks per second (mirrors the edge case about fast bodies in [movement](../spec/movement.md#edge-cases))
+  - Inferred: a body with no legs stands on its hitbox (mirrors `Carriage::of` in `game/crates/sim/src/kinematics/parts.rs`)
+  - Inferred: the weights and `h` are read when they are needed and not kept (mirrors `Segment::length` in `game/crates/sim/src/kinematics.rs`)
+  - Inferred: a dump leaves out a `push` of 0 and `Steady` (mirrors `weapon` and `move` in `game/crates/game/src/headless.rs`)
+  - Inferred: the overlay's `push` line takes the place of `is_grounded`, and the panel is 600 wide (follows from the panel's room; the hitbox's colour says the other)
+  - Inferred: the scene `brink` (mirrors `dummy` in `game/crates/sim/src/test_scenes.rs`)
+  - Inferred: the axe's `push` and `reach`, the `balance` values and `fall.wait` are first values, to tune at step 9 (mirrors `game/assets/soulrend/moves/axe/overhead.ron`)
