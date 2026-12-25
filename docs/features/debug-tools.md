@@ -25,7 +25,7 @@ The Period key's printout has no file of its own. Its flag is in [data](data.md)
 
 ## How it works
 
-`test_scenes::get` finds a `TestScene` by name. `TestScene::scene` makes a `Scene` from its rows of characters, and `Instance::in_test_scene` ([world](world.md)) puts a new player at its start. A test that needs only the map calls `TestScene::map`.
+`test_scenes::get` finds a `TestScene` by name. `TestScene::scene` makes a `Scene` from its rows of characters, and `Instance::in_test_scene` ([world](world.md)) puts a new player at its start, and the dummy that its `dummy` describes, if it has one ([combat](combat.md)). A test that needs only the map calls `TestScene::map`.
 
 `--test-scene NAME` is parsed in `args.rs` ([headless-render](headless-render.md)), which looks the name up, so an unknown one is a bad command line. The scene goes to `headless::run`, or to `app::run`, whose first `Runtime` is then started by `Runtime::start` ([main-loop](main-loop.md)).
 
@@ -35,7 +35,7 @@ To follow a walk into the wall, a line every 10 ticks:
 cargo run -q -- --headless --test-scene wall --ticks 30 --every 10 --hold right
 ```
 
-To add a scene: an entry in `TEST_SCENES`, a test in `game/crates/sim/src/movement/tests.rs` that answers its question, its name in `USAGE` and in the tests that list the names (they fail until it is there), and a row in [the spec's table](../spec/debug-tools.md#test-scenes).
+To add a scene: an entry in `TEST_SCENES`, a test that answers its question, in `game/crates/sim/src/movement/tests.rs` if it is about movement, its name in `USAGE` and in the tests that list the names (they fail until it is there), and a row in [the spec's table](../spec/debug-tools.md#test-scenes).
 
 ### Replays
 
@@ -94,8 +94,8 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 
 ## Tests
 
-- `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, and the player starts clear of solid tiles, on the ground except in `corner`.
-- [movement](movement.md#tests)'s tests answer each scene's question.
+- `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, the player starts clear of solid tiles, on the ground except in `corner`, and a scene's dummy stands clear of them too, in view and facing the player.
+- [movement](movement.md#tests)'s tests answer each scene's question, and [combat](combat.md#tests)'s that of `dummy`.
 - [headless-render](headless-render.md#tests)'s and [main-loop](main-loop.md#tests)'s cover `--test-scene`: the parsing, a headless run, and the window's first state.
 - `replay/tests.rs`: what may be left out, how long an input and a press last, a pick among them, the end of a replay, another version, another build, a different end, when a swap is made, what a recording is written as, that it reads back the same, and the message for each kind of bad file.
 - `game/crates/game/tests/headless.rs`: `jump_the_gap.ron` lands on the far side, and without its jump falls in; `frame_log.ron` stays on the map, crosses at least 30 blocks of it and is longer than 30 seconds; a file that can't be read is named, with exit code 1.
@@ -137,6 +137,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 
 ## Changes
 
+- 2026-12-25: added the test scene `dummy`, and `TestScene::dummy`, a dummy's start ([combat](combat.md#changes)). The other scenes have none, and 24 runs and 23 pictures were the same before and after.
 - 2026-12-25: the overlay has every creature in the player's scene, not only the player ([combat](combat.md#changes)). With only the player no pixel changed. Not checked in the running game.
 - 2026-12-25: a replay's `actions` can have `pick`, a hotbar slot ([items](items.md#changes)). The version is still 1, since an older file means what it did.
 - 2026-12-24: a recording can be made with the inventory open, and E works while a script plays ([menus](menus.md)). The format is the same.

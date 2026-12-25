@@ -41,6 +41,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Changes
 
+- 2026-12-25: `Instance::in_test_scene` puts the scene's dummy in the instance ([debug-tools](debug-tools.md#changes)).
 - 2026-12-25: `Instance` has `dummies`, and `creatures`, which gives every creature ([combat](combat.md#changes)).
 - 2026-12-25: a new instance's player has the axe in the first hotbar slot, not the head slot ([items](items.md#changes)).
 - 2026-12-24: the terrain's numbers are in [the params file](../spec/data.md#the-params-file), and `Scene::new` and `generate_hills` take them as `TerrainParams`. `HillType` is gone: nothing selected its second set, whose numbers are in a comment in the file. The hills are the same.

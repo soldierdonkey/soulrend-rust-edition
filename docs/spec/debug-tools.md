@@ -12,7 +12,7 @@ The debug tools are the scenes, replays, overlay and logs that show what the sim
 ## Model
 
 - **The debug flag** (`data`): `debug_frame()`, true for the frame in which Period was pressed.
-- **`TestScene`** (`sim`): a name, the question it asks, a small map and the player's starting position.
+- **`TestScene`** (`sim`): a name, the question it asks, a small map, the player's starting position and, if there is one, the [dummy](combat.md#the-dummy)'s start.
 - **The overlay** (`render`): `draw_overlay`, which draws an `Instance`'s collision state over play. `Runtime::overlay` (`game`) says whether it is on.
 - **`Replay`** (`game`): a version, a scene, a tick count, and `Actions` at the ticks where they change. **`Recording`** makes one, and **`Playback`** plays one.
 
@@ -37,8 +37,9 @@ Small maps built for one question each. They are in `sim`, so that tests, headle
 | `ceiling` | Does a low roof cut a jump short? It is one block above the head | (9, 6), under it |
 | `corner` | Does pushing a wall slow a fall, or count as ground? | (5, 1), in the air, touching a wall on its left |
 | `edge` | What happens at the map's end? | (16, 6), 3 blocks from it |
+| `dummy` | Does a dummy stand still while the player walks through it? | (6, 6). The dummy is at (10, 6), so 3 blocks from it, and faces the player with an empty hand |
 
-The start is the top-left corner of the player's hitbox, in blocks. The maps are drawn in the code (`TEST_SCENES`): `#` is `test:grass`, which is solid, and `.` is `utility:air`. Apart from its scene and its start, the instance is [a new one](world.md#a-new-instance), and the scene's name is its `scene_id`.
+The start is the top-left corner of the player's hitbox, in blocks. The maps are drawn in the code (`TEST_SCENES`): `#` is `test:grass`, which is solid, and `.` is `utility:air`. Apart from its scene, its start and its dummy, the instance is [a new one](world.md#a-new-instance), and the scene's name is its `scene_id`.
 
 ### Replays
 

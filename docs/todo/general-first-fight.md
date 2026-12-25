@@ -4,7 +4,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 - **Feature:** `general` (movement, kinematics, items, debug-tools, and a new feature, `combat`)
 - **Added:** 2026-12-25
-- **Progress:** 3/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 4/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, stumbles or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
 
 ## Decisions
@@ -42,7 +42,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 - [x] 1. Docs first: rows in `docs/decisions.md`, `docs/features/combat.md` and `docs/spec/combat.md`, with what isn't built marked **(planned)**, and `combat` in the feature index and the map. Add move, pose, parry and push to the terms.
 - [x] 2. Poses: the type, its registry, blending, mirroring, the lean, the lowered hips, the drawn weapon, and the duck. Look at pictures of one pose facing each way, and of a duck. With no pose set and nothing in hand, every picture is the same to the byte as before.
 - [x] 3. The weapon in hand: picking a hotbar slot with 1 to 9, the new player's axe in the first, and the hotbar in play. Look at a picture with each of two slots picked.
-- [ ] 4. More than one creature in an `Instance`, covered by the digest, the state dump, drawing and the overlay. A test scene with a standing dummy.
+- [x] 4. More than one creature in an `Instance`, covered by the digest, the state dump, drawing and the overlay. A test scene with a standing dummy.
 - [ ] 5. Moves: the file format, the phases, the locked facing, the slowed walk, the input, and the axe's overhead swing. `--check assets` finds a moveset, a move or a pose that doesn't exist, and phases or key poses that don't fit.
 - [ ] 6. Hits: the sweep, one hit per swing, and `hp`. The overlay draws the swept area and the part that was hit. Tests: a fast swing can't skip a thin part, a high thrust, made in the test, misses a duck, two swings in one tick both land, and the creatures' order doesn't matter.
 - [ ] 7. Balance: `push`, moving the hitbox by it, the states, the flinch, the catching step and the stumble. Tests for each state, that a push carries a creature off a ledge, that a wall stops a slow one and a fast one makes a fall, and that walking, turning, jumping and landing never leave `Steady`.
@@ -66,6 +66,7 @@ New:
 - `docs/features/combat.md`, `docs/spec/combat.md` (step 1)
 - `game/crates/data/src/moves.rs`, `game/crates/data/src/poses.rs`
 - `game/crates/sim/src/kinematics/pose.rs`, `game/crates/sim/src/kinematics/parts.rs`
+- `game/crates/sim/src/dummy.rs`
 - `game/crates/sim/src/combat.rs`, `game/crates/sim/src/balance.rs`, `game/crates/sim/src/fall.rs`
 - `game/assets/soulrend/movesets/`, `game/assets/soulrend/moves/`, `game/assets/soulrend/poses/`
 - `game/crates/game/src/menu/hotbar.rs`, `game/assets/soulrend/gui/hotbar/`, `game/assets/soulrend/window/picked/`
@@ -81,7 +82,7 @@ Changed:
 - `game/crates/sim/src/instance.rs`, `game/crates/sim/src/step.rs`, `game/crates/sim/src/digest.rs`, `game/crates/sim/src/test_scenes.rs`
 - `game/crates/game/src/frame.rs`, `game/crates/game/src/menu/layout.rs`, `game/crates/game/src/menu/widget.rs`, `game/crates/game/src/menu/screen.rs`, `game/crates/data/src/ui.rs`
 - `game/assets/soulrend/gui/inventory/data.ron`
-- `game/crates/render/src/player.rs`, `game/crates/render/src/overlay.rs`, `game/crates/render/src/canvas.rs`
+- `game/crates/render/src/creature.rs` (it was `player.rs` until step 4), `game/crates/render/src/overlay.rs`, `game/crates/render/src/canvas.rs`
 - `game/crates/game/src/controls.rs`, `game/crates/game/src/runtime.rs`, `game/crates/game/src/input_state.rs`, `game/crates/game/src/in_game.rs`, `game/crates/game/src/headless.rs`
 - `game/crates/game/src/state.rs`, `game/crates/game/src/replay.rs`, `game/crates/game/src/args.rs`
 - The specs and feature docs in [Design](#design)'s table
@@ -129,7 +130,7 @@ Changed:
   - Inferred: a weapon's angle is measured as a segment's (mirrors `Segment::end` in `game/crates/sim/src/kinematics.rs`)
   - Inferred: the body's file names the duck, and a moveset can name a `stance` (mirrors `game/assets/soulrend/kinematics/test.ron`, which names a body's parts by key)
   - Inferred: a change of pose outside a move takes `poses.blend` ticks (mirrors `game/assets/config/params.ron`)
-  - Inferred: `sim` works out where the posed parts are, and `render` reads it (mirrors `Segment::end`, which `game/crates/render/src/player.rs` reads)
+  - Inferred: `sim` works out where the posed parts are, and `render` reads it (mirrors `Segment::end`, which `game/crates/render/src/creature.rs` reads)
 - 2026-12-25: step 2 built poses. How later steps use them:
   - A move aims at each key pose with `PoseBlend::aim`, and at its end at the duck, the stance or no pose. Key poses should be less than half a turn apart, since angles go the short way round.
   - Hits read `Creature::parts`, the list that is drawn.
@@ -162,3 +163,20 @@ Changed:
   - Inferred: the hand follows the slot in every tick, and at once after a swap (mirrors `Creature::update`, which aims at the duck in every tick, `game/crates/sim/src/creature.rs`)
   - Inferred: play's hotbar is a screen's file that nothing opens, with slots of 96x96, 12 from the bottom (mirrors `game/assets/soulrend/gui/inventory/data.ron`; 96 is three times an item's 32 pixels)
   - Inferred: the mark is a white frame, a new three-patch, named by a grid's `picked` (mirrors `sprite` in `SlotGrid`, `game/crates/data/src/ui.rs`)
+- 2026-12-25: step 4 built more than one creature, and the standing dummy. How later steps use it:
+  - What any creature can have goes in `Creature`, what only the dummy has in `Dummy`, and what only the player has in `Player`. The comparison and the digest cover a new field by themselves.
+  - `Instance::creatures` gives them all in a fixed order, the player first. A place in it stands for one creature, so the creatures a strike has hit are a list of places, and place 0 is the player, whose `hp` stops at 1.
+  - `sim::step` has the first part of [a tick](../spec/combat.md#a-tick): each creature's `update` in turn. A dummy's `Actions` are set before that loop. The strikes are found after it, from all the creatures, changing nothing. Then what came of them is given to each creature, with the pushes added in the order they were found, so that a run repeats exactly. That last part needs a `creatures_mut`.
+  - `Creature::shares_scene` says whether two can meet.
+  - A new field in the dump goes in `CreatureDump`, and in the `Creature` of `game/crates/game/tests/headless.rs`. A new line of the overlay goes in `numbers_of`. With about 11 lines the panel reaches the height of the bodies.
+  - The swinging dummy counts ticks as the dump does: the step that ends with `tick` 120 is the first that 120 divides.
+- 2026-12-25: what step 4 left to infer, to review:
+  - Inferred: `name`, `actions`, `hp` and `max_hp` are in `Creature`, and the inventory, `mp` and `stamina` stay in `Player` (mirrors `ArmPair::weapon` in `game/crates/sim/src/kinematics.rs`, and the table in `docs/spec/combat.md`)
+  - Inferred: a dummy is a struct around a `Creature`, in a list after the player (mirrors `game/crates/sim/src/player.rs`)
+  - Inferred: a dummy's `max_hp` is the player's, `player.attributes.max_hp`, and it starts full (mirrors the body they share, `docs/spec/combat.md`)
+  - Inferred: a dummy's place, facing and weapon are constants beside its scene (mirrors `start` in `game/crates/sim/src/test_scenes.rs`, and the owner's 120 ticks)
+  - Inferred: the standing dummy holds nothing (follows from the spec: its scene says what it holds, and it never swings)
+  - Inferred: the player is drawn over every other creature, and one in another world or scene isn't drawn (mirrors `Instance::scene` in `game/crates/sim/src/instance.rs`, the player's)
+  - Inferred: a dump lists every creature of the instance, the player first, and gets a new field in the step that first changes it (mirrors `docs/spec/headless-render.md`)
+  - Inferred: the overlay's numbers are for every creature, on one panel (mirrors the dump)
+  - Inferred: how many slots there are is in `game/crates/data/src/consts.rs` (mirrors `TILE_SIZE` there)

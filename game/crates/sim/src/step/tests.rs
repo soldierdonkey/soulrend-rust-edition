@@ -184,8 +184,9 @@ fn a_dummy_in_the_air_falls_and_keeps_facing_its_way() {
 fn the_player_and_a_dummy_pass_through_each_other() {
     assets::init();
     let params = Params::for_tests();
-    let mut instance = with_a_dummy(vec2(7.0, 6.0), &params);
-    let mut alone = with_a_dummy(vec2(7.0, 6.0), &params);
+    let scene = test_scenes::get("dummy");
+    let mut instance = Instance::starting_in(scene, &params);
+    let mut alone = Instance::starting_in(scene, &params);
     alone.dummies.clear();
     let mut right = Actions::new();
     right.direction = Direction::Right;
@@ -198,9 +199,9 @@ fn the_player_and_a_dummy_pass_through_each_other() {
         step(&mut alone, &right, &params);
     }
     assert!(instance.player == alone.player);
-    assert!(instance.player.creature.movement.position.x > 10.0);
+    assert!(instance.player.creature.movement.position.x > 11.0);
     assert!(instance.dummies[0] == standing);
-    assert_eq!(standing.creature.movement.position, vec2(7.0, 6.0));
+    assert_eq!(standing.creature.movement.position, vec2(10.0, 6.0));
 }
 
 /// The dummy's scene has its ground 5 blocks further down than the player's.

@@ -4,7 +4,9 @@ use data::assets;
 use data::params::Params;
 
 use super::*;
+use crate::creature::Creature;
 use crate::instance::Instance;
+use crate::movement::Movement;
 use crate::player::Actions;
 use crate::rect::Rect;
 
@@ -46,7 +48,10 @@ fn a_scene_is_found_by_its_name() {
         assert_eq!(get(scene.name), Some(scene));
     }
     assert_eq!(get("nope"), None);
-    assert_eq!(names(), "flat, wall, step, gap, ceiling, corner, edge");
+    assert_eq!(
+        names(),
+        "flat, wall, step, gap, ceiling, corner, edge, dummy"
+    );
 }
 
 #[test]
@@ -62,21 +67,59 @@ fn the_player_starts_at_the_scenes_start_and_clear_of_solid_tiles() {
         assert_eq!(movement.position, scene.start, "{name}");
         // The maps are sized for this body.
         assert_eq!(movement.size, vec2(1.0, 2.0));
-        // Touching counts as overlapping, so a little smaller than the body.
-        let inside = Rect::new(
-            scene.start.x + 0.01,
-            scene.start.y + 0.01,
-            movement.size.x - 0.02,
-            movement.size.y - 0.02,
-        );
-        for (y, row) in instance.scene().tiles.tiles.iter().enumerate() {
-            for (x, tile) in row.iter().enumerate() {
-                let bounds = Rect::new(x as f32, y as f32, 1.0, 1.0);
-                let clear = !tile.tile_data.is_solid || !inside.overlaps(&bounds);
-                assert!(clear, "{name}: starts in ({x}, {y})");
-            }
+        assert_clear(&instance.player.creature, &instance.scene().tiles, name);
+    }
+}
+
+fn assert_clear(creature: &Creature, map: &SceneMap, name: &str) {
+    let Movement { position, size, .. } = &creature.movement;
+    // Touching counts as overlapping, so a little smaller than the body.
+    let inside = Rect::new(
+        position.x + 0.01,
+        position.y + 0.01,
+        size.x - 0.02,
+        size.y - 0.02,
+    );
+    for (y, row) in map.tiles.iter().enumerate() {
+        for (x, tile) in row.iter().enumerate() {
+            let bounds = Rect::new(x as f32, y as f32, 1.0, 1.0);
+            let clear = !tile.tile_data.is_solid || !inside.overlaps(&bounds);
+            let creature = &creature.name;
+            assert!(clear, "{name}: {creature} starts in ({x}, {y})");
         }
     }
+}
+
+/// Clear of solid tiles, on the ground, facing the player, and in view with it.
+#[test]
+fn a_scenes_dummy_stands_across_from_the_player() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut with_a_dummy = Vec::new();
+    for scene in &TEST_SCENES {
+        let name = scene.name;
+        let mut instance = Instance::in_test_scene(scene, &params);
+        assert_eq!(instance.dummies.len(), usize::from(scene.dummy.is_some()));
+        let Some(start) = &scene.dummy else {
+            continue;
+        };
+        with_a_dummy.push(name);
+        let dummy = &instance.dummies[0].creature;
+        assert_clear(dummy, &instance.scene().tiles, name);
+        let to_player = scene.start.x - start.start.x;
+        assert!(to_player.abs() < 7.0, "{name}: too far to see");
+        let towards = if to_player < 0.0 {
+            Facing::Left
+        } else {
+            Facing::Right
+        };
+        assert_eq!(dummy.facing, towards, "{name}");
+        crate::step(&mut instance, &Actions::new(), &params);
+        let movement = &instance.dummies[0].creature.movement;
+        assert!(movement.is_grounded, "{name}");
+        assert_eq!(movement.position, start.start, "{name}");
+    }
+    assert_eq!(with_a_dummy, ["dummy"]);
 }
 
 /// `corner` is about a fall, so it starts in the air.

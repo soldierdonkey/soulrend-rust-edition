@@ -63,9 +63,9 @@ Options:
                   without a rebuild. Start from a copy of assets/config/params.ron. It
                   can't go with --record: a replay doesn't say which numbers it had.
   --test-scene NAME
-                  Start in a small map made to test movement, in the window or with
-                  --headless. The window skips the menus. NAME is one of:
-                  flat, wall, step, gap, ceiling, corner, edge.";
+                  Start in a small map made to test movement or a fight, in the window
+                  or with --headless. The window skips the menus. NAME is one of:
+                  flat, wall, step, gap, ceiling, corner, edge, dummy.";
 
 /// What the command line asks for. The default is to open the game.
 #[derive(Debug, Default, PartialEq)]

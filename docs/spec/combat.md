@@ -4,7 +4,7 @@
 
 Creatures fight with moves, which are data files. Where the weapon goes, the rules of a parry and one number for balance decide what comes of a move.
 
-So far there are creatures to fight, and no moves. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
+So far there is a dummy to fight, and no moves. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
 
 ## Decisions
 
@@ -210,7 +210,9 @@ Until step 12 of the todo builds this, `Falling` is a long stumble: the creature
 
 A second creature with the player's body, `soulrend:test`, and no mind: its `Actions` ask for nothing. Its `max_hp` is the player's, `player.attributes.max_hp`, and it starts with full `hp`. It never turns. It has no inventory: its scene says where it stands, which way it faces and what it holds (`DummyStart`).
 
-**(planned)** ([todo](../todo/general-first-fight.md), steps 4 and 10). It stands across from the player and faces it. It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played with `--test-scene`. In one the dummy stands. In another it starts the same swing every 120 ticks, so parries can be practised and tested: it asks for a strike in each tick whose number 120 divides. The 120 is a constant beside the scene. If the dummy can't act then, the strike is dropped like any press.
+It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played with `--test-scene`. It stands across from the player and faces it. In the scene `dummy` it stands, with nothing in its hand.
+
+**(planned)** ([todo](../todo/general-first-fight.md), step 10). In another scene it starts the same swing every 120 ticks, so parries can be practised and tested: it asks for a strike in each tick whose number 120 divides. The 120 is a constant beside the scene. If the dummy can't act then, the strike is dropped like any press.
 
 ## Interfaces
 

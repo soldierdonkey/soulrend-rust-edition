@@ -1,4 +1,4 @@
-//! Small maps that each ask one question about movement. The tests, headless
+//! Small maps that each ask one question about movement or a fight. The tests, headless
 //! runs and the window share them (docs/spec/debug-tools.md#test-scenes).
 
 #[cfg(test)]
@@ -6,6 +6,8 @@ mod tests;
 
 use glam::{Vec2, vec2};
 
+use crate::dummy::DummyStart;
+use crate::kinematics::Facing;
 use crate::scene::{Scene, SceneMap};
 
 #[derive(Debug, PartialEq)]
@@ -15,6 +17,7 @@ pub struct TestScene {
     pub question: &'static str,
     /// Where the player starts: its hitbox's top-left corner, in blocks.
     pub start: Vec2,
+    pub dummy: Option<DummyStart>,
     /// One string for each row of tiles, from the top. `tile_key` says what
     /// each character is.
     rows: &'static [&'static str],
@@ -22,17 +25,19 @@ pub struct TestScene {
 
 /// The player is 1 x 2 blocks, so it stands on row 8 at y = 6. Its jump rises
 /// 2.66 blocks and carries a walk 6.9 blocks, which these are sized from.
-pub static TEST_SCENES: [TestScene; 7] = [
+pub static TEST_SCENES: [TestScene; 8] = [
     TestScene {
         name: "flat",
         question: "Does a body stay put, and how high and far does it jump?",
         start: vec2(4.0, 6.0),
+        dummy: None,
         rows: &LEVEL_GROUND,
     },
     TestScene {
         name: "wall",
         question: "Does a wall stop a walk?",
         start: vec2(8.0, 6.0),
+        dummy: None,
         rows: &[
             "............#.......",
             "............#.......",
@@ -50,6 +55,7 @@ pub static TEST_SCENES: [TestScene; 7] = [
         name: "step",
         question: "Does a step one block high stop a walk, and does a jump get onto it?",
         start: vec2(6.0, 6.0),
+        dummy: None,
         rows: &[
             "....................",
             "....................",
@@ -67,6 +73,7 @@ pub static TEST_SCENES: [TestScene; 7] = [
         name: "gap",
         question: "Does a jump clear a gap that a walk falls into?",
         start: vec2(4.0, 6.0),
+        dummy: None,
         rows: &[
             "........................",
             "........................",
@@ -84,6 +91,7 @@ pub static TEST_SCENES: [TestScene; 7] = [
         name: "ceiling",
         question: "Does a low roof cut a jump short?",
         start: vec2(9.0, 6.0),
+        dummy: None,
         rows: &[
             "....................",
             "....................",
@@ -101,6 +109,7 @@ pub static TEST_SCENES: [TestScene; 7] = [
         name: "corner",
         question: "Does pushing a wall slow a fall, or count as ground?",
         start: vec2(5.0, 1.0),
+        dummy: None,
         rows: &[
             "#####...............",
             "#####...............",
@@ -118,6 +127,19 @@ pub static TEST_SCENES: [TestScene; 7] = [
         name: "edge",
         question: "What happens at the map's end?",
         start: vec2(16.0, 6.0),
+        dummy: None,
+        rows: &LEVEL_GROUND,
+    },
+    TestScene {
+        name: "dummy",
+        question: "Does a dummy stand still while the player walks through it?",
+        start: vec2(6.0, 6.0),
+        // 3 blocks from the player, with 9 blocks of ground behind it.
+        dummy: Some(DummyStart {
+            start: vec2(10.0, 6.0),
+            facing: Facing::Left,
+            weapon: None,
+        }),
         rows: &LEVEL_GROUND,
     },
 ];

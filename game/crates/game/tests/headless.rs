@@ -127,6 +127,27 @@ fn held_directions_move_the_player() {
     assert!(x < 0.0 && y < 0.0, "({x}, {y})");
 }
 
+/// The player walks past the dummy, which a dump lists after it.
+#[test]
+fn a_dump_has_every_creature_and_only_the_player_walks() {
+    let args = ["--headless", "--test-scene", "dummy", "--hold", "right"];
+    let states = states(&[&args[..], &["--every", "20"]].concat());
+    assert_eq!(states.len(), 4);
+    let mut last = 0.0;
+    for state in &states {
+        let [player, dummy] = &state.creatures[..] else {
+            panic!("{} creatures", state.creatures.len());
+        };
+        assert_eq!((&player.name[..], &dummy.name[..]), ("Player", "Dummy"));
+        assert!(player.position.x > last);
+        last = player.position.x;
+        assert_eq!(dummy.position, Vec2 { x: 10.0, y: 6.0 });
+        assert_eq!(dummy.velocity, Vec2 { x: 0.0, y: 0.0 });
+        assert_eq!(dummy.is_grounded, state.tick > 0);
+    }
+    assert!(last > 11.0, "{last}");
+}
+
 /// The scenes' own tests are in `sim`: this one is about the option.
 #[test]
 fn a_test_scene_is_where_the_run_starts() {
@@ -145,7 +166,7 @@ fn an_unknown_test_scene_lists_the_ones_there_are() {
     let output = game(&["--headless", "--test-scene", "nope"]);
     assert_eq!(output.status.code(), Some(2));
     assert_eq!(text(&output.stdout), "");
-    let scenes = "The scenes are: flat, wall, step, gap, ceiling, corner, edge.";
+    let scenes = "The scenes are: flat, wall, step, gap, ceiling, corner, edge, dummy.";
     let stderr = text(&output.stderr);
     assert!(stderr.contains("'nope'") && stderr.contains(scenes));
 }

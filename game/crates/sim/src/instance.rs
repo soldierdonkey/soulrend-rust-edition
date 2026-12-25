@@ -57,10 +57,15 @@ impl Instance {
     }
 
     /// What a run in a test scene starts from: `with_scene`, with the player at
-    /// the scene's start.
+    /// the scene's start, and the scene's dummy if it has one.
     pub fn in_test_scene(scene: &TestScene, params: &Params) -> Self {
         let mut instance = Self::with_scene(scene.scene(), params);
         instance.player.creature.movement.position = scene.start;
+        let dummy = scene.dummy.as_ref();
+        instance.dummies = dummy
+            .map(|start| Dummy::new(start, params))
+            .into_iter()
+            .collect();
         instance
     }
 
