@@ -163,9 +163,16 @@ It is printed however the game is closed: the close button, Cmd+Q on macOS, the 
 
 `--seconds N` closes the window by itself, N seconds after the first frame started, so that the same run can be measured twice. N is 2 or more, since the first second isn't measured. It counts real time, not ticks. With `--script` the first end that is reached closes the window. It can go with anything that opens the window, and is an error with `--headless`, `--check` or `--list-screens`.
 
-`--no-vsync` shows each picture as soon as it can, in place of waiting for the display ([rendering](rendering.md#the-window)), so that `frame` says how fast frames can be made and not only that the display's pace was kept. It can go with what `--seconds` can. If the graphics driver has no way to do it, the game doesn't start, with exit code 1. That it takes the game past the display's pace on macOS hasn't been checked yet ([the list](../todo/debug-tools-frame-log.md#to-measure)).
+`--no-vsync` shows each picture as soon as it can, in place of waiting for the display ([rendering](rendering.md#the-window)), so that `frame` says how fast frames can be made and not only that the display's pace was kept. It can go with what `--seconds` can. If the graphics driver has no way to do it, the game doesn't start, with exit code 1.
 
-No target for the frame time is agreed yet.
+#### The target
+
+In a release build on the owner's Mac, with `--no-vsync` and the script `frame_log.ron`:
+
+- The 99% of `frame` stays under 16.7 ms, one [tick](main-loop.md#the-tick). Slower than that, the simulation falls behind.
+- The 99% of `work` stays under 2 ms. That is about three times what it was when the target was set, so a run fails for a real slowdown and not by chance ([the figures](../features/debug-tools.md#frame-times)).
+
+It takes over the screen for 30 seconds, so an agent asks the owner before each run.
 
 ## Interfaces
 

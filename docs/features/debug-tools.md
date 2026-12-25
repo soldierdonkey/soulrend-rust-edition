@@ -73,7 +73,7 @@ cargo run -q -- --headless --test-scene wall --hold right --overlay --out target
 
 `OpenGame::frame` takes the time at a frame's start and once it is shown, and gives both to `FrameLog::add`, measured from the start of the first frame, with the `Parts` that `draw_frame` returns. `WindowSurface::show` returns how long it waited, or `None` if the frame wasn't shown. `FrameLog` reads no clock, so its tests make up the times. `App`'s `exiting` prints `FrameLog::summary`, after it has saved the recording. What the rows mean is in [the spec](../spec/debug-tools.md#the-frame-log).
 
-`--seconds N` goes from `Args::seconds` to `App`, which ends the event loop after the frame in which they are up, as at a script's end. How to measure is in [the todo](../todo/debug-tools-frame-log.md#to-measure), until a target is agreed. `frame_log.ron` runs over the hills of a new instance for 31 seconds, so `--seconds 30` ends it.
+`--seconds N` goes from `Args::seconds` to `App`, which ends the event loop after the frame in which they are up, as at a script's end. How to measure is [below](#frame-times). `frame_log.ron` runs over the hills of a new instance for 31 seconds, so `--seconds 30` ends it.
 
 `--no-vsync` goes from `Args::no_vsync` to `Gpu::with_surface`, where `choose_present_mode` in `window_surface.rs` picks a mode that doesn't wait. It isn't wgpu's `AutoNoVsync`, which keeps vsync without saying so if there is nothing else.
 
@@ -110,12 +110,38 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 - By hand: the build script. With nothing changed, `cargo build` doesn't run it and compiles nothing. It takes 10 ms. A comment added in `sim` changed `BUILD`, and taking it out brought the old one back. A change to `render`, to `main.rs` or to a test in `sim` didn't, and a release build has the same one.
 - By hand: each scene headless, with a line for every tick, in Changes.
 
+## Frame times
+
+The target is in [the spec](../spec/debug-tools.md#the-target). To measure, plug the Mac in, turn off Low Power Mode, close heavy apps and leave the mouse and keyboard alone. From `game/`, once the owner has agreed:
+
+```
+cargo build --release
+./target/release/game --script crates/game/tests/scripts/frame_log.ron --seconds 30 --no-vsync | tail -n 10
+```
+
+If a figure is near the target, run it three times: something else may have been busy.
+
+By the owner on 2026-12-24, at `094e00b`: one run of each kind, on an Apple M3, window 2940x1846, release build. In ms:
+
+| Row | Vsync mean | Vsync 99% | Vsync slowest | No vsync mean | No vsync 99% | No vsync slowest |
+| --- | --- | --- | --- | --- | --- | --- |
+| `frame` | 16.667 | 16.779 | 16.908 | 0.988 | 1.941 | 24.534 |
+| `work` | 0.157 | 0.438 | 0.656 | 0.304 | 0.689 | 1.074 |
+| `ticks` | 0.003 | 0.009 | 0.016 | 0.001 | 0.012 | 0.033 |
+| `scene` | 0.014 | 0.024 | 0.046 | 0.023 | 0.073 | 0.151 |
+| `screen` | 0.003 | 0.005 | 0.008 | 0.004 | 0.011 | 0.035 |
+| `rest` | 0.138 | 0.402 | 0.602 | 0.276 | 0.633 | 0.991 |
+| `wait` | 16.498 | 16.593 | 16.629 | 0.669 | 1.651 | 24.290 |
+
+With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The slowest frame without vsync was almost all `wait`, so it wasn't the game's own work.
+
 ## Changes
 
+- 2026-12-24: the frame log (`debug-tools-frame-log`) is finished, and [a target](../spec/debug-tools.md#the-target) is agreed. The owner ran it: the window closes by itself, the summary prints, and `--no-vsync` goes past the display's pace on macOS.
 - 2026-12-24: the overlay (`debug-tools-overlay`) is finished. The owner checked it, and `--test-scene`, in the running game.
 - 2026-12-24: replays (`debug-tools-replays`) are finished. The owner recorded and played them in the running game.
 - 2026-12-24: `--script` can play one input with other params, by `--data` ([data](data.md)). `--record` can't go with it.
-- 2026-12-23: added `--no-vsync`. Whether macOS then goes past the display's pace is for the owner to check ([the list](../todo/debug-tools-frame-log.md#to-measure)).
+- 2026-12-23: added `--no-vsync`.
 - 2026-12-23: added `--seconds N`, and the script `frame_log.ron`. The script was played headless with a line every 60 ticks: the player goes from x 4 to 74, back to 18, to 72 and to 44, on the map all the way.
 - 2026-12-23: the frame times are split into the ticks, the scene, the screen and the rest.
 - 2026-12-23: the game prints its frame times when it closes. Only the arithmetic and the text are tested: nobody has seen it print yet, and no frame time has been measured.

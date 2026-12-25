@@ -20,7 +20,7 @@ They let an agent run the game, see it and check it without a person at the keyb
 6. `debug-tools-replays`: record the player's input, and play it back in a window or headless ([debug-tools](features/debug-tools.md)). Done.
 7. `headless-render-screens`: save any menu screen, with the mouse where you say ([headless-render](features/headless-render.md)). Done.
 8. `debug-tools-overlay`: draw hitboxes and the collision state, in a window or a PNG ([debug-tools](features/debug-tools.md)). Done.
-9. [debug-tools-frame-log](todo/debug-tools-frame-log.md): measure the frame time.
+9. `debug-tools-frame-log`: measure the frame time ([debug-tools](features/debug-tools.md)). Done.
 10. [general-headless-workflow](todo/general-headless-workflow.md): the rules, skills and CI use the tools.
 
 `data-params-file`: the numbers to tune are in one file, and `--data` tries others without a rebuild ([data](features/data.md)). Done. It came after `movement-snap-to-far-side` ([movement](features/movement.md), done), a fault that tuning the jump could have brought into play. `menus-close-crash`: Close in the inventory closes it ([menus](features/menus.md)). Done. [menus-inventory-key](todo/menus-inventory-key.md): E opens the inventory in play. Moving content [from JSON to RON](spec/data.md#from-json-to-ron) runs alongside everything, a file at a time.

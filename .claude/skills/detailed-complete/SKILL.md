@@ -43,7 +43,7 @@ Write `<scratchpad>/detailed-complete/<todo-slug>/common.md`. Every agent prompt
   - Both tables of rule 7 in `AGENTS.md`, verbatim: the checks, which `./scripts/check.sh` runs together, and the command to run for each kind of change. All of them run from `game/`.
   - Give `--out` a path under the scratchpad, one folder per agent, so that runs don't overwrite each other. What a command can't show, such as how the game feels, goes to the owner's in-game checklist.
   - With neither `--headless` nor `--check`, the game opens fullscreen on the owner's display. Agents never run it that way unasked. When an agent adds or changes an option, it runs the `args` unit tests before the binary: a parser bug could open the window.
-  - The game prints its frame times when its window closes (`docs/spec/debug-tools.md`, The frame log), but there is no frame-rate check yet: no target is agreed (`docs/todo/debug-tools-frame-log.md`). Say so in reports; don't invent figures. Measuring opens the window, so only the owner decides to do it.
+  - The game prints its frame times when its window closes, and there is a target for them (`docs/spec/debug-tools.md`, The target). Measuring opens the window, so sub-agents don't do it: they say in the report that it wasn't measured, and don't invent figures. For a change to what is ticked or drawn every frame, the orchestrator asks the owner before each run.
   - Content goes in `game/assets/` as RON; a JSON file is converted when it is edited. Tunable numbers are in `game/assets/config/params.ron`, never literals in the code (rule 9 of AGENTS.md).
 - The todo's Decisions table in short, and the decisions you or the user make during the run. Append them as they arrive.
 - The question policy and report formats below, verbatim.
