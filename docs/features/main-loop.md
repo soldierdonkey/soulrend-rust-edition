@@ -60,6 +60,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-25: `sim::step` lets each dummy ask for its swing before the creatures act ([combat](combat.md#changes)).
 - 2026-12-25: the test of a click that swings allows for a [miss](combat.md#changes) that ends the swing.
 - 2026-12-25: once every creature has acted, `sim::step` finds and applies the tick's hits ([combat](combat.md#changes)).
 - 2026-12-25: the left mouse button is `Actions::strike` and the right one `Actions::parry`, by the new `Inputs::mouse_pressed` and `right_pressed`. Nothing acts on them yet: headless pictures and runs were the same before and after, but for the digests, which cover the new fields. Not checked in the running game.

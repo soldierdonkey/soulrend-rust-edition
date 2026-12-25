@@ -139,7 +139,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 
 ## Changes
 
-- 2026-12-25: added the test scene `duel`, where the dummy swings back every 120 ticks ([combat](combat.md#changes)). It is 160 blocks wide, since each miss takes the dummy 0.44 blocks on. Played headless for 12 minutes: with nobody in its way it is at the left wall after 7.7, and with a player who only stands there not before the end. The other scenes are the same.
+- 2026-12-25: added the test scene `duel`, where the dummy swings back every 120 ticks ([combat](combat.md#changes)). It is 160 blocks wide, since each miss takes the dummy 0.44 blocks on. Played headless for 12 minutes: with nobody in its way it is at the left wall after 7.5, and with a player who only stands there not before the end. The other scenes are the same.
 - 2026-12-25: the spec says why the push's line ends about where the push will carry the body. The line is the same.
 - 2026-12-25: added the test scene `brink`, with a ledge and a wall behind the dummy, for hits that push ([combat](combat.md#changes)). Played headless with the axe: the first hit takes the dummy to the edge, and the second over it, two blocks down and into the wall, where it falls. The other scenes are the same.
 - 2026-12-25: the overlay shows how each creature is [pushed](combat.md#changes), as a blue line, and its state of balance. They take the place of `is_grounded`, which the hitbox's colour says, so the panel is as high as before. It is 40 canvas pixels wider, for the longest line. Looked at in headless pictures of a hit and of the fall after four. Without the overlay no picture changed. Not checked in the running game.

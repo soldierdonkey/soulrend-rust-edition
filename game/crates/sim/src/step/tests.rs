@@ -750,16 +750,18 @@ fn axes_damage() -> f32 {
     axes_strike().0
 }
 
-/// The `damage` and the `own_push` of the axe's strike, times its weight.
-fn axes_strike() -> (f32, f32) {
+/// The `damage`, the `own_push` and the `push` of the axe's strike, times its weight.
+fn axes_strike() -> (f32, f32, f32) {
     let axe = &assets::items::get("test:iron_axe").unwrap().item_type;
     let ItemType::Weapon(axe) = axe else {
         panic!("the axe isn't a weapon");
     };
     let moveset = assets::movesets::get(axe.moveset.as_ref().unwrap()).unwrap();
-    match assets::moves::get(&moveset.strikes[0]).unwrap().kind {
+    let strike = assets::moves::get(&moveset.strikes[0]).unwrap();
+    let weight = axe.weight_index;
+    match strike.kind {
         MoveKind::Strike { damage, own_push } => {
-            (damage * axe.weight_index, own_push * axe.weight_index)
+            (damage * weight, own_push * weight, strike.push * weight)
         }
         MoveKind::Parry => panic!("the axe's strike is a parry"),
     }
@@ -936,7 +938,14 @@ fn the_swinging_dummy_hits_a_player_in_its_way() {
     assert_eq!(hps(&instance), [left, 100.0]);
     assert_eq!(has_hit(&instance.dummies[0].creature), [0]);
     let now = instance.player.creature.movement.position.x;
-    assert!(now < start, "{now}, not left of {start}");
+    let push = axes_strike().2 * Facing::Left.sign();
+    let moved = now - start;
+    let as_pushed = if push == 0.0 {
+        moved == 0.0
+    } else {
+        moved * push > 0.0
+    };
+    assert!(as_pushed, "moved {moved} by a push of {push}");
 }
 
 /// Whatever the files say it costs: a step, or a stumble if the owner tunes it to be one.
