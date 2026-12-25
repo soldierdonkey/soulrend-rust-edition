@@ -31,7 +31,7 @@ They let an agent run the game, see it and check it without a person at the keyb
 
 ## Then: the first fight
 
-`general-first-fight`: the player and a dummy trade blows, with moves as data, balance, parries by rules, and falls ([todo](todo/general-first-fight.md)). It comes before enemies, which will use the same moves. Its questions are settled.
+`general-first-fight`: the player and a dummy trade blows, with moves as data, balance, parries by rules, and falls ([todo](todo/general-first-fight.md)). It comes before enemies, which will use the same moves.
 
 ## Later
 

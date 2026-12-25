@@ -17,7 +17,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Units | One block is 1.0; y grows downward ([movement](spec/movement.md#model)) |
 | Canvas | A fixed 1920x1080 canvas scaled to the window with black bars ([rendering](spec/rendering.md#the-canvas)) |
 | Camera | Centred on any given point, not necessarily the player, and clamped to the map ([rendering](spec/rendering.md#the-camera)) |
-| Physics | Kinematic axis-aligned boxes against solid tiles. Entities don't push entities ([movement](spec/movement.md#collision)). Planned: a hit pushes a creature, and a fallen body is simulated ([todo](todo/general-first-fight.md#decisions)) |
+| Physics | Kinematic axis-aligned boxes against solid tiles. Entities don't push entities ([movement](spec/movement.md#collision)). A hit's push and a fallen body are the Knockback and Falls rows |
 | Fluids | Planned, and completely static |
 | World | Installation > instance > world (dimension) > scene > tiles; one scene loaded at once; tiles can't be destroyed ([world](spec/world.md#model)) |
 | Generation | Noise for now; a structure-based system later ([world](spec/world.md#generation)) |
@@ -41,6 +41,21 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Body sizes | In blocks (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |
 | Held weapon | Set on the creature, not in its body's files (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |
 | Player's size | A hitbox 1 block wide and 2 tall (2026-12-23) ([kinematics](spec/kinematics.md#the-files)) |
+| Parries | Decided by rules, not by weapons touching (2026-12-25) ([combat](spec/combat.md#parries)) |
+| Parried strikes | The strike does nothing, and pushes the attacker away from the defender. It counts as the attacker's own swing: by itself it makes a stumble at most, never a fall (2026-12-25) ([combat](spec/combat.md#parries)) |
+| Parry lines | Each parry move lists the lines it covers, so the weapon decides. A moveset has a list of parries, for the player to pick between later (2026-12-25) ([combat](spec/combat.md#parries)) |
+| Knockback | A push moves the hitbox, through the ordinary tile collision, so a hit can knock a creature off a ledge. Bodies still don't push each other (2026-12-25) ([combat](spec/combat.md#push)) |
+| Pushed into a wall | At or above a set speed the creature falls, whatever pushed it. Below it, the push ends there (2026-12-25) ([combat](spec/combat.md#push)) |
+| Falls | Our own small simulation in `sim`, of a point at each joint. No physics library (2026-12-25) ([combat](spec/combat.md#falls)) |
+| Getting up | A fallen body leads and the hitbox follows. It stays down until there is room to stand, and crawls to find it (2026-12-25) ([combat](spec/combat.md#getting-up)) |
+| Hits on a fallen creature | They take `hp` and push the body, and its wait to get up starts again (2026-12-25) ([combat](spec/combat.md#getting-up)) |
+| Creature weight | The sum of the weights of its body's parts, from their files (2026-12-25) ([combat](spec/combat.md#push)) |
+| Moving during a move | A move says how much of the walk speed is left in each phase. No jump starts until it ends, and one begun in the air keeps its flight (2026-12-25) ([combat](spec/combat.md#moving-during-a-move)) |
+| Fight buttons | The left mouse button strikes and the right one parries (2026-12-25) ([combat](spec/combat.md#moves)) |
+| At 0 `hp` | The dummy falls, and gets up with full `hp`. The player's `hp` stops at 1, until the roguelite loop brings death (2026-12-25) ([combat](spec/combat.md#hits)) |
+| Swinging dummy | It starts a swing every 120 ticks, a constant beside its test scene (2026-12-25) ([combat](spec/combat.md#the-dummy)) |
+| Weapon in hand | The item in the hotbar slot picked with 1 to 9. A new player has `test:iron_axe` in the first. Play shows the nine slots, with the picked one marked (2026-12-25) ([items](spec/items.md#the-weapon-in-hand)) |
+| Duck | A pose while S is held. It lowers the body, not the hitbox, and slows the walk (2026-12-25) ([kinematics](spec/kinematics.md#poses)) |
 
 ## Open questions
 

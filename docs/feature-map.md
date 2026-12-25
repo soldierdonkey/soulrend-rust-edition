@@ -79,6 +79,11 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | kinematics | `game/crates/sim/src/creature/tests.rs` | A whole creature's walk, facing and arms |
 | kinematics | `game/assets/soulrend/kinematics/`, `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/` | The player's body and its parts |
 | kinematics | `game/assets/test/limbs/` | Limb textures |
+| combat | `game/crates/data/src/moves.rs` **(planned)**, `game/crates/data/src/moves/tests.rs` **(planned)** | The types of a move's and a moveset's file, and their tests |
+| combat | `game/crates/sim/src/combat.rs` **(planned)**, `game/crates/sim/src/combat/tests.rs` **(planned)** | Moves in play, the sweep, hits and parries, and their tests |
+| combat | `game/crates/sim/src/balance.rs` **(planned)**, `game/crates/sim/src/balance/tests.rs` **(planned)** | `push` and the states of balance, and their tests |
+| combat | `game/crates/sim/src/fall.rs` **(planned)**, `game/crates/sim/src/fall/tests.rs` **(planned)** | The fallen body and getting up, and their tests |
+| combat | `game/assets/soulrend/movesets/` **(planned)**, `game/assets/soulrend/moves/` **(planned)** | Movesets and moves |
 | items | `game/crates/data/src/items.rs` | `ItemRegistryData` and `ItemType` |
 | items | `game/crates/data/src/items/affixes.rs`, `game/crates/data/src/items/armor.rs`, `game/crates/data/src/items/rarity.rs`, `game/crates/data/src/items/weapons.rs` | Affixes, armour, rarity, and weapons with their moves |
 | items | `game/crates/sim/src/item.rs` | `Item`, one held item |

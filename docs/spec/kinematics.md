@@ -10,6 +10,7 @@ Kinematics describe a creature's body as segments and joints, so it can be posed
 - The Body sizes row in [decisions](../decisions.md#decisions).
 - The Held weapon row in [decisions](../decisions.md#decisions).
 - The Player's size row in [decisions](../decisions.md#decisions).
+- The Duck row in [decisions](../decisions.md#decisions).
 
 ## Model
 
@@ -122,6 +123,30 @@ At the player's 7 blocks per second a foot crosses its `stride` in 0.171 s, less
 
 Arms and `other_limbs` hang straight down, and bend as elbows do.
 
+### Poses
+
+**(planned)** ([todo](../todo/general-first-fight.md), step 2). A pose says how a creature holds its body, on top of all the above. It is a RON file, written for a creature facing right:
+
+| What it sets | How it is measured |
+| --- | --- |
+| How far the hips are lowered | blocks |
+| How far the torso leans | an angle, about the middle of the hips |
+| Where each hand is | from its shoulder: blocks forward and up |
+| The held weapon's angle | as [a segment's](#angles) |
+| Where each foot is, if the pose says so | from where it [rests](#the-walk): blocks forward and up |
+
+A part that a pose leaves out does what it does without one, so the legs go on [walking](#the-walk). Limbs are still [bent](#bending-a-limb) by `solve_limb`. A pose never moves or resizes the hitbox.
+
+- **The lean and the hips.** The shoulders, the head and `other_limbs` turn with the lean, and go down with the hips. The feet don't, so the knees bend.
+- **Front and back.** A pose names its hands and feet `front` and `back`, never left and right. Facing left is the exact mirror: the two arms and the two legs swap as well as the offsets, so a swing reaches as far both ways.
+- **Turning.** A creature stores its lean and its weapon's angle as if it faced right, and they are mirrored when they are used. So a turn mirrors a blend that is under way.
+- **Blending.** A pose is blended from the last one by the ends of the limbs, never by their angles, as [between two ticks](#between-two-ticks). The lean and the weapon's angle go the short way round.
+- **How long a blend takes.** A pose has no time of its own. A [move](combat.md#moves) puts each of its key poses at a tick. Any other change, such as a duck or the end of a move, takes `poses.blend` ticks.
+- **The weapon** is `ArmPair::weapon` ([which one](items.md#the-weapon-in-hand)), and is drawn in the front hand. The joint of a hand that holds one is `Controlled`. With no pose for the hands, the arms hang and the weapon points straight ahead. From step 5 of the todo, a moveset can name a `stance` for that instead: a pose for standing with the weapon.
+- **Where the parts are** is worked out in `sim`, since [hits](combat.md#hits) need it, and drawing reads it from there.
+
+**The duck** is a pose while S is held (`Actions::vertical` at `Down`) on the ground. It lowers the hips, so a high swing passes over the body. The walk goes at `movement.duck_walk` of its speed. The hitbox stays as it is, so a creature that ducks doesn't fit under a lower roof. A move's poses take its place. The body's file names the pose, in `duck`. A body that leaves it out can't duck.
+
 ### Drawing
 
 `draw_player` takes a `Creature` and draws the body that its `kinematics_id` names, in [the camera's view](rendering.md#the-camera). A sprite is stretched over the whole of its part.
@@ -172,6 +197,8 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 | `stride` | the leg set | The most ground a foot covers in one step | blocks |
 | `step_height` | the leg set | How high a foot lifts in a full stride | blocks |
 | `pace_change` | the leg set | How fast the feet take up a new speed | blocks/s² |
+| `poses.blend` **(planned)** | [the params file](data.md#the-params-file) | How long a change of [pose](#poses) takes outside a move | ticks |
+| `movement.duck_walk` **(planned)** | same | How much of the walk speed is left in a duck | fraction |
 
 The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes are in the files beside it ([the files](#the-files)).
 

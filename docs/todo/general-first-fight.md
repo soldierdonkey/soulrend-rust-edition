@@ -4,144 +4,76 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 - **Feature:** `general` (movement, kinematics, items, debug-tools, and a new feature, `combat`)
 - **Added:** 2026-12-25
-- **Progress:** 0/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 1/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, stumbles or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
 
 ## Decisions
 
-Settled on 2026-12-25. Change them here if the plan changes. Step 1 moves them to [decisions](../decisions.md).
+Those settled on 2026-12-25, before the work began, are rows in [decisions](../decisions.md#decisions), from Parries to Duck. Their details are in [combat](../spec/combat.md), [kinematics](../spec/kinematics.md#poses) and [items](../spec/items.md#the-weapon-in-hand). Change them there.
+
+An answer given while this todo is worked on goes in this table first. It moves to [decisions](../decisions.md#decisions) in the commit that builds it.
 
 | Topic | Decision |
 | --- | --- |
-| Parries | Decided by rules, not by physical contact between weapons |
-| Knockback | A push moves the hitbox, through the ordinary tile collision, so a hit can knock a creature off a ledge. Bodies still don't push each other |
-| Falls | Our own small simulation in `sim`: a point at each joint, fixed lengths between them, gravity, and solid tiles that stop the points. No physics library |
-| What a parry does | The strike does nothing, and the attacker takes a push away from the defender. Balance decides what comes of it. The push counts as the attacker's own swing, so by itself it makes a stumble at most, never a fall |
-| Lines a parry covers | Each parry move lists them, so the weapon decides. A line it doesn't cover has to be jumped, ducked or stepped away from. Later, the player picks between several parry moves; a moveset's `parries` is a list from the start, and this todo uses its first |
-| Moving during a move | A move's `walk` says how much of the walk speed is left in each phase. No jump can start until the move ends. A move begun in the air keeps its flight |
-| Weight | The sum of the weights of a body's parts, from its files. `TorsoRegistryData` gets a `weight` |
-| Getting up | A fallen body leads and the hitbox follows. It stays down until there is room to stand, and crawls to find it: the player by holding A or D, and a creature with no input towards the nearest room |
-| Hits on a fallen creature | They take `hp` and push the body, and its wait to get up starts again |
-| Weapon in hand | The item in the hotbar slot picked with the keys 1 to 9. A new player has `test:iron_axe` in the first, no longer in an armour slot. Play shows the nine slots along the bottom of the screen, with the picked one marked |
-| Duck | A pose while S is held. It lowers the body, not the hitbox, and the walk is slowed to a fraction in the params file |
-| Pushed into a wall | At or above a set speed, a field in the params file, the creature falls, whatever pushed it. Below it, the push ends there |
-| Buttons | The left mouse button strikes and the right one parries. Each is a press in `Actions` |
-| At 0 `hp` | The dummy falls, and gets up with full `hp`. The player's `hp` stops at 1. Death is left for the roguelite loop |
-| The swinging dummy | Starts a swing every 120 ticks, a constant beside its test scene |
 
 ## Design
 
-This is the agent's proposal, apart from the decisions above. Names are proposals too.
+It is in the spec, marked **(planned)**: [combat](../spec/combat.md), [poses](../spec/kinematics.md#poses) and [the weapon in hand](../spec/items.md#the-weapon-in-hand). What no row in [decisions](../decisions.md#decisions) covers is the agent's proposal, names included: follow it unless it can't work, and then say so in the [notes](#notes).
 
-### What stays
+Each step takes the mark off what it builds, and updates what else its change makes untrue. These describe what is built today, so they weren't changed ahead of the code:
 
-The hitbox stays in charge of where a creature is: walking, jumping and tile collision don't change, and a pose never moves or resizes it. A [push](#balance) moves it, and in a [fall](#falls) it follows the body. Physics never drives a creature on its feet. The [walk](../spec/kinematics.md#the-walk) and `solve_limb` are used as they are.
-
-### Poses
-
-A pose sets, for a creature facing right: how far the hips are lowered, how far the torso leans about them, where each hand is from its shoulder, the held weapon's angle, and, if it says so, where the feet are. Facing left mirrors it. A part that a pose leaves out does what it does today, so the legs go on walking.
-
-- The shoulders and the head turn with the lean, and go down with the hips. The feet don't, so the knees bend.
-- A pose is blended from the last one by the ends of the limbs, never by their angles, as [between two ticks](../spec/kinematics.md#between-two-ticks) already does. The lean and the weapon's angle go the short way round.
-- Holding S (`Actions::vertical` at `Down`) on the ground ducks: a pose with the hips lowered, so a high swing passes over. It walks at a fraction of its speed, a field in the params file. A move's poses take its place. Tiles still see the whole hitbox, so it doesn't fit under a lower roof.
-- The weapon is `ArmPair::weapon`, which nothing draws yet. It is the item in the picked hotbar slot, if that is a weapon; with none, there is nothing to swing. Picking another slot during a move is dropped, as any press is. A hand holding it is `Controlled`.
-
-### Moves
-
-A move is a RON file with:
-
-| Field | What it is |
+| Step | Docs it has to change |
 | --- | --- |
-| `startup`, `active`, `recovery` | Phases, in ticks |
-| `poses` | Key poses, each at a tick |
-| `walk` | How much of the walk speed is left in each phase, such as `(0.4, 0.0, 0.3)` |
-| `line` | `High`, `Mid` or `Low`: where a strike comes in |
-| `damage`, `push` | What a hit does, before the weapon's weight. A parry's `push` is what the attacker takes |
-| `own_push` | What the swing does to its owner's balance if it hits nothing |
-| `reach` | How far a step can catch the owner during each phase, as a fraction |
-| `parry` | For a parry only: the ticks in which it works, and the `lines` it covers, such as `[High, Mid]` |
-
-- Facing is locked from the first tick to the last, so the body never flips in mid-swing.
-- A creature slows to a phase's `walk` speed by `friction`, not at once, so a swing out of a run carries on a little. It can't jump until the move ends.
-- A move can't be cancelled. A press during one is dropped.
-- A stumble or a fall ends it.
-- `weight_index` scales the phases and `push`: a heavier weapon is slower and hits harder.
-- The axe's moves are named by its `moveset`. `test:iron_axe` already names `soulrend:movesets/axe`, but no such file exists. A moveset lists its strikes and its `parries`; for now the first of each is used. `MovesetRegistryData`, `WeaponMoveset`, `WeaponMove` and `WeaponMoveData` are unused; the new types replace them.
-
-### Hits
-
-In the active phase, the weapon's edge sweeps an area between where it was last tick and where it is now. A creature is hit if the area meets one of its posed parts, and the part met first is the one hit. So ducking or leaning out of the way works because the body isn't there.
-
-- A swing hits each creature at most once.
-- Tiles don't stop a weapon.
-- Every creature moves first, then all hits are found, then all are applied. So two swings can land in the same tick, and the order of the creatures never matters.
-- A hit takes `hp`, and adds to the target's push. The player's `hp` stops at 1. A dummy at 0 falls, and has full `hp` when it gets up.
-
-### Parries
-
-For each strike that would hit, the rules are checked in this order. It is parried if all hold, and is an ordinary hit if any doesn't:
-
-1. The defender is in its parry's working ticks.
-2. The defender faces the attacker.
-3. The parry covers the strike's `line`.
-
-The weapons don't have to touch. The state dump says which rule failed, so a missed parry can be explained.
-
-A parried strike does no damage and is spent. The attacker takes the parry's `push`, away from the defender, and [balance](#balance) decides: it flinches or steps and its move goes on into recovery, or it stumbles and its move ends. The push counts as from its own swing, so a parry alone never makes it fall, except into a wall, but a hit while it stumbles does.
-
-### Balance
-
-In a side view, balance is one number per creature. It counts what hits and swings add, and never walking or jumping, so moving about costs nothing.
-
-- **`push`**, in blocks per second, positive to the right, is what hits and swings have added: the `push` of a hit or a parry, divided by the weight of the creature that takes it. It dies away over time. It is kept apart from the walk's velocity, which a held key sets at once, and the hitbox moves by the two together.
-- **How far it carries the creature** is `push / ω`, with `ω = √(gravity / h)` and `h` the height of the hips. With today's gravity of 22 and `h` near 1 block, `ω` is about 4.7 per second, so a push of 2 carries it about 0.4 blocks.
-- **The state** follows from that distance:
-
-| Distance | State | What happens |
-| --- | --- | --- |
-| Within the feet | `Controlled` | The torso and arms flinch, and the move goes on |
-| Within a step | `Perturbed` | One foot steps to catch it, and the move goes on |
-| Beyond a step, from its own swing or from being parried | `Stumbling` | The move ends. It steps until it has caught itself, and can't act |
-| Beyond a step, from anything else | `Falling` | It falls |
-
-- Each boundary has two thresholds, one to enter and one to leave, so a state doesn't flicker.
-- A hit during a stumble is read as "anything else", so a missed heavy swing is a real opening.
-- A wall stops a push. If the push was at or above a set speed the creature falls, even one that was only parried; if not, the push ends there.
-- In the air there are no feet to stand on: a hit only adds push, and the state is read on landing.
-
-### Falls
-
-`Falling` lets go of the pose until the body lies still, then a get-up pose brings it back. The hitbox follows the body, and doesn't collide with tiles while it does. Getting up needs a place for the whole hitbox where the body lies; without one, the creature stays down and crawls until it has one: the player towards the held A or D, and a creature with no input towards the nearest place it can stand. A hit on a fallen creature takes `hp`, pushes the body, and starts its wait to get up again. In between, the body is a point at each joint, with fixed lengths between the points, gravity, and limits that keep knees and elbows from bending the wrong way. Solid tiles stop the points, and limbs pass through each other. The points start with the creature's velocity, and the part that was hit gets the hit's push. They are plain data in the creature, so `Instance`'s comparison, the digest and replays cover them. Until step 12, `Falling` is a long stumble, so everything before it can be judged first.
-
-### The dummy
-
-A second creature with the player's body and no mind. In one test scene it stands. In another it starts the same swing every 120 ticks, so parries can be practised and tested. `Instance` holds one player today; it gets a list of creatures, in a fixed order, which the digest and the overlay cover too.
+| 2 | [kinematics](../spec/kinematics.md): Model (positions still aren't stored, but the lean, the hips' drop and the weapon's angle are), Drawing, Between two ticks, What is used today. [rendering](../spec/rendering.md): a mirrored sprite. `docs/features/kinematics.md`, and the map's rows for the poses |
+| 3 | [items](../spec/items.md), and [menus](../spec/menus.md) for how the hotbar is drawn. [world](../spec/world.md#a-new-instance): the axe is in the head slot. [main-loop](../spec/main-loop.md#the-tick): Keys. [movement](../spec/movement.md#model): `Actions`. [debug-tools](../spec/debug-tools.md#the-format): the format's fields. [headless-render](../spec/headless-render.md#a-menu-screen) and rule 7 of `AGENTS.md`: the example of the inventory with the mouse at 400,210. The keys in `README.md`, and `CHANGELOG.md` |
+| 4 | [world](../spec/world.md#model): `Instance`. [main-loop](../spec/main-loop.md#model): `InGameState::previous`. [headless-render](../spec/headless-render.md#the-state-dump): the dump and the digest. [debug-tools](../spec/debug-tools.md#test-scenes): the scenes and the overlay |
+| 5 | [data](../spec/data.md): the types, the check, and the line about `moveset` in Deferred. [items](../spec/items.md): the weapon moves that nothing uses. [main-loop](../spec/main-loop.md#the-tick): the mouse buttons. [movement](../spec/movement.md): `Actions` and A step. The keys in `README.md`, and `CHANGELOG.md` |
+| 6 | [movement](../spec/movement.md#tunables): that nothing uses `player.stats` and `player.attributes`. [headless-render](../spec/headless-render.md#the-state-dump): `hp` in the dump. [debug-tools](../spec/debug-tools.md#the-overlay): the swept area |
+| 7 | [movement](../spec/movement.md): A step and Collision. [kinematics](../spec/kinematics.md#what-is-used-today): that nothing uses the weights. `docs/features/kinematics.md`: the torso's weight, in Gotchas |
+| 10 | [debug-tools](../spec/debug-tools.md#test-scenes): the scene |
+| 11 | [headless-render](../spec/headless-render.md#the-state-dump): which rule of a parry failed |
+| 12 | [movement](../spec/movement.md) and [kinematics](../spec/kinematics.md): in a fall the points are the state, and the hitbox follows without colliding |
 
 ## Steps
 
 Each step ends with `./scripts/check.sh` and the headless command for its kind of change ([AGENTS.md](../../AGENTS.md#rules), rule 7).
 
-- [ ] 1. Docs first: rows in `docs/decisions.md`, `docs/features/combat.md` and `docs/spec/combat.md`, with what isn't built marked **(planned)**, and `combat` in the feature index and the map. Add move, pose, parry and push to the terms.
+- [x] 1. Docs first: rows in `docs/decisions.md`, `docs/features/combat.md` and `docs/spec/combat.md`, with what isn't built marked **(planned)**, and `combat` in the feature index and the map. Add move, pose, parry and push to the terms.
 - [ ] 2. Poses: the type, its registry, blending, mirroring, the lean, the lowered hips, the drawn weapon, and the duck. Look at pictures of one pose facing each way, and of a duck. With no pose set and nothing in hand, every picture is the same to the byte as before.
 - [ ] 3. The weapon in hand: picking a hotbar slot with 1 to 9, the new player's axe in the first, and the hotbar in play. Look at a picture with each of two slots picked.
 - [ ] 4. More than one creature in an `Instance`, covered by the digest, the state dump, drawing and the overlay. A test scene with a standing dummy.
 - [ ] 5. Moves: the file format, the phases, the locked facing, the slowed walk, the input, and the axe's overhead swing. `--check assets` finds a moveset, a move or a pose that doesn't exist, and phases or key poses that don't fit.
 - [ ] 6. Hits: the sweep, one hit per swing, and `hp`. The overlay draws the swept area and the part that was hit. Tests: a fast swing can't skip a thin part, a high thrust, made in the test, misses a duck, two swings in one tick both land, and the creatures' order doesn't matter.
-- [ ] 7. Balance: `push`, moving the hitbox by it, the states, the flinch, the catching step and the stumble. Tests for each state, that a push carries a creature off a ledge, that a wall stops a slow one and a fast one makes a fall, and that walking, turning, jumping and landing never leave `Controlled`.
+- [ ] 7. Balance: `push`, moving the hitbox by it, the states, the flinch, the catching step and the stumble. Tests for each state, that a push carries a creature off a ledge, that a wall stops a slow one and a fast one makes a fall, and that walking, turning, jumping and landing never leave `Steady`.
 - [ ] 8. Missed swings cost balance, by `own_push`. A test that the axe's miss recovers, and that a hit during a stumble makes a fall.
 - [ ] 9. **The owner's check: does hitting the dummy feel right?** Tune the numbers with `--data` and the move's file. If it doesn't feel right, stop here and change the plan before building more.
 - [ ] 10. The dummy that swings, and being hit by it.
-- [ ] 11. Parries, by the rules above, with a parry for the axe. Tests: the same parry makes a light attacker stumble and a heavy one only step, each rule failing alone, and the first and last working ticks and the ones just outside them.
+- [ ] 11. Parries, by [the rules](../spec/combat.md#parries), with a parry for the axe. Tests: the same parry makes a light attacker stumble and a heavy one only step, each rule failing alone, and the first and last working ticks and the ones just outside them.
 - [ ] 12. Falls and get-ups. Tests: a body comes to rest on flat ground, on a step and after a ledge, never ends inside a tile, and gets up, after a crawl if it lies in a gap one block high. A hit on a fallen body delays its getting up. The same run twice gives the same digest.
 - [ ] 13. A script for each outcome (a hit, a miss, a parry, a fall), played by the headless tests.
 - [ ] 14. Checked by the owner in the running game: hits, misses, parries, falls and get-ups, facing both ways, and beside walls and ledges.
 - [ ] 15. Update the feature docs, the specs, the map, the roadmap and CHANGELOG.md. The docs of steps 2 to 13 go in with each step; this is the last read through.
 
+## Open questions
+
+Until one is answered, build the recommended option, so that it is cheap to change: each is one condition. The Q-numbers in the [notes](#notes) are of earlier questions, now settled.
+
+**Q1. How long does a stumble last?** Blocks steps 7 and 8. By balance alone, a push just beyond a step makes a stumble of about 14 ticks, one of 6 makes 16 and one of 10 makes 21, with `balance.leave` around 0.8. That is a small opening. It can also be shorter than the `recovery` it cuts off, so a worse miss could free the attacker sooner.
+
+- A: until the creature has caught itself, and at least until the move it ended would have been over. No new number. **Recommended:** a heavy miss never frees the attacker sooner, and the move's file sets the opening.
+- B: as A, and never shorter than a least time in the params file.
+- C: by balance alone.
+
+**Q2. What do A and D do in the air during a move?** A move begun in the air "keeps its flight". Blocks a part of step 5.
+
+- A: nothing. The horizontal speed stays as it was when the move began, until the creature lands or the move ends, and `friction` doesn't slow it. **Recommended:** it is what the words say, and it makes a swing a commitment.
+- B: they steer at the full walk speed, as without a move.
+
 ## Files
 
 New:
 
-- `docs/features/combat.md`, `docs/spec/combat.md`
+- `docs/features/combat.md`, `docs/spec/combat.md` (step 1)
 - `game/crates/data/src/moves.rs`, `game/crates/data/src/poses.rs`
 - `game/crates/sim/src/combat.rs`, `game/crates/sim/src/balance.rs`, `game/crates/sim/src/fall.rs`
 - `game/assets/soulrend/movesets/`, `game/assets/soulrend/moves/`, `game/assets/soulrend/poses/`
@@ -149,18 +81,21 @@ New:
 
 Changed:
 
-- `game/crates/data/src/kinematics.rs`, `game/crates/data/src/key.rs`, `game/assets/soulrend/torso/test.ron`, `game/crates/sim/src/player/inventory.rs`
+- `game/crates/data/src/kinematics.rs`, `game/crates/data/src/key.rs`, `game/assets/soulrend/torso/test.ron`, `game/crates/sim/src/player/inventory.rs`, `game/crates/sim/src/player.rs`
+- `game/assets/soulrend/kinematics/test.ron`, `game/crates/data/src/lib.rs`, `game/crates/sim/src/lib.rs`
 - `game/crates/data/src/assets.rs`, `game/crates/data/src/check.rs`, `game/crates/data/src/params.rs`, `game/crates/data/src/items/weapons.rs`
 - `game/assets/config/params.ron`, `game/crates/data/test_values/params.ron`, `game/assets/test/items/iron_axe.ron`
 - `game/crates/sim/src/kinematics.rs`, `game/crates/sim/src/creature.rs`, `game/crates/sim/src/movement.rs`, `game/crates/sim/src/player/actions.rs`
 - `game/crates/sim/src/instance.rs`, `game/crates/sim/src/step.rs`, `game/crates/sim/src/digest.rs`, `game/crates/sim/src/test_scenes.rs`
-- `game/crates/game/src/frame.rs`, `docs/spec/items.md`, `docs/spec/menus.md`
-- `game/crates/render/src/player.rs`, `game/crates/render/src/overlay.rs`
+- `game/crates/game/src/frame.rs`
+- `game/crates/render/src/player.rs`, `game/crates/render/src/overlay.rs`, `game/crates/render/src/canvas.rs`
 - `game/crates/game/src/controls.rs`, `game/crates/game/src/runtime.rs`, `game/crates/game/src/input_state.rs`, `game/crates/game/src/in_game.rs`, `game/crates/game/src/headless.rs`
+- `game/crates/game/src/state.rs`, `game/crates/game/src/replay.rs`, `game/crates/game/src/args.rs`
+- The specs and feature docs in [Design](#design)'s table
 
 ## Notes
 
-- 2026-12-25: the owner asked how the other project's kinematics would work in 2D, chose rules for parries, and asked for this todo. The rest of the design was the agent's. The owner settled its open questions the same day, in [Decisions](#decisions).
+- 2026-12-25: the owner asked how the other project's kinematics would work in 2D, chose rules for parries, and asked for this todo. The rest of the design was the agent's. The owner settled its open questions the same day ([decisions](../decisions.md#decisions)).
 - 2026-12-25: parries by physical contact were considered. They need the weapons and arms simulated all the time, a much larger project. In a side view everything is also in one plane, so weapons would clash by accident all the time. And a player can learn a rule more easily than a simulation's result, which suits "the player can see why it happened" in [the vision](../vision.md#what-it-should-feel-like).
 - 2026-12-25: what the other project learned. Legs that really carried the body ran at 0.8 m/s where 5 was wanted, so it moved to a balance model that drives the body. That works there. Its strikes and parries are planned but not built, so nothing here about combat has been proven by it.
 - 2026-12-25: its model drives the pelvis by a limited force. Here the hitbox leads instead, because the player's walk reaches 7 blocks per second at once, and a force would make platforming feel slow to answer.
@@ -171,3 +106,29 @@ Changed:
 - 2026-12-25: what a parry does (was Q1). Considered a fixed stumble, a push that balance decides, and only stopping the strike. The agent recommended the fixed stumble, for a reward that is always the same. The owner chose the push: heavy attackers resist it with no special case.
 - 2026-12-25: the lines a parry covers. Considered the weapon deciding, aiming with the mouse, and every parry covering every line. The owner chose the weapon, and wants the player to pick between several parry moves eventually. So strikes have to be told apart from the start, and the file format has room for more parries.
 - 2026-12-25: moving during a move (was Q4). Considered a slowed walk set for each phase, standing still, and moving freely. The owner chose the slowed walk: swings stay a commitment without a dead stop, and a move can still root its owner with zeros.
+- 2026-12-25: step 1 moved the decisions and the design to the docs. The design as first written is in commit `f7fe1e0`, in this file. These parts of it couldn't work and were changed:
+  - A hit from the front would have cancelled the push of a missed swing, and steadied the attacker. Now any hit on a `Stumbling` creature makes it fall.
+  - A state read in every tick could have become a fall with no new push, since a move's phases have different `reach`. Now a state gets worse only when a push is added, or on landing.
+  - `push` never reached 0, and the walk only goes back to rest at exactly 0. Now it is 0 below 0.01 blocks per second.
+  - The state `Controlled` had the name of a `JointBalance`, which a hand with a weapon has. It is `Steady`.
+  - A pose for the left and the right hand can't be mirrored: the shoulders are at the two edges of the hitbox, so the reach would depend on the facing. They are the front and the back hand.
+  - `test:iron_axe` names its moveset `soulrend:movesets/axe`, but a type folder isn't part of a key ([keys](../spec/data.md#keys)). `game/assets/soulrend/movesets/axe.ron` will be `soulrend:axe`, so step 5 changes the item.
+- 2026-12-25: what the design left open about balance, to review:
+  - Inferred: `push` dies away as `e^(-ωt)`, the only way that carries a creature `push / ω` (follows from the design)
+  - Inferred: `push` doesn't die away in the air (mirrors `game/crates/sim/src/kinematics.rs`, where the air has no ground to walk along). A push of 4 carries a standing player 0.76 blocks, but one hit at the start of a jump about 4. To judge at step 9
+  - Inferred: the feet and a step are measured from the body's files, `stride` included, so a larger body is steadier (mirrors `game/assets/soulrend/legs/test.ron`)
+  - Inferred: if one push of a tick was a hit, they all count as a hit (follows from "from anything else" in the design)
+  - Inferred: at a wall, only the walk or the push that leads into it becomes 0 (mirrors `game/crates/sim/src/scene.rs`, where a velocity that leads away is kept)
+- 2026-12-25: what the design left open about moves and hits, to review:
+  - Inferred: `weight_index` scales `damage` and `own_push` too (mirrors `game/crates/data/src/items/weapons.rs`: damage times speed stays 1)
+  - Inferred: a hit pushes the way the attacker faces, and a parry the way the defender faces (follows from the locked facing)
+  - Inferred: a miss is counted at the end of `active`, and a parried strike isn't one (follows from "if it hits nothing" in the design)
+  - Inferred: a pick comes before a parry, a parry before a strike, and either before a jump. A move keeps its weapon if the inventory changes (follows from "a move can't be cancelled")
+  - Inferred: a held key counts again after a move (mirrors a screen that closes over play, `docs/spec/menus.md`)
+- 2026-12-25: what the design left open about bodies and weapons, to review:
+  - Inferred: `hp`, `Actions`, the weapon, the move, `push` and the state belong to every creature, and only the inventory to the player (mirrors `ArmPair::weapon` in `game/crates/sim/src/kinematics.rs`)
+  - Inferred: a weapon's length, grip, tip and edge are in its `WeaponType` (mirrors its `sprite`, in `game/crates/data/src/items/weapons.rs`)
+  - Inferred: a weapon's angle is measured as a segment's (mirrors `Segment::end` in `game/crates/sim/src/kinematics.rs`)
+  - Inferred: the body's file names the duck, and a moveset can name a `stance` (mirrors `game/assets/soulrend/kinematics/test.ron`, which names a body's parts by key)
+  - Inferred: a change of pose outside a move takes `poses.blend` ticks (mirrors `game/assets/config/params.ron`)
+  - Inferred: `sim` works out where the posed parts are, and `render` reads it (mirrors `Segment::end`, which `game/crates/render/src/player.rs` reads)

@@ -13,7 +13,7 @@ A spec file describes what is built. A part that isn't built yet is marked **(pl
 ## Parts
 
 - Foundations: [architecture](architecture.md) (the crates), [main-loop](main-loop.md) (the frame and the game states), [data](data.md) (assets and registries)
-- Simulation: [movement](movement.md), [world](world.md), [kinematics](kinematics.md), [items](items.md)
+- Simulation: [movement](movement.md), [world](world.md), [kinematics](kinematics.md), [items](items.md), [combat](combat.md)
 - Presentation: [rendering](rendering.md), [menus](menus.md)
 - Tooling: [headless-render](headless-render.md), [debug-tools](debug-tools.md)
 

@@ -8,6 +8,7 @@ Items are defined by data files and held in the player's inventory by key. An it
 
 - The Content row in [decisions](../decisions.md#decisions).
 - The Inventory row in [decisions](../decisions.md#decisions).
+- The Weapon in hand row in [decisions](../decisions.md#decisions).
 
 ## Model
 
@@ -23,6 +24,24 @@ Items are defined by data files and held in the player's inventory by key. An it
 ### The inventory
 
 Nine hotbar slots, 18 inventory slots, four armour slots (head, chest, legs, feet) and `mouse_slot`, what the pointer is carrying. `Inventory::slots` lists every slot. `swap_slots_safe` exchanges two slots; a click on a slot swaps it with the mouse slot. Any item fits any slot, armour slots included.
+
+### The weapon in hand
+
+**(planned)** ([todo](../todo/general-first-fight.md), step 3). The keys 1 to 9 pick a hotbar slot, `Inventory::hotbar_selected`. A pick is a press in `Actions`, so [replays](debug-tools.md#replays) have it. During a [move](combat.md#moves) it is dropped, and the move keeps the weapon it began with.
+
+If the item in the picked slot is a weapon, the creature holds it: it is the creature's `ArmPair::weapon`, as a `HeldWeapon::OneHand`. With an empty slot or any other item the hand is empty, and there is nothing to swing. A new player has `test:iron_axe` in the first slot, picked, and nothing in the armour slots.
+
+Play shows the nine slots along the bottom of the screen, with the picked one marked. They are under any open screen.
+
+`WeaponType` gets four fields, for drawing the weapon and for its [hits](combat.md#hits):
+
+| Field | What it is |
+| --- | --- |
+| `length` | From the grip to the tip, in blocks |
+| `grip`, `tip` | Two points on the sprite, as fractions of its size. The hand is at the grip |
+| `edge` | The stretch that hits, as two fractions of the way from the grip to the tip |
+
+The weapon's angle is that of the line from the grip to the tip, measured as [a segment's](kinematics.md#angles).
 
 ### The tooltip
 
