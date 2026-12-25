@@ -43,6 +43,7 @@ To look at a screen without the game, save it with `--screen` ([headless-render]
 
 ## Changes
 
+- 2026-12-24: the inventory key (`menus-inventory-key`) is finished. The owner checked it in the running game: E, Escape, the ignored keys, a key held while it closes, and an item left on the mouse. The 18 main slots were left out on purpose, since the inventory will be revised later.
 - 2026-12-24: E opens and closes the inventory in play, the keys for the player are ignored under it, and Escape closes it before it leaves the instance. The prompt says so. Pictures of the inventory before and after differ only in the prompt's words, and those of play, the menus and 74 headless runs are the same. The window wasn't opened.
 - 2026-12-24: the main menu's file is RON ([data](../spec/data.md#from-json-to-ron)). Its pictures are the same to the byte: with the mouse away, on the play button and pressing it, and after clicks on the button and either side of each edge. The window wasn't opened.
 - 2026-12-24: the prompts' size and places are in [the params file](../spec/data.md#the-params-file), and `draw_prompt` draws all of them. No pixel changed on the instance manager or in play. The instance creator's screen has the same code, and wasn't compared: no headless run reaches it.

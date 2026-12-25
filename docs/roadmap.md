@@ -23,12 +23,13 @@ They let an agent run the game, see it and check it without a person at the keyb
 9. `debug-tools-frame-log`: measure the frame time ([debug-tools](features/debug-tools.md)). Done.
 10. `general-headless-workflow`: the rules, skills and CI use the tools ([agent-commands](features/agent-commands.md)). Done.
 
-`data-params-file`: the numbers to tune are in one file, and `--data` tries others without a rebuild ([data](features/data.md)). Done. It came after `movement-snap-to-far-side` ([movement](features/movement.md), done), a fault that tuning the jump could have brought into play. `menus-close-crash`: Close in the inventory closes it ([menus](features/menus.md)). Done. [menus-inventory-key](todo/menus-inventory-key.md): E opens the inventory in play. Moving content [from JSON to RON](spec/data.md#from-json-to-ron) runs alongside everything, a file at a time.
+`data-params-file`: the numbers to tune are in one file, and `--data` tries others without a rebuild ([data](features/data.md)). Done. It came after `movement-snap-to-far-side` ([movement](features/movement.md), done), a fault that tuning the jump could have brought into play. `menus-close-crash`: Close in the inventory closes it ([menus](features/menus.md)). Done. `menus-inventory-key`: E opens the inventory in play ([menus](features/menus.md)). Done. Moving content [from JSON to RON](spec/data.md#from-json-to-ron) runs alongside everything, a file at a time.
 
 ## Later
 
-From the old readme, with no todo yet:
+With no todo yet. All but the first are from the old readme:
 
+- A revised inventory. Its 18 main slots aren't on the screen yet ([menus](spec/menus.md#screens-today)).
 - Items defined by data alone, with conditionals in the data for special behaviour.
 - A structure-based world generator in place of noise.
 - Static fluids.
