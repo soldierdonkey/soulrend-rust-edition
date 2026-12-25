@@ -3,7 +3,7 @@ use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI, SQRT_2};
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use sim::combat::{CurrentMove, Hit};
 use sim::dummy::{Dummy, DummyStart};
-use sim::kinematics::{BodyPart, Facing};
+use sim::kinematics::{BodyPart, Facing, LimbPart};
 use sim::test_scenes;
 
 use super::*;
@@ -356,6 +356,46 @@ fn the_part_that_was_hit_is_outlined_where_it_is_shown() {
     for size in [right - left, bottom - top] {
         assert!((size as f32 - across).abs() < 3.0, "{size}, not {across}");
     }
+}
+
+/// An upper arm, since a square head looks the same turned either way.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn a_hit_parts_outline_turns_the_way_the_part_does() {
+    let mut instance = standing("flat", Vec2::new(4.0, 6.0));
+    add_dummy(&mut instance, Vec2::new(10.0, 6.0));
+    let arm = BodyPart::Limb(2, LimbPart::Upper);
+    let mut current = strike_in(&[]);
+    current.hits.push(Hit {
+        creature: 1,
+        part: arm,
+        tick: 33,
+    });
+    instance.player.creature.current_move = Some(current);
+    let mut shown = all(&instance);
+    let angle: f32 = 0.5;
+    shown[1].kinematics.arm_pairs[0].arms.0.upper.angle = angle;
+    let picture = draw(&instance, &shown);
+
+    let parts = shown[1].parts();
+    let is_the_arm = |drawn: &Drawn| matches!(drawn, Drawn::Part(part) if part.which == arm);
+    let Some(Drawn::Part(part)) = parts.into_iter().find(is_the_arm) else {
+        panic!("no arm");
+    };
+    assert_eq!(part.angle, angle);
+    // Clockwise on screen, so its lower end goes to the left. The view's corner is at
+    // 0,1.5625, and the dummy's at 10,6.
+    let centre = (Vec2::new(10.0, 6.0 - 1.5625) + part.centre) * TILE_SIZE;
+    let corner = part.size * TILE_SIZE / 2.0 - LINE / 2.0;
+    let (sin, cos) = angle.sin_cos();
+    let across = -corner.x * cos - corner.y * sin;
+    let down = -corner.x * sin + corner.y * cos;
+    let is_red = |x: f32, y: f32| {
+        let at = centre + Vec2::new(x, y);
+        picture.get(at.x as u32, at.y as u32) == HIT_COLOR.to_bytes()
+    };
+    assert!(is_red(across, down) && is_red(-across, -down));
+    assert!(!is_red(-across, down) && !is_red(across, -down));
 }
 
 #[test]
