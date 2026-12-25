@@ -4,6 +4,7 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
+- combat: the left mouse button swings the axe overhead. The player slows down, and can't turn or jump until the swing ends. It doesn't hit anything yet.
 - menus: play shows the nine hotbar slots along the bottom, with the picked one marked.
 - menus: the inventory marks the picked hotbar slot with a white frame.
 - items: the keys 1 to 9 pick a hotbar slot, and the player holds the weapon in it. A new player has the axe in the first one, where it was in the head slot.

@@ -429,6 +429,36 @@ fn a_mouse_button_between_two_ticks_counts_once() {
     }
 }
 
+fn move_tick(state: &InGameState) -> Option<u32> {
+    let current = state.instance.player.creature.current_move.as_ref();
+    current.map(|current| current.tick)
+}
+
+/// Over the hotbar of play too, which the mouse does nothing to. Two clicks before
+/// a tick are one, and those during the swing are dropped.
+#[test]
+fn a_click_swings_the_axe_once() {
+    const HALF: f32 = 1.0 / 120.0;
+    let click = Inputs {
+        mouse_position: vec2(530.0, 1020.0),
+        ..clicking(false)
+    };
+    let mut state = standing();
+    frame(&mut state, &click, HALF);
+    assert_eq!(move_tick(&state), None);
+    frame(&mut state, &click, HALF);
+    assert_eq!(move_tick(&state), Some(1));
+    let mut last = 1;
+    while state.instance.player.creature.is_in_a_move() {
+        frame(&mut state, &click, 1.0 / 60.0);
+        last += 1;
+        assert!(last < 1000);
+        assert_eq!(move_tick(&state), Some(last));
+    }
+    frame(&mut state, &Inputs::default(), 1.0 / 60.0);
+    assert_eq!(move_tick(&state), None);
+}
+
 /// Not even in the frame in which E opens or closes it: the click is on the last
 /// picture, or under the next.
 #[test]
@@ -552,6 +582,7 @@ fn play_by_hand(runtime: &mut Runtime) -> String {
     let start = state.instance.player.creature.movement.position;
     // The axe, taken before the first tick and put down in play.
     state.swap_with_mouse(&SlotBinding::Hotbar(0));
+    let mut swung = false;
     for number in 0..150 {
         if number == 70 {
             state.swap_with_mouse(&SlotBinding::Hotbar(3));
@@ -588,7 +619,9 @@ fn play_by_hand(runtime: &mut Runtime) -> String {
         }
         let times = [1.0 / 144.0, 1.0 / 240.0, 1.0 / 30.0, 1.0 / 60.0, 0.2];
         frame(state, &inputs, times[number % 5]);
+        swung |= state.instance.player.creature.is_in_a_move();
     }
+    assert!(swung && !state.instance.player.creature.is_in_a_move());
     let last = pressing(Key::R);
     frame(state, &last, 1.0 / 60.0);
     assert!(state.instance.player.creature.actions.dash);

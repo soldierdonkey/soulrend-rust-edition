@@ -1,4 +1,4 @@
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 /// Something a creature does with its weapon (docs/spec/combat.md#moves). Its
 /// ticks are for a weapon with a `weight_index` of 1.
@@ -17,6 +17,15 @@ pub struct MoveRegistryData {
 pub enum MoveKind {
     Strike,
     Parry,
+}
+
+/// The parts of a move, in their order.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+pub enum Phase {
+    /// The wind-up: nothing is hit or parried yet.
+    Startup,
+    Active,
+    Recovery,
 }
 
 /// A pose that a move goes through.

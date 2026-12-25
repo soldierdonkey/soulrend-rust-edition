@@ -1,0 +1,10 @@
+// Walks up to the dummy and swings the axe at it, from 0.9 blocks away.
+(
+    version: 1,
+    scene: "dummy",
+    ticks: 90,
+    inputs: [
+        (tick: 1, actions: (direction: Right)),
+        (tick: 11, actions: (strike: true)), // And lets go of D.
+    ],
+)

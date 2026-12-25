@@ -82,7 +82,7 @@ The two angles are never more than π apart, so their mean is the angle halfway 
 
 ### Facing
 
-A creature faces the way it was last asked to go, by `Actions::direction`. So it can turn in the air or against a wall, and it keeps facing the same way while it slides to a stop. A new creature faces right.
+A creature faces the way it was last asked to go, by `Actions::direction`, but it doesn't turn during a [move](combat.md#moves). So it can turn in the air or against a wall, and it keeps facing the same way while it slides to a stop. A new creature faces right.
 
 Knees bend forward and elbows back: facing right, `Facing::knee` is `Bend::Right` and `Facing::elbow` is `Bend::Left`; facing left, the other way round. The bend swaps at once on a turn.
 
@@ -159,7 +159,7 @@ The duck is a pose while S is held (`Actions::vertical` at `Down`) on the ground
 - **The walk** goes at `movement.duck_walk` of its speed in each tick that S is held and that begins on the ground ([a step](movement.md#a-step)). So the tick of a landing still has the full speed. The tick of a jump tapped with S held has the slower one, though it ends in the air.
 - **In the air** there is no duck, and a tick that begins there isn't slowed. S held through a jump ducks on landing.
 - **A jump** goes before it: W held with S is `Up`, and a tap on W while S is held jumps too.
-- **A move's** poses will take its place ([planned](combat.md#moves)).
+- **A move's** poses take its place, and its `walk` the place of the slower walk ([combat](combat.md#moving-during-a-move)). S held through the end of a move ducks then.
 
 ### Drawing
 
@@ -201,9 +201,9 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 
 ## Interfaces
 
-- **To change the pose:** `PoseBlend::aim`, with the pose's key and how many ticks the change takes, then `PoseBlend::step` once a tick, before `KinematicsData::update`. What needs the lean or the hips reads them from `KinematicsData::held`.
-- **Reads:** the registries ([data](data.md)), in `KinematicsData::new`, which `Creature::new` calls, in `KinematicsData::update`, and in `PoseBlend::aim` and `PoseBlend::step`.
-- **Each update:** `Creature::update` moves the creature, sets `facing`, moves the pose on towards the duck or away from it, then calls `KinematicsData::update` with the horizontal velocity (0 in the air), the hitbox's height, `facing` and the time step. The duck slows the walk, and nothing else here changes [movement](movement.md).
+- **To change the pose:** `PoseBlend::aim`, with the pose's key and how many ticks the change takes. It does nothing if the body already goes there, so it can be asked for in every tick. `PoseBlend::start` always begins a change from where the body is, as a move's key pose does. Then comes `PoseBlend::step` once a tick, before `KinematicsData::update`. What needs the lean or the hips reads them from `KinematicsData::held`.
+- **Reads:** the registries ([data](data.md)), in `KinematicsData::new`, which `Creature::new` calls, in `KinematicsData::update`, and in `PoseBlend::aim`, `PoseBlend::start` and `PoseBlend::step`.
+- **Each update:** `Creature::update` moves the creature, sets `facing`, moves the pose on towards a move's next key pose, the duck or neither, then calls `KinematicsData::update` with the horizontal velocity (0 in the air), the hitbox's height, `facing` and the time step. The duck and a move slow the walk, and nothing else here changes [movement](movement.md).
 - **Read by:** [movement](movement.md) for the size. `render::creature::draw_creature`, which [draws](#drawing) what `Creature::parts` gives and changes nothing.
 
 ## Tunables

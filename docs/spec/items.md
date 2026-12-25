@@ -29,9 +29,7 @@ Nine hotbar slots, 18 inventory slots, four armour slots (head, chest, legs, fee
 
 The keys 1 to 9 pick a hotbar slot, `Inventory::hotbar_selected`. A pick is a press in `Actions` ([movement](movement.md#model)), so [replays](debug-tools.md#replays) have it, and it stays until another. Of two of the keys pressed in one frame the lower number counts, and of two pressed in two frames before a tick the later one.
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 5): during a [move](combat.md#moves) a pick is dropped, and the move keeps the weapon it began with.
-
-If the item in the picked slot is a weapon, the creature holds it: it is the creature's `ArmPair::weapon`, as a `HeldWeapon::OneHand`. With an empty slot or any other item the hand is empty, and there is nothing to swing. The hand is right from the start of the tick that has the pick, before the move, and at once when the picked slot is changed between two ticks, as by a click in the inventory.
+If the item in the picked slot is a weapon, the creature holds it: it is the creature's `ArmPair::weapon`, as a `HeldWeapon::OneHand`. With an empty slot or any other item the hand is empty, and there is nothing to swing. The hand is right from the start of the tick that has the pick, before the move, and at once when the picked slot is changed between two ticks, as by a click in the inventory. A [move](combat.md#moves) is the exception: until its last tick is done a pick is dropped, and the hand keeps the weapon that the move began with, whatever is put in the slot.
 
 A new player has `test:iron_axe` in the first slot, picked, and nothing in the armour slots.
 

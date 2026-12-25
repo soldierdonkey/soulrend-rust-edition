@@ -1,7 +1,8 @@
 //! The game world and its rules: scenes and tiles, movement and collision,
-//! the player and its inventory, and other creatures. Nothing here draws, so it needs no window.
+//! the player and its inventory, other creatures, and fights. Nothing here draws, so it needs no window.
 //! Positions are in blocks; y grows downward.
 
+pub mod combat;
 pub mod creature;
 pub mod digest;
 pub mod dummy;

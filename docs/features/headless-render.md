@@ -32,16 +32,16 @@ An asset that the instance needs and that is missing or broken is a panic in `si
 
 ```
 $ cargo run -q -- --headless --ticks 120 2>/dev/null
-(scene:"first_scene",tick:120,digest:"64d64e0c1c2d8b45",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:120,digest:"59761878907cb0c8",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true)])
 ```
 
 Walking right, with a line every 10 ticks:
 
 ```
 $ cargo run -q -- --headless --ticks 20 --every 10 --hold right 2>/dev/null
-(scene:"first_scene",tick:0,digest:"14122d36d1c28278",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false)])
-(scene:"first_scene",tick:10,digest:"070405edb323c907",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
-(scene:"first_scene",tick:20,digest:"f7bad718d0bb06a0",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:0,digest:"adce6f4a7674c729",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false)])
+(scene:"first_scene",tick:10,digest:"531a3a6d5129b40e",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:20,digest:"f82816dd89890841",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
 ```
 
 A picture of the player against a wall, to look at:
@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-25: the digests in the examples are new, since `Creature` has a new field ([combat](combat.md#changes)).
 - 2026-12-25: the digests in the examples are new, since `Actions` has new fields ([main-loop](main-loop.md#changes)).
 - 2026-12-25: a dump and the digest have every creature of the instance ([combat](combat.md#changes)). With only the player they are the same as before.
 - 2026-12-25: the digests in the examples are new, since `Creature` has new fields ([movement](movement.md#changes)).

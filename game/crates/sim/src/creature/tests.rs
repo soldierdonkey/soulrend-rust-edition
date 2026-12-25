@@ -1,9 +1,12 @@
 use data::assets;
+use data::items::HeldWeapon;
+use data::moves::Phase;
 use data::params::Params;
 use glam::{Vec2, vec2};
 
 use super::*;
-use crate::kinematics::{Drawn, Limb, Part};
+use crate::helper::approach::approach;
+use crate::kinematics::{Drawn, Limb, Part, Pose, WeaponInHand};
 use crate::player::Player;
 use crate::test_scenes;
 
@@ -495,6 +498,336 @@ fn the_head_is_lower_in_a_duck() {
                 bottom < creature.movement.size.y + 1e-3,
                 "{bottom}: {part:?}"
             );
+        }
+    }
+}
+
+/// Standing with the axe in hand.
+fn armed_creature(facing: Facing) -> (Creature, SceneMap) {
+    let (mut creature, map) = standing_creature();
+    creature.facing = facing;
+    creature.hold(Some(HeldWeapon::OneHand("test:iron_axe".to_string())));
+    run(&mut creature, &map, &Actions::new(), 20);
+    (creature, map)
+}
+
+fn strike() -> Actions {
+    Actions {
+        strike: true,
+        ..Actions::new()
+    }
+}
+
+/// The tick of the move that a creature is in.
+fn move_tick(creature: &Creature) -> Option<u32> {
+    creature.current_move.as_ref().map(|current| current.tick)
+}
+
+/// How many ticks the axe's strike has.
+fn strike_ticks() -> u32 {
+    let (mut creature, map) = armed_creature(Facing::Right);
+    run(&mut creature, &map, &strike(), 1);
+    creature.current_move.unwrap().schedule().end()
+}
+
+#[test]
+fn a_strike_goes_through_its_ticks_and_ends() {
+    let end = strike_ticks();
+    for facing in [Facing::Right, Facing::Left] {
+        let (mut creature, map) = armed_creature(facing);
+        let mut phases = Vec::new();
+        for tick in 1..=end {
+            let asked = if tick == 1 { strike() } else { Actions::new() };
+            run(&mut creature, &map, &asked, 1);
+            let current = creature.current_move.as_ref().expect("a move");
+            assert_eq!(current.tick, tick);
+            assert_eq!(creature.is_in_a_move(), tick < end);
+            assert_eq!(creature.facing, facing);
+            phases.push(current.phase());
+        }
+        phases.dedup();
+        assert_eq!(phases, [Phase::Startup, Phase::Active, Phase::Recovery]);
+        run(&mut creature, &map, &Actions::new(), 1);
+        assert_eq!(creature.current_move, None);
+    }
+}
+
+/// Out of a duck and in the air too, since the move takes the place of both.
+#[test]
+fn at_each_key_poses_tick_the_body_is_in_it() {
+    let held = [
+        Actions::new(),
+        actions(Direction::None, Direction::Down),
+        actions(Direction::Right, Direction::Up),
+    ];
+    for held in held {
+        let (mut creature, map) = armed_creature(Facing::Right);
+        run(&mut creature, &map, &held, 10);
+        let first = Actions {
+            strike: true,
+            ..held.clone()
+        };
+        // Already on its way to the first one, and slower.
+        creature
+            .kinematics
+            .pose
+            .start(Some("soulrend:axe/raised"), 1000);
+        run(&mut creature, &map, &first, 1);
+        let current = creature.current_move.clone().unwrap();
+        let schedule = current.schedule();
+        let data = assets::moves::get(&current.key).unwrap();
+        let mut reached = 0;
+        for tick in 1..=schedule.end() {
+            if tick > 1 {
+                run(&mut creature, &map, &held, 1);
+            }
+            assert_eq!(move_tick(&creature), Some(tick));
+            let there = data
+                .poses
+                .iter()
+                .rfind(|key_pose| schedule.scaled(key_pose.tick) == tick);
+            if let Some(key_pose) = there {
+                let pose = Pose::of(assets::pose::get(&key_pose.pose).unwrap());
+                assert_eq!(creature.kinematics.pose.now, pose, "{key_pose:?}");
+                reached += 1;
+            }
+        }
+        assert_eq!(reached, data.poses.len());
+    }
+}
+
+fn weapon(creature: &Creature) -> WeaponInHand<'_> {
+    let held = |drawn| match drawn {
+        Drawn::Weapon(weapon) => Some(weapon),
+        Drawn::Part(_) => None,
+    };
+    creature
+        .parts()
+        .into_iter()
+        .find_map(held)
+        .expect("a weapon")
+}
+
+/// Standing, since a walk always starts with the first leg of the file.
+#[test]
+fn a_strike_to_the_left_is_the_mirror_of_one_to_the_right() {
+    let (mut right, map) = armed_creature(Facing::Right);
+    let (mut left, _) = armed_creature(Facing::Left);
+    let width = right.movement.size.x;
+    let across = |place: Vec2| vec2(width - place.x, place.y);
+    for tick in 1..=strike_ticks() + 10 {
+        let asked = if tick == 1 { strike() } else { Actions::new() };
+        run(&mut right, &map, &asked, 1);
+        run(&mut left, &map, &asked, 1);
+        let (a, mut b) = (boxes(&right), boxes(&left));
+        // The legs are in the order of the file both ways, and the arms by facing.
+        let (first, second) = b[2..10].split_at_mut(4);
+        first.swap_with_slice(second);
+        assert_eq!(a.len(), b.len());
+        for (a, b) in a.iter().zip(&b) {
+            assert!(
+                across(a.centre).abs_diff_eq(b.centre, 1e-4),
+                "{tick}: {a:?}, {b:?}"
+            );
+            assert!((a.angle + b.angle).abs() < 1e-4, "{tick}: {a:?}, {b:?}");
+        }
+        let (a, b) = (weapon(&right), weapon(&left));
+        assert!(across(a.grip).abs_diff_eq(b.grip, 1e-4), "{tick}");
+        assert!((a.angle + b.angle).abs() < 1e-4, "{tick}");
+    }
+}
+
+/// The key turns it in the first tick, and not again until the move is over.
+#[test]
+fn a_strike_locks_the_facing() {
+    for (held, facing, other) in [
+        (Direction::Left, Facing::Left, Direction::Right),
+        (Direction::Right, Facing::Right, Direction::Left),
+    ] {
+        // Facing the other way before it.
+        let before = match facing {
+            Facing::Left => Facing::Right,
+            Facing::Right => Facing::Left,
+        };
+        let (mut creature, map) = armed_creature(before);
+        let first = Actions {
+            strike: true,
+            ..walk(held)
+        };
+        run(&mut creature, &map, &first, 1);
+        assert_eq!(creature.facing, facing);
+        for _ in 2..=strike_ticks() {
+            run(&mut creature, &map, &walk(other.clone()), 1);
+            assert_eq!(creature.facing, facing);
+        }
+        run(&mut creature, &map, &walk(other), 1);
+        assert_eq!(creature.facing, before);
+    }
+}
+
+/// A held W jumps and a held S ducks, both in the first tick after the move and not
+/// before.
+#[test]
+fn a_key_held_through_a_strike_counts_again_after_it() {
+    for vertical in [Direction::Up, Direction::Down] {
+        let (mut creature, map) = armed_creature(Facing::Right);
+        let held = actions(Direction::None, vertical);
+        let first = Actions {
+            strike: true,
+            ..held.clone()
+        };
+        run(&mut creature, &map, &first, 1);
+        for _ in 2..=strike_ticks() {
+            run(&mut creature, &map, &held, 1);
+            assert!(creature.movement.is_grounded);
+            assert_ne!(duck_key(&creature), Some("soulrend:duck"));
+        }
+        run(&mut creature, &map, &held, 1);
+        let jumps = creature.movement.velocity.y < 0.0;
+        let ducks = duck_key(&creature) == Some("soulrend:duck");
+        let expected = held.vertical == Direction::Up;
+        assert_eq!((jumps, ducks), (expected, !expected));
+    }
+}
+
+#[test]
+fn a_strike_asked_for_during_one_is_dropped() {
+    let end = strike_ticks();
+    let (mut creature, map) = armed_creature(Facing::Right);
+    for tick in 1..=end {
+        run(&mut creature, &map, &strike(), 1);
+        assert_eq!(move_tick(&creature), Some(tick));
+    }
+    // In the tick after its last, another starts.
+    run(&mut creature, &map, &strike(), 1);
+    assert_eq!(move_tick(&creature), Some(1));
+
+    let (mut creature, map) = armed_creature(Facing::Right);
+    run(&mut creature, &map, &strike(), end as usize);
+    run(&mut creature, &map, &Actions::new(), 1);
+    assert_eq!(move_tick(&creature), None, "no press is kept");
+}
+
+/// The axe has no parry yet.
+#[test]
+fn a_press_that_starts_nothing_stops_nothing() {
+    let jumping = |creature: &Creature| creature.movement.velocity.y < 0.0;
+    let parry = Actions {
+        parry: true,
+        jump: true,
+        ..Actions::new()
+    };
+    let (mut creature, map) = armed_creature(Facing::Right);
+    run(&mut creature, &map, &parry, 1);
+    assert_eq!(creature.current_move, None);
+    assert!(jumping(&creature));
+
+    // An empty hand.
+    let (mut creature, map) = standing_creature();
+    let both = Actions {
+        strike: true,
+        ..parry.clone()
+    };
+    run(&mut creature, &map, &both, 1);
+    assert_eq!(creature.current_move, None);
+    assert!(jumping(&creature));
+
+    // The strike goes before the jump.
+    let (mut creature, map) = armed_creature(Facing::Right);
+    run(&mut creature, &map, &both, 1);
+    assert_eq!(move_tick(&creature), Some(1));
+    assert!(!jumping(&creature));
+}
+
+/// Neither a key turned by the player nor a blend of the last pose is left over.
+#[test]
+fn after_a_strike_the_body_goes_back_to_what_it_did() {
+    let (mut creature, map) = armed_creature(Facing::Right);
+    let before = creature.clone();
+    run(&mut creature, &map, &strike(), 1);
+    let blend = Params::for_tests().poses.blend;
+    let after = strike_ticks() - 1 + blend;
+    run(&mut creature, &map, &Actions::new(), after as usize);
+    assert!(creature == before);
+}
+
+/// Out of a run, by `friction` towards what each phase leaves of the walk. In the
+/// air nothing steers it.
+#[test]
+fn a_strike_slows_the_walk_and_keeps_a_flight() {
+    let movement = Params::for_tests().movement;
+    let (mut creature, map) = armed_creature(Facing::Right);
+    let right = walk(Direction::Right);
+    run(&mut creature, &map, &right, 1);
+    let mut speed = creature.movement.velocity.x;
+    let mut slowest = speed;
+    for tick in 1..=strike_ticks() {
+        let strike = tick == 1;
+        let asked = Actions {
+            strike,
+            ..right.clone()
+        };
+        run(&mut creature, &map, &asked, 1);
+        let schedule = creature.current_move.as_ref().unwrap().schedule();
+        let towards = movement.walk_speed * schedule.walk(tick);
+        speed = approach(speed, towards, movement.friction * DT);
+        assert_eq!(creature.movement.velocity.x, speed, "{tick}");
+        slowest = slowest.min(speed);
+    }
+    assert!(slowest < movement.walk_speed / 2.0);
+
+    let (mut creature, map) = armed_creature(Facing::Right);
+    run(
+        &mut creature,
+        &map,
+        &actions(Direction::Right, Direction::Up),
+        1,
+    );
+    let mut plain = creature.clone();
+    run(&mut creature, &map, &strike(), 1);
+    run(&mut plain, &map, &right, 1);
+    while !plain.movement.is_grounded {
+        assert_eq!(creature.movement, plain.movement);
+        run(&mut creature, &map, &walk(Direction::Left), 1);
+        run(&mut plain, &map, &right, 1);
+    }
+    assert!(creature.is_in_a_move(), "it lands in mid-swing");
+}
+
+/// The blade is on the side that leads as the angle grows. From standing, a duck
+/// and a walk, and facing each way.
+#[test]
+fn the_axe_swings_forward_and_stays_out_of_the_ground() {
+    for facing in [Facing::Right, Facing::Left] {
+        let ahead = match facing {
+            Facing::Right => Direction::Right,
+            Facing::Left => Direction::Left,
+        };
+        for held in [
+            Actions::new(),
+            actions(Direction::None, Direction::Down),
+            walk(ahead),
+        ] {
+            let (mut creature, map) = armed_creature(facing);
+            run(&mut creature, &map, &held, 10);
+            let first = Actions {
+                strike: true,
+                ..held.clone()
+            };
+            run(&mut creature, &map, &first, 1);
+            let mut last = weapon(&creature).angle;
+            for _ in 2..=strike_ticks() {
+                run(&mut creature, &map, &held, 1);
+                let axe = weapon(&creature);
+                let tip = axe.grip + axe.weapon.length * vec2(-axe.angle.sin(), axe.angle.cos());
+                assert!(tip.y < creature.movement.size.y, "{held:?}: {tip}");
+                let current = creature.current_move.as_ref().unwrap();
+                if current.phase() == Phase::Active {
+                    let turn = (axe.angle - last) * facing.sign();
+                    assert!(turn > 0.0, "{held:?}: {turn}");
+                }
+                last = axe.angle;
+            }
         }
     }
 }

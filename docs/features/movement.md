@@ -9,15 +9,15 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 - `game/crates/sim/src/scene.rs`, `game/crates/sim/src/scene/tests.rs`: `SceneMap::handle_collisions`, which finds the tiles and snaps the box to them, and its tests (`scene.rs` belongs to [world](world.md))
 - `game/crates/sim/src/rect.rs`: `Rect`
 - `game/crates/sim/src/rect/tests.rs`: its tests
-- `game/crates/sim/src/creature.rs`: `Creature`: what every creature has: name, `Actions`, `hp`, movement, kinematics, facing and place
-- `game/crates/sim/src/creature/tests.rs`: its tests, which are about [kinematics](kinematics.md#tests)
+- `game/crates/sim/src/creature.rs`: `Creature`: what every creature has: name, `Actions`, `hp`, movement, kinematics, facing, move and place
+- `game/crates/sim/src/creature/tests.rs`: its tests, which are about [kinematics](kinematics.md#tests) and [combat](combat.md#tests)
 - `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/actions.rs`, `game/crates/sim/src/player/attributes.rs`, `game/crates/sim/src/player/stats.rs`: `Player`, its `Actions`, `Attributes` and `Stats`
 - `game/crates/sim/src/player/tests.rs`: its tests
 - `game/crates/sim/src/helper.rs`, `game/crates/sim/src/helper/approach.rs`, `game/crates/sim/src/helper/direction.rs`: `Vec2` for serde, `approach`, `Direction`
 
 ## How it works
 
-`sim::step` ([main-loop](main-loop.md)) puts the tick's `Actions` in the player's `Creature::actions`, calls `Player::take_in_hand` ([items](items.md#how-it-works)), then `Creature::update`. Each hands down the params. That calls `Movement::update`, with a `Walk` that is slower in a duck, then poses the limbs ([kinematics](kinematics.md#how-it-works)).
+`sim::step` ([main-loop](main-loop.md)) puts the tick's `Actions` in the player's `Creature::actions`, calls `Player::take_in_hand` ([items](items.md#how-it-works)), then `Creature::update`. Each hands down the params. That calls `Movement::update`, with a `Walk` that is slower in a duck and `InMove` during [a move](combat.md#how-it-works), then poses the limbs ([kinematics](kinematics.md#how-it-works)).
 
 `Movement::update` moves its `hitbox` on one axis at a time, and gives it to `SceneMap::handle_collisions` after each, with the box `before` that move. That compares it with the tiles from `solid_tiles_near`, one after the other, by row. In each pass, `before` with the other pass's `inset` tells which side of a tile the body came from: a tile that the other pass let it past is clear of that box ([collision](../spec/movement.md#collision)).
 
@@ -69,6 +69,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-25: during a [move](combat.md#changes) the walk is slower and changes by `friction`, no jump starts, and the creature doesn't turn. With no move nothing moves differently: headless runs of every test scene were the same before and after, but for the digests.
 - 2026-12-25: `Movement::update` takes a `Walk` in place of a number, with `InMove` for [moves](combat.md). Nothing uses that yet, and nothing moves differently: headless runs of every test scene had the same digests before and after.
 - 2026-12-25: added `Actions::strike` and `Actions::parry`, the presses of the mouse buttons ([main-loop](main-loop.md#changes)). Movement is unchanged.
 - 2026-12-25: `name`, `actions`, `hp` and `max_hp` moved from `Player`, `Stats` and `Attributes` to `Creature`, for creatures that aren't the player ([combat](combat.md)). `Creature::update` reads its own `actions`, and `Player::move_player` is gone. Nothing moves differently: 24 headless runs differ only in their digests, which a new field always changes.

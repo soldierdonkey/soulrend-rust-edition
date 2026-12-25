@@ -34,7 +34,11 @@ impl Player {
     }
 
     /// The start of a tick: the slot that is asked for, and then what is in it.
+    /// A move that goes on drops the pick and keeps its weapon.
     pub fn take_in_hand(&mut self) {
+        if self.creature.is_in_a_move() {
+            return;
+        }
         if let Some(slot) = self.creature.actions.pick {
             self.inventory.pick(slot);
         }
@@ -42,7 +46,8 @@ impl Player {
     }
 
     /// Exchanges two slots between two ticks. In an instance, whatever changes a
-    /// slot goes through this or `set_slot`, so that the hand is right at once.
+    /// slot goes through this or `set_slot`, so that the hand is right at once, or
+    /// after the move that the creature is in.
     pub fn swap_slots(&mut self, slots: (&SlotBinding, &SlotBinding)) {
         self.inventory.swap_slots_safe(slots);
         self.hold_picked();
@@ -57,6 +62,9 @@ impl Player {
     /// Holds the weapon in the picked slot, or nothing
     /// (docs/spec/items.md#the-weapon-in-hand).
     fn hold_picked(&mut self) {
+        if self.creature.is_in_a_move() {
+            return;
+        }
         self.creature.hold(self.inventory.picked_weapon());
     }
 }

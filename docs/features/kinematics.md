@@ -29,7 +29,7 @@ The drawing is in [rendering](rendering.md#files)'s `creature.rs`.
 
 `solve_limb` works out the angles of a limb's two segments from where its end should be ([bending a limb](../spec/kinematics.md#bending-a-limb)). It is a pure function: its caller passes the lengths, and stores the angles.
 
-`Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. Before that it asks `duck_of` which pose to duck in, if any, and gives it to `PoseBlend::aim`. It asks once before the move too, since a duck slows the walk. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms go through `ArmPair::hold`, which hangs those that the pose leaves out.
+`Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. Before that it asks `duck_of` which pose to duck in, if any, and gives it to `PoseBlend::aim`. It asks once before the step too, since a duck slows the walk. During a [move](combat.md#how-it-works) the key poses come from its `Schedule` instead. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms go through `ArmPair::hold`, which hangs those that the pose leaves out.
 
 `KinematicsData::pose` is a `PoseBlend`. `aim` starts a change to another pose, and `step` moves it on by a tick. `now` is a `Pose` made of plain numbers. For each hand and foot it has a `share`: 0 leaves it to the walk or lets it hang, 1 puts it where the pose says, and `End::place` mixes the two. So a blend of two poses, or of a blend and a pose, is the average of their numbers, and a foot can go on walking under it. The pose is stored as if the creature faced right, and mirrored with `Facing::sign` where it is used.
 
@@ -94,7 +94,7 @@ A whole creature in the `wall` [test scene](../spec/debug-tools.md#test-scenes),
 Poses, in `game/crates/sim/src/kinematics/pose/tests.rs`:
 
 - `a_mix_is_part_of_the_way_from_one_pose_to_another`, `a_pose_mixed_with_itself_is_itself`, `angles_go_the_short_way_round`.
-- `a_change_of_pose_takes_its_ticks_and_leaves_nothing_behind`, `a_change_cut_short_goes_on_from_where_the_body_was`, `a_change_of_no_ticks_is_done_at_once`, `a_pose_that_isnt_registered_panics`.
+- `a_change_of_pose_takes_its_ticks_and_leaves_nothing_behind`, `a_change_cut_short_goes_on_from_where_the_body_was`, `a_change_of_no_ticks_is_done_at_once`, `a_start_towards_the_same_pose_takes_its_own_ticks`, `a_pose_that_isnt_registered_panics`.
 - `a_foot_half_way_to_its_place_is_half_way_from_its_walk`: in each tick of a walk.
 
 Where the parts are, in `game/crates/sim/src/kinematics/parts/tests.rs`. The poses are made in the test and put in `PoseBlend::now`:
@@ -132,6 +132,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-25: a [move](combat.md#changes) takes the body through its key poses, by the new `PoseBlend::start`. Added the poses of the axe's swing. With no move nothing is drawn differently.
 - 2026-12-25: `Creature::hold` puts a weapon in the front hand, or empties it ([items](items.md#changes)).
 - 2026-12-25: said in the spec which ticks a duck slows, and tested that `other_limbs` lean the right way facing left too. Nothing in play changed.
 - 2026-12-25: the player ducks while S is held on the ground: the hips go down, the body leans forward and the walk slows. Looked at in headless pictures: ducking facing each way, half way down, and in the walk, where a knee goes up to 18 pixels into the ground. With no S, 18 headless pictures and their runs were the same to the byte. Not checked in the running game.

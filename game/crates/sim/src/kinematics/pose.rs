@@ -163,12 +163,17 @@ impl PoseBlend {
         }
     }
 
-    /// Starts a change from where the body is now, which takes `ticks` ticks.
-    /// With 0 it is done at once. Does nothing if `to` is where it already goes.
+    /// `start`, unless `to` is where the body already goes. So it can be asked for
+    /// in every tick.
     pub fn aim(&mut self, to: Option<&str>, ticks: u32) {
-        if self.to.as_deref() == to {
-            return;
+        if self.to.as_deref() != to {
+            self.start(to, ticks);
         }
+    }
+
+    /// Starts a change from where the body is now, which takes `ticks` ticks.
+    /// With 0 it is done at once.
+    pub fn start(&mut self, to: Option<&str>, ticks: u32) {
         self.to = to.map(str::to_string);
         self.from = self.now;
         self.tick = 0;

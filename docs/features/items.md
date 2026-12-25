@@ -16,7 +16,7 @@ Item definitions, the player's inventory and tooltips. Behaviour is in the spec:
 
 A held `Item` stores only its key and its own data; the name, sprite and type are looked up when it is drawn.
 
-`update_controls` puts the slot of a number key in `Actions::pick`, and `sim::step` calls `Player::take_in_hand`, which gives it to `Inventory::pick` and puts `Inventory::picked_weapon` in the creature's hand with `Creature::hold`. It does so in every tick, so nothing has to remember that a slot changed.
+`update_controls` puts the slot of a number key in `Actions::pick`, and `sim::step` calls `Player::take_in_hand`, which gives it to `Inventory::pick` and puts `Inventory::picked_weapon` in the creature's hand with `Creature::hold`. It does so in every tick, so nothing has to remember that a slot changed. During a [move](combat.md#how-it-works) both do nothing, and the first tick after it puts the hand right.
 
 Between two ticks, whatever changes a slot of an instance goes through `Player::swap_slots` or `Player::set_slot`: a click in the inventory, a replay's swap and `--item`. They change the hand at once. Code that writes to `Player::inventory` itself leaves the hand wrong until the next tick.
 
@@ -37,6 +37,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Changes
 
+- 2026-12-25: during a [move](combat.md#changes) a pick is dropped, and the hand keeps its weapon even if the slot is changed. Not checked in the running game.
 - 2026-12-25: a weapon's `moveset` can be left out, and the axe's names a file that exists ([combat](combat.md#changes)). The unused `WeaponMoveset`, `WeaponMove` and `WeaponMoveData` are gone.
 - 2026-12-25: a new player has the axe in the first hotbar slot, so it is in hand, and nothing in the head slot. Looked at in headless pictures: standing, walking and ducking, facing each way, and the inventory. In 20 headless runs, the positions and velocities were the same before and after. Not checked in the running game.
 - 2026-12-25: the player holds the weapon in the picked hotbar slot. No slot of a new player's hotbar has one yet, so nothing is drawn differently: 47 headless pictures and runs were the same before and after, digests too.

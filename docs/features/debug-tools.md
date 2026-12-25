@@ -15,6 +15,7 @@ Tools that show what the simulation is doing. Behaviour and what is built are in
 - `game/crates/game/src/app.rs`, `game/crates/game/src/runtime.rs`: when a recording starts, ends and is saved, whether the overlay is on, and when frame times are taken and printed (they belong to [main-loop](main-loop.md))
 - `game/crates/game/build.rs`: names the build a replay was recorded with
 - `game/crates/game/tests/scripts/jump_the_gap.ron`: a script, which the tests play
+- `game/crates/game/tests/scripts/axe_overhead.ron`: a script of a swing (it belongs to [combat](combat.md))
 - `game/crates/game/tests/scripts/frame_log.ron`: a script to measure the frame time with
 - `game/crates/game/src/frame_log.rs`: `FrameLog`, the frame times of a run and their summary
 - `game/crates/game/src/frame_log/tests.rs`: its tests
@@ -137,6 +138,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 
 ## Changes
 
+- 2026-12-25: added the script `axe_overhead.ron`, a swing at the dummy ([combat](combat.md#how-it-works)).
 - 2026-12-25: added the test scene `dummy`, and `TestScene::dummy`, a dummy's start ([combat](combat.md#changes)). The other scenes have none, and 24 runs and 23 pictures were the same before and after.
 - 2026-12-25: the overlay has every creature in the player's scene, not only the player ([combat](combat.md#changes)). With only the player no pixel changed. Not checked in the running game.
 - 2026-12-25: a replay's `actions` can have `pick`, a hotbar slot ([items](items.md#changes)). The version is still 1, since an older file means what it did.

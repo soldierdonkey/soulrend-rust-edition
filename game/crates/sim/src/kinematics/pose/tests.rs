@@ -121,6 +121,37 @@ fn a_change_cut_short_goes_on_from_where_the_body_was() {
     assert!(blend.now.hips > 0.0 && blend.now.hips < duck.hips / 2.0);
 }
 
+/// `aim` leaves a change to the same pose as it is. A move's key pose has its own
+/// ticks.
+#[test]
+fn a_start_towards_the_same_pose_takes_its_own_ticks() {
+    let duck = duck();
+    let mut blend = PoseBlend::new();
+    blend.aim(Some("soulrend:duck"), 6);
+    blend.step();
+    blend.step();
+    let underway = blend.clone();
+    blend.aim(Some("soulrend:duck"), 3);
+    assert_eq!(blend, underway);
+    let from = blend.now;
+    blend.start(Some("soulrend:duck"), 3);
+    for t in [1.0 / 3.0, 2.0 / 3.0] {
+        blend.step();
+        assert_eq!(blend.now, from.mix(&duck, t));
+    }
+    blend.step();
+    assert_eq!((blend.now, blend.ticks), (duck, 0));
+
+    // From the pose to itself nothing moves.
+    blend.start(Some("soulrend:duck"), 2);
+    assert_eq!(blend.ticks, 2);
+    for _ in 0..2 {
+        blend.step();
+        assert_eq!(blend.now, duck);
+    }
+    assert_eq!(blend.ticks, 0);
+}
+
 #[test]
 fn a_change_of_no_ticks_is_done_at_once() {
     let duck = duck();

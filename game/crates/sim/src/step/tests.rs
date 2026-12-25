@@ -1,4 +1,5 @@
 use data::assets;
+use data::items::HeldWeapon;
 use data::params::{MovementParams, Params};
 use glam::{Vec2, vec2};
 
@@ -204,6 +205,25 @@ fn the_player_and_a_dummy_pass_through_each_other() {
     assert!(instance.player.creature.movement.position.x > 11.0);
     assert!(instance.dummies[0] == standing);
     assert_eq!(standing.creature.movement.position, vec2(10.0, 6.0));
+}
+
+/// By its own `actions`, as the swinging dummy will.
+#[test]
+fn an_armed_dummy_strikes_and_the_player_doesnt() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = with_a_dummy(vec2(7.0, 6.0), &params);
+    let dummy = &mut instance.dummies[0].creature;
+    dummy.hold(Some(HeldWeapon::OneHand("test:iron_axe".to_string())));
+    dummy.actions.strike = true;
+    step(&mut instance, &Actions::new(), &params);
+    instance.dummies[0].creature.actions.strike = false;
+    for tick in 2..10 {
+        step(&mut instance, &Actions::new(), &params);
+        let current = instance.dummies[0].creature.current_move.as_ref();
+        assert_eq!(current.map(|current| current.tick), Some(tick));
+        assert_eq!(instance.player.creature.current_move, None);
+    }
 }
 
 /// The dummy's scene has its ground 5 blocks further down than the player's.

@@ -1,8 +1,11 @@
+use std::collections::HashSet;
+
 use data::assets;
 use data::params::Params;
 use glam::vec2;
 
 use super::*;
+use crate::combat::CurrentMove;
 use crate::dummy::{Dummy, DummyStart};
 use crate::helper::direction::Direction;
 use crate::kinematics::Facing;
@@ -59,7 +62,7 @@ fn equal_runs_have_equal_digests() {
 #[test]
 fn any_change_to_the_state_changes_the_digest() {
     type Change = fn(&mut Instance);
-    let changes: [(&str, Change); 10] = [
+    let changes: [(&str, Change); 12] = [
         ("position", |i| {
             let x = &mut i.player.creature.movement.position.x;
             *x = x.next_up();
@@ -77,6 +80,14 @@ fn any_change_to_the_state_changes_the_digest() {
         ("the weapon in hand", |i| {
             i.player.creature.kinematics.arm_pairs[0].weapon = None;
         }),
+        ("a move", |i| {
+            i.player.creature.current_move = Some(CurrentMove::new("a:x", 1.0));
+        }),
+        ("a move's tick", |i| {
+            let mut current = CurrentMove::new("a:x", 1.0);
+            current.tick = 2;
+            i.player.creature.current_move = Some(current);
+        }),
         ("a dummy's position", |i| {
             let x = &mut i.dummies[0].creature.movement.position.x;
             *x = x.next_up();
@@ -88,10 +99,10 @@ fn any_change_to_the_state_changes_the_digest() {
             tile.update("test:grass".to_string());
         }),
     ];
-    let unchanged = new_instance().digest();
+    let mut seen = HashSet::from([new_instance().digest()]);
     for (what, change) in changes {
         let mut instance = new_instance();
         change(&mut instance);
-        assert_ne!(instance.digest(), unchanged, "{what}");
+        assert!(seen.insert(instance.digest()), "{what}");
     }
 }

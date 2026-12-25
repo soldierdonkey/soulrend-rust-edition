@@ -16,7 +16,6 @@ An answer given while this todo is worked on goes in this table first. It moves 
 | Topic | Decision |
 | --- | --- |
 | How long a stumble lasts | Until the creature has caught itself, and at least until the move it ended would have been over ([the states](../spec/combat.md#the-states)) |
-| A and D in the air during a move | They do nothing: the horizontal speed stays as it was until the creature lands or the move ends, and `friction` doesn't slow it ([moving during a move](../spec/combat.md#moving-during-a-move)) |
 
 ## Design
 

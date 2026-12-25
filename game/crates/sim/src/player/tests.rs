@@ -152,6 +152,78 @@ fn only_a_change_to_the_picked_slot_changes_the_hand() {
     assert_eq!(in_hand(&player), None);
 }
 
+/// A tick with these actions, in `flat`.
+fn tick(player: &mut Player, actions: Actions) {
+    let map = test_scenes::get("flat").unwrap().map();
+    player.creature.actions = actions;
+    player.take_in_hand();
+    player
+        .creature
+        .update(&map, 1.0 / 60.0, &Params::for_tests());
+}
+
+/// With an axe in the first hotbar slot, and the rest empty.
+fn armed_player() -> Player {
+    assets::init();
+    let mut player = Player::new(&Params::for_tests());
+    player.set_slot(&SlotBinding::Hotbar(0), axe());
+    player
+}
+
+/// Until the move has had its last tick, which is one that it is in.
+#[test]
+fn a_move_keeps_its_weapon_and_drops_picks() {
+    use SlotBinding::{Hotbar, Mouse};
+    let strike = Actions {
+        strike: true,
+        ..Actions::new()
+    };
+    let pick = |slot| Actions {
+        pick: Some(slot),
+        ..Actions::new()
+    };
+    let mut player = armed_player();
+    tick(&mut player, strike.clone());
+    // The axe goes to another slot under it.
+    player.swap_slots((&Hotbar(0), &Mouse));
+    let mut ticks = 1;
+    while player.creature.is_in_a_move() {
+        assert!(in_hand(&player).is_some(), "{ticks}");
+        tick(&mut player, pick(5));
+        assert_eq!(player.inventory.hotbar_selected, 0, "{ticks}");
+        ticks += 1;
+        assert!(ticks < 1000);
+    }
+    assert!(ticks > 1);
+    // Its last tick is done, and the hand is right with the next.
+    assert!(in_hand(&player).is_some());
+    let mut picked = player.clone();
+    tick(&mut picked, pick(5));
+    assert_eq!(in_hand(&picked), None);
+    assert_eq!(picked.inventory.hotbar_selected, 5);
+    // Or at once with a swap.
+    player.swap_slots((&Hotbar(0), &Mouse));
+    player.swap_slots((&Hotbar(0), &Mouse));
+    assert_eq!(in_hand(&player), None);
+    // And then there is nothing to strike with.
+    tick(&mut player, strike);
+    assert_eq!(player.creature.current_move, None);
+}
+
+#[test]
+fn a_pick_comes_before_a_strike_in_the_same_tick() {
+    let pick_and_strike = |slot| Actions {
+        pick: Some(slot),
+        strike: true,
+        ..Actions::new()
+    };
+    let mut player = armed_player();
+    tick(&mut player, pick_and_strike(1));
+    assert_eq!(player.creature.current_move, None, "an empty hand");
+    tick(&mut player, pick_and_strike(0));
+    assert!(player.creature.current_move.is_some());
+}
+
 /// Every item in the assets is a weapon, and a test can't add another.
 #[test]
 fn only_a_weapon_is_held() {

@@ -4,7 +4,7 @@
 
 Creatures fight with moves, which are data files. Where the weapon goes, the rules of a parry and one number for balance decide what comes of a move.
 
-So far there is a dummy to fight, and the files of the moves, which nothing plays yet. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
+So far there is a dummy to fight, and the axe's overhead swing, which hits nothing yet. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
 
 ## Decisions
 
@@ -18,6 +18,7 @@ So far there is a dummy to fight, and the files of the moves, which nothing play
 - The Hits on a fallen creature row in [decisions](../decisions.md#decisions).
 - The Creature weight row in [decisions](../decisions.md#decisions).
 - The Moving during a move row in [decisions](../decisions.md#decisions).
+- The Flight during a move row in [decisions](../decisions.md#decisions).
 - The Fight buttons row in [decisions](../decisions.md#decisions).
 - The At 0 `hp` row in [decisions](../decisions.md#decisions).
 - The Swinging dummy row in [decisions](../decisions.md#decisions).
@@ -39,7 +40,7 @@ In `sim`:
 | | What it is asked for this tick (`Actions`) |
 | | The weapon it holds |
 | | Its [pose](kinematics.md#poses) |
-| | **(planned)** The move it is in: its key, its tick, the creatures its strike has hit, and where the weapon's edge was |
+| | The move it is in (`CurrentMove`): its key, its tick, and the `weight_index` of the weapon it began with. **(planned)** The creatures its strike has hit, and where the weapon's edge was |
 | | **(planned)** Its [`push`](#push), its [state of balance](#the-states), and what that state needs to know of its last pushes |
 | | **(planned)** The points of its body in a [fall](#falls) |
 | | **(planned)** What its last hit or parry came to, for the [state dump](headless-render.md#the-state-dump) |
@@ -59,9 +60,9 @@ An `Instance` holds its creatures in a fixed order, the player first: `player`, 
 
 ### A tick
 
-Each creature acts in turn, the player first: it takes its `Actions`, moves by its walk and is posed.
+Each creature acts in turn, the player first: it takes its `Actions`, starts a move or goes on with one, moves by its walk and is posed.
 
-**(planned)** ([todo](../todo/general-first-fight.md), steps 5 to 8). Each tick goes in this order:
+**(planned)** ([todo](../todo/general-first-fight.md), steps 6 to 8). Each tick goes in this order:
 
 1. Each creature in turn, the player first, takes its `Actions`, starts a move or goes on with one, moves by its walk and its push, and is posed. One that meets a [wall](#push) too fast falls here.
 2. Every strike in its `active` phase is swept against every other creature, all of them where step 1 left them. A strike that meets one is a [hit](#hits), unless it is [parried](#parries).
@@ -93,23 +94,24 @@ The weapon turns the short way round from one key pose to the next, so two in a 
 | `line` | `Strike` | 11 | `High`, `Mid` or `Low`: where it comes in |
 | `ticks`, `lines` | `Parry` | 11 | The first and the last tick in which it works, and the lines it covers |
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 5). How a move goes:
+How a move goes:
 
 - **The buttons.** The left mouse button asks for a strike and the right one for a parry. Each is a press in `Actions` ([keys](main-loop.md#the-tick)).
 - **Ticks** count from 1, the tick that got the press. A move with a `startup` of 10 and an `active` of 4 is active in ticks 11 to 14. Key poses and a parry's ticks count the same way.
-- **The weapon's `weight_index`** multiplies every tick number of the move, and its `damage`, `push` and `own_push`. So a heavier weapon is slower and hits harder, and damage times speed stays the same ([items](items.md#model)). At 1 the move is as written.
-- **Rounding.** What is scaled and rounded is the last tick of each phase, not the phase's length, so a key pose on that tick stays on it. A phase that isn't 0 lasts at least one tick.
-- **Facing** is locked from the first tick to the last, so the body never flips in mid-swing.
-- **It can't be cancelled.** A press during a move is dropped, and so is picking another hotbar slot. In a stumble or a fall every press is dropped too. A key still held counts again once the move is over: a held W then jumps.
-- **Several presses in one tick:** picking a slot comes first. Then a parry goes before a strike, and either goes before a jump.
+- **The weapon's `weight_index`** multiplies every tick number of the move. **(planned)** It multiplies its `damage`, `push` and `own_push` too. So a heavier weapon is slower and hits harder, and damage times speed stays the same ([items](items.md#model)). At 1 the move is as written.
+- **Rounding.** What is scaled and rounded, a half up, is the last tick of each phase, not the phase's length, so a key pose on that tick stays on it. A phase that isn't 0 lasts at least one tick, and a key pose stays in its phase. If two key poses come to one tick, the later one counts.
+- **From one key pose to the next** the body [blends](kinematics.md#poses) for the ticks between them, and from wherever it is to the first. After the last it holds that pose.
+- **Facing** is locked from the first tick to the last, so the body never flips in mid-swing. A held A or D still turns it in the first.
+- **It can't be cancelled.** A press during a move is dropped, and so is picking another hotbar slot. **(planned)** In a stumble or a fall every press is dropped too. A key still held counts again once the move is over: a held W then jumps.
+- **Several presses in one tick:** picking a slot comes first. Then a parry goes before a strike, and either goes before a jump. A press that starts nothing stops nothing: a parry with a weapon that has none lets a strike start, and a jump.
 - **The weapon** stays the one the move began with, even if the inventory changes under it.
-- **It ends** with its last tick, or with a stumble or a fall.
+- **It ends** with its last tick. In the next one another can start. If none does, the body goes to the pose it would have without a move, in `poses.blend` ticks. **(planned)** A stumble or a fall ends it too.
 - **With no weapon,** or a weapon with no moveset, nothing starts.
 - **A moveset's** `strikes` and `parries` are lists, so that there can be more later. For now the first of each is used.
 
 ### Moving during a move
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 5). On the ground, the walk goes towards the phase's `walk` times the walk speed, the way that is held. It changes by `friction` and not at once, so a swing out of a run carries on a little. The creature keeps facing the locked way, even if it walks backwards. With a `walk` of 0 a move roots its owner.
+On the ground, the walk goes towards the phase's `walk` times the walk speed, the way that is held. It changes by `friction` and not at once, so a swing out of a run carries on a little. The creature keeps facing the locked way, even if it walks backwards. With a `walk` of 0 a move roots its owner.
 
 No jump can start until the move ends.
 
@@ -228,7 +230,10 @@ It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played 
 
 ## Interfaces
 
-All **(planned)**.
+- **`CurrentMove`** (`Creature::current_move`): the move, its `phase` in this tick, and whether it `is_over`. It is there from its first tick until the tick after its last begins, so whatever comes after the creatures' own part of a tick still sees it in its last one. `Creature::is_in_a_move` says whether it has ticks left.
+- **`Schedule`**: when each phase and key pose of a move comes with a weapon's weight, and how much of the walk is left in a tick.
+
+The rest is **(planned)**.
 
 - **Reads:** the `Actions` of every creature; the registries of moves, movesets, items and bodies ([data](data.md)); `SceneMap`; [the params](data.md#the-params-file).
 - **Writes:** the instance's creatures only, inside [`sim::step`](main-loop.md#the-tick).
@@ -257,6 +262,7 @@ All but a move's fields are **(planned)**. A value is chosen when the part that 
 - **A limb that crosses the place the edge has just left,** in the tick it moves, could be missed. A walk alone is too slow for that: it moves the player 0.12 blocks in a tick, and the player's thinnest part is 0.19 blocks thick. With a push on top, or a limb that swings, it can happen.
 - **A fallen body past the map's end** falls for ever, as a standing one does.
 - **A click on a screen open over play** is the screen's and never a strike, even if it closes the screen. So is one in the frame in which E closes the screen.
+- **A move that a wrong file gives** key poses out of order, or past its end, only blends oddly. A move, a moveset or a pose that isn't registered panics when it is first used.
 - **A mouse button pressed in play and let go on a screen** that was opened meanwhile is both a strike and a click there.
 - **The digest leaves out the tick,** so two instances with a swinging dummy can have the same digest and swing at different times.
 

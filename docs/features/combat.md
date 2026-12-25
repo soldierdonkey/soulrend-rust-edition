@@ -1,6 +1,6 @@
 # combat
 
-Moves, hits, parries, balance and falls. Only the dummy to fight and the files of the moves are built yet: the plan is in [the todo](../todo/general-first-fight.md). Behaviour is in the spec: [combat](../spec/combat.md).
+Moves, hits, parries, balance and falls. Only the dummy to fight and moves that hit nothing are built yet: the plan is in [the todo](../todo/general-first-fight.md). Behaviour is in the spec: [combat](../spec/combat.md).
 
 ## Files
 
@@ -8,8 +8,9 @@ Moves, hits, parries, balance and falls. Only the dummy to fight and the files o
 - `game/crates/sim/src/dummy/tests.rs`: its tests
 - `game/crates/data/src/moves.rs`: `MoveRegistryData` and `MovesetRegistryData`, the types of a move's and a moveset's file
 - `game/crates/data/src/moves/tests.rs`: their tests
-- `game/crates/sim/src/combat.rs` **(planned)**: moves in play, the sweep, hits and parries
-- `game/crates/sim/src/combat/tests.rs` **(planned)**: their tests
+- `game/crates/sim/src/combat.rs`: `CurrentMove`, the move a creature is in, and `Schedule`, when each part of one comes. **(planned)** The sweep, hits and parries
+- `game/crates/sim/src/combat/tests.rs`: their tests
+- `game/crates/game/tests/scripts/axe_overhead.ron`: a script that walks up to the dummy and swings
 - `game/crates/sim/src/balance.rs` **(planned)**: `push` and the states of balance
 - `game/crates/sim/src/balance/tests.rs` **(planned)**: their tests
 - `game/crates/sim/src/fall.rs` **(planned)**: the fallen body and getting up
@@ -30,6 +31,17 @@ $ cargo run -q -- --headless --test-scene dummy --hold right --overlay --out tar
 ```
 
 Code that is about every creature goes over `Instance::creatures`, and `sim::step` updates them all by the same `Creature::update` ([main-loop](main-loop.md)). A new field that any creature can have goes in `Creature`, where comparing two instances and the digest cover it by themselves. One that only the dummy or the player has goes in that struct.
+
+A creature's move is `Creature::current_move`. `Creature::update` starts with `next_move`, which counts its tick up, or drops one that is over and starts the one that the `Actions` ask for, from the moveset of the weapon in hand. Then the `Schedule` gives what the tick needs: `walk` for `Movement::update`, as a `Walk::InMove`, and `next_pose` for `PoseBlend::start`. A `Schedule` takes the move's data itself, so a test can give it a move that no file has. While the move has ticks left, `Player::take_in_hand` and `hold_picked` return at once, which keeps its weapon.
+
+To see the axe's swing, at its 32nd tick:
+
+```
+$ cargo run -q -- --headless --script crates/game/tests/scripts/axe_overhead.ron --every 1
+$ mkdir -p target/headless
+$ sed 's/ticks: 90/ticks: 42/' crates/game/tests/scripts/axe_overhead.ron > target/headless/swing.ron
+$ cargo run -q -- --headless --script target/headless/swing.ron --out target/headless/swing.png
+```
 
 To add a move:
 
@@ -52,16 +64,21 @@ The values are in the files, and only there. The planned ones are in [the spec](
 
 - `game/crates/data/src/moves/tests.rs`: a move and a moveset from text, what is an error in one, where each phase ends, and that all that the axe names is registered.
 - `game/crates/data/src/check/tests.rs`: each thing that [the check](../spec/data.md#the-check) finds in a weapon, a moveset and a move.
+- `combat/tests.rs`: how a weapon's weight scales phases and key poses, on moves made in the test; which phase a tick is in; and in which tick each key pose is started.
+- `game/crates/sim/src/creature/tests.rs`: the axe's strike, facing each way: its ticks and phases, that the body is in each key pose at its tick, that the two facings mirror each other, the locked facing, keys held through it, presses during it, what goes first, the slowed walk and the flight, that the axe swings forward and stays out of the ground, and that nothing is left over after it. They read the ticks from the move's file, so tuning it breaks none of them.
+- `game/crates/sim/src/player/tests.rs`: a move keeps its weapon and drops picks, and a pick goes before a strike.
+- `game/crates/game/src/in_game/tests.rs`: a click swings once, and a recording with a swing plays back the same.
 - `dummy/tests.rs`: where a new dummy is, its facing, its weapon and its `hp`, and that it already stands.
 - `game/crates/sim/src/instance/tests.rs`: the order of the creatures.
-- `game/crates/sim/src/step/tests.rs`: a dummy in the air falls and keeps its facing, the player and a dummy pass through each other, in `dummy`, and each creature stands on the ground of its own scene.
+- `game/crates/sim/src/step/tests.rs`: a dummy in the air falls and keeps its facing, the player and a dummy pass through each other, in `dummy`, each creature stands on the ground of its own scene, and an armed dummy strikes by its own `Actions`.
 - `game/crates/sim/src/digest/tests.rs`: a dummy's place, its `hp` and its absence each change the digest.
 - `game/crates/sim/src/test_scenes/tests.rs`: a scene's dummy stands on the ground, in view, and faces the player.
 - Drawing it is tested in [main-loop](main-loop.md#tests), the overlay in [debug-tools](debug-tools.md#tests), and a dump with it in `game/crates/game/tests/headless.rs`.
-- By hand, with `cargo run -- --test-scene dummy`: how the two look together in the window.
+- By hand, with `cargo run -- --test-scene dummy`: how the two look together in the window, and how a swing feels.
 
 ## Changes
 
+- 2026-12-25: a click swings the axe overhead, and the walk, the facing, jumps and the picked slot are held to the move until it ends. Looked at in headless pictures: the swing standing, out of a run, in the air and off a ledge, facing each way. The tip goes where the poses were planned to put it, and the blade leads and stays 0.17 blocks above the ground. The feet are free from the pose `sunk` on: planted there, both slid a quarter of a block with a key held. Not checked in the running game.
 - 2026-12-25: moves and movesets are data files, and the axe has one strike, an overhead swing. Nothing plays it yet, so nothing a player sees changed.
 - 2026-12-25: added the test scene `dummy`, where a dummy stands across from the player. Looked at in headless pictures: the player standing, ducking, jumping, walking through the dummy, where it is in front, and past it. Not checked in the running game.
 - 2026-12-25: an `Instance` can hold dummies. No scene had one yet, so nothing a player sees changed.

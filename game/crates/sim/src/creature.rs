@@ -4,6 +4,7 @@ use data::params::Params;
 use glam::Vec2;
 use serde::Deserialize;
 
+use crate::combat::{CurrentMove, asked_for};
 use crate::helper::direction::Direction;
 use crate::kinematics::{Drawn, Facing, KinematicsData, parts};
 use crate::movement::{Movement, Walk};
@@ -23,6 +24,7 @@ pub struct Creature {
     pub scene: usize,
     pub kinematics: KinematicsData,
     pub facing: Facing,
+    pub current_move: Option<CurrentMove>,
 }
 
 impl Creature {
@@ -43,6 +45,7 @@ impl Creature {
             scene: 0,
             kinematics,
             facing: Facing::Right,
+            current_move: None,
         }
     }
 
@@ -59,23 +62,33 @@ impl Creature {
         self.kinematics.hold_weapon(weapon, self.facing);
     }
 
-    /// One step, by its `actions`: moves the creature, turns it the way it is asked
-    /// to go, takes it on towards its pose, and puts its limbs there.
+    /// One step, by its `actions`: starts a move or goes on with one, moves the
+    /// creature, turns it the way it is asked to go, takes it on towards its pose,
+    /// and puts its limbs there.
     pub fn update(&mut self, scene_map: &SceneMap, dt: f32, params: &Params) {
-        let walk = Walk::Free(match duck_of(&self.movement, &self.actions) {
-            Some(_) => params.movement.duck_walk,
-            None => 1.0,
-        });
+        self.next_move();
+        let walk = match &self.current_move {
+            Some(current) => Walk::InMove(current.schedule().walk(current.tick)),
+            None => Walk::Free(match duck_of(&self.movement, &self.actions) {
+                Some(_) => params.movement.duck_walk,
+                None => 1.0,
+            }),
+        };
         self.movement
             .update(&self.actions, scene_map, dt, &params.movement, walk);
-        match self.actions.direction {
-            Direction::Left => self.facing = Facing::Left,
-            Direction::Right => self.facing = Facing::Right,
-            _ => {}
+        match &self.current_move {
+            Some(current) => {
+                if let Some((pose, ticks)) = current.schedule().next_pose(current.tick) {
+                    self.kinematics.pose.start(Some(pose), ticks);
+                }
+            }
+            None => {
+                self.turn();
+                // Asked again, since the step can leave the ground or land.
+                let pose = duck_of(&self.movement, &self.actions);
+                self.kinematics.pose.aim(pose, params.poses.blend);
+            }
         }
-        // Asked again, since the move can leave the ground or land.
-        let pose = duck_of(&self.movement, &self.actions);
-        self.kinematics.pose.aim(pose, params.poses.blend);
         self.kinematics.pose.step();
         // In the air there is no ground to walk along.
         let velocity = if self.movement.is_grounded {
@@ -85,6 +98,48 @@ impl Creature {
         };
         self.kinematics
             .update(velocity, self.movement.size.y, self.facing, dt);
+    }
+
+    /// Whether it is in a move that has ticks left. Such a move can't be cancelled.
+    pub fn is_in_a_move(&self) -> bool {
+        let current = self.current_move.as_ref();
+        current.is_some_and(|current| !current.is_over())
+    }
+
+    /// The start of a tick: the next tick of the move it is in, or the first of
+    /// the one it is asked for.
+    fn next_move(&mut self) {
+        if self.is_in_a_move() {
+            if let Some(current) = &mut self.current_move {
+                current.tick += 1;
+            }
+            return;
+        }
+        self.current_move = self.new_move();
+        if self.current_move.is_some() {
+            // The last time until it ends.
+            self.turn();
+        }
+    }
+
+    /// The first tick of the move that its `actions` ask for, if the weapon in its
+    /// hand has one.
+    fn new_move(&self) -> Option<CurrentMove> {
+        let weapon = self.kinematics.arm_pairs.first()?.weapon_type()?;
+        let key = weapon.moveset.as_ref()?;
+        let moveset =
+            assets::movesets::get(key).unwrap_or_else(|| data::global_panic!(data movesets key));
+        let key = asked_for(moveset, &self.actions)?;
+        Some(CurrentMove::new(key, weapon.weight_index))
+    }
+
+    /// Faces the way it is asked to go.
+    fn turn(&mut self) {
+        match self.actions.direction {
+            Direction::Left => self.facing = Facing::Left,
+            Direction::Right => self.facing = Facing::Right,
+            _ => {}
+        }
     }
 
     /// Whether both are in one world and scene: only then does one matter to the
