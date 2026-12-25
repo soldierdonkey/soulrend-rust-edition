@@ -12,6 +12,7 @@ use render::color::{BLACK, RED, WHITE};
 use render::gpu::GpuError;
 use render::pixels::Pixels;
 use render::scene::draw_scene;
+use sim::player::Inventory;
 use sim::scene::{Scene, SceneMap};
 use sim::test_scenes;
 use sim::tile::Tile;
@@ -19,6 +20,9 @@ use sim::tile::Tile;
 const RED_BYTES: [u8; 4] = [229, 40, 56, 255];
 const BLACK_BYTES: [u8; 4] = [0, 0, 0, 255];
 const BACKGROUND_BYTES: [u8; 4] = [20, 20, 25, 255];
+const WHITE_BYTES: [u8; 4] = [255; 4];
+/// The inner half of a slot's border.
+const BORDER_BYTES: [u8; 4] = [48, 48, 48, 255];
 
 /// The middle of the play button. Its screen's file puts it 300 below the
 /// middle of the canvas.
@@ -94,6 +98,13 @@ fn open_inventory(game: &mut Runtime) {
     };
     state.read_inputs(&pressing(Key::E));
     assert_eq!(state.open_screens, ["soulrend:inventory"]);
+}
+
+fn inventory(game: &mut Runtime) -> &mut Inventory {
+    let GameState::InGame(state) = &mut game.current_state else {
+        panic!("not in play");
+    };
+    &mut state.instance.player.inventory
 }
 
 /// The key of the screen on top, over play.
@@ -537,7 +548,9 @@ fn a_frame_between_two_ticks_draws_the_player_between_them() {
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_inventory_draws_the_axe_and_its_tooltip() {
     let (gpu, painter) = graphics();
-    let game = playing();
+    let mut game = playing();
+    // Neither of the two slots below has the mark of the picked one.
+    inventory(&mut game).pick(8);
     let draw = |mouse_position: Vec2| {
         let target = new_canvas(painter);
         let mut canvas = Canvas::new(painter, &target.texture, BLACK);
@@ -559,6 +572,29 @@ fn the_inventory_draws_the_axe_and_its_tooltip() {
     // The tooltip reaches out of the slot, to the right of the mouse.
     let changed = bounds(&over, |x, y| x >= 460 && over.get(x, y) != away.get(x, y));
     assert!(changed.is_some(), "no tooltip");
+}
+
+/// By the bottom borders of the first two hotbar slots.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn the_inventory_marks_the_picked_slot() {
+    let mut game = playing();
+    open_inventory(&mut game);
+    let mut borders = |picked: usize, mouse_position: Vec2| {
+        inventory(&mut game).pick(picked);
+        let inputs = Inputs {
+            mouse_position,
+            ..Default::default()
+        };
+        let picture = frame(&mut game, &inputs);
+        [370, 510].map(|x| picture.get(x, 915))
+    };
+    let away = vec2(10.0, 1070.0);
+    assert_eq!(borders(0, away), [WHITE_BYTES, BORDER_BYTES]);
+    assert_eq!(borders(1, away), [BORDER_BYTES, WHITE_BYTES]);
+    assert_eq!(borders(8, away), [BORDER_BYTES; 2]);
+    // The mark stays with the mouse on the slot. The tooltip covers the second.
+    assert_eq!(borders(0, AXE_SLOT)[0], WHITE_BYTES);
 }
 
 /// By the screen itself, as a player's click would.

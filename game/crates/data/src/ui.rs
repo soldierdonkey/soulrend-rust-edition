@@ -111,6 +111,8 @@ pub enum WidgetKind {
         /// Between two slots, both ways.
         gap: f32,
         sprite: Option<String>,
+        /// The three-patch drawn over the picked hotbar slot's skin, under its item.
+        picked: Option<String>,
     },
     Group {
         widgets: WidgetList,

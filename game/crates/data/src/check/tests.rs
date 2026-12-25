@@ -245,6 +245,13 @@ fn a_screens_missing_references_are_reported() {
         ),
         parts(&["a:i/hover", "a:i/normal"])
     );
+    assert_eq!(
+        missing_from_screen(
+            "None",
+            r#"SlotGrid(slots: [Mouse], columns: 1, gap: 0, picked: "a:p")"#
+        ),
+        parts(&["a:p"])
+    );
 }
 
 #[test]

@@ -61,11 +61,19 @@ pub fn draw_widgets(
                 }
             }
             Content::Slot {
-                binding, sprite, ..
+                binding,
+                sprite,
+                picked,
+                ..
             } => {
                 // A slot has no pressed look.
                 if let Some(sprite) = sprite {
                     draw_3_patch_window(canvas, &skin(sprite, hovered, false), rect);
+                }
+                if let Some(picked) = picked
+                    && is_picked(inventory, binding)
+                {
+                    draw_3_patch_window(canvas, picked, rect);
                 }
                 if let Some(item) = item_in(inventory, binding) {
                     draw_item(canvas, item, rect);
@@ -100,6 +108,11 @@ fn draw_text(
 fn item_in<'a>(inventory: Option<&'a Inventory>, slot: &SlotBinding) -> Option<&'a Item> {
     let inventory = inventory.unwrap_or_else(|| data::global_panic!(gamestate slot));
     inventory.read_slot(slot).as_ref()
+}
+
+fn is_picked(inventory: Option<&Inventory>, slot: &SlotBinding) -> bool {
+    let picked = inventory.map(|inventory| inventory.hotbar_selected);
+    matches!(slot, SlotBinding::Hotbar(index) if Some(*index) == picked)
 }
 
 fn draw_item(canvas: &mut Canvas, item: &Item, rect: Rect) {

@@ -378,8 +378,12 @@ impl<'a> Checker<'a> {
                     columns,
                     gap,
                     sprite,
+                    picked,
                 } => {
                     self.slot_skin(from, sprite);
+                    if let Some(picked) = picked {
+                        self.three_patch(from, "picked", picked);
+                    }
                     let (w, h) = grid_slot_size(widget.size, slots.len(), *columns, *gap);
                     if slots.is_empty() {
                         self.report(from, "`slots` is empty".to_string(), Vec::new());

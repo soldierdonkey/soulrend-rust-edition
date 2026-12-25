@@ -56,6 +56,7 @@ These two aren't free to change ([why](../spec/data.md#tunables)). What can be t
 
 ## Changes
 
+- 2026-12-25: `--check assets` looks at the `picked` three-patch of a `SlotGrid` ([menus](menus.md)).
 - 2026-12-25: `prompts.x` and `prompts.line_height` are gone from the params file: the instance screens have their text's places in their own files ([menus](menus.md)).
 - 2026-12-25: `--check assets` looks at a screen's `keys`: the screens they open, and that neither is Escape or E ([menus](menus.md)).
 - 2026-12-25: `--check assets` looks at the skin of a `SlotGrid`, and reports one with no slots or no room for them ([menus](menus.md)).

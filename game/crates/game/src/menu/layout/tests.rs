@@ -83,16 +83,22 @@ fn center_is_the_middle_of_what_a_widget_is_in() {
     assert_eq!(placed[2], Rect::new(1080.0, 570.0, 20.0, 20.0));
 }
 
-/// Five slots in rows of three.
+/// Five slots in rows of three, each with what the grid gives them all.
 #[test]
 fn a_grid_is_filled_row_by_row() {
     let grid = "(position: Center, size: (320, 210), kind: SlotGrid(\
                 slots: [Hotbar(0), Hotbar(1), Hotbar(2), Hotbar(3), Mouse], \
-                columns: 3, gap: 10, sprite: None))";
+                columns: 3, gap: 10, sprite: \"a:s\", picked: \"a:p\"))";
     let screen = screen("None", grid);
     let placed = layout(&screen, MOUSE);
     let slots = placed.iter().map(|placed| {
-        let Content::Slot { binding, .. } = placed.content else {
+        let Content::Slot {
+            binding,
+            sprite: Some("a:s"),
+            picked: Some("a:p"),
+            disabled: false,
+        } = placed.content
+        else {
             panic!("{placed:?}");
         };
         assert_eq!((placed.rect.w, placed.rect.h), (100.0, 100.0));

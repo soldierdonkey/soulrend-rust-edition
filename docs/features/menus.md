@@ -12,6 +12,7 @@ Data-driven screens, their widgets and actions, and the stack that they open on.
 - `game/crates/game/src/menu/interact.rs`, `game/crates/game/src/menu/interact/tests.rs`: `interact`, what the mouse is on and what a click does, and its tests
 - `game/crates/game/src/menu/widget.rs`: drawing what is on a screen
 - `game/crates/game/src/menu/prompt.rs`: `draw_prompt`, the red line of play
+- `game/assets/soulrend/window/picked/`: the mark of the picked hotbar slot, a three-patch (the folder belongs to [rendering](rendering.md))
 - `game/assets/soulrend/gui/`, `game/assets/menu/`: screens and button textures
 
 ## How it works
@@ -36,11 +37,11 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Tests
 
-[main-loop](main-loop.md#tests)'s `frame/tests.rs` draws the three menus outside play with no window. It tests that the main menu's background reaches the corners, where the play button is drawn, its looks under the mouse, its click, how high the instance manager's text is, that each button of the instance screens does what its key does, that the screens below the top one aren't drawn or clicked, and that a click on Close and Escape in one frame close one screen. `each_prompt_and_tooltip_size_changes_a_picture` changes each value of `prompts` and `tooltip`. It tests a screen open over play too: E shows and hides the inventory, with another prompt while it is open; a click on Close closes it and leaves the instance as it was; Escape closes it before it leaves, alone and in the frame of a click, in play and in a script; and Comma works under it.
+[main-loop](main-loop.md#tests)'s `frame/tests.rs` draws the three menus outside play with no window. It tests that the main menu's background reaches the corners, where the play button is drawn, its looks under the mouse, its click, how high the instance manager's text is, that each button of the instance screens does what its key does, that the screens below the top one aren't drawn or clicked, and that a click on Close and Escape in one frame close one screen. `each_prompt_and_tooltip_size_changes_a_picture` changes each value of `prompts` and `tooltip`. It tests a screen open over play too: E shows and hides the inventory, with another prompt while it is open; a click on Close closes it and leaves the instance as it was; Escape closes it before it leaves, alone and in the frame of a click, in play and in a script; and Comma works under it. `the_inventory_marks_the_picked_slot` reads the borders of two hotbar slots.
 
 With no graphics device, `in_game/tests.rs` tests that E toggles once for each press, that each key for the player is ignored from the first tick of E's frame, that a waiting press is dropped, that a held key counts again, that the player falls and stops, that a script ends the same with E pressed in it, and that a recording made with the inventory open, slot swaps included, plays back to the same digest. It tests that E closes only the screen on top too. `runtime/tests.rs` tests the stack: going back by Escape and by Close, in play and outside it, a screen that needs an instance and one that isn't there, and that `StartInstance` in play ends a recording.
 
-With no graphics device, `layout/tests.rs` tests where windows, groups and widgets go and in what order, and `interact/tests.rs` what is hovered and clicked: overlapping widgets, the held item, a widget in a group, and presses that are dragged included.
+With no graphics device, `layout/tests.rs` tests where windows, groups and widgets go and in what order, and that every slot of a grid has its skin and its mark, and `interact/tests.rs` what is hovered and clicked: overlapping widgets, the held item, a widget in a group, and presses that are dragged included.
 
 `ui/tests.rs` tests which screens work only in play. [headless-render](headless-render.md#tests)'s tests draw both of today's screens through the program, with the mouse on a slot and on a button, and click on them.
 
@@ -48,6 +49,7 @@ To look at a screen without the game, save it with `--screen` ([headless-render]
 
 ## Changes
 
+- 2026-12-25: the inventory marks the picked hotbar slot with a white frame, by the new `picked` of a `SlotGrid`. Looked at in a headless picture. The rest of the inventory, 21 other pictures and 20 runs are the same to the byte. Not checked in the running game.
 - 2026-12-25: the keys 1 to 9 are ignored under a screen too ([items](items.md#changes)).
 - 2026-12-25: the inventory grid (`menus-inventory-grid`) is finished. The owner checked it in the running game.
 - 2026-12-25: the inventory screen has the 18 inventory slots, as a `SlotGrid` of 6 columns in its data file alone. Pictures were looked at: empty, with items in the first and last slot, and with a tooltip. Outside the grid they are the same as before. The window wasn't opened.

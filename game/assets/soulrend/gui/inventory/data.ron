@@ -46,6 +46,7 @@
                     columns: 9,
                     gap: 20,
                     sprite: "soulrend:button",
+                    picked: "soulrend:picked",
                 ),
             ),
             (

@@ -1,0 +1,6 @@
+// A frame over the skin of a picked slot. It is as thick as that skin's border,
+// and only its inner half isn't clear.
+(
+    border_size: 20,
+    padding: 20,
+)

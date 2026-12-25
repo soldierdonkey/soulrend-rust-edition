@@ -45,6 +45,8 @@ pub enum Content<'a> {
     Slot {
         binding: &'a SlotBinding,
         sprite: Option<&'a str>,
+        /// Drawn over the skin if this is the picked hotbar slot.
+        picked: Option<&'a str>,
         disabled: bool,
     },
 }
@@ -129,6 +131,7 @@ fn place_widgets<'a>(
             } => Content::Slot {
                 binding,
                 sprite: sprite.as_deref(),
+                picked: None,
                 disabled: disabled.unwrap_or(false),
             },
             WidgetKind::SlotGrid {
@@ -136,6 +139,7 @@ fn place_widgets<'a>(
                 columns,
                 gap,
                 sprite,
+                picked,
             } => {
                 let (w, h) = grid_slot_size(widget.size, slots.len(), *columns, *gap);
                 let columns = columns.get() as usize;
@@ -148,6 +152,7 @@ fn place_widgets<'a>(
                         content: Content::Slot {
                             binding,
                             sprite: sprite.as_deref(),
+                            picked: picked.as_deref(),
                             disabled: false,
                         },
                     }

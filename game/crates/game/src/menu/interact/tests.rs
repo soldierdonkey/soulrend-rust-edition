@@ -27,6 +27,7 @@ fn slot(binding: &SlotBinding, disabled: bool) -> Content<'_> {
     Content::Slot {
         binding,
         sprite: None,
+        picked: None,
         disabled,
     }
 }

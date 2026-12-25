@@ -26,11 +26,11 @@ All in `data`:
 
 Positions are of centres. A widget's `Coordinates` are measured from its window's centre, and a group's widgets from the group's centre. `Center` is that centre itself, and for a window it is the canvas's. Sizes are canvas pixels.
 
-A `SlotGrid` lists its `slots`, which fill rows of `columns` from the top left, with `gap` between them both ways. The widget's `size` is the whole grid's, so each slot's size follows from it: four slots in one column of 120x540 with a gap of 20 are 120x120.
+A `SlotGrid` lists its `slots`, which fill rows of `columns` from the top left, with `gap` between them both ways. The widget's `size` is the whole grid's, so each slot's size follows from it: four slots in one column of 120x540 with a gap of 20 are 120x120. Its `sprite` is the skin of every slot, and `picked` the mark of [the picked one](#widgets).
 
 ### Widgets
 
-`Runtime::draw_screen(canvas, id, inputs)` draws the window, then the widgets in order. A button picks its skin by state: `<sprite>/normal`, `/hover` or `/pressed`. A slot has only the first two. The tooltip of the hovered slot's item, if it has one, is drawn last, on top of everything.
+`Runtime::draw_screen(canvas, id, inputs)` draws the window, then the widgets in order. A button picks its skin by state: `<sprite>/normal`, `/hover` or `/pressed`. A slot has only the first two. A `SlotGrid` that names a `picked` three-patch draws it over the skin of [the picked hotbar slot](items.md#the-weapon-in-hand), under the item, whether the slot is hovered or not. The tooltip of the hovered slot's item, if it has one, is drawn last, on top of everything.
 
 A `Label` is plain text from its left edge. A `TextButton`'s text is in the middle. Both are halfway up, measured from the top of the text's highest letter to the bottom of its lowest, so text with no letter below the line sits a little higher.
 
@@ -72,7 +72,7 @@ A screen's `keys` are written `keys: [(Space, StartInstance)]`. A press carries 
 
 ### Screens today
 
-`soulrend:background/main_menu` is the main menu. `soulrend:inventory` has the armour slots, the 18 inventory slots in 3 rows of 6, the hotbar slots and a Close button. E opens it in play ([above](#a-screen-over-play)). `soulrend:instance_manager` and `soulrend:instance_creator` are two lines of red text and two buttons each. In the manager, Space and "New instance" open the creator. In the creator, Space and "Create" start an instance. "Back" does what Escape does.
+`soulrend:background/main_menu` is the main menu. `soulrend:inventory` has the armour slots, the 18 inventory slots in 3 rows of 6, the hotbar slots, with the picked one marked by a white frame, and a Close button. E opens it in play ([above](#a-screen-over-play)). `soulrend:instance_manager` and `soulrend:instance_creator` are two lines of red text and two buttons each. In the manager, Space and "New instance" open the creator. In the creator, Space and "Create" start an instance. "Back" does what Escape does.
 
 `UiScreenRegistryData::needs_instance` says whether a screen works only in play: it has an inventory slot or a grid of them, or a button or key whose action uses the inventory (`SwitchItemWithMouse`), in a group or not. Of today's, only the inventory does.
 
