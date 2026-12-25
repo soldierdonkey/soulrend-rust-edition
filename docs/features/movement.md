@@ -73,6 +73,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-25: a [push](combat.md#changes) moves a creature on top of its walk. One that stumbles or has fallen doesn't walk, jump or turn. Nobody who isn't hit moves differently.
 - 2026-12-25: `Movement::update` takes the speed of a push, and gives the side of a wall that stopped the body, for [balance](combat.md). Nothing pushes yet: headless runs and pictures were the same before and after.
 - 2026-12-25: a hit takes a creature's `hp` ([combat](combat.md#changes)). Nobody moves differently.
 - 2026-12-25: during a [move](combat.md#changes) the walk is slower and changes by `friction`, no jump starts, and the creature doesn't turn. With no move nothing moves differently: headless runs of every test scene were the same before and after, but for the digests.

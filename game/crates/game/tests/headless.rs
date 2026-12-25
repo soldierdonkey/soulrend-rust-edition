@@ -255,6 +255,7 @@ fn a_script_swings_the_axe_at_the_dummy() {
     assert_eq!(output.status.code(), Some(0));
     let mut swung = 0;
     let mut last_hits = Vec::new();
+    let mut was_out = false;
     for line in text(&output.stdout).lines() {
         let state: State = ron::from_str(line).unwrap();
         let [mut player, dummy]: [Creature; 2] = state.creatures.try_into().unwrap();
@@ -274,7 +275,9 @@ fn a_script_swings_the_axe_at_the_dummy() {
         } else {
             hp_after
         };
-        assert_eq!(dummy.hp, hp, "{line}");
+        was_out |= dummy.hp == 0.0;
+        // One that a single hit brings to 0 can have got up already.
+        assert!(dummy.hp == hp || was_out && dummy.hp == 100.0, "{line}");
         assert_eq!(player.weapon.as_deref(), Some("test:iron_axe"));
         assert_eq!(player.facing, Facing::Right);
         assert_eq!((&dummy.weapon, &dummy.r#move), (&None, &None));

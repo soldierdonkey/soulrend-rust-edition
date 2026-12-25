@@ -35,4 +35,13 @@ impl Dummy {
         creature.stand();
         Self { creature }
     }
+
+    /// The end of a tick: full `hp` for one that has none and has got up. In the tick in
+    /// which it loses the last of it, it falls, so one that stands has just got up.
+    pub(crate) fn recover(&mut self) {
+        let creature = &mut self.creature;
+        if creature.hp <= 0.0 && !creature.balance.is_falling() {
+            creature.hp = creature.max_hp;
+        }
+    }
 }

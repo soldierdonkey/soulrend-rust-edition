@@ -2,6 +2,7 @@ use data::params::Params;
 use glam::vec2;
 
 use super::*;
+use crate::kinematics::Facing;
 use crate::player::Player;
 
 /// A strike with these phases, and a key pose named after each of these ticks.
@@ -254,11 +255,11 @@ fn a_tick_sweeps_from_the_last_place_to_this_one() {
     let mut current = CurrentMove::new("soulrend:axe/overhead", 1.5);
     let schedule = current.schedule();
     let [startup, active, _] = schedule.ends;
-    let damage = schedule.damage(active).unwrap();
+    let hit = (schedule.damage(active).unwrap(), schedule.push());
     let places = [edge(0.0, 0.0), edge(1.0, 0.0), edge(3.0, 0.0)];
     let found = |current: &CurrentMove| {
         let strike = current.strike()?;
-        assert_eq!(strike.damage, damage);
+        assert_eq!((strike.damage, strike.push), hit);
         Some((strike.from, strike.to))
     };
 
@@ -291,6 +292,7 @@ fn wide_strike() -> Option<Strike> {
         from: edge(0.0, 0.4),
         to: edge(10.0, 0.4),
         damage: 7.0,
+        push: 3.0,
     })
 }
 
@@ -299,7 +301,10 @@ fn hit_by_the_first(creatures: &[&Creature]) -> Vec<(usize, usize)> {
     let mut strikes = vec![None; creatures.len()];
     strikes[0] = wide_strike();
     let blows = find_blows(&strikes, creatures);
-    assert!(blows.iter().all(|blow| blow.damage == 7.0));
+    let sign = creatures[0].facing.sign();
+    for blow in &blows {
+        assert_eq!((blow.damage, blow.push), (7.0, 3.0 * sign));
+    }
     blows.iter().map(|blow| (blow.by, blow.on)).collect()
 }
 
@@ -308,6 +313,10 @@ fn a_strike_hits_every_other_creature_in_its_way() {
     let [me, near, far, beyond] = [2.0, 4.0, 6.0, 12.0].map(creature);
     let all = [&me, &near, &far, &beyond];
     assert_eq!(hit_by_the_first(&all), [(0, 1), (0, 2)]);
+    // To the other side, it still hits what its edge meets.
+    let mut left = me.clone();
+    left.facing = Facing::Left;
+    assert_eq!(hit_by_the_first(&[&left, &near]), [(0, 1)]);
     assert_eq!(find_blows(&[None; 4], &all), []);
 }
 

@@ -72,6 +72,7 @@ impl CurrentMove {
             from: *before.last().unwrap_or(to),
             to: *to,
             damage,
+            push: self.schedule().push(),
         })
     }
 }
@@ -82,6 +83,7 @@ pub(crate) struct Strike {
     pub from: EdgePlace,
     pub to: EdgePlace,
     pub damage: f32,
+    pub push: f32, // The way its owner faces
 }
 
 /// A hit that was found in this tick. The creatures are places in
@@ -92,6 +94,8 @@ pub(crate) struct Blow {
     pub on: usize,
     pub part: BodyPart,
     pub damage: f32,
+    /// To the right, before the weight of `on` divides it.
+    pub push: f32,
 }
 
 /// Every hit of a tick, with all creatures where they are after their own part of
@@ -116,6 +120,7 @@ pub(crate) fn find_blows(strikes: &[Option<Strike>], creatures: &[&Creature]) ->
                     on,
                     part,
                     damage: strike.damage,
+                    push: strike.push * attacker.facing.sign(),
                 });
             }
         }

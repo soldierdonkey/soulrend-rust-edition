@@ -4,6 +4,7 @@ use data::params::{AttributeParams, Params, PlayerParams, StatParams};
 use glam::Vec2;
 
 use super::*;
+use crate::balance::BalanceState;
 use crate::helper::direction::Direction;
 use crate::item::Item;
 use crate::movement::Walk;
@@ -209,6 +210,30 @@ fn a_move_keeps_its_weapon_and_drops_picks() {
     // And then there is nothing to strike with.
     tick(&mut player, strike);
     assert_eq!(player.creature.current_move, None);
+}
+
+/// As in a move: the pick is dropped, and a slot that changes meanwhile counts after.
+#[test]
+fn a_creature_off_its_balance_keeps_its_weapon_and_drops_picks() {
+    use SlotBinding::{Hotbar, Mouse};
+    for state in [
+        BalanceState::Stumbling { left: 3 },
+        BalanceState::Falling { left: 3 },
+    ] {
+        let mut player = armed_player();
+        player.creature.balance.state = state;
+        let pick = Actions {
+            pick: Some(5),
+            ..Actions::new()
+        };
+        tick(&mut player, pick);
+        assert_eq!(player.inventory.hotbar_selected, 0);
+        player.swap_slots((&Hotbar(0), &Mouse));
+        assert!(in_hand(&player).is_some());
+        player.creature.balance.state = BalanceState::Steady;
+        tick(&mut player, Actions::new());
+        assert_eq!(in_hand(&player), None);
+    }
 }
 
 #[test]

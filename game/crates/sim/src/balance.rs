@@ -137,8 +137,9 @@ impl Balance {
 
     /// The end of a tick: adds its pushes, those of `hits` and those that the creature
     /// gave itself or was parried with, and reads the state once
-    /// (docs/spec/combat.md#the-states).
-    pub fn settle(&mut self, hits: &[f32], own: &[f32], now: &Now) {
+    /// (docs/spec/combat.md#the-states). Gives whether a creature that still stands
+    /// was pushed in this tick, or has landed with a push.
+    pub fn settle(&mut self, hits: &[f32], own: &[f32], now: &Now) -> bool {
         let is_pushed = !hits.is_empty() || !own.is_empty();
         let in_flight = matches!(self.flight, Flight::Pushed { .. });
         // What the push would be without the hits that are judged now.
@@ -157,7 +158,7 @@ impl Balance {
 
         if now.out_of_hp && !self.is_falling() {
             self.fall(now.params);
-            return;
+            return false;
         }
         match &mut self.state {
             BalanceState::Falling { left } => {
@@ -169,7 +170,7 @@ impl Balance {
                         *self = Self::default();
                     }
                 }
-                return;
+                return false;
             }
             BalanceState::Stumbling { left } => *left = left.saturating_sub(1),
             BalanceState::Steady | BalanceState::Perturbed => {}
@@ -181,20 +182,20 @@ impl Balance {
             } else if !self.is_at_rest() {
                 self.flight = Flight::Unpushed;
             }
-            return;
+            return false;
         }
 
         let Stability { feet, step, .. } = now.body;
         let distance = now.body.carries(self.push).abs();
-        let has_landed = self.flight != Flight::None;
+        let is_judged = is_pushed || self.flight != Flight::None;
         self.flight = Flight::None;
-        if is_pushed || has_landed {
+        if is_judged {
             let limit = feet + step * now.reach;
             let is_stumbling = matches!(self.state, BalanceState::Stumbling { .. });
             let would_stumble = now.body.carries(without_hits).abs() > limit;
             if self.was_hit && (is_stumbling || distance > limit || would_stumble) {
                 self.fall(now.params);
-                return;
+                return false;
             }
             if !is_stumbling && distance > limit {
                 let left = now.move_left;
@@ -214,6 +215,7 @@ impl Balance {
         if self.is_at_rest() {
             *self = Self::default();
         }
+        is_judged
     }
 
     fn fall(&mut self, params: &Params) {

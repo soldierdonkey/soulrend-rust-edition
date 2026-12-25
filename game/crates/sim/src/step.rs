@@ -14,8 +14,9 @@ mod tests;
 /// How long one tick is, in seconds: 60 a second (docs/spec/main-loop.md#the-tick).
 pub const TICK_TIME: f32 = 1.0 / 60.0;
 
-/// One tick, in which each creature acts in turn, the player first, and then every
-/// strike hits what it met (docs/spec/combat.md#a-tick). `actions` are the player's.
+/// One tick, in which each creature acts in turn, the player first, then every strike
+/// hits what it met, and each creature keeps its balance or loses it
+/// (docs/spec/combat.md#a-tick). `actions` are the player's.
 /// It reads no clock and nothing random, so the same instance and actions always
 /// give the same result, with the same params.
 pub fn step(instance: &mut Instance, actions: &Actions, params: &Params) {
@@ -34,29 +35,32 @@ pub fn step(instance: &mut Instance, actions: &Actions, params: &Params) {
         creature.update(&scene.tiles, TICK_TIME, params);
     }
     *tick += 1;
-    hit(instance);
+    hit(instance, params);
 }
 
 /// All that the strikes of this tick meet is found before any of it is applied. So
 /// two creatures can hit each other, and their order doesn't matter.
-fn hit(instance: &mut Instance) {
+fn hit(instance: &mut Instance, params: &Params) {
     let creatures: Vec<&Creature> = instance.creatures().collect();
     let strikes: Vec<_> = creatures
         .iter()
         .map(|creature| creature.current_move.as_ref()?.strike())
         .collect();
     let blows = find_blows(&strikes, &creatures);
-    apply(instance, &blows);
+    apply(instance, &blows, params);
 }
 
-/// `blows` are all those of one tick.
-fn apply(instance: &mut Instance, blows: &[Blow]) {
+/// The end of a tick. `blows` are all of its hits.
+fn apply(instance: &mut Instance, blows: &[Blow], params: &Params) {
     for (i, creature) in instance.creatures_mut().enumerate() {
-        let on_it = blows.iter().filter(|blow| blow.on == i);
-        let damage = sum_in_order(on_it.map(|blow| blow.damage));
+        let on_it = || blows.iter().filter(|blow| blow.on == i);
         let is_player = i == 0;
         let least = if is_player { Player::LEAST_HP } else { 0.0 };
-        creature.lose_hp(damage, least);
+        creature.lose_hp(sum_in_order(on_it().map(|blow| blow.damage)), least);
+        let pushes: Vec<f32> = on_it().map(|blow| blow.push).collect();
+        // The player's `hp` never ends, so it falls by its pushes alone.
+        let out_of_hp = !is_player && creature.hp <= 0.0;
+        creature.settle(&pushes, out_of_hp, params);
 
         if let Some(current) = &mut creature.current_move {
             let tick = current.tick;
@@ -67,5 +71,8 @@ fn apply(instance: &mut Instance, blows: &[Blow]) {
                 tick,
             }));
         }
+    }
+    for dummy in &mut instance.dummies {
+        dummy.recover();
     }
 }

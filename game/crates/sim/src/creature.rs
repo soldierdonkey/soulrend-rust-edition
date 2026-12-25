@@ -1,10 +1,12 @@
 use data::assets;
 use data::items::{HeldWeapon, WeaponType};
+use data::kinematics::KinematicsRegistryData;
 use data::moves::MovesetRegistryData;
 use data::params::Params;
 use glam::Vec2;
 use serde::Deserialize;
 
+use crate::balance::{Balance, BalanceState, Now, Stability};
 use crate::combat::{CurrentMove, EdgePlace, asked_for};
 use crate::helper::direction::Direction;
 use crate::kinematics::{Drawn, Facing, KinematicsData, parts};
@@ -26,6 +28,7 @@ pub struct Creature {
     pub kinematics: KinematicsData,
     pub facing: Facing,
     pub current_move: Option<CurrentMove>,
+    pub balance: Balance,
 }
 
 impl Creature {
@@ -47,6 +50,7 @@ impl Creature {
             kinematics,
             facing: Facing::Right,
             current_move: None,
+            balance: Balance::default(),
         }
     }
 
@@ -66,19 +70,17 @@ impl Creature {
     }
 
     /// One step, by its `actions`: starts a move or goes on with one, moves the
-    /// creature, turns it the way it is asked to go, takes it on towards its pose,
-    /// puts its limbs there, and notes where a strike has its weapon.
+    /// creature by its walk and by its push, turns it the way it is asked to go, takes
+    /// it on towards its pose, puts its limbs there, and notes where a strike has its
+    /// weapon. One that has lost its balance does nothing that it is asked for.
     pub fn update(&mut self, scene_map: &SceneMap, dt: f32, params: &Params) {
-        self.next_move();
-        let walk = match &self.current_move {
-            Some(current) => Walk::InMove(current.schedule().walk(current.tick)),
-            None => Walk::Free(match duck_of(&self.movement, &self.actions) {
-                Some(_) => params.movement.duck_walk,
-                None => 1.0,
-            }),
-        };
-        self.movement
-            .update(&self.actions, scene_map, dt, &params.movement, walk, 0.0);
+        if self.balance.can_act() {
+            self.next_move();
+        } else {
+            // Only now, so that what it hit in its last tick still showed.
+            self.current_move = None;
+        }
+        self.go(scene_map, dt, params);
         match &self.current_move {
             Some(current) => {
                 if let Some((pose, ticks)) = current.schedule().next_pose(current.tick) {
@@ -86,7 +88,9 @@ impl Creature {
                 }
             }
             None => {
-                self.turn();
+                if self.balance.can_act() {
+                    self.turn();
+                }
                 // Asked again, since the step can leave the ground or land.
                 let pose = self.rest_pose();
                 self.kinematics.pose.aim(pose, params.poses.blend);
@@ -94,14 +98,99 @@ impl Creature {
         }
         self.kinematics.pose.step();
         // In the air there is no ground to walk along.
-        let velocity = if self.movement.is_grounded {
-            self.movement.velocity.x
-        } else {
-            0.0
-        };
+        let mut velocity = 0.0;
+        if self.movement.is_grounded {
+            velocity = self.movement.velocity.x;
+            if !self.balance.can_act() {
+                // As many steps as it needs, where one step would have caught it.
+                velocity += self.balance.push;
+            }
+        }
         self.kinematics
             .update(velocity, self.movement.size.y, self.facing, dt);
         self.sweep();
+    }
+
+    /// Moves it by its walk and its push, and shows the push in its body.
+    fn go(&mut self, scene_map: &SceneMap, dt: f32, params: &Params) {
+        let walk = match &self.current_move {
+            _ if !self.balance.can_act() => Walk::InMove(0.0),
+            Some(current) => Walk::InMove(current.schedule().walk(current.tick)),
+            None => Walk::Free(match duck_of(&self.movement, &self.actions) {
+                Some(_) => params.movement.duck_walk,
+                None => 1.0,
+            }),
+        };
+        let push = self.balance.push;
+        // Only for one that is pushed, since it looks up every part of the body.
+        let body = (push != 0.0).then(|| Stability::of(self, params.movement.gravity));
+        let on_ground = self.movement.is_grounded;
+        let speed = body.map_or(0.0, |body| self.balance.slide(&body, on_ground, dt));
+        let movement = &mut self.movement;
+        let wall = movement.update(&self.actions, scene_map, dt, &params.movement, walk, speed);
+        let pushed_into_it = match wall {
+            Some(Direction::Right) => push > 0.0,
+            Some(Direction::Left) => push < 0.0,
+            _ => false,
+        };
+        if pushed_into_it {
+            self.balance.stop_at_wall(push, params);
+            if self.balance.is_falling() {
+                // At once, so it neither strikes nor parries in this tick.
+                self.current_move = None;
+            }
+        }
+
+        let push = self.balance.push;
+        let most = body.map_or(0.0, |body| body.most_caught());
+        self.kinematics.flinch = params.balance.flinch * push.clamp(-most, most);
+        let legs = &mut self.kinematics.leg_set;
+        if pushed_into_it || !self.movement.is_grounded {
+            legs.stop_catching(params.balance.step);
+        }
+        legs.follow_push(body.map_or(0.0, |body| body.carries(push)));
+    }
+
+    /// The end of a tick: takes its pushes, as a move's file gives them and positive to
+    /// the right, and keeps its balance or loses it.
+    pub(crate) fn settle(&mut self, pushes: &[f32], out_of_hp: bool, params: &Params) {
+        if pushes.is_empty() && !out_of_hp && self.balance == Balance::default() {
+            return;
+        }
+        let body = Stability::of(self, params.movement.gravity);
+        let hits: Vec<f32> = pushes.iter().map(|push| push / body.weight).collect();
+        let (reach, move_left) = match &self.current_move {
+            Some(current) => {
+                let schedule = current.schedule();
+                let left = schedule.end().saturating_sub(current.tick);
+                (schedule.reach(current.tick), left)
+            }
+            None => (1.0, 0),
+        };
+        let now = Now {
+            body,
+            is_grounded: self.movement.is_grounded,
+            reach,
+            move_left,
+            out_of_hp,
+            params,
+        };
+        let is_judged = self.balance.settle(&hits, &[], &now);
+
+        let legs = &mut self.kinematics.leg_set;
+        let ticks = params.balance.step;
+        let catches = match self.balance.state {
+            BalanceState::Perturbed => is_judged,
+            // Only a step that is under way goes on, to the new place.
+            BalanceState::Steady => is_judged && legs.footing.is_some(),
+            BalanceState::Stumbling { .. } | BalanceState::Falling { .. } => {
+                legs.stop_catching(ticks);
+                false
+            }
+        };
+        if catches {
+            legs.catch(body.carries(self.balance.push), ticks);
+        }
     }
 
     /// Notes where its weapon's edge is, in a tick in which a strike needs it.
@@ -143,6 +232,11 @@ impl Creature {
         current.is_some_and(|current| !current.is_over())
     }
 
+    /// Whether it does what it is asked for in the next tick.
+    pub fn can_act(&self) -> bool {
+        !self.is_in_a_move() && self.balance.can_act()
+    }
+
     /// The start of a tick: the next tick of the move it is in, or the first of
     /// the one it is asked for.
     fn next_move(&mut self) {
@@ -176,10 +270,18 @@ impl Creature {
         Some((weapon, moveset))
     }
 
-    /// The pose for when it is in no move: the duck, or the stance of the weapon in
-    /// its hand. `None` lets the arms hang.
+    /// The pose for when it is in no move: that of the balance it has lost, the duck, or
+    /// the stance of the weapon in its hand. `None` lets the arms hang.
     fn rest_pose(&self) -> Option<&'static str> {
-        duck_of(&self.movement, &self.actions).or_else(|| {
+        let body = body_of(&self.movement);
+        let pose = match self.balance.state {
+            BalanceState::Steady | BalanceState::Perturbed => {
+                duck_of(&self.movement, &self.actions)
+            }
+            BalanceState::Stumbling { .. } => body.stumble.as_deref(),
+            BalanceState::Falling { .. } => body.get_up.as_deref(),
+        };
+        pose.or_else(|| {
             let (_, moveset) = self.weapon_and_moveset()?;
             moveset.stance.as_deref()
         })
@@ -229,10 +331,12 @@ fn duck_of(movement: &Movement, actions: &Actions) -> Option<&'static str> {
     if !movement.is_grounded || actions.vertical != Direction::Down {
         return None;
     }
+    body_of(movement).duck.as_deref()
+}
+
+fn body_of(movement: &Movement) -> &'static KinematicsRegistryData {
     let key = &movement.kinematics_id;
-    let body =
-        assets::kinematics::get(key).unwrap_or_else(|| data::global_panic!(data kinematics key));
-    body.duck.as_deref()
+    assets::kinematics::get(key).unwrap_or_else(|| data::global_panic!(data kinematics key))
 }
 
 #[cfg(test)]

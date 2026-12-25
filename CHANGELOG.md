@@ -4,6 +4,7 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
+- combat: a hit pushes a dummy back. It leans away and steps to catch itself, and it falls beside a wall or when its `hp` runs out. A fallen one stays down for a second, and has full `hp` again if it had none.
 - combat: the player holds the axe up, ready to swing, where it pointed straight ahead.
 - combat: the left mouse button swings the axe overhead. The player slows down, and can't turn or jump until the swing ends. It takes `hp` from a dummy that it hits.
 - debug-tools: Comma also shows each creature's `hp`, the area a swing has covered and the part it hit.

@@ -11,11 +11,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 Those settled on 2026-12-25, before the work began, are rows in [decisions](../decisions.md#decisions), from Parries to Duck. Their details are in [combat](../spec/combat.md), [kinematics](../spec/kinematics.md#poses) and [items](../spec/items.md#the-weapon-in-hand). Change them there.
 
-An answer given while this todo is worked on goes in this table first. It moves to [decisions](../decisions.md#decisions) in the commit that builds it.
-
-| Topic | Decision |
-| --- | --- |
-| How long a stumble lasts | Until the creature has caught itself, and at least until the move it ended would have been over ([the states](../spec/combat.md#the-states)) |
+An answer given while this todo is worked on goes in a table here first. It moves to [decisions](../decisions.md#decisions) in the commit that builds it. None is waiting now.
 
 ## Design
 

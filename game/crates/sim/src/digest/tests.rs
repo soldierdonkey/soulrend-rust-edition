@@ -5,6 +5,7 @@ use data::params::Params;
 use glam::vec2;
 
 use super::*;
+use crate::balance::{BalanceState, Flight};
 use crate::combat::{CurrentMove, EdgePlace, Hit};
 use crate::dummy::{Dummy, DummyStart};
 use crate::helper::direction::Direction;
@@ -62,7 +63,7 @@ fn equal_runs_have_equal_digests() {
 #[test]
 fn any_change_to_the_state_changes_the_digest() {
     type Change = fn(&mut Instance);
-    let changes: [(&str, Change); 14] = [
+    let changes: [(&str, Change); 21] = [
         ("position", |i| {
             let x = &mut i.player.creature.movement.position.x;
             *x = x.next_up();
@@ -105,6 +106,23 @@ fn any_change_to_the_state_changes_the_digest() {
                 tick: 3,
             });
             i.player.creature.current_move = Some(current);
+        }),
+        ("a push", |i| i.player.creature.balance.push = 0.5),
+        ("a state of balance", |i| {
+            i.player.creature.balance.state = BalanceState::Falling { left: 3 };
+        }),
+        ("how long it lasts", |i| {
+            i.player.creature.balance.state = BalanceState::Falling { left: 4 };
+        }),
+        ("that a push was a hit", |i| {
+            i.player.creature.balance.was_hit = true;
+        }),
+        ("a push in the air", |i| {
+            i.player.creature.balance.flight = Flight::Pushed { without_hits: 0.0 };
+        }),
+        ("a flinch", |i| i.player.creature.kinematics.flinch = 0.1),
+        ("a catching step", |i| {
+            i.player.creature.kinematics.leg_set.catch(0.5, 6);
         }),
         ("a dummy's position", |i| {
             let x = &mut i.dummies[0].creature.movement.position.x;

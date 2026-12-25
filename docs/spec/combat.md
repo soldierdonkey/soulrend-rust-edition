@@ -4,7 +4,7 @@
 
 Creatures fight with moves, which are data files. Where the weapon goes, the rules of a parry and one number for balance decide what comes of a move.
 
-So far there is a dummy to fight, and the axe's overhead swing, which takes its `hp` and nothing more. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
+So far there is a dummy to fight, and the axe's overhead swing, which takes its `hp` and pushes it off its balance. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
 
 ## Decisions
 
@@ -17,6 +17,7 @@ So far there is a dummy to fight, and the axe's overhead swing, which takes its 
 - The Getting up row in [decisions](../decisions.md#decisions).
 - The Hits on a fallen creature row in [decisions](../decisions.md#decisions).
 - The Creature weight row in [decisions](../decisions.md#decisions).
+- The Length of a stumble row in [decisions](../decisions.md#decisions).
 - The Moving during a move row in [decisions](../decisions.md#decisions).
 - The Flight during a move row in [decisions](../decisions.md#decisions).
 - The Fight buttons row in [decisions](../decisions.md#decisions).
@@ -41,11 +42,11 @@ In `sim`:
 | | The weapon it holds |
 | | Its [pose](kinematics.md#poses) |
 | | The move it is in (`CurrentMove`): its key, its tick, the `weight_index` of the weapon it began with, and what became of its strike: where the weapon's edge has been (`swept`), and each [hit](#hits) (`hits`): the creature, the part and the move's tick. **(planned)** Which rule of a parry failed |
-| | **(planned)** Its [`push`](#push), its [state of balance](#the-states), and what that state needs to know of its last pushes |
+| | Its balance (`Balance`): its [`push`](#push), its [state](#the-states), and what that state needs to know of its last pushes: whether one of them was a hit (`was_hit`), and in the air whether any came since it left the ground, and what the push would be without the hits among them (`Flight`) |
 | | **(planned)** The points of its body in a [fall](#falls) |
 | The player only (`Player`) | The inventory and the picked slot |
 | | That `hp` stops at 1 |
-| The dummy only (`Dummy`) | **(planned)** The rule that makes its `Actions`, and that it gets up with full `hp` |
+| The dummy only (`Dummy`) | That it gets up with full `hp`. **(planned)** The rule that makes its `Actions` |
 
 An `Instance` holds its creatures in a fixed order, the player first: `player`, then `dummies`. `Instance::creatures` gives them all, and a place in that order stands for one creature. All of this is plain data in them, so `Instance`'s comparison, [the digest](headless-render.md#the-digest) and [replays](debug-tools.md#replays) cover it.
 
@@ -55,25 +56,21 @@ Two creatures can hit each other only in the same world and scene, and none hits
 
 ### The hitbox leads
 
-**(planned)** ([todo](../todo/general-first-fight.md), steps 2 to 12). The hitbox stays in charge of where a creature is. Walking, jumping and [tile collision](movement.md#collision) work as without combat, and a pose never moves or resizes the hitbox. A [push](#push) moves it, and in a [fall](#falls) it follows the body. Physics never drives a creature on its feet.
+The hitbox is in charge of where a creature is. Walking, jumping and [tile collision](movement.md#collision) work as without combat, and a pose never moves or resizes the hitbox. A [push](#push) moves it. Physics never drives a creature on its feet. **(planned)** In a [fall](#falls) the hitbox follows the body ([todo](../todo/general-first-fight.md), step 12).
 
 ### A tick
 
 Each tick goes in this order:
 
-1. Each creature in turn, the player first, takes its `Actions`, starts a move or goes on with one, moves by its walk, and is posed.
+1. Each creature in turn, the player first, takes its `Actions`, starts a move or goes on with one, moves by its walk and its push, and is posed. One that meets a [wall](#push) too fast falls here.
 2. Every strike in its `active` phase is swept against every other creature, all of them where step 1 left them. A strike that meets one is a [hit](#hits).
-3. All hits are applied together: they take `hp`.
+3. All hits are applied together: first they take `hp`, then they add to `push`. Then each creature's [state](#the-states) is read once, from its `push` and from what pushed it.
 
-So two swings can land in the same tick, and the order of the creatures never matters. What several hits take from one creature is added up from the smallest to the largest, since sums in another order can round differently.
+So two swings can land in the same tick, and the order of the creatures never matters. What several hits take from one creature, and how they push it, is added up from the smallest to the largest, since sums in another order can round differently.
 
-**(planned)** ([todo](../todo/general-first-fight.md), steps 7, 8 and 11). The same three parts will also have:
+A push given in one tick first moves the creature in the next, and first shows then.
 
-1. Each creature moves by its push too. One that meets a [wall](#push) too fast falls here.
-2. A strike that meets a creature can be [parried](#parries).
-3. Parries and misses are applied with the hits: first `hp`, then `push`, whose sums are added up as damage is. Then each creature's [state](#the-states) is read once, from its `push` and from what pushed it.
-
-A push given in one tick first moves the creature in the next.
+**(planned)** ([todo](../todo/general-first-fight.md), steps 8 and 11). In the second part, a strike that meets a creature can be [parried](#parries). In the third, parries and misses are applied with the hits.
 
 ### Moves
 
@@ -85,8 +82,8 @@ A move is a RON file. Every field is needed:
 | `damage` | The `hp` that a [hit](#hits) takes, for a `weight_index` of 1. At 0 it takes none |
 | `startup`, `active`, `recovery` | How long each phase is, in ticks. `active` is never 0, nor is a strike's `startup`: in its first tick a move can still turn the creature, and the weapon would sweep from the other side of its body |
 | `walk` | How much of the walk speed is left in each phase, from 0 to 1, such as `(0.4, 0.0, 0.2)` ([moving during a move](#moving-during-a-move)) |
-| `push` | How hard it pushes, for a `weight_index` of 1: a strike, the creature it hits; a parry, the attacker ([push](#push)). **(planned)** Nothing is pushed yet |
-| `reach` | How much of a [step](#the-states) can catch the owner in each phase, from 0 to 1. **(planned)** Nothing reads it yet |
+| `push` | How hard it pushes, for a `weight_index` of 1: a strike, the creature it hits; a parry, the attacker ([push](#push)) |
+| `reach` | How much of a [step](#the-states) can catch the owner in each phase, from 0 to 1 |
 | `poses` | Key [poses](kinematics.md#poses), each a `tick` and the `pose` that the body is in at the end of it, in the order of their ticks |
 
 The weapon turns the short way round from one key pose to the next, so two in a row are less than half a turn apart. [The check](data.md#the-check) finds what doesn't fit.
@@ -107,10 +104,11 @@ How a move goes:
 - **Rounding.** What is scaled and rounded, a half up, is the last tick of each phase, not the phase's length, so a key pose on that tick stays on it. A phase that isn't 0 lasts at least one tick, and a key pose stays in its phase. If two key poses come to one tick, the later one counts.
 - **From one key pose to the next** the body [blends](kinematics.md#poses) for the ticks between them, and from wherever it is to the first. After the last it holds that pose.
 - **Facing** is locked from the first tick to the last, so the body never flips in mid-swing. A held A or D still turns it in the first.
-- **It can't be cancelled.** A press during a move is dropped, and so is picking another hotbar slot. **(planned)** In a stumble or a fall every press is dropped too. A key still held counts again once the move is over: a held W then jumps.
+- **It can't be cancelled.** A press during a move is dropped, and so is picking another hotbar slot. In a stumble or a fall every press is dropped too. A key still held counts again once the move, the stumble or the fall is over: a held W then jumps.
 - **Several presses in one tick:** picking a slot comes first. Then a parry goes before a strike, and either goes before a jump. A press that starts nothing stops nothing: a parry with a weapon that has none lets a strike start, and a jump.
 - **The weapon** stays the one the move began with, even if the inventory changes under it.
-- **It ends** with its last tick. In the next one another can start. If none does, the body goes to the pose it has without a move, in `poses.blend` ticks: [the duck](kinematics.md#the-duck) if S is held, or [the stance](kinematics.md#poses) of its weapon. The axe's last key pose is its stance, so nothing moves then. **(planned)** A stumble or a fall ends it too.
+- **It ends** with its last tick. In the next one another can start. If none does, the body goes to the pose it has without a move, in `poses.blend` ticks: [the duck](kinematics.md#the-duck) if S is held, or [the stance](kinematics.md#poses) of its weapon. The axe's last key pose is its stance, so nothing moves then.
+- **A stumble or a fall ends it too.** It goes as the next tick begins, so what it hit in its last tick still shows. Only a fall at a [wall](#push) ends it at once.
 - **With no weapon,** or a weapon with no moveset, nothing starts.
 - **A moveset's** `strikes` and `parries` are lists, so that there can be more later. For now the first of each is used.
 
@@ -134,8 +132,8 @@ In each tick of the `active` phase, the weapon's [edge](items.md#model) sweeps t
 - **Which part.** The one met earliest along the sweep. If several are met at once, it is the one drawn last. Parts met within a thousandth of a tick are met at once, so that rounding doesn't choose between a hand and the arm that it is flush with.
 - **Once.** A swing hits each creature at most once.
 - **Tiles** don't stop a weapon.
-- **What it does.** A hit takes `hp`: the move's `damage` times the weapon's `weight_index`. **(planned)** ([todo](../todo/general-first-fight.md), step 7) It adds to the target's [`push`](#push), the way the attacker faces.
-- **At 0 `hp`.** `hp` never goes below 0. The player's stops at 1. A creature at 0 stands on, and can still be hit. **(planned)** A dummy at 0 falls, however small the push, and has full `hp` when it gets up.
+- **What it does.** A hit takes `hp`: the move's `damage` times the weapon's `weight_index`. It adds to the target's [`push`](#push), the way the attacker faces.
+- **At 0 `hp`.** `hp` never goes below 0. The player's stops at 1. A dummy at 0 falls, however small the push, and has full `hp` when it gets up. It can still be hit meanwhile. One that fell with `hp` left keeps what it has.
 - **A miss** **(planned)** ([todo](../todo/general-first-fight.md), step 8) is a strike whose `active` phase ends with nothing hit and nothing parried. Its `own_push` is then added to its owner's `push`: a positive one goes the way the owner faces.
 
 ### Parries
@@ -154,20 +152,22 @@ The attacker takes the parry's `push`, the way the defender faces, and [the stat
 
 ### Push
 
-**(planned)** ([todo](../todo/general-first-fight.md), steps 7 and 8). In a side view, balance is one number for each creature. It counts what hits and swings add, and never walking or jumping, so moving about costs nothing.
+In a side view, balance is one number for each creature. It counts what hits and swings add, and never walking or jumping, so moving about costs nothing.
 
-- **`push`** is in blocks per second, positive to the right. A hit, a parry or a miss adds the number in the move's file divided by the weight of the creature that takes it.
+- **`push`** is in blocks per second, positive to the right. A hit adds the number in the move's file, times the weapon's `weight_index`, divided by the weight of the creature that takes it. **(planned)** So does a parry or a miss. It is never more than 60, at which a creature moves a block in a tick, so that it can't pass through a tile.
 - **Weight** is the sum of the weights of the torso, the head, and every segment and joint. What the creature holds or wears doesn't count. The player's is 65.
 - **It dies away** on the ground, as `e^(-ωt)`. `ω` is `√(gravity / h)`, and `h` is how high the hips are above the ground when the body stands, from its files. A pose doesn't change `h`. Below 0.01 blocks per second `push` becomes 0, so a creature comes fully to rest.
-- **How far it carries the creature** on the ground is `push / ω` in all. Each tick there moves it by the `push` before the tick less the `push` after it, divided by `ω`, so the ticks add up to exactly that. The player's `h` is 0.8 blocks and its `ω` 5.24 per second, so a push of 2 carries it 0.38 blocks.
-- **In the air** it doesn't die away, since there are no feet to brake it. Each tick moves the creature by `push` times the tick's length.
+- **How far it carries the creature** on the ground is `push / ω` in all. Each tick there moves it by the `push` before the tick less the `push` after it, divided by `ω`, so the ticks add up to exactly that. The player's `h` is 0.8 blocks and its `ω` 5.24 per second, so a push of 2 carries it 0.38 blocks. A hit of the axe is one of 3.9, and carries it 0.75.
+- **In the air** it doesn't die away, since there are no feet to brake it. Each tick moves the creature by `push` times the tick's length. So the axe's hit carries a creature about 4 blocks if it comes at the start of a jump.
+- **Whether it is on the ground** is read as the tick begins, as for the walk. So in the tick that it jumps or goes off a ledge the push still dies away, and in the tick that it lands it doesn't yet.
 - **With the walk.** It is kept apart from the walk's velocity, which a held key sets at once. The hitbox moves by the two together, in one move on x, so [collision](movement.md#collision) sees their sum.
-- **At a wall,** whichever of the two leads into the wall becomes 0, and the other stays. If `push` leads into it and is `balance.wall_speed` or more, the creature falls, whatever pushed it, a parry included. The walk's speed doesn't count. It falls at once, in the first part of [the tick](#a-tick), and its move ends there: it neither sweeps a strike nor parries in that tick, and the strike it broke off isn't a [miss](#hits).
+- **At a wall,** whichever of the two leads into the wall becomes 0, and the other stays. If `push` leads into it and is `balance.wall_speed` or more, the creature falls, whatever pushed it, a parry included. The walk's speed doesn't count. What is compared is the push as the tick began, before it dies away in it. It falls at once, in the first part of [the tick](#a-tick), and its move ends there: it neither sweeps a strike nor parries in that tick, and the strike it broke off isn't a [miss](#hits).
 - **Off a ledge.** A push carries a creature over an edge as a walk does. Creatures still don't push each other.
+- **How it looks** is in [kinematics](kinematics.md#under-a-push): the body leans, and the feet step.
 
 ### The states
 
-**(planned)** ([todo](../todo/general-first-fight.md), steps 7 and 8).
+So far only hits push, so nothing in play makes a `Stumbling` yet. **(planned)** Misses and parries do ([todo](../todo/general-first-fight.md), steps 8 and 11).
 
 ```mermaid
 stateDiagram-v2
@@ -192,10 +192,10 @@ The state follows from how far the push would still carry the creature on the gr
 
 | State | `d` | For the player | What happens |
 | --- | --- | --- | --- |
-| `Steady` | Within the feet | Up to 0.369 blocks, a push of 1.9 | The torso and arms flinch. It can do everything, and a move goes on |
+| `Steady` | Within the feet | Up to 0.369 blocks, a push of 1.9 | It flinches. It can do everything, and a move goes on |
 | `Perturbed` | Within a step | Up to 0.969 blocks, a push of 5.1 | One foot steps to catch it. It can do everything, and a move goes on |
-| `Stumbling` | Beyond a step, by its own swing or a parry | | Its move ends. It steps until it has caught itself. Its `Actions` are ignored, and its walk stops by `friction` |
-| `Falling` | Beyond a step, by a hit | | Its move ends, and it [falls](#falls). It can only [crawl](#getting-up) |
+| `Stumbling` | Beyond a step, by its own swing or a parry | | Its move ends. It steps until it has caught itself, in its body's pose `stumble`. Its `Actions` are ignored, and its walk stops by `friction` |
+| `Falling` | Beyond a step, by a hit | | Its move ends, and it [falls](#falls). Its `Actions` are ignored |
 
 - **It gets worse** only when a push is added, or on landing. A later phase with a shorter `reach` doesn't make a stumble by itself.
 - **It gets better** only once `d` is below `balance.leave` times the boundary, so a state doesn't flicker.
@@ -203,10 +203,12 @@ The state follows from how far the push would still carry the creature on the gr
 - **A hit on a `Stumbling` creature** makes it fall, however small it is and from whichever side. So a missed heavy swing is a real opening. By the sum alone, a hit from the front would cancel the push of the missed swing and steady the creature.
 - **A hit in the tick a stumble would begin** makes it fall too: if its own swing or a parry would have made it stumble without the hit, the hit doesn't cancel that.
 - **A stumble ends,** in a tick with no hit, once `d` is below `balance.leave` times the feet, but not before the move it ended would have been over.
-- **In the air** there are no feet to stand on: a push is added, and the state stays as it is. It is read on landing, and every push since the creature left the ground counts as that tick's. If there was none, what pushed it is every push of the last tick that had one. A wall and a dummy's `hp` at 0 don't wait for the landing.
+- **In the air** there are no feet to stand on: a push is added, and the state stays as it is. It is read on landing, where the creature is after its move, and every push since the creature left the ground counts as that tick's. If there was none, what pushed it is every push of the last tick that had one. So a hit in the tick that it leaves the ground waits for the landing, and one in the tick that it lands counts at once. A wall in the air that ends a push leaves nothing of it to judge. A wall and a dummy's `hp` at 0 don't wait for the landing.
 - **Walking, turning, jumping and landing** add no push, so they never leave `Steady`.
 
 ### Falls
+
+So far, `Falling` is a long stumble: the creature stays on its feet, folded up in its body's pose `get_up`, and can't act for `fall.wait` ticks. Only ticks that end on the ground count, and the tick of a fall at a wall is the first of them. A hit starts them again, and a wall doesn't. Then it is `Steady`, with no push.
 
 **(planned)** ([todo](../todo/general-first-fight.md), step 12). A `Falling` creature lets go of its pose until its body lies still. In between, the body is a small simulation of our own:
 
@@ -215,11 +217,9 @@ The state follows from how far the push would still carry the creature on the gr
 - **The start.** Every point starts with the creature's velocity, its walk and its push together, the new hit's included. The points of the part that was hit get that hit's push once more, so the body turns about it. A fall at a wall starts with the push the creature had when it reached the wall.
 - **The hitbox** follows the body. It keeps its size, tiles don't stop it, and [the movement step](movement.md#a-step) doesn't run. The camera follows it, as always.
 
-Until step 12 of the todo builds this, `Falling` is a long stumble: the creature stays on its feet and can't act for `fall.wait` ticks, and a hit starts them again.
-
 ### Getting up
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 12). Once the body has lain still for `fall.wait` ticks, the creature gets up if there is room: a place for the whole hitbox, on the ground where the body lies and clear of solid tiles. A get-up pose brings the body back, and the creature is `Steady`, with no push.
+**(planned)** ([todo](../todo/general-first-fight.md), step 12). Once the body has lain still for `fall.wait` ticks, the creature gets up if there is room: a place for the whole hitbox, on the ground where the body lies and clear of solid tiles. The body's pose `get_up` brings it back, and the creature is `Steady`, with no push.
 
 - **Without room** it stays down and crawls at `fall.crawl_speed`, and gets up as soon as there is room. The player crawls towards the held A or D, and turns that way. A creature with no input crawls towards the nearest place it can stand; if two are as near, the way it faces.
 - **With no room anywhere** it stays down.
@@ -237,17 +237,20 @@ It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played 
 
 - **`CurrentMove`** (`Creature::current_move`): the move, its `phase` in this tick, and whether it `is_over`. It is there from its first tick until the tick after its last begins, so whatever comes after the creatures' own part of a tick still sees it in its last one. `Creature::is_in_a_move` says whether it has ticks left.
 - **`Schedule`**: when each phase and key pose of a move comes with a weapon's weight, how much of the walk is left in a tick, and what a hit in it takes.
+- **`Balance`** (`Creature::balance`): the push and the state. `Creature::can_act` says whether a creature does what it is asked for in the next tick: it is in no move with ticks left, and neither stumbles nor lies.
+- **`Stability`**: what a body's files say about its balance: its weight, `ω`, its feet and its step.
 - **`EdgePlace`**: where a weapon's edge is on the map, and `way`, the places it goes through to another.
 - **Reads:** the `Actions` of every creature; the registries of moves, movesets, items and bodies ([data](data.md)); `SceneMap`; [the params](data.md#the-params-file).
 - **Writes:** the instance's creatures only, inside [`sim::step`](main-loop.md#the-tick).
-- **Moves the hitbox** through [movement](movement.md#collision). **(planned)** By a push too.
+- **Moves the hitbox** by a push, through [movement](movement.md#a-step), which moves it by the walk.
 - **Is given** where the posed parts are, by [kinematics](kinematics.md#drawing), and which stretch of the weapon is its edge, by [items](items.md#model).
+- **Gives** [kinematics](kinematics.md#under-a-push) how far a push leans the body, and when and where the feet step to catch it.
 - **Shown by** [the overlay](debug-tools.md#the-overlay) and [the state dump](headless-render.md#the-state-dump).
 - **Thread:** the main one, as everything else.
 
 ## Tunables
 
-The `balance` and `fall` values are **(planned)**: those in the file aren't used yet. `fall.crawl_speed` is chosen when the part that uses it is built.
+`fall.crawl_speed` is **(planned)**: it is chosen when the part that uses it is built.
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
@@ -262,8 +265,9 @@ The `balance` and `fall` values are **(planned)**: those in the file aren't used
 
 ## Edge cases
 
-- **A body with no legs** has no feet and no `h`. What balance does with it is unspecified.
-- **The file that names the get-up pose** is unspecified.
+- **A body with no legs** stands on its hitbox: its feet reach half the hitbox's width, its `h` is half the height, and it has no step.
+- **A `gravity` of 0 or less** has nothing to pull a body down to its feet: its `ω` is 0, a push never dies away, and any push is beyond a step.
+- **Pushes that cancel** in one tick, such as two hits from two sides, leave the creature `Steady`.
 - **A limb that crosses the place the edge has just left,** in the tick it moves, could be missed. A walk alone is too slow for that: it moves the player 0.12 blocks in a tick, and the player's thinnest part is 0.19 blocks thick. With a push on top, or a limb that swings, it can happen.
 - **A fallen body past the map's end** falls for ever, as a standing one does.
 - **A click on a screen open over play** is the screen's and never a strike, even if it closes the screen. So is one in the frame in which E closes the screen.

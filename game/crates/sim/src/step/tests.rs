@@ -5,6 +5,7 @@ use data::params::{MovementParams, Params};
 use glam::{Vec2, vec2};
 
 use super::*;
+use crate::balance::{Balance, Stability};
 use crate::combat::{CurrentMove, EdgePlace, Strike};
 use crate::dummy::{Dummy, DummyStart};
 use crate::helper::direction::Direction;
@@ -259,26 +260,31 @@ fn edge(x: f32, y: f32) -> EdgePlace {
     }
 }
 
-/// In one tick across all of `flat`, as high as the arms of whoever stands there.
+/// In one tick across all of `flat`, as high as the arms of whoever stands there. It
+/// pushes nobody.
 fn wide_strike(damage: f32) -> Option<Strike> {
+    pushing_strike(damage, 0.0)
+}
+
+fn pushing_strike(damage: f32, push: f32) -> Option<Strike> {
     Some(Strike {
         from: edge(0.0, 6.4),
         to: edge(20.0, 6.4),
         damage,
+        push,
     })
 }
 
-/// In a move of its own, for its hits to go in. No tick of it is asked for, so it
-/// needn't be registered.
+/// In a move of its own, for its hits to go in: the first tick of the axe's.
 fn in_a_move(creature: &mut Creature) {
-    creature.current_move = Some(CurrentMove::new("a:not registered", 1.0));
+    creature.current_move = Some(CurrentMove::new("soulrend:axe/overhead", 1.5));
 }
 
 /// The end of a tick in which the creatures strike like this, in their order.
 fn hit_with(instance: &mut Instance, strikes: &[Option<Strike>]) {
     let creatures: Vec<&Creature> = instance.creatures().collect();
     let blows = find_blows(strikes, &creatures);
-    apply(instance, &blows);
+    apply(instance, &blows, &Params::for_tests());
 }
 
 fn hps(instance: &Instance) -> Vec<f32> {
@@ -327,7 +333,145 @@ fn hp_stops_at_1_for_the_player_and_at_0_for_a_dummy() {
     assert_eq!(hps(&instance), [0.5, 0.0]);
 }
 
-/// Added up in another order, these three round to another sum.
+fn weight(creature: &Creature) -> f32 {
+    Stability::of(creature, 1.0).weight
+}
+
+/// Each takes it by its own weight, and is moved by it in the next tick and not
+/// before.
+#[test]
+fn a_hit_pushes_the_way_the_attacker_faces() {
+    assets::init();
+    let params = Params::for_tests();
+    for facing in [Facing::Right, Facing::Left] {
+        let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+        let mut lighter = with_a_dummy(vec2(12.0, 6.0), &params).dummies.remove(0);
+        lighter.creature.kinematics.arm_pairs.clear();
+        instance.dummies.push(lighter);
+        step(&mut instance, &Actions::new(), &params);
+        instance.player.creature.facing = facing;
+        let before = instance.dummies.clone();
+        hit_with(&mut instance, &[pushing_strike(1.0, 65.0), None, None]);
+        let pushes = [0, 1].map(|i| instance.dummies[i].creature.balance.push);
+        let weights = [0, 1].map(|i| weight(&instance.dummies[i].creature));
+        assert!(weights[1] < weights[0]);
+        for i in [0, 1] {
+            let expected = 65.0 / weights[i] * facing.sign();
+            assert!((pushes[i] - expected).abs() < 1e-5, "{pushes:?}");
+            let now = &instance.dummies[i].creature;
+            assert_eq!(now.movement, before[i].creature.movement);
+        }
+        assert_eq!(instance.player.creature.balance, Balance::default());
+        step(&mut instance, &Actions::new(), &params);
+        for i in [0, 1] {
+            let x = instance.dummies[i].creature.movement.position.x;
+            let moved = x - before[i].creature.movement.position.x;
+            assert!(moved * facing.sign() > 0.0, "{moved}");
+        }
+    }
+}
+
+/// Both hits still show in the tick that they land in, and no tick later. So hard a
+/// push makes a fall whatever the `reach` of a move.
+#[test]
+fn in_a_trade_both_fall_and_lose_their_moves_a_tick_later() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+    step(&mut instance, &Actions::new(), &params);
+    in_a_move(&mut instance.player.creature);
+    in_a_move(&mut instance.dummies[0].creature);
+    let strike = pushing_strike(1.0, 1000.0);
+    hit_with(&mut instance, &[strike, strike]);
+    assert!(instance.creatures().all(|one| one.balance.is_falling()));
+    assert_eq!(has_hit(&instance.player.creature), [1]);
+    assert_eq!(has_hit(&instance.dummies[0].creature), [0]);
+    step(&mut instance, &Actions::new(), &params);
+    assert!(instance.creatures().all(|one| one.current_move.is_none()));
+}
+
+/// It lies its whole wait, at 0, and then has all of it. The player has 1 left, and
+/// only falls if it is pushed.
+#[test]
+fn a_dummy_out_of_hp_falls_and_gets_up_with_all_of_it() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+    instance.dummies[0].creature.max_hp = 70.0;
+    step(&mut instance, &Actions::new(), &params);
+    let deadly = wide_strike(500.0);
+    hit_with(&mut instance, &[deadly, deadly]);
+    assert_eq!(hps(&instance), [1.0, 0.0]);
+    assert_eq!(instance.player.creature.balance, Balance::default());
+    for _ in 1..params.fall.wait {
+        step(&mut instance, &Actions::new(), &params);
+        assert!(instance.dummies[0].creature.balance.is_falling());
+        assert_eq!(hps(&instance), [1.0, 0.0]);
+    }
+    step(&mut instance, &Actions::new(), &params);
+    assert_eq!(hps(&instance), [1.0, 70.0]);
+    let dummy = &instance.dummies[0].creature;
+    assert_eq!(dummy.balance, Balance::default());
+}
+
+#[test]
+fn a_dummy_that_falls_with_hp_left_keeps_what_it_has() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+    step(&mut instance, &Actions::new(), &params);
+    hit_with(&mut instance, &[pushing_strike(30.0, 1000.0), None]);
+    assert!(instance.dummies[0].creature.balance.is_falling());
+    for _ in 0..params.fall.wait {
+        step(&mut instance, &Actions::new(), &params);
+    }
+    assert!(!instance.dummies[0].creature.balance.is_falling());
+    assert_eq!(hps(&instance), [100.0, 70.0]);
+}
+
+/// In every scene with a wall, a ledge or a roof, both ways, with an axe to swing at
+/// nothing.
+#[test]
+fn moving_about_never_costs_balance() {
+    assets::init();
+    let params = Params::for_tests();
+    let actions = |direction, vertical| Actions {
+        direction,
+        vertical,
+        ..Actions::new()
+    };
+    use Direction::{Down, Left, None as Still, Right, Up};
+    let script = [
+        (actions(Right, Still), 40),
+        (actions(Left, Still), 25),
+        (actions(Right, Up), 90),
+        (actions(Still, Still), 20),
+        (actions(Left, Down), 30),
+        (actions(Left, Up), 70),
+        (actions(Still, Down), 10),
+    ];
+    for scene in test_scenes::TEST_SCENES.iter() {
+        for strikes in [false, true] {
+            let mut instance = Instance::in_test_scene(scene, &params);
+            instance.dummies.clear();
+            for (held, ticks) in &script {
+                for tick in 0..*ticks {
+                    let asked = Actions {
+                        strike: strikes && tick % 9 == 0,
+                        ..held.clone()
+                    };
+                    step(&mut instance, &asked, &params);
+                    let player = &instance.player.creature;
+                    assert_eq!(player.balance, Balance::default(), "{}", scene.name);
+                    assert_eq!(player.kinematics.flinch, 0.0);
+                    assert_eq!(player.kinematics.leg_set.footing, None);
+                }
+            }
+        }
+    }
+}
+
+/// Added up in another order, these three round to another sum, of `hp` and of push.
 #[test]
 fn the_order_of_the_creatures_doesnt_matter() {
     assert_ne!((0.1_f32 + 3.3) + 30.7, (30.7_f32 + 3.3) + 0.1);
@@ -344,20 +488,20 @@ fn the_order_of_the_creatures_doesnt_matter() {
     ];
     let ends = orders.map(|order| {
         let mut instance = Instance::starting_in(test_scenes::get("flat"), &params);
-        let mut strikes = vec![wide_strike(12.3)];
+        let mut strikes = vec![pushing_strike(12.3, 200.0)];
         in_a_move(&mut instance.player.creature);
         for (name, x, damage) in order.map(|i| dummies[i]) {
             let mut dummy = with_a_dummy(vec2(x, 6.0), &params).dummies.remove(0);
             dummy.creature.name = name.to_string();
             in_a_move(&mut dummy.creature);
             instance.dummies.push(dummy);
-            strikes.push(wide_strike(damage));
+            strikes.push(pushing_strike(damage, damage));
         }
         hit_with(&mut instance, &strikes);
 
         // By name, since a place is another creature in each order.
         let creatures: Vec<&Creature> = instance.creatures().collect();
-        let mut ends: Vec<(String, u32, Vec<String>)> = creatures
+        let mut ends: Vec<(String, u32, String, Vec<String>)> = creatures
             .iter()
             .map(|creature| {
                 let hits = &creature.current_move.as_ref().unwrap().hits;
@@ -366,7 +510,9 @@ fn the_order_of_the_creatures_doesnt_matter() {
                     .map(|hit| format!("{} {:?}", creatures[hit.creature].name, hit.part))
                     .collect();
                 hits.sort();
-                (creature.name.clone(), creature.hp.to_bits(), hits)
+                // Its text tells any two numbers apart.
+                let balance = format!("{:?}", creature.balance);
+                (creature.name.clone(), creature.hp.to_bits(), balance, hits)
             })
             .collect();
         ends.sort();
@@ -375,7 +521,7 @@ fn the_order_of_the_creatures_doesnt_matter() {
     for end in &ends {
         assert_eq!(end, &ends[0]);
         // Each hit the three others.
-        assert!(end.iter().all(|(_, _, hits)| hits.len() == 3), "{end:?}");
+        assert!(end.iter().all(|(_, _, _, hits)| hits.len() == 3), "{end:?}");
     }
 }
 
@@ -441,7 +587,8 @@ fn in_the_way(facing: Facing, params: &Params) -> Vec2 {
 }
 
 /// One swing after another. Beside the dummy that is in the way there is one behind
-/// the player's back, and one in the same place in another scene.
+/// the player's back, and one in the same place in another scene. A hit pushes the
+/// dummy, so it is put back between the two.
 #[test]
 fn a_swing_hits_the_dummy_in_its_way_once() {
     assets::init();
@@ -457,11 +604,15 @@ fn a_swing_hits_the_dummy_in_its_way_once() {
             let mut dummy = with_a_dummy(start, &params).dummies.remove(0);
             dummy.creature.scene = scene;
             // Enough for two hits, whatever the axe does.
-            dummy.creature.hp = 3.0 * damage;
+            dummy.creature.hp = 3.0 * damage + 1.0;
             instance.dummies.push(dummy);
         }
-        let mut expected = 3.0 * damage;
+        let start = instance.dummies[0].clone();
+        let whole = start.creature.hp;
+        let mut expected = whole;
         for swing in 1..=2 {
+            instance.dummies[0] = start.clone();
+            instance.dummies[0].creature.hp = expected;
             let mut hits = 0;
             let mut asked = Actions {
                 strike: true,
@@ -479,7 +630,7 @@ fn a_swing_hits_the_dummy_in_its_way_once() {
                 expected -= new as f32 * damage;
                 let hp = hps(&instance);
                 assert_eq!(hp[1], expected, "{facing:?}, swing {swing}");
-                assert_eq!((hp[2], hp[3]), (3.0 * damage, 3.0 * damage));
+                assert_eq!((hp[2], hp[3]), (whole, whole));
             }
             assert_eq!(hits, 1, "{facing:?}, swing {swing}");
         }

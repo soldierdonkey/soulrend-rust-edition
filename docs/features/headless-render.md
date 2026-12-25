@@ -32,16 +32,16 @@ An asset that the instance needs and that is missing or broken is a panic in `si
 
 ```
 $ cargo run -q -- --headless --ticks 120 2>/dev/null
-(scene:"first_scene",tick:120,digest:"5893d46642b90fa6",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:120,digest:"af1b303432e86a43",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
 ```
 
 Walking right, with a line every 10 ticks:
 
 ```
 $ cargo run -q -- --headless --ticks 20 --every 10 --hold right 2>/dev/null
-(scene:"first_scene",tick:0,digest:"55923b7071c610b5",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
-(scene:"first_scene",tick:10,digest:"a8b2177fac200e2c",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
-(scene:"first_scene",tick:20,digest:"9fadbc26246fa1ed",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:0,digest:"1dd6a71252eec7da",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:10,digest:"8e1149b9756166f5",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:20,digest:"c27905b87d0846c2",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
 ```
 
 A picture of the player against a wall, to look at:
@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-25: the digests in the examples are new, since `Creature` has a `balance` ([combat](combat.md#changes)).
 - 2026-12-25: the digests in the examples are new, since `KinematicsData` and `LegSet` have new fields ([kinematics](kinematics.md#changes)).
 - 2026-12-25: two tests of the axe no longer break when the owner tunes it. The picture of a picked slot is compared wherever the axe reaches, and the dummy's `hp` with the damage in the files. Tried with a `length` of 0.5, 0.8, 0.9 and 1.0, the axe held higher and further out, a `damage` of 0 and 90 and a `weight_index` of 0.7.
 - 2026-12-25: a dump says how much `hp` each creature has, and what its strike has [hit](combat.md#changes). The digests are the same.

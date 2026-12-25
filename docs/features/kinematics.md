@@ -31,11 +31,11 @@ The drawing is in [rendering](rendering.md#files)'s `creature.rs`.
 
 `solve_limb` works out the angles of a limb's two segments from where its end should be ([bending a limb](../spec/kinematics.md#bending-a-limb)). It is a pure function: its caller passes the lengths, and stores the angles.
 
-`Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. Before that it asks `rest_pose` for the duck, by `duck_of`, or the stance of the weapon in hand, and gives it to `PoseBlend::aim`. It asks `duck_of` once before the step too, since a duck slows the walk. During a [move](combat.md#how-it-works) the key poses come from its `Schedule` instead. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms go through `ArmPair::hold`, which hangs those that the pose leaves out.
+`Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. Before that it asks `rest_pose` for the pose of a stumble or a fall, the duck, by `duck_of`, or the stance of the weapon in hand, and gives it to `PoseBlend::aim`. It asks `duck_of` once before the step too, since a duck slows the walk. During a [move](combat.md#how-it-works) the key poses come from its `Schedule` instead. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms go through `ArmPair::hold`, which hangs those that the pose leaves out.
 
 `KinematicsData::pose` is a `PoseBlend`. `aim` starts a change to another pose, and `step` moves it on by a tick. `now` is a `Pose` made of plain numbers. For each hand and foot it has a `share`: 0 leaves it to the walk or lets it hang, 1 puts it where the pose says, and `End::place` mixes the two. So a blend of two poses, or of a blend and a pose, is the average of their numbers, and a foot can go on walking under it. The pose is stored as if the creature faced right, and mirrored with `Facing::sign` where it is used.
 
-Under a [push](../spec/kinematics.md#under-a-push), `KinematicsData::flinch` is added to the pose's lean by `KinematicsData::lean`, which everything that leans reads. `LegSet::footing` is where the feet stand while they catch it. Its places are measured from where each foot would be without the push, and the body moves over them: `Footing::follow` takes what the body has moved from them in each tick, so a foot that has landed stays put on the map. `LegSet::update` adds the place to what the walk and the pose give. When the push is over the place is 0, and the `Footing` goes. Nothing sets either yet.
+Under a [push](../spec/kinematics.md#under-a-push), `KinematicsData::flinch` is added to the pose's lean by `KinematicsData::lean`, which everything that leans reads. `LegSet::footing` is where the feet stand while they catch it. Its places are measured from where each foot would be without the push, and the body moves over them: `Footing::follow` takes what the body has moved from them in each tick, so a foot that has landed stays put on the map. `LegSet::update` adds the place to what the walk and the pose give. When the push is over the place is 0, and the `Footing` goes. `Creature::go` and `Creature::settle` set both ([combat](combat.md#how-it-works)).
 
 `Creature::hold` puts a weapon in the front hand and turns the hand with it, between two updates too.
 
@@ -45,7 +45,7 @@ Under a [push](../spec/kinematics.md#under-a-push), `KinematicsData::flinch` is 
 
 ## Config / tunables
 
-The player's body, in `game/assets/soulrend/`. Weights have no effect yet, and how a limb's weight is split between its parts is a first guess.
+The player's body, in `game/assets/soulrend/`. Only the sum of the weights has an effect, on a [push](../spec/combat.md#push), and how a limb's weight is split between its parts is a first guess. The hips' height, the feet and the `stride` count for balance too.
 
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
@@ -145,6 +145,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-25: a body that is hit leans and steps ([combat](combat.md#changes)), and goes to the pose `soulrend:get_up` when it falls. The weights are used. With no hit nothing is drawn differently.
 - 2026-12-25: a body can lean and step under a [push](combat.md), and has the poses `soulrend:stumble` and `soulrend:get_up`. Nothing pushes one yet: headless pictures were the same before and after, and runs differ only in their digests.
 - 2026-12-25: the torso has a `weight`, the old body's 20, so the player weighs 65. Nothing uses a weight yet: headless runs and pictures were the same before and after.
 - 2026-12-25: each part that `Creature::parts` gives has a name, `Part::which`, so that a hit can say which one it met. Nothing is drawn differently.

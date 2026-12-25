@@ -1,10 +1,12 @@
 use data::assets;
 use data::items::HeldWeapon;
+use data::kinematics::KinematicsRegistryData;
 use data::moves::Phase;
 use data::params::Params;
 use glam::{Vec2, vec2};
 
 use super::*;
+use crate::balance::Flight;
 use crate::helper::approach::approach;
 use crate::kinematics::{Drawn, Limb, Part, Pose, WeaponInHand};
 use crate::player::Player;
@@ -946,4 +948,490 @@ fn standing_with_an_axe_is_in_its_stance_at_once() {
     creature.hold(Some(HeldWeapon::OneHand("test:iron_axe".to_string())));
     creature.stand();
     assert_eq!(creature.kinematics.pose.now, stance);
+}
+
+/// A tick that ends with these pushes on it, in blocks per second.
+fn pushed_tick(creature: &mut Creature, map: &SceneMap, actions: &Actions, pushes: &[f32]) {
+    let params = Params::for_tests();
+    let weight = Stability::of(creature, 1.0).weight;
+    let pushes: Vec<f32> = pushes.iter().map(|push| push * weight).collect();
+    run(creature, map, actions, 1);
+    creature.settle(&pushes, false, &params);
+}
+
+/// The push that carries a creature this far, to the right if it is more than 0.
+fn push_for(creature: &Creature, distance: f32) -> f32 {
+    distance * Stability::of(creature, Params::for_tests().movement.gravity).omega
+}
+
+/// On the ground of a test scene, with its corner at `x`.
+fn standing_in(name: &str, x: f32) -> (Creature, SceneMap) {
+    let (mut creature, _) = standing_creature();
+    let map = test_scenes::get(name).unwrap().map();
+    creature.movement.position = vec2(x, 4.0);
+    run(&mut creature, &map, &Actions::new(), 60);
+    assert!(creature.movement.is_grounded);
+    (creature, map)
+}
+
+/// How far a step reaches: between the feet and this a push makes one.
+fn a_step(creature: &Creature) -> f32 {
+    let body = Stability::of(creature, 1.0);
+    body.feet + body.step / 2.0
+}
+
+/// Both ways, facing the push and with the back to it.
+#[test]
+fn a_push_moves_a_standing_creature_and_leaves_nothing_behind() {
+    for facing in [Facing::Right, Facing::Left] {
+        for sign in [1.0, -1.0] {
+            let (mut creature, map) = standing_creature();
+            creature.facing = facing;
+            run(&mut creature, &map, &Actions::new(), 1);
+            let before = creature.clone();
+            let distance = a_step(&creature) * sign;
+            let push = push_for(&creature, distance);
+            pushed_tick(&mut creature, &map, &Actions::new(), &[push]);
+            assert_eq!(creature.balance.state, BalanceState::Perturbed);
+            // Nothing shows before the next tick.
+            let mut unpushed = creature.clone();
+            unpushed.balance = Balance::default();
+            unpushed.kinematics.leg_set.footing = None;
+            assert!(unpushed == before);
+
+            let mut flinch = f32::MAX;
+            for _ in 0..200 {
+                pushed_tick(&mut creature, &map, &Actions::new(), &[]);
+                // It leans the way it is pushed, and less and less.
+                let lean = creature.kinematics.flinch * sign;
+                assert!(lean >= 0.0 && lean <= flinch);
+                assert!(flinch < f32::MAX || lean > 0.0);
+                flinch = lean;
+            }
+            let moved = creature.movement.position.x - before.movement.position.x;
+            assert!((moved - distance).abs() < 1e-3, "{moved}, not {distance}");
+            creature.movement.position = before.movement.position;
+            assert!(creature == before);
+        }
+    }
+}
+
+/// The back foot of one that is hit from the front, and then the other. On the map,
+/// both are planted from where they land to the end.
+#[test]
+fn a_step_catches_a_push_and_its_feet_stay_where_they_land() {
+    let params = Params::for_tests();
+    let ticks = params.balance.step;
+    for (sign, first, other) in [(1.0, 1, 0), (-1.0, 0, 1)] {
+        let (mut creature, map) = standing_creature();
+        let on_the_map =
+            |creature: &Creature, leg| creature.movement.position + foot(creature, leg);
+        let start = [0, 1].map(|leg| on_the_map(&creature, leg));
+        let distance = a_step(&creature) * sign;
+        let push = push_for(&creature, distance);
+        pushed_tick(&mut creature, &map, &Actions::new(), &[push]);
+        let mut before = creature.clone();
+        for tick in 1..200 {
+            pushed_tick(&mut creature, &map, &Actions::new(), &[]);
+            for (leg, from, to) in [(first, 0, ticks), (other, ticks, 2 * ticks)] {
+                let now = on_the_map(&creature, leg);
+                let end = start[leg] + vec2(distance, 0.0);
+                if tick <= from {
+                    assert!(now.abs_diff_eq(start[leg], 1e-3), "{tick}: {now}");
+                } else if tick >= to {
+                    assert!(now.abs_diff_eq(end, 1e-3), "{tick}: {now}, not {end}");
+                } else {
+                    assert!(now.y < start[leg].y, "{tick}: it is in the air");
+                }
+                // Between two ticks it is between them.
+                let shown = Creature::between(&before, &creature, 0.5);
+                let halfway = on_the_map(&before, leg).midpoint(now);
+                assert!(on_the_map(&shown, leg).abs_diff_eq(halfway, 1e-3));
+            }
+            before = creature.clone();
+        }
+    }
+}
+
+/// Up to 0.97 blocks, all that a step can catch, no foot is out of the leg's reach.
+#[test]
+fn a_foot_that_catches_a_push_is_within_reach() {
+    for sign in [1.0, -1.0] {
+        let (mut creature, map) = standing_creature();
+        let body = Stability::of(&creature, 1.0);
+        let distance = (body.feet + body.step) * 0.99 * sign;
+        let push = push_for(&creature, distance);
+        pushed_tick(&mut creature, &map, &Actions::new(), &[push]);
+        assert_eq!(creature.balance.state, BalanceState::Perturbed);
+        for _ in 0..60 {
+            pushed_tick(&mut creature, &map, &Actions::new(), &[]);
+            for leg in 0..2 {
+                let limb = &creature.kinematics.leg_set.legs[leg];
+                let length = limb.upper.blueprint().length + limb.lower.blueprint().length;
+                assert!(foot(&creature, leg).length() < length - 0.01);
+            }
+        }
+    }
+}
+
+/// `step`'s ledge is a block high and starts at 10.
+#[test]
+fn a_push_carries_a_creature_off_a_ledge() {
+    let (mut creature, map) = standing_in("step", 9.4);
+    assert_eq!(creature.movement.position.y, 5.0);
+    let distance = -a_step(&creature);
+    let push = push_for(&creature, distance);
+    pushed_tick(&mut creature, &map, &Actions::new(), &[push]);
+    let mut in_the_air = 0;
+    for _ in 0..90 {
+        pushed_tick(&mut creature, &map, &Actions::new(), &[]);
+        if !creature.movement.is_grounded {
+            in_the_air += 1;
+            // It has no ground to brake on.
+            let push = creature.balance.push;
+            pushed_tick(&mut creature, &map, &Actions::new(), &[]);
+            assert!(creature.movement.is_grounded || creature.balance.push == push);
+        }
+    }
+    assert!(in_the_air > 3, "{in_the_air}");
+    assert_eq!(creature.movement.position.y, 6.0);
+    // Further than on level ground.
+    assert!(creature.movement.position.x < 9.4 + distance);
+    assert_eq!(creature.balance, Balance::default());
+    assert_feet_at_rest(&creature);
+}
+
+/// The wall's face is at 12, and in its mirror image at 8.
+#[test]
+fn a_wall_ends_a_slow_push_and_a_fast_one_makes_a_fall() {
+    let params = Params::for_tests();
+    for facing in [Facing::Right, Facing::Left] {
+        for sign in [1.0, -1.0] {
+            let mut map = test_scenes::get("wall").unwrap().map();
+            let mut at_the_wall = 11.0;
+            if sign < 0.0 {
+                map.tiles.iter_mut().for_each(|row| row.reverse());
+                at_the_wall = 8.0;
+            }
+            let (mut creature, _) = standing_creature();
+            creature.facing = facing;
+            creature.movement.position.x = at_the_wall - 0.2 * sign;
+            run(&mut creature, &map, &Actions::new(), 1);
+            let resting = creature.clone();
+
+            // It has this speed when it gets there, a little less than in the tick
+            // before.
+            let speed = params.balance.wall_speed;
+            for (at_it, falls) in [(speed * 0.6, false), (speed * 1.4, true)] {
+                let mut creature = resting.clone();
+                let push = at_it * sign + push_for(&creature, 0.2 * sign);
+                pushed_tick(&mut creature, &map, &Actions::new(), &[push]);
+                while creature.balance.push != 0.0 {
+                    pushed_tick(&mut creature, &map, &Actions::new(), &[]);
+                    let gone = creature.movement.position.x - resting.movement.position.x;
+                    assert!(gone * sign >= 0.0);
+                }
+                assert_eq!(creature.movement.position.x, at_the_wall);
+                assert_eq!(creature.balance.is_falling(), falls, "{at_it}");
+                assert_eq!(creature.kinematics.flinch, 0.0);
+                for _ in 0..120 {
+                    pushed_tick(&mut creature, &map, &Actions::new(), &[]);
+                }
+                creature.movement.position = resting.movement.position;
+                assert!(creature == resting);
+            }
+        }
+    }
+}
+
+/// In the middle of a swing, and in the tick of the wall itself.
+#[test]
+fn a_creature_that_falls_at_a_wall_doesnt_strike_in_that_tick() {
+    let (mut creature, map) = armed_creature(Facing::Right);
+    creature.movement.position.x = 11.0;
+    run(&mut creature, &map, &strike(), 1);
+    while creature.current_move.as_ref().unwrap().phase() != Phase::Active {
+        run(&mut creature, &map, &Actions::new(), 1);
+    }
+    let current = creature.current_move.as_ref().unwrap();
+    assert!(current.strike().is_some() && creature.is_in_a_move());
+    creature.balance.push = 10.0;
+    run(&mut creature, &map, &Actions::new(), 1);
+    assert_eq!(creature.current_move, None);
+    let left = Params::for_tests().fall.wait;
+    assert_eq!(creature.balance.state, BalanceState::Falling { left });
+}
+
+/// Whatever is held and pressed, on the ground, out of a walk.
+#[test]
+fn a_creature_off_its_balance_does_nothing_it_is_asked_for() {
+    let friction = Params::for_tests().movement.friction;
+    let body = assets_body();
+    let stumbling = BalanceState::Stumbling { left: 30 };
+    let falling = BalanceState::Falling { left: 30 };
+    for (state, pose) in [(stumbling, &body.stumble), (falling, &body.get_up)] {
+        for vertical in [Direction::Up, Direction::Down] {
+            let (mut creature, map) = armed_creature(Facing::Right);
+            run(&mut creature, &map, &walk(Direction::Right), 10);
+            let mut speed = creature.movement.velocity.x;
+            creature.balance.state = state;
+            let all = Actions {
+                jump: true,
+                dash: true,
+                strike: true,
+                parry: true,
+                ..actions(Direction::Left, vertical)
+            };
+            let mut ticks = 0;
+            while !creature.balance.can_act() {
+                pushed_tick(&mut creature, &map, &all, &[]);
+                ticks += 1;
+                assert_eq!(creature.current_move, None);
+                assert_eq!(creature.facing, Facing::Right);
+                assert!(creature.movement.is_grounded);
+                speed = approach(speed, 0.0, friction * DT);
+                assert_eq!(creature.movement.velocity.x, speed);
+                assert_eq!(&creature.kinematics.pose.to, pose);
+            }
+            assert_eq!(ticks, 30);
+            // What is still held or pressed counts again.
+            pushed_tick(&mut creature, &map, &all, &[]);
+            assert_eq!(move_tick(&creature), Some(1));
+            assert_eq!(creature.facing, Facing::Left);
+        }
+    }
+}
+
+fn assets_body() -> &'static KinematicsRegistryData {
+    assets::init();
+    assets::kinematics::get("soulrend:test").unwrap()
+}
+
+/// It has its own feet to walk with, and steps in place of sliding.
+#[test]
+fn a_creature_that_stumbles_walks_with_its_push() {
+    let (mut creature, map) = standing_creature();
+    creature.balance.push = 4.0;
+    creature.balance.state = BalanceState::Stumbling { left: 30 };
+    for _ in 0..5 {
+        run(&mut creature, &map, &Actions::new(), 1);
+    }
+    let legs = &creature.kinematics.leg_set;
+    assert_eq!(legs.pace, creature.balance.push);
+    assert!(legs.pace > 0.0 && legs.footing.is_none());
+
+    // One that catches itself goes on standing under it.
+    creature.balance.state = BalanceState::Perturbed;
+    for _ in 0..5 {
+        run(&mut creature, &map, &Actions::new(), 1);
+    }
+    assert_eq!(creature.kinematics.leg_set.pace, 0.0);
+}
+
+/// A push takes nothing from its walk, its jump or its turn.
+#[test]
+fn a_creature_that_catches_itself_does_what_it_is_asked_for() {
+    let walk_speed = Params::for_tests().movement.walk_speed;
+    let (mut creature, map) = armed_creature(Facing::Right);
+    let push = push_for(&creature, a_step(&creature));
+    pushed_tick(&mut creature, &map, &Actions::new(), &[push]);
+    let x = creature.movement.position.x;
+    pushed_tick(&mut creature, &map, &walk(Direction::Left), &[]);
+    assert_eq!(creature.balance.state, BalanceState::Perturbed);
+    assert_eq!(creature.movement.velocity.x, -walk_speed);
+    assert_eq!(creature.facing, Facing::Left);
+    let moved = creature.movement.position.x - x;
+    assert!(moved < 0.0 && moved > -walk_speed * DT, "{moved}");
+    let mut jumping = creature.clone();
+    let jump = actions(Direction::None, Direction::Up);
+    pushed_tick(&mut jumping, &map, &jump, &[]);
+    assert!(jumping.movement.velocity.y < 0.0);
+    pushed_tick(&mut creature, &map, &strike(), &[]);
+    assert_eq!(move_tick(&creature), Some(1));
+}
+
+/// Pushed in the air it leans, and its feet gather as in any jump. It is judged as it
+/// lands.
+#[test]
+fn a_push_in_a_jump_is_caught_on_the_ground() {
+    let (mut creature, map) = standing_creature();
+    let jump = actions(Direction::None, Direction::Up);
+    let push = push_for(&creature, a_step(&creature));
+    pushed_tick(&mut creature, &map, &jump, &[push]);
+    assert!(!creature.movement.is_grounded);
+    let start = creature.movement.position.x;
+    let mut ticks = 0;
+    loop {
+        pushed_tick(&mut creature, &map, &Actions::new(), &[]);
+        ticks += 1;
+        assert_eq!(creature.balance.push, push);
+        assert!(creature.kinematics.flinch > 0.0);
+        assert_feet_at_rest(&creature);
+        if creature.movement.is_grounded {
+            break;
+        }
+        assert_eq!(creature.balance.state, BalanceState::Steady);
+    }
+    assert_eq!(creature.balance.state, BalanceState::Perturbed);
+    let moved = creature.movement.position.x - start;
+    assert!((moved - ticks as f32 * push * DT).abs() < 1e-3, "{moved}");
+}
+
+/// It leans no further than for the largest push that a step can catch.
+#[test]
+fn a_flinch_has_a_limit() {
+    let params = Params::for_tests();
+    let (mut creature, map) = standing_creature();
+    let most = Stability::of(&creature, params.movement.gravity).most_caught();
+    for sign in [1.0, -1.0] {
+        creature.balance.push = 50.0 * sign;
+        run(&mut creature, &map, &Actions::new(), 1);
+        let expected = params.balance.flinch * most * sign;
+        assert!((creature.kinematics.flinch - expected).abs() < 1e-5);
+    }
+}
+
+/// The wall counts by the push as the tick began, and only one that leads into it.
+/// The body touches it at 11.
+#[test]
+fn a_wall_is_hit_by_the_push_that_leads_into_it() {
+    let speed = Params::for_tests().balance.wall_speed;
+    let (mut standing, map) = standing_in("wall", 11.0);
+    run(&mut standing, &map, &Actions::new(), 1);
+    for (push, falls) in [(speed - 0.01, false), (speed, true)] {
+        let mut creature = standing.clone();
+        creature.balance.push = push;
+        run(&mut creature, &map, &Actions::new(), 1);
+        assert_eq!(creature.balance.push, 0.0);
+        assert_eq!(creature.balance.is_falling(), falls, "{push}");
+    }
+    // Walking into it against a push, which goes on.
+    let mut creature = standing;
+    creature.balance.push = -speed * 2.0;
+    run(&mut creature, &map, &walk(Direction::Right), 1);
+    assert_eq!(creature.movement.position.x, 11.0);
+    assert!(creature.balance.push < -speed && !creature.balance.is_falling());
+}
+
+/// The most that either foot moves on the map in a tick.
+fn furthest_step(before: &Creature, after: &Creature) -> f32 {
+    let on_the_map = |creature: &Creature, leg| creature.movement.position + foot(creature, leg);
+    [0, 1]
+        .map(|leg| on_the_map(before, leg).distance(on_the_map(after, leg)))
+        .into_iter()
+        .fold(0.0, f32::max)
+}
+
+/// By a jump, by a wall and by a fall. The feet go home in steps, and don't jump there.
+#[test]
+fn a_step_is_called_off_and_the_feet_go_home() {
+    let params = Params::for_tests();
+    let jump = actions(Direction::None, Direction::Up);
+    for (x, held, hit) in [
+        (4.0, jump, &[][..]),
+        (10.7, Actions::new(), &[]),
+        (4.0, Actions::new(), &[5.0]),
+    ] {
+        let (mut creature, map) = standing_in("wall", x);
+        let push = push_for(&creature, a_step(&creature));
+        pushed_tick(&mut creature, &map, &Actions::new(), &[push]);
+        for _ in 0..3 {
+            pushed_tick(&mut creature, &map, &Actions::new(), &[]);
+        }
+        let is_out = |creature: &Creature| {
+            let footing = creature.kinematics.leg_set.footing;
+            footing.is_some_and(|footing| footing.to != 0.0)
+        };
+        assert!(is_out(&creature));
+        pushed_tick(&mut creature, &map, &held, hit);
+        let mut ticks = 1;
+        while is_out(&creature) {
+            let before = creature.clone();
+            pushed_tick(&mut creature, &map, &Actions::new(), &[]);
+            assert!(furthest_step(&before, &creature) < 0.2);
+            ticks += 1;
+            // Before the push is over by itself.
+            assert!(ticks < 10, "{x}");
+        }
+        for _ in 0..2 * params.balance.step {
+            let before = creature.clone();
+            pushed_tick(&mut creature, &map, &Actions::new(), &[]);
+            assert!(furthest_step(&before, &creature) < 0.6);
+        }
+        assert_eq!(creature.kinematics.leg_set.footing, None);
+    }
+}
+
+/// So they skate a little, which is less than half a block.
+#[test]
+fn a_push_within_the_feet_takes_them_along() {
+    let (mut creature, map) = standing_creature();
+    let body = Stability::of(&creature, 1.0);
+    let push = push_for(&creature, body.feet * 0.99);
+    pushed_tick(&mut creature, &map, &Actions::new(), &[push]);
+    assert_eq!(creature.balance.state, BalanceState::Steady);
+    for _ in 0..60 {
+        pushed_tick(&mut creature, &map, &Actions::new(), &[]);
+        assert_feet_at_rest(&creature);
+        assert_eq!(creature.kinematics.leg_set.footing, None);
+    }
+}
+
+/// A push that would only take its feet along, while they are still out for another.
+#[test]
+fn a_step_under_way_goes_on_to_the_new_place() {
+    let mut params = Params::for_tests();
+    // Slow feet, so that it is steady before they are done.
+    params.balance.step = 15;
+    let (mut creature, map) = standing_creature();
+    let weight = Stability::of(&creature, 1.0).weight;
+    let first = push_for(&creature, a_step(&creature)) * weight;
+    let second = push_for(&creature, -0.3) * weight;
+    creature.update(&map, DT, &params);
+    creature.settle(&[first], false, &params);
+    while creature.balance.state != BalanceState::Steady {
+        creature.update(&map, DT, &params);
+        creature.settle(&[], false, &params);
+    }
+    assert!(creature.kinematics.leg_set.footing.is_some());
+    creature.settle(&[second], false, &params);
+    assert_eq!(creature.balance.state, BalanceState::Steady);
+    for _ in 0..90 {
+        let before = creature.clone();
+        creature.update(&map, DT, &params);
+        creature.settle(&[], false, &params);
+        assert!(furthest_step(&before, &creature) < 0.15);
+    }
+    assert_eq!(creature.kinematics.leg_set.footing, None);
+    assert_feet_at_rest(&creature);
+}
+
+/// In each tick of the axe's strike, by the `reach` its file gives and the ticks it has
+/// left. Landing with a push of its own shows the ticks.
+#[test]
+fn a_move_leaves_less_of_a_step_to_catch_its_owner() {
+    let params = Params::for_tests();
+    let (mut creature, map) = armed_creature(Facing::Right);
+    let body = Stability::of(&creature, params.movement.gravity);
+    run(&mut creature, &map, &strike(), 1);
+    for tick in 1..=strike_ticks() {
+        let schedule = creature.current_move.as_ref().unwrap().schedule();
+        let limit = (body.feet + body.step * schedule.reach(tick)) * body.omega;
+        for (push, falls) in [(limit - 0.01, false), (limit + 0.01, true)] {
+            let mut hit = creature.clone();
+            hit.settle(&[push * body.weight], false, &params);
+            assert_eq!(hit.balance.is_falling(), falls, "{tick}: {push}");
+            // Nothing has ended its move yet.
+            assert_eq!(move_tick(&hit), Some(tick));
+        }
+        let mut landing = creature.clone();
+        let push = limit + 0.01;
+        landing.balance.push = push;
+        landing.balance.flight = Flight::Pushed { without_hits: push };
+        landing.settle(&[], false, &params);
+        let left = strike_ticks() - tick;
+        let stumbling = BalanceState::Stumbling { left };
+        assert_eq!(landing.balance.state, stumbling, "{tick}");
+        run(&mut creature, &map, &Actions::new(), 1);
+    }
 }
