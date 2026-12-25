@@ -1,4 +1,5 @@
 use data::assets;
+use data::consts::{HOTBAR_SLOTS, INVENTORY_SLOTS};
 use data::debug::debug_frame;
 use data::items::{ArmorSlot, HeldWeapon, ItemType, slot_to_index};
 use data::ui::SlotBinding;
@@ -8,9 +9,9 @@ use crate::item::Item;
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Inventory {
-    pub hotbar: [Option<Item>; 9],     // 9 total slots
-    pub hotbar_selected: usize,        // The picked slot, counted from 0
-    pub inventory: [Option<Item>; 18], // 18 total slots
+    pub hotbar: [Option<Item>; HOTBAR_SLOTS],
+    pub hotbar_selected: usize, // The picked slot, counted from 0
+    pub inventory: [Option<Item>; INVENTORY_SLOTS],
     pub armor: [Option<Item>; 4],
     pub mouse_slot: Option<Item>, //What is currently stored in the mouse
 }

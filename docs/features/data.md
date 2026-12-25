@@ -42,8 +42,9 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 | --- | --- | --- | --- |
 | `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `game/crates/data/src/consts.rs` | 1920, 1080 | The canvas |
 | `TILE_SIZE` | `game/crates/data/src/consts.rs` | 128 | Canvas pixels per block |
+| `HOTBAR_SLOTS`, `INVENTORY_SLOTS` | `game/crates/data/src/consts.rs` | 9, 18 | The player's slots of each kind |
 
-These two aren't free to change ([why](../spec/data.md#tunables)). What can be tuned is in `game/assets/config/params.ron`, and each of its values is in the table of the feature that owns it: [movement](movement.md#config--tunables), [kinematics](kinematics.md#config--tunables), [world](world.md#config--tunables), [rendering](rendering.md#config--tunables), [menus](menus.md#config--tunables) and [items](items.md#config--tunables).
+These aren't free to change ([why](../spec/data.md#tunables)). What can be tuned is in `game/assets/config/params.ron`, and each of its values is in the table of the feature that owns it: [movement](movement.md#config--tunables), [kinematics](kinematics.md#config--tunables), [world](world.md#config--tunables), [rendering](rendering.md#config--tunables), [menus](menus.md#config--tunables) and [items](items.md#config--tunables).
 
 ## Tests
 
@@ -56,6 +57,7 @@ These two aren't free to change ([why](../spec/data.md#tunables)). What can be t
 
 ## Changes
 
+- 2026-12-25: `--check assets` reports a slot number that isn't there, such as `Hotbar(9)`, which stopped play when it was drawn. How many slots there are moved from `sim`'s `Inventory` to `consts.rs`, so that the check knows it.
 - 2026-12-25: `--check assets` looks at the `picked` three-patch of a `SlotGrid` ([menus](menus.md)).
 - 2026-12-25: `prompts.x` and `prompts.line_height` are gone from the params file: the instance screens have their text's places in their own files ([menus](menus.md)).
 - 2026-12-25: `--check assets` looks at a screen's `keys`: the screens they open, and that neither is Escape or E ([menus](menus.md)).

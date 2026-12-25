@@ -254,6 +254,32 @@ fn a_screens_missing_references_are_reported() {
     );
 }
 
+/// In each place that names one: play would panic when it is drawn or used.
+#[test]
+fn a_slot_that_isnt_there_is_reported() {
+    let problems = |slot: &str| {
+        let screen = format!(
+            r#"(window: None, widgets: (list: [
+                (position: Center, size: (1, 1), kind: InventorySlot(binding: {slot})),
+                (position: Center, size: (1, 1), kind: SlotGrid(slots: [Mouse, {slot}],
+                    columns: 2, gap: 0)),
+            ]), keys: [(R, SwitchItemWithMouse({slot}))])"#
+        );
+        report(&[("a/gui/menu.ron", &screen)])
+    };
+    for sound in ["Hotbar(8)", "Inventory(17)", "Armor(Feet)", "Mouse"] {
+        assert_eq!(problems(sound), [""; 0], "{sound}");
+    }
+    for (slot, slots) in [
+        ("Hotbar(9)", "the hotbar's slots are 0 to 8"),
+        ("Inventory(18)", "the inventory's slots are 0 to 17"),
+    ] {
+        let expected = ["action", "binding", "slots"]
+            .map(|field| format!("a:menu (a/gui/menu.ron): `{field}` has {slot}, and {slots}"));
+        assert_eq!(problems(slot), expected);
+    }
+}
+
 #[test]
 fn a_grid_with_no_room_for_its_slots_is_reported() {
     let problems = |grid: &str| {

@@ -1,3 +1,4 @@
+use data::consts::HOTBAR_SLOTS;
 use sim::helper::direction::Direction;
 use sim::player::Actions;
 
@@ -7,7 +8,7 @@ use crate::runtime::{Inputs, Key};
 mod tests;
 
 /// The keys that pick a hotbar slot, in the order of the slots.
-const PICKS: [Key; 9] = [
+const PICKS: [Key; HOTBAR_SLOTS] = [
     Key::Digit1,
     Key::Digit2,
     Key::Digit3,

@@ -9,6 +9,7 @@ use std::fmt;
 use std::path::Path;
 
 use crate::assets::{self, DATA_FOLDERS, FONT_PATH, LoadedAssets, SPRITES};
+use crate::consts::{HOTBAR_SLOTS, INVENTORY_SLOTS};
 use crate::items::{ItemType, WeaponType};
 use crate::key::Key;
 use crate::levenshtein::closest;
@@ -16,7 +17,7 @@ use crate::palette::ModularSpriteLayer;
 use crate::params::{PARAMS_PATH, Params};
 use crate::poses::PoseRegistryData;
 use crate::tiles::TileType;
-use crate::ui::{UiAction, WidgetKind, WidgetList, WindowType, grid_slot_size};
+use crate::ui::{SlotBinding, UiAction, WidgetKind, WidgetList, WindowType, grid_slot_size};
 
 /// How many keys are suggested for a missing one, as in `global_panic!`.
 const SUGGESTIONS: usize = 3;
@@ -345,6 +346,20 @@ impl<'a> Checker<'a> {
         }
     }
 
+    /// Play indexes the inventory with it, so one that isn't there would panic.
+    fn slot(&mut self, from: &CheckedFile, field: &str, slot: &SlotBinding) {
+        let (name, count) = match slot {
+            SlotBinding::Hotbar(_) => ("hotbar", HOTBAR_SLOTS),
+            SlotBinding::Inventory(_) => ("inventory", INVENTORY_SLOTS),
+            SlotBinding::Armor(_) | SlotBinding::Mouse => return,
+        };
+        if !slot.exists() {
+            let last = count - 1;
+            let message = format!("`{field}` has {slot:?}, and the {name}'s slots are 0 to {last}");
+            self.report(from, message, Vec::new());
+        }
+    }
+
     /// A slot has no pressed look.
     fn slot_skin(&mut self, from: &CheckedFile, sprite: &Option<String>) {
         for look in ["normal", "hover"] {
@@ -372,7 +387,12 @@ impl<'a> Checker<'a> {
                         self.sprite(from, "sprite", &format!("{sprite}/{look}"));
                     }
                 }
-                WidgetKind::InventorySlot { sprite, .. } => self.slot_skin(from, sprite),
+                WidgetKind::InventorySlot {
+                    binding, sprite, ..
+                } => {
+                    self.slot(from, "binding", binding);
+                    self.slot_skin(from, sprite);
+                }
                 WidgetKind::SlotGrid {
                     slots,
                     columns,
@@ -380,6 +400,9 @@ impl<'a> Checker<'a> {
                     sprite,
                     picked,
                 } => {
+                    for slot in slots {
+                        self.slot(from, "slots", slot);
+                    }
                     self.slot_skin(from, sprite);
                     if let Some(picked) = picked {
                         self.three_patch(from, "picked", picked);
@@ -405,8 +428,10 @@ impl<'a> Checker<'a> {
     }
 
     fn action(&mut self, from: &CheckedFile, action: &UiAction) {
-        if let UiAction::OpenMenu(screen) = action {
-            self.needs(from, "action", &["uiscreen"], screen);
+        match action {
+            UiAction::OpenMenu(screen) => self.needs(from, "action", &["uiscreen"], screen),
+            UiAction::SwitchItemWithMouse(slot) => self.slot(from, "action", slot),
+            UiAction::CloseCurrentMenu | UiAction::StartInstance => {}
         }
     }
 

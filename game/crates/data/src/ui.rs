@@ -5,6 +5,7 @@ use std::num::NonZeroU32;
 
 use serde::{Deserialize, Serialize};
 
+use crate::consts::{HOTBAR_SLOTS, INVENTORY_SLOTS};
 use crate::items::ArmorSlot;
 use crate::key::Key;
 
@@ -157,4 +158,14 @@ pub enum SlotBinding {
     Hotbar(usize),
     Inventory(usize),
     Mouse,
+}
+impl SlotBinding {
+    /// Whether the player has this slot: a number can be too large.
+    pub fn exists(&self) -> bool {
+        match self {
+            Self::Hotbar(index) => *index < HOTBAR_SLOTS,
+            Self::Inventory(index) => *index < INVENTORY_SLOTS,
+            Self::Armor(_) | Self::Mouse => true,
+        }
+    }
 }

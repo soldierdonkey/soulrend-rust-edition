@@ -8,6 +8,7 @@ use std::fs::{self, File, OpenOptions};
 use std::io::{self, Write};
 use std::path::Path;
 
+use data::consts::HOTBAR_SLOTS;
 use data::params::Params;
 use data::ui::SlotBinding;
 use ron::Options;
@@ -16,7 +17,7 @@ use ron::ser::PrettyConfig;
 use serde::{Deserialize, Serialize};
 use sim::helper::direction::Direction;
 use sim::instance::Instance;
-use sim::player::{Actions, Inventory};
+use sim::player::Actions;
 use sim::test_scenes::{self, TestScene};
 
 /// The format's version. Raise it when an old file would no longer mean the
@@ -156,7 +157,6 @@ impl Replay {
                 test_scenes::names()
             ));
         }
-        let slots = Inventory::new().hotbar.len();
         let mut last = 0;
         for Input { tick, actions } in &self.inputs {
             if *tick <= last {
@@ -187,11 +187,11 @@ impl Replay {
                 ));
             }
             if let Some(slot) = actions.pick
-                && slot >= slots
+                && slot >= HOTBAR_SLOTS
             {
                 return Err(format!(
                     "the pick at tick {tick} is slot {slot}. The hotbar's slots are 0 to {}.",
-                    slots - 1
+                    HOTBAR_SLOTS - 1
                 ));
             }
         }
@@ -199,7 +199,6 @@ impl Replay {
     }
 
     fn check_swaps(&self) -> Result<(), String> {
-        let inventory = Inventory::new();
         let mut last = 0;
         for Swap { after, slot } in &self.swaps {
             if *after < last {
@@ -214,12 +213,7 @@ impl Replay {
                     self.ticks
                 ));
             }
-            let is_there = match slot {
-                SlotBinding::Hotbar(index) => *index < inventory.hotbar.len(),
-                SlotBinding::Inventory(index) => *index < inventory.inventory.len(),
-                SlotBinding::Armor(_) | SlotBinding::Mouse => true,
-            };
-            if !is_there {
+            if !slot.exists() {
                 return Err(format!(
                     "there is no slot {slot:?}, which is in the swap after tick {after}."
                 ));

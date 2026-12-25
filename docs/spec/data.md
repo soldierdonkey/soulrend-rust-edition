@@ -114,6 +114,7 @@ $ cargo run -q -- --headless --test-scene flat --hold right --data target/tuning
 - A pose with a number that isn't finite.
 - A palette with no `thresholds`, or a modular sprite with no `layers`.
 - A `SlotGrid` with no slots, or whose size leaves no room for them, and Escape or E in a screen's `keys` ([menus](menus.md#keys)).
+- A slot number that the player doesn't have, on a widget or in `SwitchItemWithMouse`, such as `Hotbar(9)`.
 
 It doesn't decode PNGs or the font: one that is broken still stops the game at start. Keys written in the code aren't checked either.
 
@@ -133,8 +134,9 @@ It doesn't decode PNGs or the font: one that is broken still stops the game at s
 | `movement`, `poses`, `player`, `terrain`, `text`, `tooltip`, `prompts` | [the params file](#the-params-file) | How the game plays and how its text is laid out. Each is in its own system's table | in the file |
 | `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `game/crates/data/src/consts.rs` | The canvas | canvas pixels |
 | `TILE_SIZE` | same | One block on the canvas | canvas pixels |
+| `HOTBAR_SLOTS`, `INVENTORY_SLOTS` | same | How many [slots](items.md#the-inventory) a player has of each kind | slots |
 
-The last two are constants, since other files are made to fit them. The coordinates in every screen's file are for a canvas of that size. Textures have 32 pixels to a block, bodies are sized to be whole canvas pixels at 128 a block, and with the canvas it sets how much of the map is in view, which the test scenes are made for.
+Those in `consts.rs` are constants, since other files are made to fit them. The screens' files name each slot by its number. The coordinates in every screen's file are for a canvas of that size. Textures have 32 pixels to a block, bodies are sized to be whole canvas pixels at 128 a block, and with the canvas `TILE_SIZE` sets how much of the map is in view, which the test scenes are made for.
 
 ## Edge cases
 
