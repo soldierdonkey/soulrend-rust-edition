@@ -43,7 +43,7 @@ Weapon moves (`WeaponMoveset`, `WeaponMove`), affixes and `get_next_rarity` are 
 
 ## Edge cases
 
-- **A tooltip near the canvas's right or bottom edge** is cut off there: it always starts at the mouse. In the inventory that happens over the last hotbar slot.
+- **A tooltip near the canvas's right or bottom edge** is cut off there: it always starts at the mouse. In the inventory that happens over the last hotbar slot and the last column of the 18 inventory slots.
 - **An item whose key isn't registered** panics when its slot is drawn.
 
 ## Deferred

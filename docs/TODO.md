@@ -6,7 +6,7 @@ Progress = done steps / total steps in the todo file (rough).
 
 | Todo | Added | Progress | File |
 | --- | --- | --- | --- |
-| Put the 18 main slots on the inventory screen | 2026-12-25 | 0/4 | [todo/menus-inventory-grid.md](todo/menus-inventory-grid.md) |
+| Put the 18 main slots on the inventory screen | 2026-12-25 | 3/4 | [todo/menus-inventory-grid.md](todo/menus-inventory-grid.md) |
 
 <!--
 Row template (copy below the header row):

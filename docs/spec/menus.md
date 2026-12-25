@@ -72,7 +72,7 @@ A screen's `keys` are written `keys: [(Space, StartInstance)]`. A press carries 
 
 ### Screens today
 
-`soulrend:background/main_menu` is the main menu. `soulrend:inventory` has the armour and hotbar slots and a Close button, but no widgets for the 18 inventory slots. E opens it in play ([above](#a-screen-over-play)). `soulrend:instance_manager` and `soulrend:instance_creator` are two lines of red text and two buttons each. In the manager, Space and "New instance" open the creator. In the creator, Space and "Create" start an instance. "Back" does what Escape does.
+`soulrend:background/main_menu` is the main menu. `soulrend:inventory` has the armour slots, the 18 inventory slots in 3 rows of 6, the hotbar slots and a Close button. E opens it in play ([above](#a-screen-over-play)). `soulrend:instance_manager` and `soulrend:instance_creator` are two lines of red text and two buttons each. In the manager, Space and "New instance" open the creator. In the creator, Space and "Create" start an instance. "Back" does what Escape does.
 
 `UiScreenRegistryData::needs_instance` says whether a screen works only in play: it has an inventory slot or a grid of them, or a button or key whose action uses the inventory (`SwitchItemWithMouse`), in a group or not. Of today's, only the inventory does.
 

@@ -440,12 +440,24 @@ fn clicking_a_slot_swaps_it_with_the_mouse() {
 
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
+fn the_main_slots_are_clicked_from_the_first_to_the_last() {
+    let path = folder("click_main_slots").join("a.png");
+    for (mouse, slot) in [("820,210", 0), ("1520,490", 17)] {
+        let args = ["--mouse", mouse, "--click"];
+        let (printed, _) = screen("soulrend:inventory", &args, &path);
+        let swap = UiAction::SwitchItemWithMouse(SlotBinding::Inventory(slot));
+        assert_eq!(actions(&printed), [swap]);
+    }
+}
+
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
 fn a_click_on_nothing_changes_nothing() {
     let path = folder("click_nothing").join("a.png");
     let inventory = |args: &[&str]| screen("soulrend:inventory", args, &path);
-    let (printed, clicked) = inventory(&["--mouse", "1000,300", "--click"]);
+    let (printed, clicked) = inventory(&["--mouse", "1400,660", "--click"]);
     assert_eq!(printed, "[]\n");
-    assert!(inventory(&["--mouse", "1000,300"]).1 == clicked);
+    assert!(inventory(&["--mouse", "1400,660"]).1 == clicked);
 }
 
 #[test]

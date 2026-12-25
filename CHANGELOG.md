@@ -4,6 +4,7 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
+- menus: the inventory shows its 18 main slots, so items can be kept in them.
 - menus: the instance manager and the instance creator have buttons, which do the same as Space and Escape.
 - menus: a button or a slot is clicked only if the mouse button was pressed on it as well as let go on it.
 - menus: E opens the inventory in play, and closes it. The world keeps running, but the player ignores the keys until it closes. Escape closes it too, and leaves the instance only when it isn't open.

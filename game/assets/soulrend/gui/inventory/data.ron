@@ -18,6 +18,23 @@
                 ),
             ),
             (
+                position: Coordinates(210, -190),
+                size: (820, 400),
+                kind: SlotGrid(
+                    slots: [
+                        Inventory(0), Inventory(1), Inventory(2),
+                        Inventory(3), Inventory(4), Inventory(5),
+                        Inventory(6), Inventory(7), Inventory(8),
+                        Inventory(9), Inventory(10), Inventory(11),
+                        Inventory(12), Inventory(13), Inventory(14),
+                        Inventory(15), Inventory(16), Inventory(17),
+                    ],
+                    columns: 6,
+                    gap: 20,
+                    sprite: "soulrend:button",
+                ),
+            ),
+            (
                 position: Coordinates(0, 330),
                 size: (1240, 120),
                 kind: SlotGrid(
