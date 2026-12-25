@@ -35,6 +35,7 @@ When the game closes, it prints how long its frames took ([the frame log](docs/s
 | A, D | Walk |
 | W | Jump |
 | S | Duck, while on the ground. The walk is slower |
+| 1 to 9 | Pick a hotbar slot. A weapon in it is in the player's hand |
 | E | Open or close the inventory. The world keeps running, and the player ignores the keys |
 | Comma | Show or hide the debug overlay: hitboxes, the solid tiles near the player, its velocity and its position |
 | Period | Print this frame's debug output |

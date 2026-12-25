@@ -27,15 +27,15 @@ Nine hotbar slots, 18 inventory slots, four armour slots (head, chest, legs, fee
 
 ### The weapon in hand
 
-The keys 1 to 9 pick a hotbar slot, `Inventory::hotbar_selected`. A pick is a press in `Actions` ([movement](movement.md#model)), so [replays](debug-tools.md#replays) have it, and it stays until another. Of two of the keys pressed in one frame the lower number counts, and of two pressed in two frames before a tick the later one. A new player has the first slot picked.
+The keys 1 to 9 pick a hotbar slot, `Inventory::hotbar_selected`. A pick is a press in `Actions` ([movement](movement.md#model)), so [replays](debug-tools.md#replays) have it, and it stays until another. Of two of the keys pressed in one frame the lower number counts, and of two pressed in two frames before a tick the later one.
 
 **(planned)** ([todo](../todo/general-first-fight.md), step 5): during a [move](combat.md#moves) a pick is dropped, and the move keeps the weapon it began with.
 
 If the item in the picked slot is a weapon, the creature holds it: it is the creature's `ArmPair::weapon`, as a `HeldWeapon::OneHand`. With an empty slot or any other item the hand is empty, and there is nothing to swing. The hand is right from the start of the tick that has the pick, before the move, and at once when the picked slot is changed between two ticks, as by a click in the inventory.
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 3). A new player has `test:iron_axe` in the first slot, picked, and nothing in the armour slots.
+A new player has `test:iron_axe` in the first slot, picked, and nothing in the armour slots.
 
-Play shows the nine slots along the bottom of the screen, with the picked one marked. They are under any open screen.
+**(planned)** ([todo](../todo/general-first-fight.md), step 3). Play shows the nine slots along the bottom of the screen, with the picked one marked. They are under any open screen.
 
 `WeaponType` gets one more field, `edge`, for its [hits](combat.md#hits): the stretch that hits, as two fractions of the way from the grip to the tip.
 

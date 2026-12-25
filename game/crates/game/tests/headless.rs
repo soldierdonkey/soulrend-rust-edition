@@ -12,7 +12,6 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-use data::items::ArmorSlot;
 use data::ui::{SlotBinding, UiAction};
 use render::pixels::Pixels;
 use serde::Deserialize;
@@ -381,7 +380,7 @@ fn differences(a: &Pixels, b: &Pixels, columns: Range<u32>, rows: Range<u32>) ->
     pixels.filter(|&(x, y)| a.get(x, y) != b.get(x, y)).count()
 }
 
-/// A new instance has an axe in the head slot, whose middle is at 400,210.
+/// A new instance has an axe in the first hotbar slot, whose middle is at 400,870.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn a_screen_with_slots_is_drawn_over_a_new_instance() {
@@ -393,20 +392,23 @@ fn a_screen_with_slots_is_drawn_over_a_new_instance() {
     assert_eq!(differences(&away, &play, 0..310, 0..1080), 0);
     assert_ne!(differences(&away, &play, 310..1610, 120..960), 0);
     // The tooltip reaches out of the slot, to the right of the mouse.
-    let (_, over) = screen("soulrend:inventory", &["--mouse", "400,210"], &path);
+    let (_, over) = screen("soulrend:inventory", &["--mouse", "400,870"], &path);
     assert_ne!(differences(&over, &away, 460..800, 0..1080), 0);
 }
 
-/// The first slot of the hotbar is 120x120 about 400,870.
+/// The hotbar's second slot, since a new player has an axe in the first. It is
+/// 120x120 about 540,870.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn an_item_is_drawn_in_its_slot() {
     let path = folder("item").join("a.png");
     let inventory = |args: &[&str]| screen("soulrend:inventory", args, &path).1;
-    let filled = inventory(&["--item", "hotbar:0=test:iron_axe"]);
-    let changed = |rows| differences(&filled, &inventory(&[]), 0..1920, rows);
-    assert_ne!(changed(810..930), 0);
-    assert_eq!(changed(0..810) + changed(930..1080), 0);
+    let filled = inventory(&["--item", "hotbar:1=test:iron_axe"]);
+    let empty = inventory(&[]);
+    let changed = |columns, rows| differences(&filled, &empty, columns, rows);
+    let slot = changed(480..600, 810..930);
+    assert_ne!(slot, 0);
+    assert_eq!(changed(0..1920, 0..1080), slot);
 }
 
 /// The actions on the one line that a click prints.
@@ -421,20 +423,20 @@ fn actions(printed: &str) -> Vec<UiAction> {
 fn clicking_a_slot_swaps_it_with_the_mouse() {
     let path = folder("click_slot").join("a.png");
     let inventory = |args: &[&str]| screen("soulrend:inventory", args, &path);
-    let head = SlotBinding::Armor(ArmorSlot::Head);
-    let (printed, taken) = inventory(&["--mouse", "400,210", "--click"]);
-    assert_eq!(actions(&printed), [UiAction::SwitchItemWithMouse(head)]);
+    let first = SlotBinding::Hotbar(0);
+    let (printed, taken) = inventory(&["--mouse", "400,870", "--click"]);
+    assert_eq!(actions(&printed), [UiAction::SwitchItemWithMouse(first)]);
     // The hand has the axe now, and an empty slot has no tooltip.
-    let (_, before) = inventory(&["--mouse", "400,210"]);
+    let (_, before) = inventory(&["--mouse", "400,870"]);
     assert_ne!(differences(&taken, &before, 460..1610, 0..1080), 0);
 
-    let hotbar = SlotBinding::Hotbar(0);
-    let mouse = ["--mouse", "400,870"];
+    let second = SlotBinding::Hotbar(1);
+    let mouse = ["--mouse", "540,870"];
     let click = ["--item", "mouse=test:iron_axe", "--click"];
     let (printed, put) = inventory(&[&mouse[..], &click].concat());
-    assert_eq!(actions(&printed), [UiAction::SwitchItemWithMouse(hotbar)]);
+    assert_eq!(actions(&printed), [UiAction::SwitchItemWithMouse(second)]);
     // As if it had been there from the start.
-    let item = ["--item", "hotbar:0=test:iron_axe"];
+    let item = ["--item", "hotbar:1=test:iron_axe"];
     assert!(inventory(&[&mouse[..], &item].concat()).1 == put);
 }
 
@@ -509,8 +511,8 @@ fn a_screen_with_no_slots_is_drawn_by_itself() {
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn pressing_on_a_slot_changes_nothing() {
     let path = folder("press_slot").join("a.png");
-    let hovered = screen("soulrend:inventory", &["--mouse", "400,210"], &path);
-    let args = ["--mouse", "400,210", "--press"];
+    let hovered = screen("soulrend:inventory", &["--mouse", "400,870"], &path);
+    let args = ["--mouse", "400,870", "--press"];
     assert!(screen("soulrend:inventory", &args, &path) == hovered);
 }
 

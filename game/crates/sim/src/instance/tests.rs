@@ -1,4 +1,5 @@
 use data::assets;
+use data::items::HeldWeapon;
 use data::params::Params;
 use glam::Vec2;
 
@@ -11,8 +12,25 @@ fn a_new_instance_has_a_player_in_a_scene_of_100_by_50() {
     let instance = Instance::new(&Params::for_tests());
     let map = &instance.scene().tiles;
     assert_eq!((map.width, map.height), (100, 50));
-    let axe = instance.player.inventory.armor[0].as_ref().unwrap();
-    assert_eq!(axe.id, "test:iron_axe");
+}
+
+/// In the first hotbar slot, which is picked.
+#[test]
+fn a_new_instances_player_holds_an_axe_and_has_nothing_else() {
+    assets::init();
+    let player = Instance::new(&Params::for_tests()).player;
+    let inventory = &player.inventory;
+    let filled: Vec<_> = inventory
+        .slots()
+        .into_iter()
+        .filter(|slot| inventory.read_slot(slot).is_some())
+        .collect();
+    assert_eq!(filled, [SlotBinding::Hotbar(0)]);
+    assert_eq!(inventory.hotbar[0].as_ref().unwrap().id, "test:iron_axe");
+    assert_eq!(inventory.hotbar_selected, 0);
+    let held = HeldWeapon::OneHand("test:iron_axe".to_string());
+    let hands = &player.creature.kinematics.arm_pairs[0];
+    assert_eq!(hands.weapon, Some(held));
 }
 
 /// It can be drawn before its first step, so it has to look as it does after

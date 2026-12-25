@@ -134,13 +134,13 @@ fn a_replay_reads_back_as_it_was_written() {
     assert_eq!(Replay::parse(&replay.to_ron().unwrap()), Ok(replay));
 }
 
-/// The axe goes from the head to the mouse, and on to the last two slots.
+/// The axe goes from the first hotbar slot to the mouse, and on to the last two slots.
 #[test]
 fn a_swap_is_made_between_two_ticks() {
     assets::init();
     let mut playback = Playback::of(
         "(version: 1, ticks: 3, swaps: [
-            (after: 0, slot: Armor(Head)),
+            (after: 0, slot: Hotbar(0)),
             (after: 2, slot: Hotbar(8)),
             (after: 3, slot: Hotbar(8)),
             (after: 3, slot: Inventory(17)),

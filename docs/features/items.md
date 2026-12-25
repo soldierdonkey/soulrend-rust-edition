@@ -37,6 +37,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Changes
 
+- 2026-12-25: a new player has the axe in the first hotbar slot, so it is in hand, and nothing in the head slot. Looked at in headless pictures: standing, walking and ducking, facing each way, and the inventory. Of 47 headless runs, the positions and velocities were the same before and after. Not checked in the running game.
 - 2026-12-25: the player holds the weapon in the picked hotbar slot. No slot of a new player's hotbar has one yet, so nothing is drawn differently: 47 headless pictures and runs were the same before and after, digests too.
 - 2026-12-25: the keys 1 to 9 pick a hotbar slot, by the new `Actions::pick`. Nothing shows it yet: 47 headless pictures and runs were the same before and after, but for the digests, which cover the new field.
 - 2026-12-25: a weapon has a `length`, a `grip` and a `tip`, and can be drawn in a creature's hand. Nothing puts one there in play yet. Looked at in a scratch copy, headless: the axe facing each way, with no pose and with one that sets everything. Its blade is on the leading side both ways.

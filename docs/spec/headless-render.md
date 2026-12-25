@@ -112,8 +112,8 @@ The same command gives the same picture on the same machine. Another GPU can dif
 `--click` presses and lets go of the left button at `--mouse`. The menus carry out what that does, the actions are printed, and the picture is of the frame after: the inventory once two slots are exchanged, for example, with the item in the mouse's hand.
 
 ```
-$ cargo run -q -- --headless --screen soulrend:inventory --mouse 400,210 --click --out swap.png 2>/dev/null
-[SwitchItemWithMouse(Armor(Head))]
+$ cargo run -q -- --headless --screen soulrend:inventory --mouse 400,870 --click --out swap.png 2>/dev/null
+[SwitchItemWithMouse(Hotbar(0))]
 ```
 
 - **The line** is a RON list of the [`UiAction`s](menus.md#model) that the frame of the click carried out, in order, and `[]` if there were none. A click does at most one thing, so today there is never more than one.

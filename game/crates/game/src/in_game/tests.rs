@@ -2,7 +2,6 @@ use std::fs;
 use std::path::PathBuf;
 
 use data::assets;
-use data::items::ArmorSlot;
 use data::params::Params;
 use glam::vec2;
 use sim::helper::direction::Direction;
@@ -267,7 +266,7 @@ fn a_script_ends_in_play_as_it_does_headless() {
 
     let mut live = pressing(Key::A);
     live.keys_pressed.insert(Key::W);
-    state.swap_with_mouse(&SlotBinding::Armor(ArmorSlot::Head));
+    state.swap_with_mouse(&SlotBinding::Hotbar(0));
     let mut frames = 0;
     while !state.script_is_over() {
         // The last frame that has ticks owes more than there are left.
@@ -457,7 +456,7 @@ fn play_by_hand(runtime: &mut Runtime) -> String {
     };
     let start = state.instance.player.creature.movement.position;
     // The axe, taken before the first tick and put down in play.
-    state.swap_with_mouse(&SlotBinding::Armor(ArmorSlot::Head));
+    state.swap_with_mouse(&SlotBinding::Hotbar(0));
     for number in 0..150 {
         if number == 70 {
             state.swap_with_mouse(&SlotBinding::Hotbar(3));
@@ -552,7 +551,7 @@ fn a_recording_with_the_inventory_open_plays_back_to_the_same_state() {
         match number {
             20 => inputs = pressing(Key::E),
             30 | 40 => inputs.keys_pressed.extend([Key::W, Key::R]),
-            35 => state.swap_with_mouse(&SlotBinding::Armor(ArmorSlot::Head)),
+            35 => state.swap_with_mouse(&SlotBinding::Hotbar(0)),
             45 => state.swap_with_mouse(&SlotBinding::Hotbar(3)),
             60 => inputs.keys_pressed.extend([Key::E]),
             _ => {}

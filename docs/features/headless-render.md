@@ -32,16 +32,16 @@ An asset that the instance needs and that is missing or broken is a panic in `si
 
 ```
 $ cargo run -q -- --headless --ticks 120 2>/dev/null
-(scene:"first_scene",tick:120,digest:"1044551a770634bf",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:120,digest:"a089f00159b37951",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true)])
 ```
 
 Walking right, with a line every 10 ticks:
 
 ```
 $ cargo run -q -- --headless --ticks 20 --every 10 --hold right 2>/dev/null
-(scene:"first_scene",tick:0,digest:"0376b2ca43534254",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false)])
-(scene:"first_scene",tick:10,digest:"a62140cdfe4d1851",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
-(scene:"first_scene",tick:20,digest:"cf9d36ee628b9324",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:0,digest:"e31333d3c4a4ae9c",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false)])
+(scene:"first_scene",tick:10,digest:"ba60aa88c185688b",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:20,digest:"c511ed28e89b0f8c",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
 ```
 
 A picture of the player against a wall, to look at:
@@ -50,13 +50,13 @@ A picture of the player against a wall, to look at:
 $ cargo run -q -- --headless --test-scene wall --hold right --out target/headless/wall.png
 ```
 
-The inventory with the tooltip of the axe in the head slot:
+The inventory with the tooltip of the axe in the first hotbar slot:
 
 ```
-$ cargo run -q -- --headless --screen soulrend:inventory --mouse 400,210 --out target/headless/inventory.png
+$ cargo run -q -- --headless --screen soulrend:inventory --mouse 400,870 --out target/headless/inventory.png
 ```
 
-`--item hotbar:0=test:iron_axe` puts an item in a slot first. The names of the slots come from `Inventory::slots`, so a new slot needs a name in `slot_name` before it compiles.
+`--item hotbar:1=test:iron_axe` puts an item in a slot first. The names of the slots come from `Inventory::slots`, so a new slot needs a name in `slot_name` before it compiles.
 
 `--click` draws twice. The first frame has the click in its `Inputs`, and `update_screen` carries out the action after it has drawn, so that frame still shows the screen as it was. The second is the one that is saved. `game_for` puts the screen on top of the stack, and `draw_frame` draws both frames, so the second shows whatever is on top by then.
 
@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-25: the examples have the mouse on the first hotbar slot, where a new player's axe is now ([items](items.md#changes)). The digests in them are new too.
 - 2026-12-25: a menu screen is opened on the stack and drawn by `draw_frame`, as in the window ([menus](menus.md)). The pictures are the same.
 - 2026-12-25: what `--click` prints has no `Tooltip` any more, only what the click did ([menus](menus.md)).
 - 2026-12-24: `--out` (`headless-render-frame`) is finished. The owner compared a picture of a new instance with the running game.

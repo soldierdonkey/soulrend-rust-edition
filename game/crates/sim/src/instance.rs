@@ -1,4 +1,5 @@
 use data::params::Params;
+use data::ui::SlotBinding;
 
 use crate::environment::Environment;
 use crate::item::Item;
@@ -29,7 +30,8 @@ impl Instance {
         Self::with_scene(scene, params)
     }
 
-    /// One world with only this scene, and a new player standing in it.
+    /// One world with only this scene, and a new player standing in it, with an axe
+    /// in hand.
     pub fn with_scene(scene: Scene, params: &Params) -> Self {
         let mut world = World::new();
         world.add_scene(scene);
@@ -37,7 +39,8 @@ impl Instance {
         environment.worlds.push(world);
 
         let mut player = Player::new(params);
-        player.inventory.armor[0] = Some(Item::new("test:iron_axe".to_string()));
+        let axe = Item::new("test:iron_axe".to_string());
+        player.set_slot(&SlotBinding::Hotbar(0), Some(axe));
         player.creature.stand();
         Self {
             player,

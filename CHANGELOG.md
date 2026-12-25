@@ -4,6 +4,7 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
+- items: the keys 1 to 9 pick a hotbar slot, and the player holds the weapon in it. A new player has the axe in the first one, where it was in the head slot.
 - kinematics: holding S on the ground ducks: the body goes down and the walk slows.
 - menus: the inventory shows its 18 main slots, so items can be kept in them.
 - menus: the instance manager and the instance creator have buttons, which do the same as Space and Escape.

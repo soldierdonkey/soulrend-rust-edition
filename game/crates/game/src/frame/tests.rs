@@ -30,6 +30,10 @@ const PLAY_BUTTON_BOUNDS: [u32; 4] = [480, 720, 1439, 959];
 /// The middle of the inventory's Close button, by its file.
 const CLOSE_BUTTON: Vec2 = vec2(1080.0, 660.0);
 
+/// The middle of the inventory's first hotbar slot, 120x120 by its file. A new
+/// player has an axe there.
+const AXE_SLOT: Vec2 = vec2(400.0, 870.0);
+
 const GREEN: Color = Color::from_rgba(0, 255, 0, 255);
 const BLUE: Color = Color::from_rgba(0, 0, 255, 255);
 
@@ -179,7 +183,7 @@ fn each_prompt_and_tooltip_size_changes_a_picture() {
         game.start(None);
         open_inventory(&mut game);
         let inputs = Inputs {
-            mouse_position: vec2(400.0, 210.0),
+            mouse_position: AXE_SLOT,
             ..Default::default()
         };
         let target = new_canvas(painter);
@@ -528,8 +532,7 @@ fn a_frame_between_two_ticks_draws_the_player_between_them() {
     assert_eq!(head(1.0 / 120.0), Some(551));
 }
 
-/// A new instance has an axe in the head slot, whose middle is at 400,210. This
-/// draws the screen alone, with no play behind it.
+/// The screen alone, with no play behind it.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_inventory_draws_the_axe_and_its_tooltip() {
@@ -546,11 +549,11 @@ fn the_inventory_draws_the_axe_and_its_tooltip() {
         canvas.finish();
         gpu.read(&target.texture)
     };
-    let (away, over) = (draw(vec2(1900.0, 1070.0)), draw(vec2(400.0, 210.0)));
-    // An empty slot is the same as the one below, which is 140 further down.
-    let slot = |x, y| away.get(x, y) != away.get(x, y + 140);
+    let (away, over) = (draw(vec2(1900.0, 1070.0)), draw(AXE_SLOT));
+    // An empty slot is the same as the next one, which is 140 to the right.
+    let slot = |x, y| away.get(x, y) != away.get(x + 140, y);
     assert!(
-        (340..460).any(|x| (150..270).any(|y| slot(x, y))),
+        (340..460).any(|x| (810..930).any(|y| slot(x, y))),
         "no axe in the slot"
     );
     // The tooltip reaches out of the slot, to the right of the mouse.
@@ -570,7 +573,7 @@ fn a_click_on_a_slot_is_recorded() {
     game.start(None);
     open_inventory(&mut game);
     let target = new_canvas(painter);
-    draw_frame(&mut game, painter, &target, &click(vec2(400.0, 210.0)), 0.0);
+    draw_frame(&mut game, painter, &target, &click(AXE_SLOT), 0.0);
     let GameState::InGame(state) = &game.current_state else {
         panic!("play ended");
     };
@@ -666,7 +669,7 @@ fn e_shows_the_inventory_and_hides_it() {
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn escape_closes_the_inventory_before_it_leaves() {
     graphics();
-    let (slot, away) = (vec2(400.0, 210.0), vec2(10.0, 1070.0));
+    let (slot, away) = (AXE_SLOT, vec2(10.0, 1070.0));
     for script in [false, true] {
         for (mouse, clicked) in [
             (away, false),

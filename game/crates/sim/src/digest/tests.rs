@@ -47,7 +47,7 @@ fn equal_runs_have_equal_digests() {
 #[test]
 fn any_change_to_the_state_changes_the_digest() {
     type Change = fn(&mut Instance);
-    let changes: [(&str, Change); 5] = [
+    let changes: [(&str, Change); 7] = [
         ("position", |i| {
             let x = &mut i.player.creature.movement.position.x;
             *x = x.next_up();
@@ -58,7 +58,13 @@ fn any_change_to_the_state_changes_the_digest() {
         ("a limb", |i| {
             i.player.creature.kinematics.leg_set.legs[0].upper.angle += 0.001;
         }),
-        ("an inventory slot", |i| i.player.inventory.armor[0] = None),
+        ("an inventory slot", |i| i.player.inventory.hotbar[0] = None),
+        ("the picked slot", |i| {
+            i.player.inventory.hotbar_selected = 1
+        }),
+        ("the weapon in hand", |i| {
+            i.player.creature.kinematics.arm_pairs[0].weapon = None;
+        }),
         ("a tile", |i| {
             let tile = &mut i.environment.worlds[0].scenes[0].tiles.tiles[0][0];
             tile.update("test:grass".to_string());
