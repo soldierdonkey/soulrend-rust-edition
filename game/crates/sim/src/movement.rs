@@ -10,6 +10,18 @@ use crate::player::Actions;
 use crate::rect::Rect;
 use crate::scene::SceneMap;
 
+/// What a creature's own feet can do in a tick.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub enum Walk {
+    /// It walks the way that is held at once, with this much of the walk speed,
+    /// and can jump.
+    Free(f32),
+    /// It is in a move. On the ground its speed goes towards this much of the walk
+    /// speed by `friction`, and in the air it stays as it is. It can't jump
+    /// (docs/spec/combat.md#moving-during-a-move).
+    InMove(f32),
+}
+
 // Position Struct
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Movement {
@@ -37,30 +49,43 @@ impl Movement {
         }
     }
 
-    /// `walk` is how much of the walk speed is left, such as in a duck. 1 is all
-    /// of it.
     pub fn update(
         &mut self,
         actions: &Actions,
         scene_map: &SceneMap,
         dt: f32,
         params: &MovementParams,
-        walk: f32,
+        walk: Walk,
     ) {
-        let walk_speed = params.walk_speed * walk;
         // --- Horizontal Input Handling ---
-        match actions.direction {
-            Direction::Left => self.velocity.x = -walk_speed,
-            Direction::Right => self.velocity.x = walk_speed,
-            Direction::None => {
-                self.velocity.x = approach(self.velocity.x, 0.0, self.friction * dt);
+        match walk {
+            Walk::Free(part) => {
+                let walk_speed = params.walk_speed * part;
+                match actions.direction {
+                    Direction::Left => self.velocity.x = -walk_speed,
+                    Direction::Right => self.velocity.x = walk_speed,
+                    Direction::None => {
+                        self.velocity.x = approach(self.velocity.x, 0.0, self.friction * dt);
+                    }
+                    _ => {}
+                }
             }
-            _ => {}
+            Walk::InMove(part) if self.is_grounded => {
+                let walk_speed = params.walk_speed * part;
+                let towards = match actions.direction {
+                    Direction::Left => -walk_speed,
+                    Direction::Right => walk_speed,
+                    _ => 0.0,
+                };
+                self.velocity.x = approach(self.velocity.x, towards, self.friction * dt);
+            }
+            Walk::InMove(_) => {}
         }
 
         // --- Jump Input Handling ---
         let wants_to_jump = actions.jump || actions.vertical == Direction::Up;
-        if wants_to_jump && self.is_grounded {
+        let can_jump = matches!(walk, Walk::Free(_)) && self.is_grounded;
+        if wants_to_jump && can_jump {
             self.velocity.y = params.jump_speed;
             self.is_grounded = false;
         }

@@ -17,7 +17,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 ## How it works
 
-`sim::step` ([main-loop](main-loop.md)) puts the tick's `Actions` in the player's `Creature::actions`, calls `Player::take_in_hand` ([items](items.md#how-it-works)), then `Creature::update`. Each hands down the params. That calls `Movement::update`, with a slower walk in a duck, then poses the limbs ([kinematics](kinematics.md#how-it-works)).
+`sim::step` ([main-loop](main-loop.md)) puts the tick's `Actions` in the player's `Creature::actions`, calls `Player::take_in_hand` ([items](items.md#how-it-works)), then `Creature::update`. Each hands down the params. That calls `Movement::update`, with a `Walk` that is slower in a duck, then poses the limbs ([kinematics](kinematics.md#how-it-works)).
 
 `Movement::update` moves its `hitbox` on one axis at a time, and gives it to `SceneMap::handle_collisions` after each, with the box `before` that move. That compares it with the tiles from `solid_tiles_near`, one after the other, by row. In each pass, `before` with the other pass's `inset` tells which side of a tile the body came from: a tile that the other pass let it past is clear of that box ([collision](../spec/movement.md#collision)).
 
@@ -30,7 +30,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 | `movement.gravity` | `game/assets/config/params.ron` | How fast a body falls |
 | `movement.walk_speed` | `game/assets/config/params.ron` | Walk speed |
 | `movement.jump_speed` | `game/assets/config/params.ron` | Jump speed. Negative is up |
-| `movement.friction` | `game/assets/config/params.ron` | How fast a walk stops |
+| `movement.friction` | `game/assets/config/params.ron` | How fast a walk stops, and changes during a move |
 | `movement.skin` | `game/assets/config/params.ron` | The collision inset |
 | `movement.duck_walk` | `game/assets/config/params.ron` | How much of the walk speed is left while S is held |
 | `player.attributes`, `player.stats` | `game/assets/config/params.ron` | A new player's `hp`, its `Attributes` and `Stats`, and the `max_hp` of every creature. Nothing uses them yet |
@@ -55,6 +55,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 - `step`: `skin_is_how_far_a_body_can_reach_over_a_ledge_and_fall`, for two values of `skin`.
 - `corner`: `a_wall_neither_slows_a_fall_nor_grounds_it`.
 - `edge`: `a_body_walks_off_either_end_of_the_map`.
+- `Walk::InMove`: `a_walk_in_a_move_goes_towards_its_part_by_friction`, `a_move_with_no_walk_roots_its_owner`, `no_jump_starts_in_a_move` and `a_move_in_the_air_keeps_its_speed_until_it_lands` (`flat`), `a_move_that_leaves_the_ground_keeps_the_speed_it_left_with` (`gap`), and `a_wall_stops_a_creature_in_a_move` (`wall`).
 
 The other tests:
 
@@ -68,6 +69,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-25: `Movement::update` takes a `Walk` in place of a number, with `InMove` for [moves](combat.md). Nothing uses that yet, and nothing moves differently: headless runs of every test scene had the same digests before and after.
 - 2026-12-25: added `Actions::strike` and `Actions::parry`, the presses of the mouse buttons ([main-loop](main-loop.md#changes)). Movement is unchanged.
 - 2026-12-25: `name`, `actions`, `hp` and `max_hp` moved from `Player`, `Stats` and `Attributes` to `Creature`, for creatures that aren't the player ([combat](combat.md)). `Creature::update` reads its own `actions`, and `Player::move_player` is gone. Nothing moves differently: 24 headless runs differ only in their digests, which a new field always changes.
 - 2026-12-25: added `Actions::pick`, the press of a number key ([items](items.md#changes)). Movement is unchanged.

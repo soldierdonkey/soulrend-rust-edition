@@ -6,7 +6,7 @@ use serde::Deserialize;
 
 use crate::helper::direction::Direction;
 use crate::kinematics::{Drawn, Facing, KinematicsData, parts};
-use crate::movement::Movement;
+use crate::movement::{Movement, Walk};
 use crate::player::Actions;
 use crate::scene::SceneMap;
 
@@ -62,10 +62,10 @@ impl Creature {
     /// One step, by its `actions`: moves the creature, turns it the way it is asked
     /// to go, takes it on towards its pose, and puts its limbs there.
     pub fn update(&mut self, scene_map: &SceneMap, dt: f32, params: &Params) {
-        let walk = match duck_of(&self.movement, &self.actions) {
+        let walk = Walk::Free(match duck_of(&self.movement, &self.actions) {
             Some(_) => params.movement.duck_walk,
             None => 1.0,
-        };
+        });
         self.movement
             .update(&self.actions, scene_map, dt, &params.movement, walk);
         match self.actions.direction {

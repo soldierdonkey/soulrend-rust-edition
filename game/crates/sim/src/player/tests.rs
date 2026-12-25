@@ -6,6 +6,7 @@ use glam::Vec2;
 use super::*;
 use crate::helper::direction::Direction;
 use crate::item::Item;
+use crate::movement::Walk;
 use crate::scene::Scene;
 use crate::test_scenes;
 
@@ -72,7 +73,7 @@ fn moving_the_player_moves_only_as_movement_does() {
                 &map,
                 1.0 / 60.0,
                 &params.movement,
-                1.0,
+                Walk::Free(1.0),
             );
             let moved = &player.creature.movement;
             assert_eq!(moved.position, movement.position);

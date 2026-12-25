@@ -113,7 +113,9 @@ The weapon turns the short way round from one key pose to the next, so two in a 
 
 No jump can start until the move ends.
 
-A move begun in the air keeps its flight: `walk` counts for nothing there, and the horizontal speed stays as it was, whatever is held.
+A move begun in the air keeps its flight: `walk` counts for nothing there, and the horizontal speed stays as it was, whatever is held. A wall still stops it.
+
+Whether the creature is on the ground is read as each tick begins, as for the duck. So a move begun in the air goes by its phase's `walk` from the tick after it lands, and one begun on the ground that goes off a ledge keeps the speed it left with.
 
 A move's poses take the place of a [duck](kinematics.md#the-duck), and its `walk` the place of the duck's slower walk.
 

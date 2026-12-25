@@ -11,6 +11,7 @@ Movement turns a creature's actions into velocity and position each step, and st
 
 ## Model
 
+- **`Walk`** (`sim`): what a creature's own feet can do in a tick: `Free`, or `InMove` during a [move](combat.md#moving-during-a-move). Each has how much of the walk speed is left.
 - **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `kinematics_id`.
 - **`Actions`** (`sim`): what a creature is asked for in one [tick](main-loop.md#the-tick): `direction` and `vertical` (`Up` jumps, `Down` [ducks](kinematics.md#the-duck)), which are held, and `jump`, `dash`, `strike`, `parry` and `pick`, which are presses and count for one tick. `strike` and `parry` ask for a [move](combat.md#moves), and nothing starts one yet. `pick` is a hotbar slot, counted from 0, and does something only for the player ([items](items.md#the-weapon-in-hand)). A [replay](debug-tools.md#replays) stores them by these names.
 - **`Creature`** (`sim`): what every creature has: its `name`, the `actions` it is asked for this tick, `hp` and `max_hp`, a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), and which `world` and `scene` it is in. **`Player`** holds one, with what only the player has: `Inventory`, `Attributes` and `Stats`.
@@ -20,10 +21,13 @@ Movement turns a creature's actions into velocity and position each step, and st
 
 ### A step
 
-`Movement::update(actions, scene_map, dt, params, walk)`, where `dt` is always `TICK_TIME` in play, `params` is the `movement` group of [the params](data.md#the-params-file), and `walk` is how much of the walk speed is left: `duck_walk` in [a duck](kinematics.md#the-duck), and otherwise 1.
+`Movement::update(actions, scene_map, dt, params, walk)`, where `dt` is always `TICK_TIME` in play, `params` is the `movement` group of [the params](data.md#the-params-file), and `walk` is a `Walk`: `Free` with `duck_walk` in [a duck](kinematics.md#the-duck) and otherwise 1, or `InMove` with what the move's phase leaves. No move is played yet, so for now it is always `Free`.
 
-1. Left or right sets the horizontal velocity to `walk_speed` times `walk` at once. With neither, `friction` brings it to zero.
-2. Up or `jump` jumps, if grounded: the vertical velocity is set to `jump_speed`.
+1. The horizontal velocity:
+   - `Free`: left or right sets it to `walk_speed` times what is left, at once. With neither, `friction` brings it to zero.
+   - `InMove`, if grounded as the step begins: it goes towards the same speed by `friction`, slower or faster, and towards zero with neither.
+   - `InMove` in the air: it stays as it is, whatever is held.
+2. Up or `jump` jumps, if grounded and `Free`: the vertical velocity is set to `jump_speed`.
 3. `gravity` adds to the vertical velocity.
 4. Move on x and resolve collisions, then move on y and resolve them.
 
@@ -68,7 +72,7 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 | `movement.gravity` | [the params file](data.md#the-params-file) | Downward acceleration | blocks/s² |
 | `movement.walk_speed` | same | Walk speed | blocks/s |
 | `movement.jump_speed` | same | Vertical speed at a jump, negative | blocks/s |
-| `movement.friction` | same | How fast a walk stops | blocks/s² |
+| `movement.friction` | same | How fast a walk stops, and changes during a move | blocks/s² |
 | `movement.skin` | same | The inset | blocks |
 | `movement.duck_walk` | same | How much of the walk speed is left in [a duck](kinematics.md#the-duck) | fraction |
 | `player.attributes`, `player.stats` | same | A new player's `hp`, its `Attributes` and `Stats`, and the `max_hp` of every creature. Nothing uses them yet | points, points/s |

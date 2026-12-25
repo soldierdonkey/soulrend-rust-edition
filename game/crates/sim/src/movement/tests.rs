@@ -52,7 +52,7 @@ fn walk(direction: Direction) -> Actions {
 
 fn run(body: &mut Movement, map: &SceneMap, actions: &Actions, ticks: usize) {
     for _ in 0..ticks {
-        body.update(actions, map, DT, &PARAMS, 1.0);
+        body.update(actions, map, DT, &PARAMS, Walk::Free(1.0));
     }
 }
 
@@ -594,9 +594,140 @@ fn skin_is_how_far_a_body_can_reach_over_a_ledge_and_fall() {
         let mut body = body_at(9.03, 4.0);
         body.size = Vec2::new(1.0, 2.0);
         for _ in 0..60 {
-            body.update(&Actions::new(), &map, DT, &params, 1.0);
+            body.update(&Actions::new(), &map, DT, &params, Walk::Free(1.0));
         }
         assert!(body.is_grounded);
         assert_eq!(body.position, Vec2::new(9.03, lands_at), "{skin}");
+    }
+}
+
+/// One tick of a move with this much of the walk speed left.
+fn move_tick(body: &mut Movement, map: &SceneMap, actions: &Actions, part: f32) {
+    body.update(actions, map, DT, &PARAMS, Walk::InMove(part));
+}
+
+/// On the ground at a scene's start, with this speed.
+fn sliding(name: &str, speed: f32) -> (Movement, SceneMap) {
+    let (mut body, map) = body_in(name);
+    run(&mut body, &map, &Actions::new(), 2);
+    assert!(body.is_grounded);
+    body.velocity.x = speed;
+    (body, map)
+}
+
+/// From a run, from rest and from a run the other way, with each way held and
+/// nothing. A step of `friction` at a time, and no further than its speed.
+#[test]
+fn a_walk_in_a_move_goes_towards_its_part_by_friction() {
+    const PART: f32 = 0.4;
+    let slow = PARAMS.walk_speed * PART;
+    let step = PARAMS.friction * DT;
+    for (held, towards) in [
+        (Direction::Left, -slow),
+        (Direction::None, 0.0),
+        (Direction::Right, slow),
+    ] {
+        for start in [-PARAMS.walk_speed, 0.0, PARAMS.walk_speed] {
+            let (mut body, map) = sliding("flat", start);
+            let mut speed = start;
+            for tick in 0..60 {
+                move_tick(&mut body, &map, &walk(held.clone()), PART);
+                let change = body.velocity.x - speed;
+                let left = (towards - speed).abs();
+                assert!(
+                    (change.abs() - step.min(left)).abs() < 1e-4,
+                    "{held:?} {start} {tick}: {change}"
+                );
+                assert!(change * (towards - speed) >= 0.0);
+                speed = body.velocity.x;
+            }
+            assert_eq!(speed, towards, "{held:?} from {start}");
+        }
+    }
+}
+
+#[test]
+fn a_move_with_no_walk_roots_its_owner() {
+    let (mut body, map) = sliding("flat", 0.0);
+    let start = body.position;
+    for _ in 0..30 {
+        move_tick(&mut body, &map, &walk(Direction::Right), 0.0);
+    }
+    assert_eq!(body.position, start);
+}
+
+/// By a held W and by the press. The first tick after the move jumps.
+#[test]
+fn no_jump_starts_in_a_move() {
+    let (mut body, map) = sliding("flat", 0.0);
+    let asks = [
+        holding(Direction::None, Direction::Up),
+        Actions {
+            jump: true,
+            ..Actions::new()
+        },
+    ];
+    for actions in &asks {
+        move_tick(&mut body, &map, actions, 1.0);
+        assert!(body.is_grounded && body.velocity.y == 0.0, "{actions:?}");
+    }
+    run(&mut body, &map, &asks[0], 1);
+    assert!(body.velocity.y < 0.0);
+}
+
+/// Then, from the tick after it lands, it goes by its part of the walk.
+#[test]
+fn a_move_in_the_air_keeps_its_speed_until_it_lands() {
+    const PART: f32 = 0.4;
+    for held in [Direction::Left, Direction::None, Direction::Right] {
+        let (mut body, map) = body_in("flat");
+        jump(&mut body, &map, Direction::Right);
+        let speed = body.velocity.x;
+        assert_eq!(speed, PARAMS.walk_speed);
+        // As a jump that is steered on, and as high.
+        let mut steered = body.clone();
+        let mut ticks = 0;
+        while !body.is_grounded {
+            move_tick(&mut body, &map, &walk(held.clone()), PART);
+            run(&mut steered, &map, &walk(Direction::Right), 1);
+            assert_eq!(body, steered, "{held:?} {ticks}");
+            ticks += 1;
+        }
+        assert!(ticks > 30, "{ticks}");
+        move_tick(&mut body, &map, &walk(held.clone()), PART);
+        assert!(body.velocity.x < speed);
+    }
+}
+
+/// `gap`'s ledge is 1 block from the start.
+#[test]
+fn a_move_that_leaves_the_ground_keeps_the_speed_it_left_with() {
+    let (mut body, map) = sliding("gap", PARAMS.walk_speed);
+    while body.is_grounded {
+        move_tick(&mut body, &map, &walk(Direction::Right), 0.4);
+        assert!(body.position.x < 9.0, "it is still on the ledge");
+    }
+    let speed = body.velocity.x;
+    assert!(speed > 0.0);
+    for held in [Direction::Left, Direction::None, Direction::Right] {
+        move_tick(&mut body, &map, &walk(held.clone()), 0.4);
+        assert!(!body.is_grounded);
+        assert_eq!(body.velocity.x, speed, "{held:?}");
+    }
+}
+
+/// On the ground and in the air.
+#[test]
+fn a_wall_stops_a_creature_in_a_move() {
+    for jumps in [false, true] {
+        let (mut body, map) = sliding("wall", PARAMS.walk_speed);
+        if jumps {
+            jump(&mut body, &map, Direction::Right);
+        }
+        for _ in 0..60 {
+            move_tick(&mut body, &map, &walk(Direction::Right), 1.0);
+        }
+        // The wall's face is at 12.
+        assert_eq!((body.position.x, body.velocity.x), (11.0, 0.0), "{jumps}");
     }
 }
