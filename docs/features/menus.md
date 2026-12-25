@@ -48,6 +48,7 @@ To look at a screen without the game, save it with `--screen` ([headless-render]
 
 ## Changes
 
+- 2026-12-25: the GUI rework (`menus-gui-rework`) is finished. The owner checked the instance screens' buttons in the running game too.
 - 2026-12-25: the instance manager has the buttons "New instance" and "Back", and the creator "Create" and "Back", in their data files alone. The text and the keys are as they were. Before that, the owner checked the rework in the running game: buttons, drags, the inventory, tooltips and keys.
 - 2026-12-25: menus are a stack of screens, in play and outside it. `GameState::Menu` takes the place of the three menu states, `OpenMenu` works, `keys` are carried out, and `EnterInstanceManager` is gone. The instance manager and creator are drawn from their files. The same pictures are the same to the byte, and the play button's click prints `OpenMenu`. Space and Escape in one frame on an instance screen now do only what Space does. The window wasn't opened.
 - 2026-12-25: the instance manager and creator are screen files too, `soulrend:instance_manager` and `soulrend:instance_creator`, with the new `Label` widget, `keys` and `StartInstance`. Their pictures are the same to the byte as those of the two states.

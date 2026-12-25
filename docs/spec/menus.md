@@ -98,8 +98,9 @@ Any screen can be seen without the game: a headless run saves it as a picture ([
 
 ## Deferred
 
-None.
+Until a screen needs them: moving through a screen with the keyboard or a gamepad, animations, and automatic layout.
 
 ## Rationale
 
-None.
+- **A stack,** and not one screen that replaces another or a state for each menu: going back always works, so one screen, such as settings, can be opened from both the main menu and play.
+- **Escape is in code,** and the other keys are in a list on the screen: no screen can forget Escape, or go back twice in play.

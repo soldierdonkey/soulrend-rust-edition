@@ -46,11 +46,11 @@ stateDiagram-v2
     [*] --> InGame: --test-scene or --script
     state Menu {
         MainMenu --> InstanceManager: play button
-        InstanceManager --> InstanceCreator: Space
-        InstanceManager --> MainMenu: Escape
-        InstanceCreator --> InstanceManager: Escape
+        InstanceManager --> InstanceCreator: Space or New instance
+        InstanceManager --> MainMenu: Escape or Back
+        InstanceCreator --> InstanceManager: Escape or Back
     }
-    InstanceCreator --> InGame: Space
+    InstanceCreator --> InGame: Space or Create
     InGame --> InstanceManager: Escape, with no screen open
 ```
 
