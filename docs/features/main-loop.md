@@ -59,6 +59,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-24: the fixed tick (`main-loop-fixed-tick`) is finished. The owner checked it in the running game: walking, jumping, taps on W, losing focus and minimising.
 - 2026-12-24: `main` reads the params before anything runs, and `Runtime::params` holds them ([data](data.md)). A params file that can't be read is a message and exit code 1. The window wasn't opened to check.
 - 2026-12-23: `--seconds N` closes the window by itself ([debug-tools](debug-tools.md#the-frame-log)). Not checked by opening the window.
 - 2026-12-23: `draw_frame` returns `Parts`, how long the ticks, the scene and the screen took ([debug-tools](debug-tools.md#the-frame-log)).
@@ -73,7 +74,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 - 2026-12-23: a tap on W that starts and ends between two ticks jumps, by the new `Actions::jump` ([movement](movement.md)). Not checked in the running game.
 - 2026-12-23: `--test-scene NAME` starts the window in a [test scene](debug-tools.md), with no menu first. Tested by the state it starts in, not by opening the window.
 - 2026-12-23: with `--headless`, `main` calls `headless::run` in place of `app::run` ([headless-render](headless-render.md)).
-- 2026-12-23: play runs in ticks of a 60th of a second, at most 6 in a frame, and is drawn between the last two. A dash waits for the next tick. This cures the fault where the player sank into the ground after a stall. A frame between two ticks was checked by its pixels, in a test. Not checked in the running game yet ([main-loop-fixed-tick](../todo/main-loop-fixed-tick.md)).
+- 2026-12-23: play runs in ticks of a 60th of a second, at most 6 in a frame, and is drawn between the last two. A dash waits for the next tick. This cures the fault where the player sank into the ground after a stall. A frame between two ticks was checked by its pixels, in a test.
 - 2026-12-23: `in_game` is split into `read_inputs`, `advance` and `draw`, so play can go on without drawing. The Period key now prints the player after the frame's movement; its first line used to be from before it. Nothing a player sees changed.
 - 2026-12-23: added `sim::step`, one tick over an `Instance`. The game doesn't call it yet.
 - 2026-12-23: `InGameState` holds an `Instance` ([world](world.md)) in place of a `Player` and an `Environment`. Behaviour is unchanged.
