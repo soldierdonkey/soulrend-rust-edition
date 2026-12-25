@@ -32,16 +32,16 @@ An asset that the instance needs and that is missing or broken is a panic in `si
 
 ```
 $ cargo run -q -- --headless --ticks 120 2>/dev/null
-(scene:"first_scene",tick:120,digest:"bc522bf972029bde",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:120,digest:"bc522bf972029bde",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
 ```
 
 Walking right, with a line every 10 ticks:
 
 ```
 $ cargo run -q -- --headless --ticks 20 --every 10 --hold right 2>/dev/null
-(scene:"first_scene",tick:0,digest:"e27439b545767dc5",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false,facing:Right,weapon:Some("test:iron_axe"))])
-(scene:"first_scene",tick:10,digest:"30b01f4c5abb8e6c",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,facing:Right,weapon:Some("test:iron_axe"))])
-(scene:"first_scene",tick:20,digest:"ef239186ca23b8bd",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:0,digest:"e27439b545767dc5",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:10,digest:"30b01f4c5abb8e6c",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:20,digest:"ef239186ca23b8bd",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
 ```
 
 A picture of the player against a wall, to look at:
@@ -77,7 +77,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 ## Tests
 
 - `args/tests.rs`: the default, each option, and the message for each kind of bad command line.
-- `headless/tests.rs`: which ticks a run writes, that a closed output is an error, not a panic, that `catch` turns a panic into its message, and that having no graphics driver is a message.
+- `headless/tests.rs`: which ticks a run writes, the `hp` and the hits in a dump, that a closed output is an error, not a panic, that `catch` turns a panic into its message, and that having no graphics driver is a message.
 - `game/crates/game/tests/headless.rs`, on the program itself: the exit codes 0 and 2, what goes to stdout and to stderr, that a dump can be parsed, that two runs print the same, that the player stands on the ground, that held directions move it, and that `--test-scene` starts in that scene. For `--out` and `--camera`: the picture's size, its colours and where the wall is; that it shows the last tick itself; that the camera moves the view and stays on the map; that the dump is the same as without it; and that a file that can't be written is named, with exit code 1. A swing by a script: the move is in the dump for each of its ticks and no other, with its phase. For `--script` and `--overlay`, see [debug-tools](debug-tools.md#tests). For screens: that `--list-screens` prints the keys, that the inventory is over play and shows a tooltip under the mouse, that an item is drawn in the slot it is given, that the main menu is drawn by itself and its button looks hovered or pressed, that a press swaps nothing, that a click swaps a slot both ways, reaches the first and the last of the 18 inventory slots, does nothing beside the widgets, opens the instance manager, closes the inventory and prints what it did, and that an unknown key exits with code 2. For `--data`: that other values change a run, and that a missing folder or file, a broken file, and a missing, unknown or unsound field are each named, with exit code 1. These runs all use the test values ([data](data.md)), by the helper `game`, so tuning the game breaks none of them. Those by `game_as_it_is` have the game's own: `the_games_own_params_run`, and the frame log's script, which is for measuring the real game. The tests with `--out` that draw need a GPU or a software graphics driver.
 - `game/crates/sim/src/digest/tests.rs`: the hash's published values, equal runs, and one change to each part of the state.
 - By hand: that no graphics device opens without `--out`, and exit code 1 with no driver, on macOS with the GPU denied: `sandbox-exec -p '(version 1)(allow default)(deny mach-lookup)(deny iokit-open)' target/debug/game --headless`, with and without `--out`.
@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-25: a dump says how much `hp` each creature has, and what its strike has [hit](combat.md#changes). The digests are the same.
 - 2026-12-25: the digests in the examples are new, since the player stands in the [stance](combat.md#changes) of its axe.
 - 2026-12-25: a dump says which way each creature faces, what it holds and which [move](combat.md) it is in. The fields that were there, and the digests, are the same.
 - 2026-12-25: the digests in the examples are new, since `Creature` has a new field ([combat](combat.md#changes)).

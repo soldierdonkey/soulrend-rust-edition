@@ -1,5 +1,8 @@
 use data::assets;
+use sim::combat::CurrentMove;
+use sim::kinematics::{BodyPart, LimbPart};
 use sim::player::Actions;
+use sim::test_scenes;
 
 use super::*;
 
@@ -45,6 +48,38 @@ fn a_run_writes_each_nth_tick_and_always_the_last() {
             assert!(line.contains(&format!("tick:{tick},")), "{line}");
         }
     }
+}
+
+/// They stay to the end of the move, so a dump of every tenth tick has them too.
+#[test]
+fn a_dump_has_each_creatures_hp_and_what_its_strike_has_hit() {
+    assets::init();
+    let scene = test_scenes::get("dummy");
+    let mut instance = Instance::starting_in(scene, &Params::for_tests());
+    instance.player.creature.hp = 12.5;
+    let mut swing = CurrentMove::new("soulrend:axe/overhead", 1.5);
+    let end = swing.schedule().end();
+    swing.tick = end;
+    instance.player.creature.current_move = Some(swing.clone());
+    let start = format!(r#"move:Some((key:"soulrend:axe/overhead",tick:{end},phase:Recovery"#);
+    let line = dump(&instance).unwrap();
+    assert!(line.contains(",is_grounded:false,hp:12.5,"), "{line}");
+    assert!(line.contains(",is_grounded:false,hp:100.0,"), "{line}");
+    assert!(line.contains(&format!("{start}))")), "{line}");
+
+    let hit = |creature, part, tick| Hit {
+        creature,
+        part,
+        tick,
+    };
+    swing.hits = vec![
+        hit(1, BodyPart::Head, 33),
+        hit(2, BodyPart::Limb(3, LimbPart::Connection), 34),
+    ];
+    instance.player.creature.current_move = Some(swing);
+    let line = dump(&instance).unwrap();
+    let hits = "hits:[(creature:1,part:Head,tick:33),(creature:2,part:Limb(3,Connection),tick:34)]";
+    assert!(line.contains(&format!("{start},{hits}))")), "{line}");
 }
 
 #[test]

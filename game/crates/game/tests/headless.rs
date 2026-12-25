@@ -8,6 +8,7 @@
 
 use std::collections::HashSet;
 use std::fs;
+use std::mem;
 use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -34,6 +35,7 @@ struct Creature {
     position: Vec2,
     velocity: Vec2,
     is_grounded: bool,
+    hp: f32,
     facing: Facing,
     #[serde(default)]
     weapon: Option<String>,
@@ -53,6 +55,16 @@ struct Move {
     key: String,
     tick: u32,
     phase: Phase,
+    #[serde(default)]
+    hits: Vec<Hit>,
+}
+
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct Hit {
+    creature: usize,
+    part: ron::Value,
+    tick: u32,
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
@@ -206,6 +218,7 @@ const JUMP_THE_GAP: &str = concat!(
 
 /// It walks up to the dummy for 10 ticks, and swings in the next. How long the
 /// swing is comes from the move's and the axe's own files, which the owner tunes.
+/// So the swing may miss, and what it hits is only compared with the dummy's `hp`.
 #[test]
 fn a_script_swings_the_axe_at_the_dummy() {
     data::assets::init();
@@ -236,11 +249,22 @@ fn a_script_swings_the_axe_at_the_dummy() {
     ]);
     assert_eq!(output.status.code(), Some(0));
     let mut swung = 0;
+    let mut last_hits = Vec::new();
     for line in text(&output.stdout).lines() {
         let state: State = ron::from_str(line).unwrap();
-        let [player, dummy] = &state.creatures[..] else {
-            panic!("not two creatures: {line}");
-        };
+        let [mut player, dummy]: [Creature; 2] = state.creatures.try_into().unwrap();
+        let hits = player
+            .r#move
+            .as_mut()
+            .map(|swing| mem::take(&mut swing.hits));
+        if let Some(hits) = hits {
+            let new = hits.len() - last_hits.len();
+            assert!(new == 0 || player.r#move.as_ref().unwrap().phase == Phase::Active);
+            assert!(hits.iter().all(|hit| hit.creature == 1));
+            last_hits = hits;
+        }
+        assert_eq!(player.hp, 100.0);
+        assert_eq!(dummy.hp < 100.0, !last_hits.is_empty(), "{line}");
         assert_eq!(player.weapon.as_deref(), Some("test:iron_axe"));
         assert_eq!(player.facing, Facing::Right);
         assert_eq!((&dummy.weapon, &dummy.r#move), (&None, &None));
@@ -257,6 +281,7 @@ fn a_script_swings_the_axe_at_the_dummy() {
             } else {
                 Phase::Recovery
             },
+            hits: Vec::new(),
         });
         swung += u32::from(expected.is_some());
         assert_eq!(player.r#move, expected, "tick {}", state.tick);

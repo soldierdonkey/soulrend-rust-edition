@@ -22,6 +22,7 @@ use render::gpu::{Gpu, GpuError};
 use render::painter::{Painter, Sprite};
 use render::pixels::Pixels;
 use serde::Serialize;
+use sim::combat::Hit;
 use sim::creature::Creature;
 use sim::helper::Vec2Def;
 use sim::instance::Instance;
@@ -289,6 +290,7 @@ struct CreatureDump<'a> {
     #[serde(with = "Vec2Def")]
     velocity: Vec2,
     is_grounded: bool,
+    hp: f32,
     facing: Facing,
     /// The key of what is in its front hand.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -302,6 +304,8 @@ struct MoveDump<'a> {
     key: &'a str,
     tick: u32,
     phase: Phase,
+    #[serde(skip_serializing_if = "<[Hit]>::is_empty")]
+    hits: &'a [Hit],
 }
 
 impl<'a> CreatureDump<'a> {
@@ -314,12 +318,14 @@ impl<'a> CreatureDump<'a> {
             position: creature.movement.position,
             velocity: creature.movement.velocity,
             is_grounded: creature.movement.is_grounded,
+            hp: creature.hp,
             facing: creature.facing,
             weapon: weapon.map(HeldWeapon::in_front),
             r#move: current.map(|current| MoveDump {
                 key: &current.key,
                 tick: current.tick,
                 phase: current.phase(),
+                hits: &current.hits,
             }),
         }
     }
