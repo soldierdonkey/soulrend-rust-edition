@@ -25,7 +25,7 @@ pub struct TestScene {
 
 /// The player is 1 x 2 blocks, so it stands on row 8 at y = 6. Its jump rises
 /// 2.66 blocks and carries a walk 6.9 blocks, which these are sized from.
-pub static TEST_SCENES: [TestScene; 9] = [
+pub static TEST_SCENES: [TestScene; 10] = [
     TestScene {
         name: "flat",
         question: "Does a body stay put, and how high and far does it jump?",
@@ -170,7 +170,23 @@ pub static TEST_SCENES: [TestScene; 9] = [
             "####################",
         ],
     },
+    TestScene {
+        name: "duel",
+        question: "What does a dummy that swings back do to the player?",
+        start: vec2(96.0, 6.0),
+        // 3 blocks from the player.
+        dummy: Some(DummyStart {
+            start: vec2(100.0, 6.0),
+            facing: Facing::Left,
+            weapon: Some("test:iron_axe"),
+            swings_every: Some(SWING_EVERY),
+        }),
+        rows: &LONG_GROUND,
+    },
 ];
+
+/// How long from one swing of the dummy in `duel` to the next, in ticks.
+const SWING_EVERY: u64 = 120;
 
 const LEVEL_GROUND: [&str; 10] = [
     "....................",
@@ -184,6 +200,43 @@ const LEVEL_GROUND: [&str; 10] = [
     "####################",
     "####################",
 ];
+
+/// 160 wide, with a wall at each end. Each miss takes the dummy in `duel` a step forward,
+/// so it needs room for minutes of them.
+const LONG_GROUND: [&str; 10] = [
+    BETWEEN_WALLS,
+    BETWEEN_WALLS,
+    BETWEEN_WALLS,
+    BETWEEN_WALLS,
+    BETWEEN_WALLS,
+    BETWEEN_WALLS,
+    BETWEEN_WALLS,
+    BETWEEN_WALLS,
+    LONG_ROW,
+    LONG_ROW,
+];
+
+const BETWEEN_WALLS: &str = concat!(
+    "#...................",
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "....................",
+    "...................#",
+);
+
+const LONG_ROW: &str = concat!(
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+    "####################",
+);
 
 /// `None` if there is no scene of that name. Needs no assets.
 pub fn get(name: &str) -> Option<&'static TestScene> {

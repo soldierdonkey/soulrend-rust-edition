@@ -4,7 +4,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 - **Feature:** `general` (movement, kinematics, items, debug-tools, and a new feature, `combat`)
 - **Added:** 2026-12-25
-- **Progress:** 9/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 10/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, steps or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
 
 ## Decisions
@@ -43,7 +43,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 - [x] 7. Balance: `push`, moving the hitbox by it, the states, the flinch, the catching step and the stumble. Tests for each state, that a push carries a creature off a ledge, that a wall stops a slow one and a fast one makes a fall, and that walking, turning, jumping and landing never leave `Steady`.
 - [x] 8. Missed swings cost balance, by `own_push`. A test that the axe's miss recovers, and that a hit during a stumble makes a fall.
 - [x] 9. **The owner's check: does hitting the dummy feel right?** Tune the numbers with `--data` and the move's file. If it doesn't feel right, stop here and change the plan before building more.
-- [ ] 10. The dummy that swings, and being hit by it.
+- [x] 10. The dummy that swings, and being hit by it.
 - [ ] 11. Parries, by [the rules](../spec/combat.md#parries), with a parry for the axe. Tests: the same parry makes a light attacker stumble and a heavy one only step, each rule failing alone, and the first and last working ticks and the ones just outside them.
 - [ ] 12. Falls and get-ups. Tests: a body comes to rest on flat ground, on a step and after a ledge, never ends inside a tile, and gets up, after a crawl if it lies in a gap one block high. A hit on a fallen body delays its getting up. The same run twice gives the same digest.
 - [ ] 13. A script for each outcome (a hit, a miss, a parry, a fall), played by the headless tests.
@@ -52,7 +52,13 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 
 ## Open questions
 
-None. Q1 to Q6 were settled on 2026-12-25. Give a new question the next free number, Q7: the Q-numbers in the older [notes](#notes) are of earlier questions.
+Q1 to Q6 were settled on 2026-12-25. Give a new question the next free number, Q8: the Q-numbers in the older [notes](#notes) are of earlier questions.
+
+**Q7. Should the swinging dummy turn to face the player?** [The spec](../spec/combat.md#the-dummy) says that a dummy never turns. That was the agent's proposal, and no row in [decisions](../decisions.md#decisions) covers it. It blocks nothing: A is built. **It is best answered before step 13,** whose scripts play in this scene, and "facing both ways" in step 14 depends on it.
+
+- **A. No.** Nothing to change, and the simplest dummy to foresee. But the player can walk behind it, where it is harmless and goes on to the left wall, and then has to start again. And in the running game the player is only ever hit, and parries, from one side.
+- **B. It turns as it starts a swing.** In the tick of its press it also asks for the player's direction, if it faces away. From then on its facing is locked, as in any swing, so walking through it during the swing still works. It costs a few lines in `Dummy::ask`, which then has to know where the player is, and "It never turns" in the spec changes for `duel`. The scene and its map can stay. **Recommended:** the fight can then go on for as long as the owner likes, and both sides can be checked in one scene.
+- **C. A second scene, the mirror of this one.** Both sides can be seen, and the rule stays as it is. But in each the dummy still goes off once the player is behind it, and there is one more scene to keep.
 
 ## Files
 
@@ -263,3 +269,25 @@ Changed:
   - Inferred: a push from before a ledge is judged on landing by the sum alone (mirrors `Flight::Unpushed` in `game/crates/sim/src/balance.rs`)
   - Inferred: a wall, the flinch and the catching foot go by the sum, which is how the body moves (mirrors `Creature::go` in `game/crates/sim/src/creature.rs`)
   - Inferred: the cap of 60 can still hide a hit, only in the air, if a push stops at the cap and the creature's own push then takes it back in a later tick (follows from the cap in the spec). A push of 60 is 15 times the axe's hit on the player
+- 2026-12-25: step 10 built the dummy that swings, in the scene `duel`. The ticks here are of a dump, and k is the number of the swing. How later steps use it:
+  - Step 11, the ticks: the dummy's press is in tick 120k, and its blow in 120k + 30 to 120k + 35. A player who stands is hit in 120k + 32 from up to 1.0 blocks between the hitboxes, and in 120k + 33 or + 34 from up to 1.6. From further, or overlapping it by 0.3 or more, the swing misses, in 120k + 35. So from 1.0 blocks, a parry with `ticks: (3, 8)` and the axe's weight, which works in its ticks 4 to 12, has to be pressed in 141 to 149.
+  - Step 11, the reward: a parry in tick 152 that makes the dummy stumble holds it to about tick 188, when its swing would have been over. The player's axe needs 31 to 36 ticks from the click to its blow. So it only hits in the stumble if the parry itself is over within about 5 ticks of the blow. Look at that when choosing the parry's `recovery`.
+  - Step 11: a parried strike isn't a miss, so the dummy doesn't step forward, and the parry pushes it back. Parrying keeps it in the map. To test the rule about facing, let the player turn away.
+  - Step 12: falls to look at are those of a hit right after a miss, late in a swing, from behind, in the air, and in a trade, where both fall. In a step under a duck, and in a fall from behind, a foot goes a little into the ground.
+  - Step 13: from 1.0 blocks away, the player is hit in 152 if they stand. Both are hit in 153 if the player clicks in 120, the player falls in 152 or 153 if they click in 121 or 122, and the dummy falls if they click from 123 to about 151. A click in 89 to 117 hits the dummy in its wind-up, and the player falls in 155.
+  - Step 14, to look at with `cargo run -- --test-scene duel`, where Comma shows `hp`:
+    - whether 2 seconds between swings is a good pace, and the blow can be read from the wind-up;
+    - whether being hit is clear, since only the push shows it: no `hp` on the screen, no sound, no flash;
+    - whether it is fair that hitting the dummy early leaves the player open, so that they fall;
+    - whether taking the hit in one's own wind-up, to knock the dummy down after it, is too good, since `hp` stops at 1;
+    - whether being carried about 4 blocks by a hit in a jump, or with W held, is too far;
+    - how a fall right after a miss looks, nearly on the spot;
+    - that a duck doesn't help against an overhead, and is even hit from a little further away.
+- 2026-12-25: what step 10 left to infer, to review:
+  - Inferred: the 120 counts the `tick` that a step ends with, so the first swing starts in tick 120 (mirrors a replay's ticks, `docs/spec/debug-tools.md`)
+  - Inferred: how often a dummy swings is a field of `DummyStart` and `Dummy`, and the 120 a constant beside the scene (mirrors `weapon` in `game/crates/sim/src/dummy.rs`)
+  - Inferred: a dummy with no `swings_every` keeps the `Actions` it was given (follows from the tests that set them)
+  - Inferred: the scene is `duel`, 3 blocks from the player (mirrors `dummy` in `game/crates/sim/src/test_scenes.rs`)
+  - Inferred: the map is 160 long with walls at its ends, so that a dummy that never turns has room for minutes (follows from the miss's step in `docs/spec/combat.md`)
+  - Inferred: it holds the player's axe (follows from "the same swing" in the spec: there is one weapon with moves)
+  - Inferred: the player's `hp` doesn't come back (follows from the At 0 `hp` row in [decisions](../decisions.md#decisions))

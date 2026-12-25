@@ -65,7 +65,7 @@ Options:
   --test-scene NAME
                   Start in a small map made to test movement or a fight, in the window
                   or with --headless. The window skips the menus. NAME is one of:
-                  flat, wall, step, gap, ceiling, corner, edge, dummy, brink.";
+                  flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel.";
 
 /// What the command line asks for. The default is to open the game.
 #[derive(Debug, Default, PartialEq)]

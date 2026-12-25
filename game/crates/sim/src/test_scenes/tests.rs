@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use data::assets;
+use data::items::ItemType;
 use data::params::Params;
 
 use super::*;
@@ -50,7 +51,7 @@ fn a_scene_is_found_by_its_name() {
     assert_eq!(get("nope"), None);
     assert_eq!(
         names(),
-        "flat, wall, step, gap, ceiling, corner, edge, dummy, brink"
+        "flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel"
     );
 }
 
@@ -119,7 +120,28 @@ fn a_scenes_dummy_stands_across_from_the_player() {
         assert!(movement.is_grounded, "{name}");
         assert_eq!(movement.position, start.start, "{name}");
     }
-    assert_eq!(with_a_dummy, ["dummy", "brink"]);
+    assert_eq!(with_a_dummy, ["dummy", "brink", "duel"]);
+}
+
+/// With a weapon that has a strike, or it would ask for one in vain.
+#[test]
+fn only_the_dummy_in_duel_swings() {
+    assets::init();
+    for scene in &TEST_SCENES {
+        let Some(dummy) = &scene.dummy else {
+            continue;
+        };
+        let expected = (scene.name == "duel").then_some(120);
+        assert_eq!(dummy.swings_every, expected, "{}", scene.name);
+        if expected.is_some() {
+            let weapon = &assets::items::get(dummy.weapon.unwrap()).unwrap().item_type;
+            let ItemType::Weapon(weapon) = weapon else {
+                panic!("{}: not a weapon", scene.name);
+            };
+            let moveset = assets::movesets::get(weapon.moveset.as_ref().unwrap()).unwrap();
+            assert!(!moveset.strikes.is_empty(), "{}", scene.name);
+        }
+    }
 }
 
 /// `corner` is about a fall, so it starts in the air.

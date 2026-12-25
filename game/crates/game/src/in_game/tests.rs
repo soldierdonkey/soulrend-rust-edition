@@ -547,6 +547,46 @@ fn the_player_falls_and_stops_under_a_screen() {
     assert!(after.velocity.x.abs() < 0.01, "{}", after.velocity);
 }
 
+/// As one that does nothing with no screen open, and the screen stays. It stands where the
+/// dummy in `duel` hits it, which is looked for so that tuning the axe moves it too.
+#[test]
+fn a_dummy_hits_the_player_under_an_open_screen() {
+    assets::init();
+    let params = Params::for_tests();
+    let with_a_gap_of = |gap: f32| {
+        let mut instance = Instance::starting_in(test_scenes::get("duel"), &params);
+        let dummy = instance.dummies[0].creature.movement.position.x;
+        let player = &mut instance.player.creature.movement;
+        player.position.x = dummy - player.size.x - gap;
+        instance
+    };
+    let was_hit = |instance: &Instance| {
+        let current = instance.dummies[0].creature.current_move.as_ref();
+        current.is_some_and(|current| !current.hits.is_empty())
+    };
+    let hit = (0..30).map(|tenths| tenths as f32 / 10.0).find_map(|gap| {
+        let mut instance = with_a_gap_of(gap);
+        while instance.tick < 239 && !was_hit(&instance) {
+            sim::step(&mut instance, &Actions::new(), &params);
+        }
+        was_hit(&instance).then_some((gap, instance))
+    });
+    let (gap, expected) = hit.expect("the dummy reaches no place in front of it");
+
+    let mut state = InGameState::new(with_a_gap_of(gap));
+    let keys = [Key::A, Key::W];
+    let mut opening = holding(&keys);
+    opening.keys_pressed.insert(Key::E);
+    opening.keys_down.insert(Key::E);
+    frame(&mut state, &opening, 1.0 / 60.0);
+    while state.instance.tick < expected.tick {
+        frame(&mut state, &holding(&keys), 1.0 / 60.0);
+        assert_eq!(state.open_screens, ["soulrend:inventory"]);
+    }
+    assert!(was_hit(&state.instance));
+    assert!(state.instance == expected);
+}
+
 /// It is seen, and the script goes on: its `Actions` aren't the keyboard's.
 #[test]
 fn e_opens_the_inventory_in_a_script_and_changes_nothing_in_it() {

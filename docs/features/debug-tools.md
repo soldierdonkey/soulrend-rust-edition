@@ -90,13 +90,14 @@ To add a row, add its name to `ROWS` and its time to the array in `FrameLog::add
 | `PANEL_WIDTH` | `game/crates/render/src/overlay.rs` | 600 canvas pixels | The panel's least width, so it keeps still while the numbers change |
 | `PADDING` | `game/crates/render/src/overlay.rs` | 10 canvas pixels | The space around the numbers |
 | `SKIPPED` | `game/crates/game/src/frame_log.rs` | 1 s | How much of a run's start the frame log leaves out |
+| `SWING_EVERY` | `game/crates/sim/src/test_scenes.rs` | 120 ticks | How long from one swing of the dummy in `duel` to the next |
 
 The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the replay format's version. The maps are sized from the player's body and [movement](movement.md#config--tunables)'s numbers.
 
 ## Tests
 
-- `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, the player starts clear of solid tiles, on the ground except in `corner`, and a scene's dummy stands clear of them too, in view and facing the player.
-- [movement](movement.md#tests)'s tests answer each scene's question, and [combat](combat.md#tests)'s those of `dummy` and `brink`.
+- `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, the player starts clear of solid tiles, on the ground except in `corner`, and a scene's dummy stands clear of them too, in view and facing the player. Only the one in `duel` swings, and what it holds has a strike.
+- [movement](movement.md#tests)'s tests answer each scene's question, and [combat](combat.md#tests)'s those of `dummy`, `brink` and `duel`.
 - [headless-render](headless-render.md#tests)'s and [main-loop](main-loop.md#tests)'s cover `--test-scene`: the parsing, a headless run, and the window's first state.
 - `replay/tests.rs`: what may be left out, how long an input and a press last, a pick among them, the end of a replay, another version, another build, a different end, when a swap is made, what a recording is written as, that it reads back the same, and the message for each kind of bad file.
 - `game/crates/game/tests/headless.rs`: `jump_the_gap.ron` lands on the far side, and without its jump falls in; `frame_log.ron` stays on the map, crosses at least 30 blocks of it and is longer than 30 seconds; a file that can't be read is named, with exit code 1.
@@ -138,6 +139,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 
 ## Changes
 
+- 2026-12-25: added the test scene `duel`, where the dummy swings back every 120 ticks ([combat](combat.md#changes)). It is 160 blocks wide, since each miss takes the dummy 0.44 blocks on. Played headless for 12 minutes: with nobody in its way it is at the left wall after 7.7, and with a player who only stands there not before the end. The other scenes are the same.
 - 2026-12-25: the spec says why the push's line ends about where the push will carry the body. The line is the same.
 - 2026-12-25: added the test scene `brink`, with a ledge and a wall behind the dummy, for hits that push ([combat](combat.md#changes)). Played headless with the axe: the first hit takes the dummy to the edge, and the second over it, two blocks down and into the wall, where it falls. The other scenes are the same.
 - 2026-12-25: the overlay shows how each creature is [pushed](combat.md#changes), as a blue line, and its state of balance. They take the place of `is_grounded`, which the hitbox's colour says, so the panel is as high as before. It is 40 canvas pixels wider, for the longest line. Looked at in headless pictures of a hit and of the fall after four. Without the overlay no picture changed. Not checked in the running game.
@@ -182,4 +184,5 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 - A new field of `Actions` needs `skip_serializing_if`, so that a file leaves it out while it isn't asked for. If it is a press, it goes in `clear_presses` too.
 - After a change to movement or to the hills, `frame_log.ron` plays another run, so its frame times don't compare with older ones.
 - Raise `VERSION` in `replay.rs` when an old file would mean something else.
+- In `duel`, a dummy that has passed the player goes on to the left wall, where nobody can get in front of it and each miss makes it fall. Start again.
 - The test scenes are sized for the values that tests use ([data](data.md)). Look at the scenes again when `movement.gravity`, `movement.walk_speed`, `movement.jump_speed` or the player's size changes much in the game: a shorter jump could miss the far side of `gap` or not reach the roof in `ceiling`.

@@ -39,6 +39,7 @@ Small maps built for one question each. They are in `sim`, so that tests, headle
 | `edge` | What happens at the map's end? | (16, 6), 3 blocks from it |
 | `dummy` | Does a swing hit a dummy, and does a walk pass through it? | (6, 6). The dummy is at (10, 6), so 3 blocks from it, and faces the player with an empty hand |
 | `brink` | Does a hit push a dummy off a ledge, and into a wall? | (5, 6). The dummy is at (9, 6), as in `dummy`, with its back to the edge of a pit two blocks wide and two deep. Behind that is a wall |
+| `duel` | What does a dummy that swings back do to the player? | (96, 6). The dummy is at (100, 6), 3 blocks away, with an axe, and [swings every 120 ticks](combat.md#the-dummy). The map is 160 wide, with a wall at each end |
 
 The start is the top-left corner of the player's hitbox, in blocks. The maps are drawn in the code (`TEST_SCENES`): `#` is `test:grass`, which is solid, and `.` is `utility:air`. Apart from its scene, its start and its dummy, the instance is [a new one](world.md#a-new-instance), and the scene's name is its `scene_id`.
 
@@ -194,6 +195,7 @@ It takes over the screen for 30 seconds, so an agent asks the owner before each 
 | `LINE` | same | The thickness of the overlay's lines | canvas pixels |
 | `PANEL`, `PANEL_WIDTH`, `PADDING` | same | The panel's corner, its least width, and the space inside it | canvas pixels |
 | `SKIPPED` | `game/crates/game/src/frame_log.rs` | How much of a run's start the frame log leaves out | s |
+| `SWING_EVERY` | `game/crates/sim/src/test_scenes.rs` | How long from one swing of the dummy in `duel` to the next | ticks |
 
 ## Edge cases
 

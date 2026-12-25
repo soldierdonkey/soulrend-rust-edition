@@ -887,6 +887,58 @@ fn a_dummys_swing_hits_the_player() {
     assert_eq!(has_hit(&instance.dummies[0].creature), [0]);
 }
 
+/// In `duel`, with the player out of its reach behind it. A longer swing, or a miss that
+/// makes it stumble, can cost it a beat but never shifts one.
+#[test]
+fn the_swinging_dummy_starts_a_swing_on_every_beat_it_can() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = Instance::starting_in(test_scenes::get("duel"), &params);
+    instance.player.creature.movement.position.x = 150.0;
+    let every = instance.dummies[0].swings_every.unwrap();
+    let mut started_in = Vec::new();
+    while instance.tick < 5 * every {
+        let could_act = instance.dummies[0].creature.can_act();
+        step(&mut instance, &Actions::new(), &params);
+        let tick = instance.tick;
+        let dummy = &instance.dummies[0].creature;
+        let current = dummy.current_move.as_ref();
+        let starts = current.is_some_and(|current| current.tick == 1);
+        assert_eq!(starts, tick.is_multiple_of(every) && could_act, "{tick}");
+        assert_eq!(dummy.facing, Facing::Left);
+        if starts {
+            started_in.push(tick);
+        }
+    }
+    assert_eq!(started_in[0], every);
+    assert!(started_in.len() > 1, "{started_in:?}");
+}
+
+/// The question of `duel`. The player stands where the dummy's swing goes.
+#[test]
+fn the_swinging_dummy_hits_a_player_in_its_way() {
+    assets::init();
+    let params = Params::for_tests();
+    let from_attacker = in_the_way(Facing::Left, &params).x - 9.0;
+    let mut instance = Instance::starting_in(test_scenes::get("duel"), &params);
+    let dummy = &instance.dummies[0];
+    let every = dummy.swings_every.unwrap();
+    let start = dummy.creature.movement.position.x + from_attacker;
+    instance.player.creature.movement.position.x = start;
+    while instance.tick < every {
+        assert_eq!(hps(&instance), [100.0, 100.0]);
+        step(&mut instance, &Actions::new(), &params);
+    }
+    while instance.dummies[0].creature.is_in_a_move() {
+        step(&mut instance, &Actions::new(), &params);
+    }
+    let left = (100.0 - axes_damage()).max(1.0);
+    assert_eq!(hps(&instance), [left, 100.0]);
+    assert_eq!(has_hit(&instance.dummies[0].creature), [0]);
+    let now = instance.player.creature.movement.position.x;
+    assert!(now < start, "{now}, not left of {start}");
+}
+
 /// Whatever the files say it costs: a step, or a stumble if the owner tunes it to be one.
 /// It is never a fall.
 #[test]

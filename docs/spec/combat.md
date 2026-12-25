@@ -4,7 +4,7 @@
 
 Creatures fight with moves, which are data files. Where the weapon goes, the rules of a parry and one number for balance decide what comes of a move.
 
-So far there is a dummy to fight, and the axe's overhead swing, which takes its `hp` and pushes it off its balance, and costs its owner some balance if it misses. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
+So far there is a dummy to fight, which can swing back, and the axe's overhead swing, which takes `hp` from whom it hits and pushes them off their balance, and costs its owner some balance if it misses. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
 
 ## Decisions
 
@@ -228,11 +228,11 @@ So far, `Falling` is a long stumble: the creature stays on its feet, folded up i
 
 ### The dummy
 
-A second creature with the player's body, `soulrend:test`, and no mind: its `Actions` ask for nothing. Its `max_hp` is the player's, `player.attributes.max_hp`, and it starts with full `hp`. It never turns. It has no inventory: its scene says where it stands, which way it faces and what it holds (`DummyStart`).
+A second creature with the player's body, `soulrend:test`, and no mind: its `Actions` ask for nothing but the swings below. Its `max_hp` is the player's, `player.attributes.max_hp`, and it starts with full `hp`. It never turns. It has no inventory: its scene says where it stands, which way it faces, what it holds and whether it swings (`DummyStart`).
 
 It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played with `--test-scene`. It stands across from the player and faces it. In the scenes `dummy` and `brink` it stands, with nothing in its hand.
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 10). In another scene it starts the same swing every 120 ticks, so parries can be practised and tested: it asks for a strike in each tick whose number 120 divides. The 120 is a constant beside the scene. If the dummy can't act then, the strike is dropped like any press.
+In the scene `duel` it holds an axe and starts the same swing every 120 ticks, so that being hit, and later parries, can be practised and tested. It asks for a strike in each tick whose number 120 divides. A tick's number is the `tick` of [a state dump](headless-render.md#the-state-dump) after it, so the first swing starts in tick 120. If the dummy can't act then, the strike is dropped like any press, and the next comes 120 ticks later. The 120 is a constant beside the scene. Each miss takes the dummy a step forward, so the map is long, with a wall at each end.
 
 ## Interfaces
 
