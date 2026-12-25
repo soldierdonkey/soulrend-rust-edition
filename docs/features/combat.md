@@ -61,6 +61,8 @@ The values are in the files, and only there. The planned ones are in [the spec](
 | `startup`, `active`, `recovery` | a move's own file, such as `game/assets/soulrend/moves/axe/overhead.ron` | How long each phase is, in ticks |
 | `walk` | the same | How much of the walk speed is left in each phase |
 | `poses` | the same | Which pose the body is in at which tick |
+| `damage` | the same | The `hp` a hit takes, before the weapon's weight |
+| `edge` | a weapon's own file ([items](items.md#config--tunables)) | Which stretch of it hits |
 | `stance` | a moveset's own file, such as `game/assets/soulrend/movesets/axe.ron` | The pose for holding the weapon outside a move |
 
 ## Tests
@@ -82,6 +84,7 @@ The values are in the files, and only there. The planned ones are in [the spec](
 
 ## Changes
 
+- 2026-12-25: a strike has a `damage`, and a weapon an `edge`. The axe's strike does 20, which its weight makes 30. Nothing reads them yet: headless runs and pictures were the same before and after.
 - 2026-12-25: a test of the strike's walk and flight no longer breaks when the swing is made shorter or lets the player walk faster. Tried with both.
 - 2026-12-25: the axe has a stance: the player holds it up in front, standing, walking and in the air, and swings from there. Looked at in headless pictures facing each way. Nobody moves differently: headless runs differ only in their digests. Not checked in the running game.
 - 2026-12-25: a click swings the axe overhead, and the walk, the facing, jumps and the picked slot are held to the move until it ends. Looked at in headless pictures: the swing standing, out of a run, in the air and off a ledge, facing each way. The tip goes where the poses were planned to put it, and the blade leads and stays 0.17 blocks above the ground. The feet are free from the pose `sunk` on: planted there, both slid a quarter of a block with a key held. Not checked in the running game.

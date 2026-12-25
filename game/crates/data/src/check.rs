@@ -265,7 +265,7 @@ impl<'a> Checker<'a> {
     }
 
     /// Its sprite is scaled by `length` over the distance between the points, and
-    /// its moves' ticks by `weight_index`.
+    /// its moves' ticks and damage by `weight_index`.
     fn weapon(&mut self, from: &CheckedFile, weapon: &WeaponType) {
         if let Some(moveset) = &weapon.moveset {
             self.needs(from, "item_type.moveset", &["movesets"], moveset);
@@ -275,6 +275,7 @@ impl<'a> Checker<'a> {
             length,
             grip,
             tip,
+            edge: (start, end),
             ..
         } = *weapon;
         for (field, number) in [("length", length), ("weight_index", weight_index)] {
@@ -286,6 +287,12 @@ impl<'a> Checker<'a> {
         let apart = (tip.0 - grip.0).hypot(tip.1 - grip.1);
         if apart == 0.0 || !apart.is_finite() {
             let message = "`item_type.grip` and `item_type.tip` must be two points".to_string();
+            self.report(from, message, Vec::new());
+        }
+        // NaN isn't in the range either.
+        if !(0.0 <= start && start < end && end <= 1.0) {
+            let message =
+                "`item_type.edge` must be two fractions from 0 to 1, the smaller first".to_string();
             self.report(from, message, Vec::new());
         }
     }
@@ -538,17 +545,17 @@ impl<'a> Checker<'a> {
         let loaded = self.loaded;
         for (key, moveset) in &loaded.movesets {
             let from = self.from("movesets", key);
-            for (field, moves, kind) in [
-                ("strikes", &moveset.strikes, MoveKind::Strike),
-                ("parries", &moveset.parries, MoveKind::Parry),
+            for (field, moves, strikes) in [
+                ("strikes", &moveset.strikes, true),
+                ("parries", &moveset.parries, false),
             ] {
                 for key in moves {
                     self.needs(&from, field, &["moves"], key);
-                    if loaded.moves.get(key).is_some_and(|data| data.kind != kind) {
-                        let other = match kind {
-                            MoveKind::Strike => "a parry",
-                            MoveKind::Parry => "a strike",
-                        };
+                    let Some(data) = loaded.moves.get(key) else {
+                        continue;
+                    };
+                    if matches!(data.kind, MoveKind::Strike { .. }) != strikes {
+                        let other = if strikes { "a parry" } else { "a strike" };
                         let message = format!("`{field}` has `{key}`, which is {other}");
                         self.report(&from, message, Vec::new());
                     }
@@ -567,6 +574,9 @@ impl<'a> Checker<'a> {
                 let message = "`active` is 0, so the move never does anything".to_string();
                 self.report(&from, message, Vec::new());
             }
+            if let MoveKind::Strike { damage } = data.kind {
+                self.strike(&from, data, damage);
+            }
             let (startup, active, recovery) = data.walk;
             // NaN isn't in the range either.
             if ![startup, active, recovery]
@@ -577,6 +587,20 @@ impl<'a> Checker<'a> {
                 self.report(&from, message, Vec::new());
             }
             self.key_poses(&from, data);
+        }
+    }
+
+    /// The first tick of a move can still turn the creature, and its weapon with it.
+    /// An active one would sweep from the other side of the body.
+    fn strike(&mut self, from: &CheckedFile, data: &MoveRegistryData, damage: f32) {
+        if damage < 0.0 || !damage.is_finite() {
+            let message = format!("`damage` must be 0 or more, not {damage}");
+            self.report(from, message, Vec::new());
+        }
+        if data.startup == 0 {
+            let message = "`startup` is 0, and a strike needs a tick for its weapon to start from"
+                .to_string();
+            self.report(from, message, Vec::new());
         }
     }
 

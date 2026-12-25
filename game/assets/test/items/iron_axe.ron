@@ -9,6 +9,8 @@
         // Both on the shaft: pixels 8,26 and 24,10 of 32.
         grip: (0.25, 0.8125),
         tip: (0.75, 0.3125),
+        // Not the part of the shaft beside the hand.
+        edge: (0.3, 1.0),
     )),
     rarity: Common,
     palette: "soulrend:crimson",

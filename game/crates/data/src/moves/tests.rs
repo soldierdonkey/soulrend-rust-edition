@@ -11,7 +11,7 @@ fn parse_moveset(text: &str) -> Result<MovesetRegistryData, String> {
 }
 
 const CHOP: &str = r#"(
-    kind: Strike, startup: 20, active: 4, recovery: 22, walk: (0.4, 0, 1),
+    kind: Strike(damage: 20), startup: 20, active: 4, recovery: 22, walk: (0.4, 0, 1),
     poses: [(tick: 11, pose: "a:up"), (tick: 24, pose: "a:down")],
 )"#;
 
@@ -22,7 +22,7 @@ fn a_move_has_a_kind_three_phases_and_key_poses() {
         pose: pose.to_string(),
     };
     let chop = MoveRegistryData {
-        kind: MoveKind::Strike,
+        kind: MoveKind::Strike { damage: 20.0 },
         startup: 20,
         active: 4,
         recovery: 22,
@@ -30,7 +30,7 @@ fn a_move_has_a_kind_three_phases_and_key_poses() {
         poses: vec![key_pose(11, "a:up"), key_pose(24, "a:down")],
     };
     assert_eq!(parse(CHOP), Ok(chop));
-    let parry = parse(&CHOP.replace("Strike", "Parry")).unwrap();
+    let parry = parse(&CHOP.replace("Strike(damage: 20)", "Parry")).unwrap();
     assert_eq!(parry.kind, MoveKind::Parry);
 }
 
@@ -40,11 +40,15 @@ fn what_a_move_doesnt_have_is_an_error() {
         ("startup", "start", "start"),
         ("pose:", "key:", "key"),
         ("Strike", "Dodge", "Dodge"),
+        ("damage: 20", "", "damage"),
+        ("damage: 20", "damage: 20, push: 1", "push"),
         ("active: 4,", "", "active"),
     ] {
         let error = parse(&CHOP.replace(from, to)).unwrap_err();
         assert!(error.contains(&format!("`{named}`")), "{error}");
     }
+    let hurting = CHOP.replace("Strike", "Parry");
+    assert!(parse(&hurting).is_err(), "a parry has no `damage`");
 }
 
 #[test]
@@ -93,7 +97,7 @@ fn the_axes_moves_are_registered() {
     };
     let moveset = assets::movesets::get(axe.moveset.as_ref().unwrap()).unwrap();
     let strike = assets::moves::get(&moveset.strikes[0]).unwrap();
-    assert_eq!(strike.kind, MoveKind::Strike);
+    assert!(matches!(strike.kind, MoveKind::Strike { .. }));
     assert!(!strike.poses.is_empty());
     for key_pose in &strike.poses {
         assert!(assets::pose::get(&key_pose.pose).is_some(), "{key_pose:?}");

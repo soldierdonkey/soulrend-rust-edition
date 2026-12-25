@@ -74,6 +74,7 @@ fn an_items_missing_references_are_reported() {
         name: "Axe", sprite: "a:one", rarity: Common, palette: "a:plan",
         item_type: Weapon((
             sprite: "a:two", weight_index: 1, moveset: "a:none", length: 1, grip: (0, 1), tip: (1, 0),
+            edge: (0, 1),
         )),
     )"#;
     assert_eq!(
@@ -90,24 +91,24 @@ fn an_items_missing_references_are_reported() {
 
 #[test]
 fn a_weapon_with_numbers_that_cant_work_is_reported() {
-    let weighing = |weight: &str, length: &str, grip: &str, tip: &str| {
+    let weapon = |weight: &str, length: &str, grip: &str, tip: &str, edge: &str| {
         let axe = format!(
             r#"(
             name: "Axe", sprite: "a:grass", rarity: Common, palette: "a:plain",
             item_type: Weapon((
                 sprite: "a:grass", weight_index: {weight},
-                length: {length}, grip: {grip}, tip: {tip},
+                length: {length}, grip: {grip}, tip: {tip}, edge: {edge},
             )),
         )"#
         );
         report(&[GRASS, WHITE, PLAIN, ("a/items/axe.ron", &axe)])
     };
-    let problems = |length: &str, grip: &str, tip: &str| weighing("1", length, grip, tip);
+    let problems = |length: &str, grip: &str, tip: &str| weapon("1", length, grip, tip, "(0, 1)");
     assert_eq!(problems("0.7", "(0.5, 1)", "(0.5, 0)"), [""; 0]);
     let start = "a:axe (a/items/axe.ron): `item_type.";
     for weight in ["0", "-1", "inf", "NaN"] {
         assert_eq!(
-            weighing(weight, "0.7", "(0, 1)", "(1, 0)"),
+            weapon(weight, "0.7", "(0, 1)", "(1, 0)", "(0, 1)"),
             [format!(
                 "{start}weight_index` must be more than 0, not {weight}"
             )]
@@ -125,6 +126,24 @@ fn a_weapon_with_numbers_that_cant_work_is_reported() {
             [format!(
                 "{start}grip` and `item_type.tip` must be two points"
             )]
+        );
+    }
+    let edge = |edge: &str| weapon("1", "0.7", "(0, 1)", "(1, 0)", edge);
+    assert_eq!(edge("(0.3, 0.31)"), [""; 0]);
+    for unsound in [
+        "(0.5, 0.5)",
+        "(1, 0)",
+        "(-0.1, 1)",
+        "(0, 1.1)",
+        "(NaN, 1)",
+        "(0, NaN)",
+    ] {
+        assert_eq!(
+            edge(unsound),
+            [format!(
+                "{start}edge` must be two fractions from 0 to 1, the smaller first"
+            )],
+            "{unsound}"
         );
     }
 }
@@ -399,7 +418,7 @@ fn a_poses_numbers_have_to_be_finite() {
 
 /// A strike and a parry with no problem, and the poses they name.
 const CHOP: &str = r#"(
-    kind: Strike, startup: 10, active: 4, recovery: 6, walk: (0.4, 0, 1),
+    kind: Strike(damage: 5), startup: 10, active: 4, recovery: 6, walk: (0.4, 0, 1),
     poses: [(tick: 9, pose: "a:up"), (tick: 14, pose: "a:down"), (tick: 20, pose: "a:rest")],
 )"#;
 const BLOCK: &str = r#"(
@@ -509,6 +528,24 @@ fn a_move_with_no_active_ticks_or_no_poses_is_reported() {
         move_problems(&format!("{before} poses: [])")),
         ["`poses` is empty"]
     );
+}
+
+/// A strike of no damage only shoves.
+#[test]
+fn a_strikes_damage_and_startup_are_checked() {
+    let damage = |damage: &str| {
+        let chop = CHOP.replace("damage: 5", &format!("damage: {damage}"));
+        move_problems(&chop)
+    };
+    assert_eq!(damage("0"), [""; 0]);
+    for unsound in ["-1", "inf", "NaN"] {
+        let message = format!("`damage` must be 0 or more, not {unsound}");
+        assert_eq!(damage(unsound), [message]);
+    }
+    // `BLOCK`, a parry, has none and is sound.
+    let sudden = CHOP.replace("startup: 10, active: 4", "startup: 0, active: 14");
+    let message = "`startup` is 0, and a strike needs a tick for its weapon to start from";
+    assert_eq!(move_problems(&sudden), [message]);
 }
 
 #[test]

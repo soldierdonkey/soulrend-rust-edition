@@ -76,19 +76,19 @@ A move is a RON file. Every field is needed:
 
 | Field | What it is |
 | --- | --- |
-| `kind` | `Strike` or `Parry` |
-| `startup`, `active`, `recovery` | How long each phase is, in ticks. Any but `active` can be 0 |
+| `kind` | `Strike(damage: 20.0)` or `Parry`. What only one of the two has is in it, so a parry can't have `damage` |
+| `damage` | The `hp` that a [hit](#hits) takes, for a `weight_index` of 1. At 0 it takes none |
+| `startup`, `active`, `recovery` | How long each phase is, in ticks. `active` is never 0, nor is a strike's `startup`: in its first tick a move can still turn the creature, and the weapon would sweep from the other side of its body |
 | `walk` | How much of the walk speed is left in each phase, from 0 to 1, such as `(0.4, 0.0, 0.2)` ([moving during a move](#moving-during-a-move)) |
 | `poses` | Key [poses](kinematics.md#poses), each a `tick` and the `pose` that the body is in at the end of it, in the order of their ticks |
 
 The weapon turns the short way round from one key pose to the next, so two in a row are less than half a turn apart. [The check](data.md#the-check) finds what doesn't fit.
 
-**(planned)** ([todo](../todo/general-first-fight.md)). Each step adds the fields that it is the first to read. What only a strike or only a parry has is in its `kind`, such as `Strike(damage: 20.0, own_push: 130.0, line: High)` and `Parry(ticks: (3, 8), lines: [High, Mid])`, so a parry can't have `damage`:
+**(planned)** ([todo](../todo/general-first-fight.md)). Each step adds the fields that it is the first to read. In the end a `kind` is such as `Strike(damage: 20.0, own_push: 130.0, line: High)` and `Parry(ticks: (3, 8), lines: [High, Mid])`:
 
 | Field | In | Step | What it is |
 | --- | --- | --- | --- |
-| `push` | both | 6 | How hard it pushes: a strike, the creature it hits; a parry, the attacker ([push](#push)) |
-| `damage` | `Strike` | 6 | The `hp` a hit takes |
+| `push` | both | 7 | How hard it pushes: a strike, the creature it hits; a parry, the attacker ([push](#push)) |
 | `reach` | both | 7 | How much of a [step](#the-states) can catch the owner in each phase, from 0 to 1 |
 | `own_push` | `Strike` | 8 | What the swing does to its owner's balance if it [misses](#hits) |
 | `line` | `Strike` | 11 | `High`, `Mid` or `Low`: where it comes in |
@@ -248,7 +248,7 @@ All but a move's fields are **(planned)**. A value is chosen when the part that 
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
-| A move's fields | its file, in `game/assets/soulrend/moves/` | [Moves](#moves). `damage`, `push`, `own_push` and `reach` are **(planned)** | ticks; points for `damage`; weight x blocks/s for `push` and `own_push`; fractions for `walk` and `reach` |
+| A move's fields | its file, in `game/assets/soulrend/moves/` | [Moves](#moves). `push`, `own_push` and `reach` are **(planned)** | ticks; points for `damage`; weight x blocks/s for `push` and `own_push`; fractions for `walk` and `reach` |
 | `balance.leave` | [the params file](data.md#the-params-file) | How far inside a boundary a state gets better | fraction |
 | `balance.wall_speed` | same | The least push into a wall that makes a fall | blocks/s |
 | `balance.flinch` | same | How far the torso leans for each block per second of push | rad per block/s |

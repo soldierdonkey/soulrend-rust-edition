@@ -155,6 +155,7 @@ fn a_weapons_grip_is_in_the_hand_and_its_tip_along_its_angle() {
         length: 2.0,
         grip: (0.25, 0.75),
         tip: (0.625, 0.4375),
+        edge: (0.0, 1.0),
     };
     let size = vec2(32.0, 16.0);
     let scale = 2.0 * TILE_SIZE / 13.0;

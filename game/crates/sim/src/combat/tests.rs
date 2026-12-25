@@ -10,7 +10,7 @@ fn strike(phases: [u32; 3], ticks: &[u32]) -> MoveRegistryData {
         pose: format!("a:{tick}"),
     };
     MoveRegistryData {
-        kind: MoveKind::Strike,
+        kind: MoveKind::Strike { damage: 10.0 },
         startup,
         active,
         recovery,

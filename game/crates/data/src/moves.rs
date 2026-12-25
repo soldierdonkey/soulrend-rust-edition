@@ -13,9 +13,13 @@ pub struct MoveRegistryData {
     pub poses: Vec<KeyPose>,   // In the order of their ticks
 }
 
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+/// What only one kind has is in it, so that a parry can't have `damage`.
+#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
 pub enum MoveKind {
-    Strike,
+    Strike {
+        damage: f32, // The `hp` that a hit takes, for a `weight_index` of 1
+    },
     Parry,
 }
 

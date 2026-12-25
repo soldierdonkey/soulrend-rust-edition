@@ -1,7 +1,8 @@
 // A slow swing over the head and down in front. The ticks are for a weight_index
-// of 1: the iron axe's 1.5 makes each of them half as long again.
+// of 1: the iron axe's 1.5 makes each of them half as long again, and the damage
+// half as much again.
 (
-    kind: Strike,
+    kind: Strike(damage: 20.0),
     startup: 20,
     active: 4,
     recovery: 22,

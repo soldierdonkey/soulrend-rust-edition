@@ -30,6 +30,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 | --- | --- | --- |
 | `tooltip.max_width` | `game/assets/config/params.ron` | Where a tooltip's lines wrap |
 | `length` | a weapon's own file, such as `game/assets/test/items/iron_axe.ron` | How long it is from its grip to its tip, in blocks. It scales the sprite |
+| `edge` | the same | Which stretch of it [hits](../spec/combat.md#hits) |
 
 ## Tests
 
@@ -37,6 +38,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Changes
 
+- 2026-12-25: a weapon has an `edge`, the stretch that hits. The axe's starts 0.3 of the way to the tip. Nothing reads it yet.
 - 2026-12-25: during a [move](combat.md#changes) a pick is dropped, and the hand keeps its weapon even if the slot is changed. Not checked in the running game.
 - 2026-12-25: a weapon's `moveset` can be left out, and the axe's names a file that exists ([combat](combat.md#changes)). The unused `WeaponMoveset`, `WeaponMove` and `WeaponMoveData` are gone.
 - 2026-12-25: a new player has the axe in the first hotbar slot, so it is in hand, and nothing in the head slot. Looked at in headless pictures: standing, walking and ducking, facing each way, and the inventory. In 20 headless runs, the positions and velocities were the same before and after. Not checked in the running game.

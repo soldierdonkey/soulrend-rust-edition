@@ -36,4 +36,6 @@ pub struct WeaponType {
     pub length: f32,      // From the grip to the tip, in blocks. More than 0.
     pub grip: (f32, f32), // Where the hand is, as a fraction of the sprite's size
     pub tip: (f32, f32),  // The same, for its far end
+    // The stretch that hits, as fractions of the way from the grip to the tip
+    pub edge: (f32, f32),
 }
