@@ -87,6 +87,12 @@ impl Creature {
             .update(velocity, self.movement.size.y, self.facing, dt);
     }
 
+    /// Whether both are in one world and scene: only then does one matter to the
+    /// other.
+    pub fn shares_scene(&self, other: &Creature) -> bool {
+        (self.world, self.scene) == (other.world, other.scene)
+    }
+
     /// Every part of its body and its weapon where they are now, from back to
     /// front. Drawing reads it, and so will hits
     /// (docs/spec/kinematics.md#drawing).

@@ -4,6 +4,7 @@ use std::sync::LazyLock;
 use super::*;
 use crate::replay::Playback;
 use crate::runtime::{INSTANCE_MANAGER, MAIN_MENU};
+use crate::state::InGameState;
 use data::assets;
 use data::consts::TILE_SIZE;
 use data::params::Params;
@@ -12,6 +13,9 @@ use render::color::{BLACK, RED, WHITE};
 use render::gpu::GpuError;
 use render::pixels::Pixels;
 use render::scene::draw_scene;
+use sim::dummy::{Dummy, DummyStart};
+use sim::instance::Instance;
+use sim::kinematics::Facing;
 use sim::player::Inventory;
 use sim::scene::{Scene, SceneMap};
 use sim::test_scenes;
@@ -411,6 +415,99 @@ fn the_player_is_drawn_in_play() {
     let left = (state.instance.player.creature.movement.position.x * TILE_SIZE).round();
     let head = picture.get(left as u32 + 64, 412 + 36);
     assert_ne!(head, BACKGROUND_BYTES);
+}
+
+/// `flat` before its first tick, with the player at `x` and these dummies, in a
+/// view that doesn't follow the player.
+fn in_flat(x: f32, dummies: Vec<Dummy>) -> Runtime {
+    graphics();
+    let mut game = Runtime::new(Params::for_tests());
+    let mut instance = Instance::starting_in(test_scenes::get("flat"), &game.params);
+    instance.player.creature.movement.position.x = x;
+    instance.dummies = dummies;
+    let mut state = InGameState::new(instance);
+    state.camera = Some(vec2(7.5, 6.0));
+    game.current_state = GameState::InGame(state);
+    game
+}
+
+/// On the ground of `flat`, facing left, with an axe.
+fn dummy_at(x: f32) -> Dummy {
+    graphics();
+    let start = DummyStart {
+        start: vec2(x, 6.0),
+        facing: Facing::Left,
+        weapon: Some("test:iron_axe"),
+    };
+    Dummy::new(&start, &Params::for_tests())
+}
+
+/// One frame with no tick, as a headless run draws it.
+fn still(mut game: Runtime) -> Pixels {
+    let (gpu, painter) = graphics();
+    let target = new_canvas(painter);
+    draw_frame(&mut game, painter, &target, &Inputs::default(), 0.0);
+    gpu.read(&target.texture)
+}
+
+/// It looks as the player would there. The hitbox is at 1280 to 1407.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn a_dummy_is_drawn_where_it_stands() {
+    let without = still(in_flat(4.0, Vec::new()));
+    let with = still(in_flat(4.0, vec![dummy_at(10.0)]));
+    let mut player = in_flat(10.0, Vec::new());
+    let GameState::InGame(state) = &mut player.current_state else {
+        panic!("play hasn't started");
+    };
+    let creature = &mut state.instance.player.creature;
+    creature.facing = Facing::Left;
+    creature.stand();
+    creature.hold(
+        dummy_at(10.0).creature.kinematics.arm_pairs[0]
+            .weapon
+            .clone(),
+    );
+    state.previous = vec![creature.clone()];
+    let player = still(player);
+    for (x, y) in (0..with.height).flat_map(|y| (0..with.width).map(move |x| (x, y))) {
+        let expected = if x < 900 { &without } else { &player };
+        assert_eq!(with.get(x, y), expected.get(x, y), "{x}, {y}");
+    }
+    assert!((900..1920).any(|x| with.get(x, 600) != without.get(x, 600)));
+}
+
+/// The dummy is half a block to the right, with its axe across the player.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn the_player_is_drawn_over_a_dummy() {
+    let nobody = still(in_flat(12.0, Vec::new()));
+    let player = still(in_flat(4.0, Vec::new()));
+    let dummy = still(in_flat(12.0, vec![dummy_at(4.5)]));
+    let both = still(in_flat(4.0, vec![dummy_at(4.5)]));
+    let (mut over, mut beside) = (0, 0);
+    // Left of where the player is moved out of the way to.
+    for (x, y) in (0..both.height).flat_map(|y| (0..1400).map(move |x| (x, y))) {
+        let is_player = player.get(x, y) != nobody.get(x, y);
+        let top = if is_player { &player } else { &dummy };
+        assert_eq!(both.get(x, y), top.get(x, y), "{x}, {y}");
+        let is_dummy = dummy.get(x, y) != nobody.get(x, y);
+        over += u32::from(is_player && is_dummy && player.get(x, y) != dummy.get(x, y));
+        beside += u32::from(is_dummy && !is_player);
+    }
+    assert!(over > 1000 && beside > 1000, "{over}, {beside}");
+}
+
+/// It has a scene number that isn't there: nothing here may look for it.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn a_dummy_in_another_scene_or_world_isnt_drawn() {
+    let without = still(in_flat(4.0, Vec::new()));
+    let mut elsewhere = [dummy_at(8.0), dummy_at(10.0)];
+    elsewhere[0].creature.scene = 1;
+    elsewhere[1].creature.world = 1;
+    let with = still(in_flat(4.0, elsewhere.into()));
+    assert!(with == without);
 }
 
 /// Walking, jumping and dashing for a second, at a frame a tick and at more than

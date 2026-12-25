@@ -2,7 +2,7 @@
 
 ## Summary
 
-Kinematics describe a creature's body as segments and joints, so it can be posed and drawn by inverse kinematics. Each creature's limbs are built from its body's files and posed every update, with legs that step along with its walk. The player is the only creature drawn.
+Kinematics describe a creature's body as segments and joints, so it can be posed and drawn by inverse kinematics. Each creature's limbs are built from its body's files and posed every update, with legs that step along with its walk. Every creature in the player's scene is drawn, in the order that [main-loop](main-loop.md#the-frame) says.
 
 ## Decisions
 

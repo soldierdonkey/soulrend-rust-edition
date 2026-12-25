@@ -49,7 +49,7 @@ impl InGameState {
             if self.script_is_over() {
                 break;
             }
-            self.previous = self.instance.player.creature.clone();
+            self.previous = self.instance.creatures().cloned().collect();
             match &mut self.tape {
                 Tape::Play(playback) => playback.step(&mut self.instance, params),
                 tape => {
@@ -84,23 +84,33 @@ impl InGameState {
     /// Draws the instance between its last two ticks, by the time since then, and
     /// the debug overlay over it if that is on.
     pub fn draw(&self, canvas: &mut Canvas, overlay: bool, params: &Params) {
-        let creature = self.shown();
+        let shown = self.shown();
         let scene = self.instance.scene();
-        // The same creature for everything, so that the player, the ground and the
+        // The same creatures for everything, so that they, the ground and the
         // overlay don't shake against each other.
-        let movement = &creature.movement;
-        let player = movement.position + movement.size / 2.0;
-        let centre = self.camera.unwrap_or(player).into();
+        let player = &shown[0];
+        let movement = &player.movement;
+        let middle = movement.position + movement.size / 2.0;
+        let centre = self.camera.unwrap_or(middle).into();
         draw_scene(canvas, scene, centre);
-        draw_creature(canvas, &creature, scene, centre);
+        // The player last, so that it is over the others.
+        for creature in shown.iter().rev() {
+            if creature.shares_scene(player) {
+                draw_creature(canvas, creature, scene, centre);
+            }
+        }
         if overlay {
-            draw_overlay(canvas, &self.instance, &creature, centre, params);
+            draw_overlay(canvas, &self.instance, player, centre, params);
         }
     }
 
-    /// The player's creature as this frame shows it.
-    fn shown(&self) -> Creature {
-        let current = &self.instance.player.creature;
-        Creature::between(&self.previous, current, self.clock.part())
+    /// Every creature as this frame shows it, in the instance's order: the player
+    /// first.
+    fn shown(&self) -> Vec<Creature> {
+        let part = self.clock.part();
+        let creatures = self.previous.iter().zip(self.instance.creatures());
+        creatures
+            .map(|(previous, current)| Creature::between(previous, current, part))
+            .collect()
     }
 }

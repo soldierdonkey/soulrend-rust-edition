@@ -4,8 +4,10 @@ use std::path::PathBuf;
 use data::assets;
 use data::params::Params;
 use glam::vec2;
+use sim::dummy::{Dummy, DummyStart};
 use sim::helper::direction::Direction;
 use sim::instance::Instance;
+use sim::kinematics::Facing;
 use sim::player::Actions;
 use sim::scene::{Scene, SceneMap};
 use sim::test_scenes;
@@ -20,6 +22,20 @@ use crate::state::GameState;
 fn new_game() -> InGameState {
     assets::init();
     InGameState::new(Instance::new(&Params::for_tests()))
+}
+
+/// The same, with a dummy in the air to the player's right.
+fn new_game_with_a_dummy() -> InGameState {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = Instance::new(&params);
+    let start = DummyStart {
+        start: vec2(8.0, 2.0),
+        facing: Facing::Left,
+        weapon: None,
+    };
+    instance.dummies.push(Dummy::new(&start, &params));
+    InGameState::new(instance)
 }
 
 /// One frame, without drawing it.
@@ -43,13 +59,13 @@ fn pressing(key: Key) -> Inputs {
     }
 }
 
-/// Runs, then turns back and jumps.
+/// Runs, then turns back and jumps, while a dummy falls and lands.
 #[test]
 fn the_same_keys_give_the_same_state_at_any_frame_rate() {
     /// After 120 ticks. The keys change after 60, which each of the frame times
     /// below has a frame end on.
     fn play(frame_time: f32) -> InGameState {
-        let mut state = new_game();
+        let mut state = new_game_with_a_dummy();
         while state.instance.tick < 120 {
             let keys: &[Key] = if state.instance.tick < 60 {
                 &[Key::D]
@@ -62,6 +78,8 @@ fn the_same_keys_give_the_same_state_at_any_frame_rate() {
         state
     }
     let expected = play(1.0 / 60.0);
+    assert_eq!(expected.previous.len(), 2);
+    assert!(expected.instance.dummies[0].creature.movement.is_grounded);
     // The last is 6 ticks a frame, the most there can be.
     for frame_time in [1.0 / 30.0, 1.0 / 144.0, 1.0 / 240.0, 0.101] {
         let state = play(frame_time);
@@ -671,23 +689,27 @@ fn only_a_recorded_instance_is_finished() {
 /// needs.
 #[test]
 fn a_new_game_shows_its_instance_as_it_is() {
-    let mut state = new_game();
+    let mut state = new_game_with_a_dummy();
     frame(&mut state, &Inputs::default(), 0.0);
     assert_eq!(state.instance.tick, 0);
-    assert!(state.shown() == state.instance.player.creature);
+    assert!(state.shown().iter().eq(state.instance.creatures()));
 }
 
 #[test]
-fn the_creature_shown_is_part_of_the_way_from_the_last_tick() {
-    let mut state = new_game();
+fn each_creature_shown_is_part_of_the_way_from_the_last_tick() {
+    let mut state = new_game_with_a_dummy();
     frame(&mut state, &holding(&[Key::D]), 1.0 / 60.0);
     frame(&mut state, &holding(&[Key::D]), 1.0 / 120.0);
     assert_eq!(state.instance.tick, 1);
-    let (from, to) = (
-        state.previous.movement.position,
-        state.instance.player.creature.movement.position,
-    );
-    assert!(to.x > from.x);
-    let shown = state.shown().movement.position;
-    assert!(shown.abs_diff_eq(from.lerp(to, 0.5), 1e-4), "{shown}");
+    let place = |creature: &Creature| creature.movement.position;
+    let from: Vec<_> = state.previous.iter().map(place).collect();
+    let to: Vec<_> = state.instance.creatures().map(place).collect();
+    // The player walks, and the dummy falls.
+    assert!(to[0].x > from[0].x && to[1].y > from[1].y);
+    let shown: Vec<_> = state.shown().iter().map(place).collect();
+    assert_eq!(shown.len(), 2);
+    for (index, shown) in shown.into_iter().enumerate() {
+        let half = from[index].lerp(to[index], 0.5);
+        assert!(shown.abs_diff_eq(half, 1e-4), "{index}: {shown}");
+    }
 }

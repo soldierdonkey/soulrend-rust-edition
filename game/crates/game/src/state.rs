@@ -18,9 +18,9 @@ pub enum GameState {
 
 pub struct InGameState {
     pub instance: Instance,
-    /// The player's creature one tick ago, to draw between it and now. It isn't
-    /// part of the instance, since it is only for drawing.
-    pub previous: Creature,
+    /// Every creature one tick ago, in the instance's order, to draw between then
+    /// and now. It isn't part of the instance, since it is only for drawing.
+    pub previous: Vec<Creature>,
     pub clock: TickClock,
     /// What the next tick is given.
     pub actions: Actions,
@@ -36,7 +36,7 @@ pub struct InGameState {
 impl InGameState {
     pub fn new(instance: Instance) -> Self {
         Self {
-            previous: instance.player.creature.clone(),
+            previous: instance.creatures().cloned().collect(),
             instance,
             clock: TickClock::default(),
             actions: Actions::new(),
