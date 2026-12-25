@@ -1,0 +1,10 @@
+// At the end of the blow, low in front, with both feet planted.
+(
+    hips: 0.16,
+    lean: 0.45,
+    front_hand: (0.55, -0.2),
+    back_hand: (-0.35, -0.65),
+    weapon: -1.1,
+    front_foot: (0.3, 0.0),
+    back_foot: (-0.15, 0.0),
+)

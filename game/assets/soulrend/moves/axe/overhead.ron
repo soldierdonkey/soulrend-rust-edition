@@ -1,0 +1,21 @@
+// A slow swing over the head and down in front. The ticks are for a weight_index
+// of 1: the iron axe's 1.5 makes each of them half as long again.
+(
+    kind: Strike,
+    startup: 20,
+    active: 4,
+    recovery: 22,
+    // A trudge while the axe goes up, planted feet while it falls, and a drag after it.
+    walk: (0.4, 0.0, 0.2),
+    poses: [
+        (tick: 11, pose: "soulrend:axe/raised"),
+        (tick: 17, pose: "soulrend:axe/drawn_back"),
+        // The last tick of startup: the axe is already on its way as it can first hit.
+        (tick: 20, pose: "soulrend:axe/loosed"),
+        (tick: 22, pose: "soulrend:axe/falling"),
+        (tick: 24, pose: "soulrend:axe/struck"),
+        // It stays low until here, which is the opening for the other side.
+        (tick: 31, pose: "soulrend:axe/sunk"),
+        (tick: 46, pose: "soulrend:axe/ready"),
+    ],
+)

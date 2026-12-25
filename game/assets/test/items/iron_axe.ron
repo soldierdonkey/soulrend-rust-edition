@@ -4,7 +4,7 @@
     item_type: Weapon((
         sprite: "test:iron_axe",
         weight_index: 1.5,
-        moveset: "soulrend:movesets/axe",
+        moveset: "soulrend:axe",
         length: 0.7,
         // Both on the shaft: pixels 8,26 and 24,10 of 32.
         grip: (0.25, 0.8125),

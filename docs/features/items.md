@@ -5,7 +5,7 @@ Item definitions, the player's inventory and tooltips. Behaviour is in the spec:
 ## Files
 
 - `game/crates/data/src/items.rs`: `ItemRegistryData` and `ItemType`
-- `game/crates/data/src/items/affixes.rs`, `game/crates/data/src/items/armor.rs`, `game/crates/data/src/items/rarity.rs`, `game/crates/data/src/items/weapons.rs`: affixes, armour, rarity, and weapons with their moves
+- `game/crates/data/src/items/affixes.rs`, `game/crates/data/src/items/armor.rs`, `game/crates/data/src/items/rarity.rs`, `game/crates/data/src/items/weapons.rs`: affixes, armour, rarity, and weapons
 - `game/crates/sim/src/item.rs`: `Item`, one held item
 - `game/crates/sim/src/player/inventory.rs`: `Inventory`, slot swaps, the picked slot and the weapon in it
 - `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/tests.rs`: `Player::take_in_hand`, `swap_slots` and `set_slot`, which keep the hand in step with the slots, and their tests (they belong to [movement](movement.md))
@@ -37,6 +37,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Changes
 
+- 2026-12-25: a weapon's `moveset` can be left out, and the axe's names a file that exists ([combat](combat.md#changes)). The unused `WeaponMoveset`, `WeaponMove` and `WeaponMoveData` are gone.
 - 2026-12-25: a new player has the axe in the first hotbar slot, so it is in hand, and nothing in the head slot. Looked at in headless pictures: standing, walking and ducking, facing each way, and the inventory. In 20 headless runs, the positions and velocities were the same before and after. Not checked in the running game.
 - 2026-12-25: the player holds the weapon in the picked hotbar slot. No slot of a new player's hotbar has one yet, so nothing is drawn differently: 47 headless pictures and runs were the same before and after, digests too.
 - 2026-12-25: the keys 1 to 9 pick a hotbar slot, by the new `Actions::pick`. Nothing shows it yet: 47 headless pictures and runs were the same before and after, but for the digests, which cover the new field.

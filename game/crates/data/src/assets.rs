@@ -11,6 +11,7 @@ use serde::de::DeserializeOwned;
 
 use crate::items::ItemRegistryData;
 use crate::kinematics::*;
+use crate::moves::{MoveRegistryData, MovesetRegistryData};
 use crate::palette::{HexColor, ModularSprite, ModularSpriteLayer, Palette};
 use crate::poses::PoseRegistryData;
 use crate::tiles::TileRegistryData;
@@ -149,12 +150,6 @@ pub struct SoundRegistryData {
     pub pitch_variance: f32,
 }
 
-#[derive(Debug, Deserialize, Clone)]
-pub struct MovesetRegistryData {
-    pub animation_speed: f32,
-    pub combo_chains: Vec<String>,
-}
-
 // =========================================================================
 // 2. UNIFIED REGISTRY ENGINE MACRO
 // =========================================================================
@@ -201,7 +196,7 @@ macro_rules! declare_registries {
         $(
             pub mod $data_mod {
                 use super::*;
-                pub fn get(key: &str) -> Option<&$data_type> {
+                pub fn get(key: &str) -> Option<&'static $data_type> {
                     $data_static.get(key)
                 }
                 pub fn find_similar(key: &str) -> Vec<String> { $data_static.find_similar(key, 3) }
@@ -426,6 +421,13 @@ declare_registries! {
             label: "Movesets",
             folders: ["moveset", "movesets"],
             dump: dump_detailed("MOVESET DATABASE"),
+        },
+        moves: MoveRegistryData => {
+            static: MOVE_DATA_REGISTRY,
+            mod: moves,
+            label: "Moves",
+            folders: ["move", "moves"],
+            dump: dump_detailed("MOVE DATABASE"),
         },
         uiscreen: UiScreenRegistryData => {
             static: GUI_DATA_REGISTRY,

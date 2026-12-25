@@ -79,6 +79,7 @@ fn an_items_missing_references_are_reported() {
     assert_eq!(
         report(&[WHITE, PLAIN, ("a/items/axe.ron", axe)]),
         [
+            "a:axe (a/items/axe.ron): `item_type.moveset` needs `a:none`, which isn't in movesets",
             "a:axe (a/items/axe.ron): `item_type.sprite` needs `a:two`, which isn't in sprites",
             "a:axe (a/items/axe.ron): `palette` needs `a:plan`, which isn't in palette. \
              Closest: a:plain",
@@ -88,21 +89,30 @@ fn an_items_missing_references_are_reported() {
 }
 
 #[test]
-fn a_weapon_that_cant_be_drawn_is_reported() {
-    let problems = |length: &str, grip: &str, tip: &str| {
+fn a_weapon_with_numbers_that_cant_work_is_reported() {
+    let weighing = |weight: &str, length: &str, grip: &str, tip: &str| {
         let axe = format!(
             r#"(
             name: "Axe", sprite: "a:grass", rarity: Common, palette: "a:plain",
             item_type: Weapon((
-                sprite: "a:grass", weight_index: 1, moveset: "a:none",
+                sprite: "a:grass", weight_index: {weight},
                 length: {length}, grip: {grip}, tip: {tip},
             )),
         )"#
         );
         report(&[GRASS, WHITE, PLAIN, ("a/items/axe.ron", &axe)])
     };
+    let problems = |length: &str, grip: &str, tip: &str| weighing("1", length, grip, tip);
     assert_eq!(problems("0.7", "(0.5, 1)", "(0.5, 0)"), [""; 0]);
     let start = "a:axe (a/items/axe.ron): `item_type.";
+    for weight in ["0", "-1", "inf", "NaN"] {
+        assert_eq!(
+            weighing(weight, "0.7", "(0, 1)", "(1, 0)"),
+            [format!(
+                "{start}weight_index` must be more than 0, not {weight}"
+            )]
+        );
+    }
     for length in ["0", "-1", "inf", "NaN"] {
         let lines = problems(length, "(0, 1)", "(1, 0)");
         assert_eq!(lines.len(), 1, "{lines:#?}");
@@ -384,6 +394,189 @@ fn a_poses_numbers_have_to_be_finite() {
                 "a:x (a/poses/x.ron): `{field}` must be finite numbers"
             )]
         );
+    }
+}
+
+/// A strike and a parry with no problem, and the poses they name.
+const CHOP: &str = r#"(
+    kind: Strike, startup: 10, active: 4, recovery: 6, walk: (0.4, 0, 1),
+    poses: [(tick: 9, pose: "a:up"), (tick: 14, pose: "a:down"), (tick: 20, pose: "a:rest")],
+)"#;
+const BLOCK: &str = r#"(
+    kind: Parry, startup: 0, active: 4, recovery: 0, walk: (0, 0, 0),
+    poses: [(tick: 4, pose: "a:rest")],
+)"#;
+const UP: (&str, &str) = ("a/poses/up.ron", "(weapon: -4)");
+const DOWN: (&str, &str) = ("a/poses/down.ron", "(weapon: -1)");
+const REST: (&str, &str) = ("a/poses/rest.ron", "()");
+
+/// Beside those, with this as `a:chop`.
+fn move_problems(chop: &str) -> Vec<String> {
+    let start = "a:chop (a/moves/chop.ron): ";
+    let block = ("a/moves/block.ron", BLOCK);
+    let lines = report(&[UP, DOWN, REST, block, ("a/moves/chop.ron", chop)]);
+    lines
+        .iter()
+        .map(|line| line.strip_prefix(start).expect(line).to_string())
+        .collect()
+}
+
+#[test]
+fn a_movesets_missing_references_are_reported() {
+    let problems = |moveset: &str| {
+        report(&[
+            UP,
+            DOWN,
+            REST,
+            ("a/moves/block.ron", BLOCK),
+            ("a/moves/chop.ron", CHOP),
+            ("a/movesets/axe.ron", moveset),
+        ])
+    };
+    let sound = r#"(strikes: ["a:chop"], parries: ["a:block"], stance: "a:rest")"#;
+    assert_eq!(problems(sound), [""; 0]);
+    assert_eq!(problems("(strikes: [], parries: [])"), [""; 0]);
+    let start = "a:axe (a/movesets/axe.ron): ";
+    let missing = r#"(strikes: ["a:chp"], parries: ["a:none"], stance: "a:rst")"#;
+    assert_eq!(
+        problems(missing),
+        [
+            "`parries` needs `a:none`, which isn't in moves. Closest: a:block, a:chop",
+            "`stance` needs `a:rst`, which isn't in pose. Closest: a:rest, a:up, a:down",
+            "`strikes` needs `a:chp`, which isn't in moves. Closest: a:chop, a:block",
+        ]
+        .map(|message| format!("{start}{message}"))
+    );
+    // Each in the other's list, and not only as the first.
+    let mixed = r#"(strikes: ["a:chop", "a:block"], parries: ["a:chop"])"#;
+    assert_eq!(
+        problems(mixed),
+        [
+            "`parries` has `a:chop`, which is a strike",
+            "`strikes` has `a:block`, which is a parry",
+        ]
+        .map(|message| format!("{start}{message}"))
+    );
+}
+
+#[test]
+fn a_move_that_doesnt_fit_together_is_reported() {
+    assert_eq!(move_problems(CHOP), [""; 0]);
+    let order = "They go in order, one for each tick";
+    for (from, to, message) in [
+        (
+            r#""a:down""#,
+            r#""a:dwn""#,
+            "`poses` needs `a:dwn`, which isn't in pose. Closest: a:down, a:up, a:rest".to_string(),
+        ),
+        (
+            "tick: 9",
+            "tick: 0",
+            "`poses` has tick 0, and ticks count from 1".to_string(),
+        ),
+        (
+            "tick: 9",
+            "tick: 15",
+            format!("`poses` has tick 14 after tick 15. {order}"),
+        ),
+        (
+            "tick: 9",
+            "tick: 14",
+            format!("`poses` has tick 14 after tick 14. {order}"),
+        ),
+        (
+            "tick: 20",
+            "tick: 21",
+            "`poses` has tick 21, and the move ends at tick 20".to_string(),
+        ),
+        (
+            "recovery: 6",
+            "recovery: 5",
+            "`poses` has tick 20, and the move ends at tick 19".to_string(),
+        ),
+    ] {
+        assert_eq!(move_problems(&CHOP.replace(from, to)), [message]);
+    }
+}
+
+#[test]
+fn a_move_with_no_active_ticks_or_no_poses_is_reported() {
+    let never = "`active` is 0, so the move never does anything";
+    let still = CHOP.replace("active: 4, recovery: 6", "active: 0, recovery: 10");
+    assert_eq!(move_problems(&still), [never]);
+    let (before, _) = CHOP.split_once("poses:").unwrap();
+    assert_eq!(
+        move_problems(&format!("{before} poses: [])")),
+        ["`poses` is empty"]
+    );
+}
+
+#[test]
+fn a_walk_that_isnt_a_fraction_is_reported() {
+    let message = "`walk` must be fractions from 0 to 1";
+    for walk in ["-0.1, 0, 1", "0.4, 1.1, 1", "0.4, 0, NaN", "inf, 0, 1"] {
+        let chop = CHOP.replace("0.4, 0, 1", walk);
+        assert_eq!(move_problems(&chop), [message], "{walk}");
+    }
+}
+
+/// `a:rest` leaves `weapon` out, so it is straight ahead, at -1.57.
+#[test]
+fn a_weapon_that_would_turn_the_other_way_round_is_reported() {
+    let problems = |up: &str| {
+        let up = format!("(weapon: {up})");
+        report(&[
+            ("a/poses/up.ron", &up),
+            DOWN,
+            REST,
+            ("a/moves/chop.ron", CHOP),
+        ])
+    };
+    assert_eq!(problems("-4.14"), [""; 0]);
+    let start = "a:chop (a/moves/chop.ron): `poses` turns the weapon";
+    let end = "Half a turn or more goes the other way round";
+    assert_eq!(
+        problems("-4.3"),
+        [format!("{start} 3.30 from `a:up` to `a:down`. {end}")]
+    );
+    // One that isn't finite is a problem of the pose alone.
+    assert_eq!(
+        problems("-inf"),
+        ["a:up (a/poses/up.ron): `weapon` must be finite numbers"]
+    );
+    let back = CHOP
+        .replace("a:down", "a:rest")
+        .replace("tick: 20, pose: \"a:rest\"", "tick: 20, pose: \"a:up\"");
+    let up = ("a/poses/up.ron", "(weapon: 1.6)");
+    assert_eq!(
+        report(&[up, REST, ("a/moves/chop.ron", &back)]),
+        [
+            format!("{start} 3.17 from `a:rest` to `a:up`. {end}"),
+            format!("{start} 3.17 from `a:up` to `a:rest`. {end}"),
+        ]
+    );
+}
+
+/// Neither for the move that names the pose, nor for the moveset that names the move.
+#[test]
+fn a_pose_or_a_move_that_doesnt_parse_is_one_problem() {
+    let moveset = (
+        "a/movesets/axe.ron",
+        r#"(strikes: ["a:chop"], parries: [])"#,
+    );
+    for (up, chop, path) in [
+        ("(hip: 1)", CHOP, "a/poses/up.ron"),
+        ("(weapon: -4)", "()", "a/moves/chop.ron"),
+    ] {
+        let lines = report(&[
+            ("a/poses/up.ron", up),
+            DOWN,
+            REST,
+            ("a/moves/chop.ron", chop),
+            moveset,
+        ]);
+        assert_eq!(lines.len(), 1, "{lines:#?}");
+        assert!(lines[0].contains(path), "{}", lines[0]);
     }
 }
 

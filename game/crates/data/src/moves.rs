@@ -1,0 +1,50 @@
+use serde::Deserialize;
+
+/// Something a creature does with its weapon (docs/spec/combat.md#moves). Its
+/// ticks are for a weapon with a `weight_index` of 1.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MoveRegistryData {
+    pub kind: MoveKind,
+    pub startup: u32, // How long each phase is, in ticks
+    pub active: u32,
+    pub recovery: u32,
+    pub walk: (f32, f32, f32), // How much of the walk speed is left in each phase, 0 to 1
+    pub poses: Vec<KeyPose>,   // In the order of their ticks
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum MoveKind {
+    Strike,
+    Parry,
+}
+
+/// A pose that a move goes through.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct KeyPose {
+    pub tick: u32,    // The tick that ends in this pose, counted from 1
+    pub pose: String, //PoseRegistryData
+}
+
+/// What a creature can do with a weapon. For now the first of each list is used.
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct MovesetRegistryData {
+    pub strikes: Vec<String>,   //MoveRegistryData
+    pub parries: Vec<String>,   //MoveRegistryData
+    pub stance: Option<String>, //PoseRegistryData, for standing with the weapon
+}
+
+impl MoveRegistryData {
+    /// The last tick of `startup`, `active` and `recovery`. A phase of no ticks
+    /// ends where the one before it does.
+    pub fn last_ticks(&self) -> [u32; 3] {
+        let startup = self.startup;
+        let active = startup.saturating_add(self.active);
+        [startup, active, active.saturating_add(self.recovery)]
+    }
+}
+
+#[cfg(test)]
+mod tests;

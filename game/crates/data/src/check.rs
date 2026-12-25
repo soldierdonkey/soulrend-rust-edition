@@ -5,6 +5,7 @@
 mod tests;
 
 use std::collections::{BTreeSet, HashMap};
+use std::f32::consts::PI;
 use std::fmt;
 use std::path::Path;
 
@@ -13,9 +14,10 @@ use crate::consts::{HOTBAR_SLOTS, INVENTORY_SLOTS};
 use crate::items::{ItemType, WeaponType};
 use crate::key::Key;
 use crate::levenshtein::closest;
+use crate::moves::{KeyPose, MoveKind, MoveRegistryData};
 use crate::palette::ModularSpriteLayer;
 use crate::params::{PARAMS_PATH, Params};
-use crate::poses::PoseRegistryData;
+use crate::poses::{PoseRegistryData, WEAPON_AHEAD};
 use crate::tiles::TileType;
 use crate::ui::{SlotBinding, UiAction, WidgetKind, WidgetList, WindowType, grid_slot_size};
 
@@ -95,6 +97,8 @@ fn check<'a>(files: impl IntoIterator<Item = (&'a Path, &'a [u8])>) -> Vec<Asset
     checker.screens();
     checker.bodies();
     checker.poses();
+    checker.movesets();
+    checker.moves();
 
     let mut problems = checker.problems;
     problems.sort();
@@ -248,7 +252,6 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// A weapon's `moveset` isn't checked: nothing reads movesets yet.
     fn items(&mut self) {
         for (key, item) in &self.loaded.items {
             let from = self.from("items", key);
@@ -261,14 +264,24 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// Its sprite is scaled by `length` over the distance between the points.
+    /// Its sprite is scaled by `length` over the distance between the points, and
+    /// its moves' ticks by `weight_index`.
     fn weapon(&mut self, from: &CheckedFile, weapon: &WeaponType) {
+        if let Some(moveset) = &weapon.moveset {
+            self.needs(from, "item_type.moveset", &["movesets"], moveset);
+        }
         let WeaponType {
-            length, grip, tip, ..
+            weight_index,
+            length,
+            grip,
+            tip,
+            ..
         } = *weapon;
-        if length <= 0.0 || !length.is_finite() {
-            let message = format!("`item_type.length` must be more than 0, not {length}");
-            self.report(from, message, Vec::new());
+        for (field, number) in [("length", length), ("weight_index", weight_index)] {
+            if number <= 0.0 || !number.is_finite() {
+                let message = format!("`item_type.{field}` must be more than 0, not {number}");
+                self.report(from, message, Vec::new());
+            }
         }
         let apart = (tip.0 - grip.0).hypot(tip.1 - grip.1);
         if apart == 0.0 || !apart.is_finite() {
@@ -517,6 +530,99 @@ impl<'a> Checker<'a> {
                     let message = format!("`{field}` must be finite numbers");
                     self.report(&from, message, Vec::new());
                 }
+            }
+        }
+    }
+
+    fn movesets(&mut self) {
+        let loaded = self.loaded;
+        for (key, moveset) in &loaded.movesets {
+            let from = self.from("movesets", key);
+            for (field, moves, kind) in [
+                ("strikes", &moveset.strikes, MoveKind::Strike),
+                ("parries", &moveset.parries, MoveKind::Parry),
+            ] {
+                for key in moves {
+                    self.needs(&from, field, &["moves"], key);
+                    if loaded.moves.get(key).is_some_and(|data| data.kind != kind) {
+                        let other = match kind {
+                            MoveKind::Strike => "a parry",
+                            MoveKind::Parry => "a strike",
+                        };
+                        let message = format!("`{field}` has `{key}`, which is {other}");
+                        self.report(&from, message, Vec::new());
+                    }
+                }
+            }
+            if let Some(stance) = &moveset.stance {
+                self.needs(&from, "stance", &["pose"], stance);
+            }
+        }
+    }
+
+    fn moves(&mut self) {
+        for (key, data) in &self.loaded.moves {
+            let from = self.from("moves", key);
+            if data.active == 0 {
+                let message = "`active` is 0, so the move never does anything".to_string();
+                self.report(&from, message, Vec::new());
+            }
+            let (startup, active, recovery) = data.walk;
+            // NaN isn't in the range either.
+            if ![startup, active, recovery]
+                .iter()
+                .all(|part| (0.0..=1.0).contains(part))
+            {
+                let message = "`walk` must be fractions from 0 to 1".to_string();
+                self.report(&from, message, Vec::new());
+            }
+            self.key_poses(&from, data);
+        }
+    }
+
+    fn key_poses(&mut self, from: &CheckedFile, data: &MoveRegistryData) {
+        if data.poses.is_empty() {
+            self.report(from, "`poses` is empty".to_string(), Vec::new());
+        }
+        let [_, _, end] = data.last_ticks();
+        let mut before = 0;
+        for key_pose in &data.poses {
+            let tick = key_pose.tick;
+            self.needs(from, "poses", &["pose"], &key_pose.pose);
+            if tick == 0 {
+                let message = "`poses` has tick 0, and ticks count from 1".to_string();
+                self.report(from, message, Vec::new());
+            } else if tick <= before {
+                let message = format!(
+                    "`poses` has tick {tick} after tick {before}. They go in order, one for each tick"
+                );
+                self.report(from, message, Vec::new());
+            }
+            if tick > end {
+                let message = format!("`poses` has tick {tick}, and the move ends at tick {end}");
+                self.report(from, message, Vec::new());
+            }
+            before = tick;
+        }
+        // A blend turns the weapon the short way round. As written, since that is
+        // what the author sees.
+        for pair in data.poses.windows(2) {
+            let angle = |key_pose: &KeyPose| {
+                let pose = self.loaded.pose.get(&key_pose.pose)?;
+                Some(pose.weapon.unwrap_or(WEAPON_AHEAD))
+            };
+            let (Some(first), Some(second)) = (angle(&pair[0]), angle(&pair[1])) else {
+                continue;
+            };
+            let turn = (second - first).abs();
+            // One that isn't finite is the pose's problem.
+            if turn >= PI && turn.is_finite() {
+                let message = format!(
+                    "`poses` turns the weapon {turn:.2} from `{}` to `{}`. Half a turn or more \
+                     goes the other way round",
+                    pair[0].pose, pair[1].pose
+                );
+                self.report(from, message, Vec::new());
             }
         }
     }

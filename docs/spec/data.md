@@ -15,7 +15,7 @@ Every file under `game/assets/` is embedded in the binary and parsed at start in
 - **`AssetError`** (`data`): the key, path and message of a data file that didn't parse. Files of different types can share a key, so the path says which one.
 - **`AssetProblem`** (`data`): one thing wrong with one file: its key, path, the problem, and the closest keys to a missing one.
 - **`Params`** (`data`): the numbers in [the params file](#the-params-file), in groups: `movement`, `poses`, `player`, `terrain`, `text`, `tooltip` and `prompts`.
-- One type per asset kind, all in `data`: `TileRegistryData`, `ItemRegistryData`, `UiScreenRegistryData`, `ThreePatchRegistryData`, `Palette`, `HexColor`, `ModularSprite`, `ModularSpriteLayer`, `SoundRegistryData`, `MovesetRegistryData`, and the kinematics types, `PoseRegistryData` among them ([kinematics](kinematics.md#model)).
+- One type per asset kind, all in `data`: `TileRegistryData`, `ItemRegistryData`, `UiScreenRegistryData`, `ThreePatchRegistryData`, `Palette`, `HexColor`, `ModularSprite`, `ModularSpriteLayer`, `SoundRegistryData`, `MoveRegistryData` and `MovesetRegistryData` ([combat](combat.md#moves)), and the kinematics types, `PoseRegistryData` among them ([kinematics](kinematics.md#model)).
 
 ## Behaviour
 
@@ -102,16 +102,20 @@ $ cargo run -q -- --headless --test-scene flat --hold right --data target/tuning
 
 - A file that doesn't parse. What refers to it isn't a second problem.
 - A key that no file gives, in any field that names another asset:
-  - a tile's sprite, an item's `sprite` and `palette`, and a weapon's `sprite`
+  - a tile's sprite, an item's `sprite` and `palette`, and a weapon's `sprite` and `moveset`
   - a palette's `colors`, and its `background`, which needs a three-patch and its textures. The names in its `thresholds` have to be in its `colors`
   - a modular sprite's bases, which have to be PNGs, and palettes
   - a screen's windows, each look of its widgets that is drawn and the mark of a picked slot ([menus](menus.md#widgets)), and the screen that `OpenMenu` names, on a widget or a key
   - every part and sprite of a body, and the pose of its duck ([kinematics](kinematics.md#the-files))
+  - a moveset's moves and its `stance`, and a move's key poses
 - [The params file](#the-params-file), if it is missing or has an error.
 - A file that nothing reads: a data file whose type folder no registry lists, and any file fewer than two folders deep but the font and the params file. A file whose name starts with a dot is let off.
 - Two files that give one key in one registry, or two PNGs that give one sprite.
-- A weapon whose `length` isn't more than 0, or whose `grip` and `tip` are one point ([items](items.md#a-weapons-sprite)).
+- A weapon whose `length` or `weight_index` isn't more than 0, or whose `grip` and `tip` are one point ([items](items.md#a-weapons-sprite)).
 - A pose with a number that isn't finite.
+- A parry in a moveset's `strikes`, or a strike in its `parries`.
+- A [move](combat.md#moves) with an `active` of 0, a `walk` that isn't from 0 to 1, or no key poses.
+- A move's key pose at tick 0, not after the one before it, past the move's end, or with the weapon half a turn or more from the one before it. A pose that leaves the weapon out has it straight ahead.
 - A palette with no `thresholds`, or a modular sprite with no `layers`.
 - A `SlotGrid` with no slots, or whose size leaves no room for them, and Escape or E in a screen's `keys` ([menus](menus.md#keys)).
 - A slot number that the player doesn't have, on a widget or in `SwitchItemWithMouse`, such as `Hotbar(9)`.
@@ -147,7 +151,7 @@ Those in `consts.rs` are constants, since other files are made to fit them. The 
 
 ## Deferred
 
-- A weapon's `moveset` isn't checked: nothing reads movesets yet, and there are none. The check should cover it once combat does.
+None.
 
 ## Rationale
 

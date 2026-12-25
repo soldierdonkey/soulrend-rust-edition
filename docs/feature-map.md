@@ -84,13 +84,13 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | kinematics | `game/assets/soulrend/poses/` | Poses |
 | kinematics | `game/assets/test/limbs/` | Limb textures |
 | combat | `game/crates/sim/src/dummy.rs`, `game/crates/sim/src/dummy/tests.rs` | `Dummy`, a creature with no mind, how a scene's starts, and its tests |
-| combat | `game/crates/data/src/moves.rs` **(planned)**, `game/crates/data/src/moves/tests.rs` **(planned)** | The types of a move's and a moveset's file, and their tests |
+| combat | `game/crates/data/src/moves.rs`, `game/crates/data/src/moves/tests.rs` | The types of a move's and a moveset's file, and their tests |
 | combat | `game/crates/sim/src/combat.rs` **(planned)**, `game/crates/sim/src/combat/tests.rs` **(planned)** | Moves in play, the sweep, hits and parries, and their tests |
 | combat | `game/crates/sim/src/balance.rs` **(planned)**, `game/crates/sim/src/balance/tests.rs` **(planned)** | `push` and the states of balance, and their tests |
 | combat | `game/crates/sim/src/fall.rs` **(planned)**, `game/crates/sim/src/fall/tests.rs` **(planned)** | The fallen body and getting up, and their tests |
-| combat | `game/assets/soulrend/movesets/` **(planned)**, `game/assets/soulrend/moves/` **(planned)** | Movesets and moves |
+| combat | `game/assets/soulrend/movesets/`, `game/assets/soulrend/moves/` | Movesets and moves |
 | items | `game/crates/data/src/items.rs` | `ItemRegistryData` and `ItemType` |
-| items | `game/crates/data/src/items/affixes.rs`, `game/crates/data/src/items/armor.rs`, `game/crates/data/src/items/rarity.rs`, `game/crates/data/src/items/weapons.rs` | Affixes, armour, rarity, and weapons with their moves |
+| items | `game/crates/data/src/items/affixes.rs`, `game/crates/data/src/items/armor.rs`, `game/crates/data/src/items/rarity.rs`, `game/crates/data/src/items/weapons.rs` | Affixes, armour, rarity, and weapons |
 | items | `game/crates/sim/src/item.rs` | `Item`, one held item |
 | items | `game/crates/sim/src/player/inventory.rs` | `Inventory`, slot swaps, the picked slot and the weapon in it |
 | items | `game/crates/game/src/tooltip.rs` | The tooltip's text and drawing |

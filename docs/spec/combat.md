@@ -4,7 +4,7 @@
 
 Creatures fight with moves, which are data files. Where the weapon goes, the rules of a parry and one number for balance decide what comes of a move.
 
-So far there is a dummy to fight, and no moves. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
+So far there is a dummy to fight, and the files of the moves, which nothing plays yet. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
 
 ## Decisions
 
@@ -28,8 +28,8 @@ So far there is a dummy to fight, and no moves. What is marked **(planned)** isn
 
 In `data`:
 
-- **`MoveRegistryData`** **(planned)**: one [move](#moves).
-- **`MovesetRegistryData`** **(planned)**: a weapon's `strikes` and `parries`, each a list of move keys, and an optional `stance` ([poses](kinematics.md#poses)). A weapon names its moveset in `WeaponType::moveset`. It replaces the unused type of that name, and `WeaponMoveset`, `WeaponMove` and `WeaponMoveData`, which are unused too.
+- **`MoveRegistryData`**: one [move](#moves), with its `MoveKind` and its `KeyPose`s.
+- **`MovesetRegistryData`**: a weapon's `strikes` and `parries`, each a list of move keys, and an optional `stance` ([poses](kinematics.md#poses)). A weapon names its moveset in `WeaponType::moveset`, and one with no moves leaves that out.
 
 In `sim`:
 
@@ -71,19 +71,29 @@ So two swings can land in the same tick, and the order of the creatures never ma
 
 ### Moves
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 5). A move is a RON file. It is a strike or a parry, and has these fields:
+A move is a RON file. Every field is needed:
 
-| Field | In | What it is |
-| --- | --- | --- |
-| `startup`, `active`, `recovery` | both | How long each phase is, in ticks |
-| `poses` | both | Key [poses](kinematics.md#poses), each at a tick |
-| `walk` | both | How much of the walk speed is left in each phase, such as `(0.4, 0.0, 0.3)` ([moving during a move](#moving-during-a-move)) |
-| `reach` | both | How much of a [step](#the-states) can catch the owner in each phase, from 0 to 1 |
-| `push` | both | How hard it pushes: a strike, the creature it hits; a parry, the attacker ([push](#push)) |
-| `line` | strike | `High`, `Mid` or `Low`: where it comes in |
-| `damage` | strike | The `hp` a hit takes |
-| `own_push` | strike | What the swing does to its owner's balance if it [misses](#hits) |
-| `parry` | parry | The first and the last tick in which it works, and the `lines` it covers, such as `[High, Mid]` |
+| Field | What it is |
+| --- | --- |
+| `kind` | `Strike` or `Parry` |
+| `startup`, `active`, `recovery` | How long each phase is, in ticks. Any but `active` can be 0 |
+| `walk` | How much of the walk speed is left in each phase, from 0 to 1, such as `(0.4, 0.0, 0.2)` ([moving during a move](#moving-during-a-move)) |
+| `poses` | Key [poses](kinematics.md#poses), each a `tick` and the `pose` that the body is in at the end of it, in the order of their ticks |
+
+The weapon turns the short way round from one key pose to the next, so two in a row are less than half a turn apart. [The check](data.md#the-check) finds what doesn't fit.
+
+**(planned)** ([todo](../todo/general-first-fight.md)). Each step adds the fields that it is the first to read. What only a strike or only a parry has is in its `kind`, such as `Strike(damage: 20.0, own_push: 130.0, line: High)` and `Parry(ticks: (3, 8), lines: [High, Mid])`, so a parry can't have `damage`:
+
+| Field | In | Step | What it is |
+| --- | --- | --- | --- |
+| `push` | both | 6 | How hard it pushes: a strike, the creature it hits; a parry, the attacker ([push](#push)) |
+| `damage` | `Strike` | 6 | The `hp` a hit takes |
+| `reach` | both | 7 | How much of a [step](#the-states) can catch the owner in each phase, from 0 to 1 |
+| `own_push` | `Strike` | 8 | What the swing does to its owner's balance if it [misses](#hits) |
+| `line` | `Strike` | 11 | `High`, `Mid` or `Low`: where it comes in |
+| `ticks`, `lines` | `Parry` | 11 | The first and the last tick in which it works, and the lines it covers |
+
+**(planned)** ([todo](../todo/general-first-fight.md), step 5). How a move goes:
 
 - **The buttons.** The left mouse button strikes and the right one parries. Each is a press in `Actions`.
 - **Ticks** count from 1, the tick that got the press. A move with a `startup` of 10 and an `active` of 4 is active in ticks 11 to 14. Key poses and a parry's ticks count the same way.
@@ -227,11 +237,11 @@ All **(planned)**.
 
 ## Tunables
 
-All **(planned)**. A value is chosen when the part that uses it is built.
+All but a move's fields are **(planned)**. A value is chosen when the part that uses it is built.
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
-| A move's fields | its file, in `game/assets/soulrend/moves/` | [Moves](#moves) | ticks; points for `damage`; weight x blocks/s for `push` and `own_push`; fractions for `walk` and `reach` |
+| A move's fields | its file, in `game/assets/soulrend/moves/` | [Moves](#moves). `damage`, `push`, `own_push` and `reach` are **(planned)** | ticks; points for `damage`; weight x blocks/s for `push` and `own_push`; fractions for `walk` and `reach` |
 | `balance.leave` | [the params file](data.md#the-params-file) | How far inside a boundary a state gets better | fraction |
 | `balance.wall_speed` | same | The least push into a wall that makes a fall | blocks/s |
 | `balance.flinch` | same | How far the torso leans for each block per second of push | rad per block/s |

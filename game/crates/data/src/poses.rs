@@ -1,4 +1,9 @@
+use std::f32::consts::FRAC_PI_2;
+
 use serde::Deserialize;
+
+/// The angle of a weapon in a pose that leaves out `weapon`, and with no pose.
+pub const WEAPON_AHEAD: f32 = -FRAC_PI_2;
 
 /// How a creature holds its body, written for one facing right
 /// (docs/spec/kinematics.md#poses). A part that is left out does what it does

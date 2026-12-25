@@ -9,6 +9,7 @@ pub mod items;
 pub mod key;
 pub mod kinematics;
 pub mod levenshtein;
+pub mod moves;
 pub mod palette;
 pub mod params;
 pub mod poses;

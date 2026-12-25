@@ -14,7 +14,7 @@ Items are defined by data files and held in the player's inventory by key. An it
 
 - **`ItemRegistryData`** (`data`): `name`, `sprite`, optional `integrated_sprite`, `item_type`, `rarity`, `palette`.
 - **`ItemType`** (`data`): `Weapon(WeaponType)`, `Armor(ArmorType)` or `Material`.
-- **`WeaponType`** (`data`): `sprite`, `weight_index`, `moveset`, and `length`, `grip` and `tip` ([its sprite](#a-weapons-sprite)). Damage and attack speed come from the weight: 0.5 is a dagger, 1 a sword, 2 a hammer, and damage times speed stays 1.
+- **`WeaponType`** (`data`): `sprite`, `weight_index`, an optional `moveset` ([combat](combat.md#moves)), and `length`, `grip` and `tip` ([its sprite](#a-weapons-sprite)). Damage and attack speed come from the weight: 0.5 is a dagger, 1 a sword, 2 a hammer, and damage times speed stays 1.
 - **`Rarity`** (`data`): `Common` to `Esoteric` in order, and `Exotic` outside it.
 - **`Item`** (`sim`): one held item: its `id` (the key) and `ItemData`.
 - **`Inventory`** (`sim`): below. **`SlotBinding`** (`data`) names a slot: `Armor`, `Hotbar`, `Inventory` or `Mouse`.
@@ -58,7 +58,7 @@ Of a `HeldWeapon::DualWield`, only the first weapon is drawn. Nothing makes one 
 
 `generate_tooltip` writes rich text lines ([rendering](rendering.md#rich-text)): the name, centred, in the palette's colour at brightness 0.55; a rule in its darkest colour; and, for a weapon, its weight. Its top-left corner is at the mouse, moved to the nearest whole pixel ([rendering](rendering.md#rich-text)), and it is drawn over the palette's `background` window. Hovering and clicks use the mouse's exact position.
 
-Weapon moves (`WeaponMoveset`, `WeaponMove`), affixes and `get_next_rarity` are types with nothing using them yet.
+Affixes and `get_next_rarity` are types with nothing using them yet.
 
 ## Interfaces
 

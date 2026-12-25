@@ -1,0 +1,5 @@
+// What an axe can do.
+(
+    strikes: ["soulrend:axe/overhead"],
+    parries: [],
+)

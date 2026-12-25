@@ -1,7 +1,7 @@
-use std::f32::consts::{FRAC_PI_2, PI, TAU};
+use std::f32::consts::{PI, TAU};
 
 use data::assets;
-use data::poses::PoseRegistryData;
+use data::poses::{PoseRegistryData, WEAPON_AHEAD};
 use glam::{Vec2, vec2};
 use serde::Deserialize;
 
@@ -41,7 +41,7 @@ impl Pose {
         hips: 0.0,
         lean: 0.0,
         hands: Ends::FREE,
-        weapon: -FRAC_PI_2,
+        weapon: WEAPON_AHEAD,
         feet: Ends::FREE,
     };
 

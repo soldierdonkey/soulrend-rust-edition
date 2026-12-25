@@ -35,6 +35,7 @@ Use these words consistently in code, docs and commits.
 | kinematics | A creature's body: torso, head, and legs, arms and other limbs made of segments and joints |
 | pose | How a creature holds its body: lean, hips, hands, weapon and, if it says so, feet. Written for one facing right, and mirrored for left ([kinematics](spec/kinematics.md#poses)) |
 | move | Something a creature does with its weapon, in three phases: `startup`, `active` and `recovery`. It is a strike or a parry ([combat](spec/combat.md#moves)). For walking and falling, say walk, step or fall |
+| moveset | What a creature can do with a weapon: its strikes, its parries and, if it has one, its stance ([combat](spec/combat.md#moves)) |
 | parry | A move that stops a strike, by rules ([combat](spec/combat.md#parries)) |
 | push | The speed that hits and swings have given a creature, in blocks per second, apart from its walk. It dies away ([combat](spec/combat.md#push)). A move's file gives it before it is divided by the creature's weight |
 | tick | One fixed step of the simulation, a 60th of a second (`sim::step`). A frame runs none, one or several ([main-loop](spec/main-loop.md#the-tick)) |
@@ -54,7 +55,7 @@ One row per feature. Name = doc filename = CHANGELOG and commit prefix. Paths an
 | movement | [features/movement.md](features/movement.md) | `game/crates/sim/src/movement.rs` |
 | world | [features/world.md](features/world.md) | `game/crates/sim/src/scene.rs`, `game/crates/sim/src/terrain/` |
 | kinematics | [features/kinematics.md](features/kinematics.md) | `game/crates/sim/src/kinematics.rs`, `game/crates/data/src/kinematics.rs` |
-| combat | [features/combat.md](features/combat.md) | `game/crates/sim/src/dummy.rs`, `game/crates/sim/src/combat.rs` **(planned)**, `game/crates/data/src/moves.rs` **(planned)** |
+| combat | [features/combat.md](features/combat.md) | `game/crates/sim/src/dummy.rs`, `game/crates/sim/src/combat.rs` **(planned)**, `game/crates/data/src/moves.rs` |
 | items | [features/items.md](features/items.md) | `game/crates/data/src/items/`, `game/crates/sim/src/player/inventory.rs` |
 | menus | [features/menus.md](features/menus.md) | `game/crates/game/src/menu/`, `game/crates/data/src/ui.rs` |
 | rendering | [features/rendering.md](features/rendering.md) | `game/crates/render/` |

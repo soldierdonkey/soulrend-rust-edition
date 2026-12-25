@@ -1,0 +1,10 @@
+// The weight of the axe pulls the body a little further down.
+(
+    hips: 0.18,
+    lean: 0.48,
+    front_hand: (0.5, -0.26),
+    back_hand: (-0.3, -0.7),
+    weapon: -1.0,
+    front_foot: (0.3, 0.0),
+    back_foot: (-0.15, 0.0),
+)
