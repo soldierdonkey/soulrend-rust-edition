@@ -7,6 +7,7 @@ mod tests;
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use data::ui::{
     Centering, SlotBinding, UiAction, UiScreenRegistryData, WidgetKind, WidgetList, WindowType,
+    grid_slot_size,
 };
 use glam::{Vec2, vec2};
 use sim::rect::Rect;
@@ -18,7 +19,7 @@ pub struct Placed<'a> {
     pub content: Content<'a>,
 }
 
-/// Groups aren't here: only what is in them, and what is behind it.
+/// Groups and grids aren't here: only what is in them, and what is behind it.
 #[derive(Debug)]
 pub enum Content<'a> {
     /// The three-patch skin behind a screen or a group.
@@ -116,6 +117,29 @@ fn place_widgets<'a>(
                 sprite: sprite.as_deref(),
                 disabled: disabled.unwrap_or(false),
             },
+            WidgetKind::SlotGrid {
+                slots,
+                columns,
+                gap,
+                sprite,
+            } => {
+                let (w, h) = grid_slot_size(widget.size, slots.len(), *columns, *gap);
+                let columns = columns.get() as usize;
+                placed.extend(slots.iter().enumerate().map(|(index, binding)| {
+                    let (column, row) = (index % columns, index / columns);
+                    let x = rect.x + column as f32 * (w + gap);
+                    let y = rect.y + row as f32 * (h + gap);
+                    Placed {
+                        rect: Rect::new(x, y, w, h),
+                        content: Content::Slot {
+                            binding,
+                            sprite: sprite.as_deref(),
+                            disabled: false,
+                        },
+                    }
+                }));
+                continue;
+            }
             WidgetKind::Group {
                 widgets,
                 background_type,
@@ -132,7 +156,7 @@ fn place_widgets<'a>(
 /// `center` is the middle of what this is in.
 fn place(centering: &Centering, size: Vec2, center: Vec2, mouse: Vec2) -> Rect {
     let corner = match centering {
-        Centering::Center => canvas_center() - size / 2.0,
+        Centering::Center => center - size / 2.0,
         Centering::Coordinates(x, y) => vec2(*x, *y) - size / 2.0 + center,
         Centering::Mouse => mouse - size / 2.0,
     };

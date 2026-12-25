@@ -1,0 +1,56 @@
+(
+    window: Ui((
+        sprite: "soulrend:button/normal",
+        centering: Center,
+        w: 1300,
+        h: 840,
+    )),
+    widgets: (
+        list: [
+            (
+                position: Coordinates(-560, -120),
+                size: (120, 540),
+                kind: SlotGrid(
+                    slots: [Armor(Head), Armor(Chest), Armor(Legs), Armor(Feet)],
+                    columns: 1,
+                    gap: 20,
+                    sprite: "soulrend:button",
+                ),
+            ),
+            (
+                position: Coordinates(0, 330),
+                size: (1240, 120),
+                kind: SlotGrid(
+                    slots: [
+                        Hotbar(0), Hotbar(1), Hotbar(2),
+                        Hotbar(3), Hotbar(4), Hotbar(5),
+                        Hotbar(6), Hotbar(7), Hotbar(8),
+                    ],
+                    columns: 9,
+                    gap: 20,
+                    sprite: "soulrend:button",
+                ),
+            ),
+            (
+                position: Coordinates(120, 120),
+                size: (240, 120),
+                kind: TextButton(
+                    text: "Close",
+                    action: CloseCurrentMenu,
+                    slice: "soulrend:button",
+                    text_color: (255, 255, 255, 255),
+                    font_size: 48,
+                ),
+            ),
+            // What the mouse holds. It is last, so it is drawn over the slots.
+            (
+                position: Mouse,
+                size: (120, 120),
+                kind: InventorySlot(
+                    binding: Mouse,
+                    disabled: true,
+                ),
+            ),
+        ],
+    ),
+)

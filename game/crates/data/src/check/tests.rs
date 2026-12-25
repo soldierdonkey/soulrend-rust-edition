@@ -204,6 +204,36 @@ fn a_screens_missing_references_are_reported() {
         missing_from_screen("None", r#"InventorySlot(binding: Mouse, sprite: "a:i")"#),
         parts(&["a:i/hover", "a:i/normal"])
     );
+    assert_eq!(
+        missing_from_screen(
+            "None",
+            r#"SlotGrid(slots: [Mouse], columns: 1, gap: 0, sprite: "a:i")"#
+        ),
+        parts(&["a:i/hover", "a:i/normal"])
+    );
+}
+
+#[test]
+fn a_grid_with_no_room_for_its_slots_is_reported() {
+    let problems = |grid: &str| {
+        let widget = format!("(position: Center, size: (100, 50), kind: SlotGrid({grid}))");
+        let screen = format!("(window: None, widgets: (list: [{widget}]))");
+        report(&[("a/gui/menu.ron", &screen)])
+    };
+    let sound = "slots: [Mouse, Mouse], columns: 2, gap: 20";
+    assert_eq!(problems(sound), [""; 0]);
+    for (grid, message) in [
+        ("slots: [], columns: 2, gap: 20", "`slots` is empty"),
+        (
+            "slots: [Mouse, Mouse], columns: 1, gap: 60",
+            "`size` leaves each slot of a grid 100x-5",
+        ),
+    ] {
+        assert_eq!(
+            problems(grid),
+            [format!("a:menu (a/gui/menu.ron): {message}")]
+        );
+    }
 }
 
 #[test]

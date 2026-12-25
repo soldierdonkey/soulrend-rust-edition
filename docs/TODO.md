@@ -6,7 +6,7 @@ Progress = done steps / total steps in the todo file (rough).
 
 | Todo | Added | Progress | File |
 | --- | --- | --- | --- |
-| Rework how screens are laid out, clicked and drawn | 2026-12-24 | 6/13 | [todo/menus-gui-rework.md](todo/menus-gui-rework.md) |
+| Rework how screens are laid out, clicked and drawn | 2026-12-24 | 7/13 | [todo/menus-gui-rework.md](todo/menus-gui-rework.md) |
 
 <!--
 Row template (copy below the header row):

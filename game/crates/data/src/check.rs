@@ -14,7 +14,7 @@ use crate::levenshtein::closest;
 use crate::palette::ModularSpriteLayer;
 use crate::params::{PARAMS_PATH, Params};
 use crate::tiles::TileType;
-use crate::ui::{UiAction, WidgetKind, WidgetList, WindowType};
+use crate::ui::{UiAction, WidgetKind, WidgetList, WindowType, grid_slot_size};
 
 /// How many keys are suggested for a missing one, as in `global_panic!`.
 const SUGGESTIONS: usize = 3;
@@ -316,7 +316,16 @@ impl<'a> Checker<'a> {
         }
     }
 
-    /// The looks are those that `iter_widgets` in `game` draws.
+    /// A slot has no pressed look.
+    fn slot_skin(&mut self, from: &CheckedFile, sprite: &Option<String>) {
+        for look in ["normal", "hover"] {
+            if let Some(sprite) = sprite {
+                self.three_patch(from, "sprite", &format!("{sprite}/{look}"));
+            }
+        }
+    }
+
+    /// The looks are those that `draw_widgets` in `game` draws.
     fn widgets(&mut self, from: &CheckedFile, widgets: &WidgetList) {
         for widget in &widgets.list {
             match &widget.kind {
@@ -334,11 +343,20 @@ impl<'a> Checker<'a> {
                         self.sprite(from, "sprite", &format!("{sprite}/{look}"));
                     }
                 }
-                WidgetKind::InventorySlot { sprite, .. } => {
-                    for look in ["normal", "hover"] {
-                        if let Some(sprite) = sprite {
-                            self.three_patch(from, "sprite", &format!("{sprite}/{look}"));
-                        }
+                WidgetKind::InventorySlot { sprite, .. } => self.slot_skin(from, sprite),
+                WidgetKind::SlotGrid {
+                    slots,
+                    columns,
+                    gap,
+                    sprite,
+                } => {
+                    self.slot_skin(from, sprite);
+                    let (w, h) = grid_slot_size(widget.size, slots.len(), *columns, *gap);
+                    if slots.is_empty() {
+                        self.report(from, "`slots` is empty".to_string(), Vec::new());
+                    } else if w <= 0.0 || h <= 0.0 {
+                        let message = format!("`size` leaves each slot of a grid {w}x{h}");
+                        self.report(from, message, Vec::new());
                     }
                 }
                 WidgetKind::Group {

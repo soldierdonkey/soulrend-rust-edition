@@ -1,6 +1,8 @@
 #[cfg(test)]
 mod tests;
 
+use std::num::NonZeroU32;
+
 use serde::{Deserialize, Serialize};
 
 use crate::items::ArmorSlot;
@@ -32,7 +34,10 @@ pub enum WindowType {
 }
 #[derive(Debug, Deserialize, Clone)]
 pub enum Centering {
-    Center, // Do not use for widgets!
+    /// In the middle of what it is in: a widget in its window or group, and a
+    /// window on the canvas.
+    Center,
+    /// From that middle to its own.
     Coordinates(f32, f32),
     Mouse,
 }
@@ -55,7 +60,7 @@ impl WidgetList {
             WidgetKind::TextButton { action, .. } | WidgetKind::SpriteButton { action, .. } => {
                 action.needs_instance()
             }
-            WidgetKind::InventorySlot { .. } => true,
+            WidgetKind::InventorySlot { .. } | WidgetKind::SlotGrid { .. } => true,
             WidgetKind::Group { widgets, .. } => widgets.needs_instance(),
         })
     }
@@ -86,6 +91,15 @@ pub enum WidgetKind {
         sprite: Option<String>,
         disabled: Option<bool>,
     },
+    /// Slots in rows, from the top left. The widget's `size` is of the whole
+    /// grid, so it and `gap` say how large a slot is.
+    SlotGrid {
+        slots: Vec<SlotBinding>,
+        columns: NonZeroU32,
+        /// Between two slots, both ways.
+        gap: f32,
+        sprite: Option<String>,
+    },
     Group {
         widgets: WidgetList,
         background_type: WindowType,
@@ -107,6 +121,16 @@ impl UiAction {
             Self::CloseCurrentMenu | Self::EnterInstanceManager | Self::OpenMenu(_) => false,
         }
     }
+}
+
+/// How large each slot of a `SlotGrid` is, in a grid of this size.
+pub fn grid_slot_size(size: (f32, f32), slots: usize, columns: NonZeroU32, gap: f32) -> (f32, f32) {
+    let rows = slots.div_ceil(columns.get() as usize).max(1);
+    let each = |whole: f32, count: f32| (whole - gap * (count - 1.0)) / count;
+    (
+        each(size.0, columns.get() as f32),
+        each(size.1, rows as f32),
+    )
 }
 
 /// Identifiers mapping UI slots straight to actual live player equipment states

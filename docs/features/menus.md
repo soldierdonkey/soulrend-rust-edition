@@ -48,6 +48,7 @@ To look at a screen without the game, save it with `--screen` ([headless-render]
 
 ## Changes
 
+- 2026-12-25: the inventory's file is RON, with a `SlotGrid` each for the armour and the hotbar in place of 13 slots written out, and `Center` on a widget centres it on its window or group. The same pictures and printed actions are the same to the byte.
 - 2026-12-25: `UiAction::Tooltip` is gone: the tooltip is drawn for the hovered slot, and a click has at most one action. The same pictures are the same to the byte, and a click on an item no longer prints it.
 - 2026-12-25: a click needs its press on the same widget, where letting go on one was enough, and a button that a press is dragged onto doesn't look pressed. The same pictures and printed actions are the same to the byte: `--click` and `--press` don't move the mouse.
 - 2026-12-25: only the topmost widget is hovered and clicked, where overlapping ones all were. No screen has widgets that overlap but the held item, so the same pictures and printed actions are the same to the byte.

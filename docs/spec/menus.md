@@ -16,7 +16,7 @@ All in `data`:
 
 - **`UiScreenRegistryData`**: `window: WindowType` and `widgets: WidgetList`. A short example is the main menu's file, [`data.ron`](../../game/assets/soulrend/gui/background/main_menu/data.ron); how each type is written is in [data](data.md#from-json-to-ron).
 - **`WindowType`**: `Ui` (a three-patch window with a place and a size), `Background` (a full-canvas sprite) or `None`.
-- **`WidgetElement`**: `position`, `size` and a `WidgetKind`: `TextButton`, `SpriteButton`, `InventorySlot` or `Group`.
+- **`WidgetElement`**: `position`, `size` and a `WidgetKind`: `TextButton`, `SpriteButton`, `InventorySlot`, `SlotGrid` or `Group`.
 - **`Centering`**: `Center`, `Coordinates(x, y)` or `Mouse`.
 - **`UiAction`**: `CloseCurrentMenu`, `EnterInstanceManager`, `SwitchItemWithMouse`, `OpenMenu`.
 
@@ -24,7 +24,9 @@ All in `data`:
 
 ### Layout
 
-Positions are of centres. A widget's `Coordinates` are measured from its window's centre, and a group's widgets from the group's centre. Sizes are canvas pixels.
+Positions are of centres. A widget's `Coordinates` are measured from its window's centre, and a group's widgets from the group's centre. `Center` is that centre itself, and for a window it is the canvas's. Sizes are canvas pixels.
+
+A `SlotGrid` lists its `slots`, which fill rows of `columns` from the top left, with `gap` between them both ways. The widget's `size` is the whole grid's, so each slot's size follows from it: four slots in one column of 120x540 with a gap of 20 are 120x120.
 
 ### Widgets
 
@@ -56,7 +58,7 @@ Positions are of centres. A widget's `Coordinates` are measured from its window'
 
 `soulrend:background/main_menu` is the main menu. `soulrend:inventory` has the armour and hotbar slots and a Close button, but no widgets for the 18 inventory slots. E opens it in play ([above](#a-screen-over-play)). The instance manager and creator are plain text and keys, not screens.
 
-`UiScreenRegistryData::needs_instance` says whether a screen works only in play: it has an inventory slot, or a button whose action uses the inventory (`SwitchItemWithMouse`), in a group or not. Of today's, only the inventory does.
+`UiScreenRegistryData::needs_instance` says whether a screen works only in play: it has an inventory slot or a grid of them, or a button whose action uses the inventory (`SwitchItemWithMouse`), in a group or not. Of today's, only the inventory does.
 
 Any screen can be seen without the game: a headless run saves it as a picture ([headless-render](headless-render.md#a-menu-screen)).
 
@@ -75,7 +77,6 @@ Any screen can be seen without the game: a headless run saves it as a picture ([
 ## Edge cases
 
 - **An inventory slot outside `InGame`** panics.
-- **`Center` on a widget** centres it on the canvas, not on its window. Use `Coordinates` for widgets.
 - **E in the frame of another key or a click.** E comes first. So a click in the frame in which E closes the screen does nothing. With Escape, E opens a screen that Escape closes, or closes the one that is open, and then Escape leaves the instance.
 - **A `SpriteButton` whose texture isn't there** isn't drawn, but can still be clicked. A missing window skin or background panics.
 

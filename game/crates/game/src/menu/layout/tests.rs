@@ -69,3 +69,41 @@ fn groups_are_flattened_in_drawing_order() {
     ];
     assert_eq!(rects(&screen), expected);
 }
+
+#[test]
+fn center_is_the_middle_of_what_a_widget_is_in() {
+    let slot = slot("Center", "(20, 20)");
+    let group = format!(
+        "(position: Coordinates(30, 40), size: (50, 50), kind: Group(\
+         widgets: (list: [{slot}]), background_type: None))"
+    );
+    let window = "Ui((sprite: \"a:w\", centering: Coordinates(100, 0), w: 200, h: 200))";
+    let placed = rects(&screen(window, &format!("{slot}, {group}")));
+    assert_eq!(placed[1], Rect::new(1050.0, 530.0, 20.0, 20.0));
+    assert_eq!(placed[2], Rect::new(1080.0, 570.0, 20.0, 20.0));
+}
+
+/// Five slots in rows of three.
+#[test]
+fn a_grid_is_filled_row_by_row() {
+    let grid = "(position: Center, size: (320, 210), kind: SlotGrid(\
+                slots: [Hotbar(0), Hotbar(1), Hotbar(2), Hotbar(3), Mouse], \
+                columns: 3, gap: 10, sprite: None))";
+    let screen = screen("None", grid);
+    let placed = layout(&screen, MOUSE);
+    let slots = placed.iter().map(|placed| {
+        let Content::Slot { binding, .. } = placed.content else {
+            panic!("{placed:?}");
+        };
+        assert_eq!((placed.rect.w, placed.rect.h), (100.0, 100.0));
+        (placed.rect.x, placed.rect.y, binding)
+    });
+    let expected = [
+        (800.0, 435.0, &SlotBinding::Hotbar(0)),
+        (910.0, 435.0, &SlotBinding::Hotbar(1)),
+        (1020.0, 435.0, &SlotBinding::Hotbar(2)),
+        (800.0, 545.0, &SlotBinding::Hotbar(3)),
+        (910.0, 545.0, &SlotBinding::Mouse),
+    ];
+    assert!(slots.eq(expected));
+}

@@ -23,6 +23,7 @@ fn group(kind: &str) -> String {
 #[test]
 fn a_screen_needs_an_instance_if_a_widget_uses_the_inventory() {
     let slot = "InventorySlot(binding: Hotbar(0), sprite: None, disabled: None)";
+    let grid = "SlotGrid(slots: [], columns: 1, gap: 0, sprite: None)";
     let text = |action| {
         format!(
             "TextButton(text: \"a\", slice: None, text_color: (0, 0, 0, 255), \
@@ -32,6 +33,7 @@ fn a_screen_needs_an_instance_if_a_widget_uses_the_inventory() {
     let cases = [
         (slot.to_string(), true),
         (group(&group(slot)), true),
+        (grid.to_string(), true),
         (button("SwitchItemWithMouse(Mouse)"), true),
         (text("SwitchItemWithMouse(Mouse)"), true),
         (text("CloseCurrentMenu"), false),
@@ -41,4 +43,16 @@ fn a_screen_needs_an_instance_if_a_widget_uses_the_inventory() {
     for (kind, expected) in cases {
         assert_eq!(needs_instance(&kind), expected, "{kind}");
     }
+}
+
+#[test]
+fn a_grids_slots_share_its_size_and_leave_the_gaps() {
+    let size = |size, slots, columns, gap| {
+        grid_slot_size(size, slots, NonZeroU32::new(columns).unwrap(), gap)
+    };
+    assert_eq!(size((120.0, 540.0), 4, 1, 20.0), (120.0, 120.0));
+    // The last row isn't full.
+    assert_eq!(size((320.0, 210.0), 5, 3, 10.0), (100.0, 100.0));
+    // None at all are measured as one row.
+    assert_eq!(size((100.0, 50.0), 0, 1, 10.0), (100.0, 50.0));
 }
