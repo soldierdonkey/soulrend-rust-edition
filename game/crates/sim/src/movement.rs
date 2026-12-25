@@ -49,6 +49,10 @@ impl Movement {
         }
     }
 
+    /// One step. `push` is the speed at which a push moves it in this tick, on top of
+    /// its walk (docs/spec/combat.md#push). Gives the side of the wall that stopped
+    /// it, if one did. A walk that leads into that wall is 0 then. What becomes of the
+    /// push is for the caller.
     pub fn update(
         &mut self,
         actions: &Actions,
@@ -56,7 +60,8 @@ impl Movement {
         dt: f32,
         params: &MovementParams,
         walk: Walk,
-    ) {
+        push: f32,
+    ) -> Option<Direction> {
         // --- Horizontal Input Handling ---
         match walk {
             Walk::Free(part) => {
@@ -94,15 +99,32 @@ impl Movement {
         self.velocity.y += params.gravity * dt;
 
         // --- Move & Resolve Collision: X-Axis ---
+        // The walls go by the sum of the two, and without a push by the walk alone,
+        // to the bit.
+        let own = self.velocity.x;
+        if push != 0.0 {
+            self.velocity.x = own + push;
+        }
+        let speed = self.velocity.x;
         let before = self.hitbox();
-        self.position.x += self.velocity.x * dt;
+        self.position.x += speed * dt;
         self.handle_collisions(scene_map, before, true, params.skin);
+        let wall = match self.velocity.x {
+            0.0 if speed > 0.0 => Some(Direction::Right),
+            0.0 if speed < 0.0 => Some(Direction::Left),
+            _ => None,
+        };
+        if push != 0.0 {
+            let leads_into_it = wall.is_some() && own * speed > 0.0;
+            self.velocity.x = if leads_into_it { 0.0 } else { own };
+        }
 
         // --- Move & Resolve Collision: Y-Axis ---
         let before = self.hitbox();
         self.position.y += self.velocity.y * dt;
         self.is_grounded = false;
         self.handle_collisions(scene_map, before, false, params.skin);
+        wall
     }
 
     /// Its box, in blocks.

@@ -52,7 +52,7 @@ fn walk(direction: Direction) -> Actions {
 
 fn run(body: &mut Movement, map: &SceneMap, actions: &Actions, ticks: usize) {
     for _ in 0..ticks {
-        body.update(actions, map, DT, &PARAMS, Walk::Free(1.0));
+        body.update(actions, map, DT, &PARAMS, Walk::Free(1.0), 0.0);
     }
 }
 
@@ -594,7 +594,7 @@ fn skin_is_how_far_a_body_can_reach_over_a_ledge_and_fall() {
         let mut body = body_at(9.03, 4.0);
         body.size = Vec2::new(1.0, 2.0);
         for _ in 0..60 {
-            body.update(&Actions::new(), &map, DT, &params, Walk::Free(1.0));
+            body.update(&Actions::new(), &map, DT, &params, Walk::Free(1.0), 0.0);
         }
         assert!(body.is_grounded);
         assert_eq!(body.position, Vec2::new(9.03, lands_at), "{skin}");
@@ -603,7 +603,7 @@ fn skin_is_how_far_a_body_can_reach_over_a_ledge_and_fall() {
 
 /// One tick of a move with this much of the walk speed left.
 fn move_tick(body: &mut Movement, map: &SceneMap, actions: &Actions, part: f32) {
-    body.update(actions, map, DT, &PARAMS, Walk::InMove(part));
+    body.update(actions, map, DT, &PARAMS, Walk::InMove(part), 0.0);
 }
 
 /// On the ground at a scene's start, with this speed.
@@ -730,4 +730,125 @@ fn a_wall_stops_a_creature_in_a_move() {
         // The wall's face is at 12.
         assert_eq!((body.position.x, body.velocity.x), (11.0, 0.0), "{jumps}");
     }
+}
+
+/// One tick on or over the ground in which nothing slows the walk.
+fn pushed_tick(body: &mut Movement, map: &SceneMap, push: f32) -> Option<Direction> {
+    body.friction = 0.0;
+    let walk = Walk::InMove(0.0);
+    body.update(&Actions::new(), map, DT, &PARAMS, walk, push)
+}
+
+/// The scene and its mirror, each with the way that is right in the scene, and where
+/// a body one block wide is that has its left side at `x` there.
+fn both_ways(name: &str) -> [(SceneMap, f32, impl Fn(f32) -> f32); 2] {
+    let width = map(name).width as f32;
+    let place = move |sign: f32| move |x: f32| if sign > 0.0 { x } else { width - 1.0 - x };
+    [
+        (map(name), 1.0, place(1.0)),
+        (mirrored(map(name)), -1.0, place(-1.0)),
+    ]
+}
+
+fn standing_at(x: f32) -> Movement {
+    let mut body = body_at(x, 6.0);
+    body.size = Vec2::new(1.0, 2.0);
+    body.is_grounded = true;
+    body
+}
+
+/// The wall's face is at 12, so the body touches it at 11.
+#[test]
+fn at_a_wall_what_leads_into_it_becomes_0_and_the_rest_stays() {
+    for (map, sign, at) in both_ways("wall") {
+        let wall = if sign > 0.0 {
+            Direction::Right
+        } else {
+            Direction::Left
+        };
+        // (walk, push, whether the wall stops it, the walk after it)
+        for (own, push, stops, left) in [
+            (2.0, 3.0, true, 0.0),
+            (0.0, 3.0, true, 0.0),
+            (2.0, -1.0, true, 0.0),
+            (-1.0, 2.0, true, -1.0),
+            (-2.0, 1.0, false, -2.0),
+            (1.0, -2.0, false, 1.0),
+            (2.0, -2.0, false, 2.0),
+        ] {
+            let case = format!("{own} and {push}, {sign}");
+            let mut body = standing_at(at(11.0));
+            body.velocity.x = own * sign;
+            let stopped = pushed_tick(&mut body, &map, push * sign);
+            assert_eq!(stopped, stops.then(|| wall.clone()), "{case}");
+            assert_eq!(body.velocity.x, left * sign, "{case}");
+            let moved = if stops { 0.0 } else { own + push };
+            let expected = at(11.0 + moved * DT);
+            assert!((body.position.x - expected).abs() < 1e-5, "{case}");
+            assert!(body.is_grounded);
+        }
+    }
+}
+
+/// The last tick before it goes less far than the push would.
+#[test]
+fn a_push_ends_beside_the_wall() {
+    for (map, sign, at) in both_ways("wall") {
+        let mut body = standing_at(at(10.95));
+        assert!(pushed_tick(&mut body, &map, 6.0 * sign).is_some());
+        assert_eq!(body.position.x, at(11.0));
+    }
+}
+
+/// Inside the wall's face by less than `skin`, it goes back beside it, and that
+/// isn't being stopped.
+#[test]
+fn a_push_away_from_a_wall_isnt_stopped_by_it() {
+    for (map, sign, at) in both_ways("wall") {
+        let mut body = standing_at(at(11.0 + PARAMS.skin / 2.0));
+        body.velocity.x = 0.2 * sign;
+        assert_eq!(pushed_tick(&mut body, &map, -0.3 * sign), None);
+        assert_eq!(body.position.x, at(11.0));
+        assert_eq!(body.velocity.x, 0.2 * sign);
+    }
+}
+
+/// Over a ledge, up to a step and a wall, and across a gap, on the ground and in the
+/// air: as a walk of the sum of the two, which is the sum that tiles know.
+#[test]
+fn a_push_and_a_walk_move_a_body_as_one_walk_does() {
+    for name in ["wall", "step", "gap", "flat"] {
+        for (own, push) in [(0.0, 7.0), (3.0, 4.0), (-2.0, 4.0), (5.0, -7.0)] {
+            let start = test_scenes::get(name).unwrap().start;
+            let mut pushed = standing_at(start.x);
+            let mut walking = pushed.clone();
+            pushed.velocity.x = own;
+            walking.velocity.x = own + push;
+            let map = map(name);
+            for tick in 0..90 {
+                let stopped = pushed_tick(&mut pushed, &map, push);
+                assert_eq!(stopped, pushed_tick(&mut walking, &map, 0.0));
+                assert_eq!(pushed.position, walking.position, "{name} {own} {tick}");
+                assert_eq!(pushed.is_grounded, walking.is_grounded);
+                if stopped.is_some() {
+                    assert_eq!(walking.velocity.x, 0.0);
+                    break;
+                }
+                assert_eq!(pushed.velocity.x, own);
+            }
+        }
+    }
+}
+
+/// `gap`'s ledge ends at 6. The tick that carries it past the edge finds no ground.
+#[test]
+fn a_push_carries_a_body_off_a_ledge() {
+    let map = map("gap");
+    let mut body = standing_at(5.9);
+    pushed_tick(&mut body, &map, 3.0);
+    assert!(body.is_grounded, "still over the edge");
+    pushed_tick(&mut body, &map, 3.0);
+    // Within `skin` of the edge or past it.
+    assert!(!body.is_grounded, "{}", body.position.x);
+    assert!(body.position.x > 6.0 - PARAMS.skin);
 }

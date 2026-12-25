@@ -19,6 +19,8 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 `sim::step` ([main-loop](main-loop.md)) puts the tick's `Actions` in the player's `Creature::actions`, calls `Player::take_in_hand` ([items](items.md#how-it-works)), then `Creature::update`. Each hands down the params. That calls `Movement::update`, with a `Walk` that is slower in a duck and `InMove` during [a move](combat.md#how-it-works), then poses the limbs ([kinematics](kinematics.md#how-it-works)).
 
+`Movement::update` is also given the speed of a [push](../spec/combat.md#push). For the x pass the velocity is the sum of the two, since `SceneMap::handle_collisions` goes by the velocity it is given, and after it the walk's own is put back, or 0 if it leads into the wall. Without a push neither is touched, so a run is the same to the bit.
+
 `Movement::update` moves its `hitbox` on one axis at a time, and gives it to `SceneMap::handle_collisions` after each, with the box `before` that move. That compares it with the tiles from `solid_tiles_near`, one after the other, by row. In each pass, `before` with the other pass's `inset` tells which side of a tile the body came from: a tile that the other pass let it past is clear of that box ([collision](../spec/movement.md#collision)).
 
 ## Config / tunables
@@ -57,6 +59,8 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 - `edge`: `a_body_walks_off_either_end_of_the_map`.
 - `Walk::InMove`: `a_walk_in_a_move_goes_towards_its_part_by_friction`, `a_move_with_no_walk_roots_its_owner`, `no_jump_starts_in_a_move` and `a_move_in_the_air_keeps_its_speed_until_it_lands` (`flat`), `a_move_that_leaves_the_ground_keeps_the_speed_it_left_with` (`gap`), and `a_wall_stops_a_creature_in_a_move` (`wall`).
 
+- With a push: `at_a_wall_what_leads_into_it_becomes_0_and_the_rest_stays`, `a_push_ends_beside_the_wall` and `a_push_away_from_a_wall_isnt_stopped_by_it` (`wall`, and its mirror image), `a_push_and_a_walk_move_a_body_as_one_walk_does` (`wall`, `step`, `gap`, `flat`), and `a_push_carries_a_body_off_a_ledge` (`gap`).
+
 The other tests:
 
 - `a_new_player_is_one_block_wide_and_two_tall`: `Player::new` works.
@@ -69,6 +73,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-25: `Movement::update` takes the speed of a push, and gives the side of a wall that stopped the body, for [balance](combat.md). Nothing pushes yet: headless runs and pictures were the same before and after.
 - 2026-12-25: a hit takes a creature's `hp` ([combat](combat.md#changes)). Nobody moves differently.
 - 2026-12-25: during a [move](combat.md#changes) the walk is slower and changes by `friction`, no jump starts, and the creature doesn't turn. With no move nothing moves differently: headless runs of every test scene were the same before and after, but for the digests.
 - 2026-12-25: `Movement::update` takes a `Walk` in place of a number, with `InMove` for [moves](combat.md). Nothing uses that yet, and nothing moves differently: headless runs of every test scene had the same digests before and after.

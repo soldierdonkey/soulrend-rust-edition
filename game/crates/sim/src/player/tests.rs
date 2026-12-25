@@ -74,6 +74,7 @@ fn moving_the_player_moves_only_as_movement_does() {
                 1.0 / 60.0,
                 &params.movement,
                 Walk::Free(1.0),
+                0.0,
             );
             let moved = &player.creature.movement;
             assert_eq!(moved.position, movement.position);

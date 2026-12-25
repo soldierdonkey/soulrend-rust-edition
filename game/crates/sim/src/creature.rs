@@ -78,7 +78,7 @@ impl Creature {
             }),
         };
         self.movement
-            .update(&self.actions, scene_map, dt, &params.movement, walk);
+            .update(&self.actions, scene_map, dt, &params.movement, walk, 0.0);
         match &self.current_move {
             Some(current) => {
                 if let Some((pose, ticks)) = current.schedule().next_pose(current.tick) {

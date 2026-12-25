@@ -21,7 +21,7 @@ Movement turns a creature's actions into velocity and position each step, and st
 
 ### A step
 
-`Movement::update(actions, scene_map, dt, params, walk)`, where `dt` is always `TICK_TIME` in play, `params` is the `movement` group of [the params](data.md#the-params-file), and `walk` is a `Walk`: `Free` with `duck_walk` in [a duck](kinematics.md#the-duck) and otherwise 1, or `InMove` with what the move's phase leaves.
+`Movement::update(actions, scene_map, dt, params, walk, push)`, where `dt` is always `TICK_TIME` in play, `params` is the `movement` group of [the params](data.md#the-params-file), and `walk` is a `Walk`: `Free` with `duck_walk` in [a duck](kinematics.md#the-duck) and otherwise 1, or `InMove` with what the move's phase leaves. `push` is the speed at which a [push](combat.md#push) moves the body in this step, and 0 without one.
 
 1. The horizontal velocity:
    - `Free`: left or right sets it to `walk_speed` times what is left, at once. With neither, `friction` brings it to zero.
@@ -29,7 +29,9 @@ Movement turns a creature's actions into velocity and position each step, and st
    - `InMove` in the air: it stays as it is, whatever is held.
 2. Up or `jump` jumps, if grounded and `Free`: the vertical velocity is set to `jump_speed`.
 3. `gravity` adds to the vertical velocity.
-4. Move on x and resolve collisions, then move on y and resolve them.
+4. Move on x, by the velocity and `push` together, and resolve collisions. Then move on y and resolve them.
+
+It gives the side of the wall that stopped it on x, if one did, so that its caller can tell what becomes of the push.
 
 A and D together stand still. A held Up jumps again on each landing. A `jump` in the air does nothing, and isn't kept for the landing. `dash` is read from the keyboard and does nothing yet.
 
@@ -55,12 +57,14 @@ On x, which never sets `is_grounded`:
 | Right of the tile, or in its right side by less than `skin` | left | the right side | zero |
 | The same | right | the right side | kept |
 
+**With a push,** x is resolved by the sum of the walk's velocity and the push. Where the table has zero, only what leads into the face becomes zero: the walk, the push, or both. What leads away stays, though the wall holds the body until the sum leads away too. If the sum is exactly 0, nothing stops the body, even one that touches the wall.
+
 A velocity that is kept leads away from the face. So a rising body goes on up and lands a few ticks later, a falling one goes on down (a roof doesn't hold it up), and one drifting off a ledge's side goes on away from it. At a corner, a body that overlaps a tile by less than `skin` both ways is moved by neither pass.
 
 ## Interfaces
 
 - **Reads:** `Actions`, `SceneMap`, the time step, `MovementParams`; `KinematicsRegistryData` for the size, in `Movement::new`.
-- **Writes:** its own fields only.
+- **Writes:** its own fields only. The push isn't one of them: it belongs to the creature's [balance](combat.md#push).
 - `SceneMap::handle_collisions` resolves one axis for any box and velocity. It is given the box after that axis's move and `before` it. `Movement` calls it with its `hitbox`, and an entity that isn't a `Movement` can too.
 - `SceneMap::solid_tiles_near` is the solid tiles that `handle_collisions` compares a box with on one axis: those in the box and up to a block around it.
 - Both are given `skin`, the same one, so that they agree on which tiles count.
