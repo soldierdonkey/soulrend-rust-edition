@@ -157,7 +157,7 @@ The attacker takes the parry's `push`, the way the defender faces, and [the stat
 **(planned)** ([todo](../todo/general-first-fight.md), steps 7 and 8). In a side view, balance is one number for each creature. It counts what hits and swings add, and never walking or jumping, so moving about costs nothing.
 
 - **`push`** is in blocks per second, positive to the right. A hit, a parry or a miss adds the number in the move's file divided by the weight of the creature that takes it.
-- **Weight** is the sum of the weights of the torso, the head, and every segment and joint. What the creature holds or wears doesn't count. The player's is 65, once `TorsoRegistryData` has a `weight` and its torso 20.
+- **Weight** is the sum of the weights of the torso, the head, and every segment and joint. What the creature holds or wears doesn't count. The player's is 65.
 - **It dies away** on the ground, as `e^(-ωt)`. `ω` is `√(gravity / h)`, and `h` is how high the hips are above the ground when the body stands, from its files. A pose doesn't change `h`. Below 0.01 blocks per second `push` becomes 0, so a creature comes fully to rest.
 - **How far it carries the creature** on the ground is `push / ω` in all. Each tick there moves it by the `push` before the tick less the `push` after it, divided by `ω`, so the ticks add up to exactly that. The player's `h` is 0.8 blocks and its `ω` 5.24 per second, so a push of 2 carries it 0.38 blocks.
 - **In the air** it doesn't die away, since there are no feet to brake it. Each tick moves the creature by `push` times the tick's length.

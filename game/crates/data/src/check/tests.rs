@@ -344,7 +344,7 @@ fn a_bodys_missing_references_are_reported() {
     let limb = r#"(
         connection_point: (0, 0), upper: "a:u", lower: "a:l", connection: "a:c", bend: "a:b",
     )"#;
-    let torso = r#"(width: 1, height: 1, vertical_offset: 0, sprite: "a:s")"#;
+    let torso = r#"(width: 1, height: 1, vertical_offset: 0, weight: 1, sprite: "a:s")"#;
     let head = r#"(width: 1, height: 1, weight: 1, sprite: "a:s")"#;
     let segment = r#"(length: 1, width: 1, weight: 1, sprite: "a:s")"#;
     let joint = r#"(length: 1, width: 1, weight: 1, sprite: "a:s", balance: Flat)"#;
@@ -391,6 +391,61 @@ fn a_bodys_missing_references_are_reported() {
             "sprite needs a:s sprites",
         ]
     );
+}
+
+#[test]
+fn a_weight_has_to_be_more_than_0() {
+    let more = [
+        ("torso", "height: 1, vertical_offset: 0,"),
+        ("head", "height: 1,"),
+        ("segments", "length: 1,"),
+        ("joints", "length: 1, balance: Flat,"),
+    ];
+    for (folder, more) in more {
+        let path = format!("a/{folder}/x.ron");
+        let problems = |weight: &str| {
+            let part = format!(r#"(width: 1, {more} weight: {weight}, sprite: "a:grass")"#);
+            report(&[GRASS, (&path, &part)])
+        };
+        assert_eq!(problems("0.5"), [""; 0]);
+        for weight in ["0", "-1", "inf", "NaN"] {
+            let message = format!("`weight` must be more than 0, not {weight}");
+            assert_eq!(problems(weight), [format!("a:x ({path}): {message}")]);
+        }
+    }
+}
+
+/// An arm can join as low as it likes.
+#[test]
+fn a_leg_whose_hip_is_on_the_ground_is_reported() {
+    let legs = r#"(
+        legs: ["a:leg"], walk_speed: 1, friction: [1], stride: 1, step_height: 1, pace_change: 1,
+    )"#;
+    let segment = r#"(length: 1, width: 1, weight: 1, sprite: "a:grass")"#;
+    let joint = r#"(length: 1, width: 1, weight: 1, sprite: "a:grass", balance: Flat)"#;
+    let problems = |hip: &str| {
+        let limb = |height: &str| {
+            format!(
+                r#"(
+                    connection_point: (0, {height}), upper: "a:x", lower: "a:x",
+                    connection: "a:x", bend: "a:x",
+                )"#
+            )
+        };
+        report(&[
+            GRASS,
+            ("a/joints/x.ron", joint),
+            ("a/legs/x.ron", legs),
+            ("a/limbs/arm.ron", &limb("1.5")),
+            ("a/limbs/leg.ron", &limb(hip)),
+            ("a/segments/x.ron", segment),
+        ])
+    };
+    assert_eq!(problems("0.99"), [""; 0]);
+    for hip in ["1", "1.5", "NaN", "-inf"] {
+        let message = "`legs` has `a:leg`, whose hip isn't above the ground";
+        assert_eq!(problems(hip), [format!("a:x (a/legs/x.ron): {message}")]);
+    }
 }
 
 #[test]

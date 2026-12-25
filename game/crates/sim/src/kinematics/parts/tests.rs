@@ -450,6 +450,7 @@ fn a_torsos_offset_moves_it_up() {
             width: 1.0,
             height: 0.5,
             vertical_offset,
+            weight: 1.0,
             sprite: String::new(),
         };
         assert_eq!(torso_centre(&torso, vec2(2.0, 3.0)), vec2(1.0, y));

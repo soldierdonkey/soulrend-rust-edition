@@ -3,5 +3,6 @@
     width: 0.84375,
     height: 0.359375,
     vertical_offset: 0.0546875,
+    weight: 20.0,
     sprite: "test:basalt_top",
 )

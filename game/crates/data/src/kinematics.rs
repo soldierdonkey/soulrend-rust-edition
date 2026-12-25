@@ -29,6 +29,7 @@ pub struct TorsoRegistryData {
     pub width: f32,           // Fraction of total bounding box
     pub height: f32,          // Fraction of total bounding box
     pub vertical_offset: f32, // Fraction of total bounding box: 0.5 means centered around very top, -0.5 means centered around very bottom
+    pub weight: f32,
     pub sprite: String,
 }
 

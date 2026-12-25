@@ -57,6 +57,7 @@ These aren't free to change ([why](../spec/data.md#tunables)). What can be tuned
 
 ## Changes
 
+- 2026-12-25: `--check assets` looks at the `weight` of each part of a body, and at how high a leg's hip is ([kinematics](kinematics.md#changes)).
 - 2026-12-25: `--check assets` looks at a weapon's `edge`, and at a strike's `damage` and `startup` ([combat](combat.md#changes)).
 - 2026-12-25: `--check assets` looks at a weapon's `moveset` and `weight_index`, and at movesets and moves ([combat](combat.md#changes)). A registry's `get` gives a value for the whole run, not only for as long as the key it was asked by.
 - 2026-12-25: `--check assets` reports a slot number that isn't there, such as `Hotbar(9)`, which stopped play when it was drawn. How many slots there are moved from `sim`'s `Inventory` to `consts.rs`, so that the check knows it.

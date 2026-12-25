@@ -17,7 +17,7 @@ Kinematics describe a creature's body as segments and joints, so it can be posed
 In `data`, what a body is made of. Each refers to the next by key:
 
 - **`KinematicsRegistryData`**: `width` and `height` of the hitbox, `torso`, an optional `head`, `leg_set`, `arm_pairs`, `other_limbs`, and an optional `duck`, a [pose](#poses).
-- **`TorsoRegistryData`**, **`HeadRegistryData`** (`width`, `height`, `weight`, `sprite`), **`LegSetRegistryData`** (`legs`, and the numbers of [the walk](#the-walk): `walk_speed`, `friction`, `stride`, `step_height`, `pace_change`), **`ArmPairRegistryData`**.
+- **`TorsoRegistryData`** (`width`, `height`, `vertical_offset`, `weight`, `sprite`), **`HeadRegistryData`** (`width`, `height`, `weight`, `sprite`), **`LegSetRegistryData`** (`legs`, and the numbers of [the walk](#the-walk): `walk_speed`, `friction`, `stride`, `step_height`, `pace_change`), **`ArmPairRegistryData`**.
 - **`LimbRegistryData`**: an `upper` and a `lower` segment, a `bend` joint (elbow or knee) and a `connection` joint (hand or foot). A limb's joints are drawn over its segments ([drawing](#drawing)).
 - **`SegmentRegistryData`**, **`JointRegistryData`** with `JointBalance`: `Flat` as a foot, `Midpoint` between its segments, or `Controlled` for a hand locked to a weapon.
 - **`PoseRegistryData`**: a [pose](#poses). `hips` and `lean` are 0 if left out. `front_hand`, `back_hand`, `weapon`, `front_foot` and `back_foot` are optional.

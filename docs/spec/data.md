@@ -112,6 +112,7 @@ $ cargo run -q -- --headless --test-scene flat --hold right --data target/tuning
 - A file that nothing reads: a data file whose type folder no registry lists, and any file fewer than two folders deep but the font and the params file. A file whose name starts with a dot is let off.
 - Two files that give one key in one registry, or two PNGs that give one sprite.
 - A weapon whose `length` or `weight_index` isn't more than 0, or whose `grip` and `tip` are one point ([items](items.md#a-weapons-sprite)). One whose `edge` isn't two fractions from 0 to 1, the smaller first.
+- A part of a body whose `weight` isn't more than 0, and a leg whose hip isn't above the bottom of the hitbox: how soon a [push](combat.md#push) dies away comes from both.
 - A pose with a number that isn't finite.
 - A parry in a moveset's `strikes`, or a strike in its `parries`.
 - A [move](combat.md#moves) with an `active` of 0, a `walk` that isn't from 0 to 1, or no key poses.

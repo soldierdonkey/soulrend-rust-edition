@@ -479,6 +479,13 @@ impl<'a> Checker<'a> {
             let from = self.from("legset", key);
             for leg in &legs.legs {
                 self.needs(&from, "legs", &["limb"], leg);
+                let hip = loaded.limb.get(leg).map(|leg| leg.connection_point.1);
+                // How high it is says how soon a push dies away
+                // (docs/spec/combat.md#push).
+                if hip.is_some_and(|hip| hip >= 1.0 || !hip.is_finite()) {
+                    let message = format!("`legs` has `{leg}`, whose hip isn't above the ground");
+                    self.report(&from, message, Vec::new());
+                }
             }
         }
         for (key, pair) in &loaded.armpair {
@@ -495,16 +502,21 @@ impl<'a> Checker<'a> {
             self.needs(&from, "bend", &["joint"], &limb.bend);
         }
 
-        let torsos = loaded.torso.iter().map(|(k, v)| ("torso", k, &v.sprite));
-        let heads = loaded.head.iter().map(|(k, v)| ("head", k, &v.sprite));
-        let segments = loaded
-            .segment
-            .iter()
-            .map(|(k, v)| ("segment", k, &v.sprite));
-        let joints = loaded.joint.iter().map(|(k, v)| ("joint", k, &v.sprite));
-        for (registry, key, sprite) in torsos.chain(heads).chain(segments).chain(joints) {
+        let torsos = loaded.torso.iter();
+        let torsos = torsos.map(|(k, v)| ("torso", k, &v.sprite, v.weight));
+        let heads = loaded.head.iter();
+        let heads = heads.map(|(k, v)| ("head", k, &v.sprite, v.weight));
+        let segments = loaded.segment.iter();
+        let segments = segments.map(|(k, v)| ("segment", k, &v.sprite, v.weight));
+        let joints = loaded.joint.iter();
+        let joints = joints.map(|(k, v)| ("joint", k, &v.sprite, v.weight));
+        for (registry, key, sprite, weight) in torsos.chain(heads).chain(segments).chain(joints) {
             let from = self.from(registry, key);
             self.sprite(&from, "sprite", sprite);
+            if weight <= 0.0 || !weight.is_finite() {
+                let message = format!("`weight` must be more than 0, not {weight}");
+                self.report(&from, message, Vec::new());
+            }
         }
     }
 

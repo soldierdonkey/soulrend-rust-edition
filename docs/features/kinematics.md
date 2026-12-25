@@ -46,7 +46,7 @@ The player's body, in `game/assets/soulrend/`. Weights have no effect yet, and h
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
 | `width`, `height` | `kinematics/test.ron` | 1, 2 blocks | The hitbox |
-| `width`, `height`, `vertical_offset` | `torso/test.ron` | 0.84375, 0.359375, 0.0546875 of the hitbox | The torso's size and place |
+| `width`, `height`, `vertical_offset`, `weight` | `torso/test.ron` | 0.84375, 0.359375, 0.0546875 of the hitbox, 20 | The torso's size and place |
 | `width`, `height`, `weight` | `head/test.ron` | 0.5, 0.5 blocks, 5 | The head |
 | `walk_speed` | `legs/test.ron` | 0.4 s | Time between one foot landing and the next |
 | `friction` | `legs/test.ron` | 1 per leg | How well a foot grips: 1 stays where it lands, 0 slides along under the body |
@@ -134,6 +134,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-25: the torso has a `weight`, the old body's 20, so the player weighs 65. Nothing uses a weight yet: headless runs and pictures were the same before and after.
 - 2026-12-25: each part that `Creature::parts` gives has a name, `Part::which`, so that a hit can say which one it met. Nothing is drawn differently.
 - 2026-12-25: a creature with an axe stands in its [stance](combat.md#changes), and `Creature::stand` puts it there at once. With an empty hand nothing is drawn differently.
 - 2026-12-25: a [move](combat.md#changes) takes the body through its key poses, by the new `PoseBlend::start`. Added the poses of the axe's swing. With no move nothing is drawn differently.
@@ -161,6 +162,5 @@ How the walk looks in motion can only be judged in the running game.
 ## Gotchas
 
 - The parts of a body share its key, so search by type folder as well as key.
-- The torso has no weight: its type has no field for the old body's 20.
 - `walk_speed` and `friction` are also names in [movement](movement.md#config--tunables), for other things: the player's speed, and how fast a walk stops.
 - The body has no textures of its own yet. Block textures stand in: `test:basalt_top` for the torso, the head and the joints, `test:acacia_log` for the arms and `test:deepslate` for the legs.
