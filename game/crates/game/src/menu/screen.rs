@@ -1,14 +1,11 @@
 use data::assets;
-use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use data::debug::debug_frame;
-use data::ui::{UiAction, WindowType};
-use glam::{Vec2, vec2};
-use render::canvas::{Canvas, SpriteParams};
-use render::sprites;
-use render::threepatch::draw_3_patch_window;
-use sim::rect::Rect;
+use data::ui::UiAction;
+use glam::Vec2;
+use render::canvas::Canvas;
 
-use crate::menu::layout::{window_position, window_rect};
+use crate::menu::interact::interact;
+use crate::menu::layout::layout;
 use crate::runtime::{Inputs, Runtime};
 use crate::state::GameState::InGame;
 
@@ -28,41 +25,14 @@ impl Runtime {
                 );
             }
         };
-        let window_center: Vec2 = match &screen.window {
-            WindowType::Ui(window) => {
-                // 1. Draw the data-driven window skin via 3-Patch Rotation
-                // Use screen_pos as the dynamic anchor override
-                draw_3_patch_window(
-                    canvas,
-                    &window.sprite,
-                    window_rect(window, inputs.mouse_position),
-                );
-
-                // Calculate center using screen_pos instead of screen.window.x/y
-                window_position(window, inputs.mouse_position)
-                    + vec2(window.w / 2.0, window.h / 2.0)
-            }
-            WindowType::Background(background) => {
-                match sprites::get(background) {
-                    Some(texture) => {
-                        canvas.sprite(
-                            texture,
-                            Rect::new(0.0, 0.0, LOGICAL_WIDTH, LOGICAL_HEIGHT),
-                            SpriteParams::default(),
-                        );
-                    }
-                    None => {
-                        panic!(
-                            "Sprite with ID '{}' not found in Sprite Registry!",
-                            background
-                        );
-                    }
-                }
-                vec2(LOGICAL_WIDTH / 2.0, LOGICAL_HEIGHT / 2.0)
-            }
-            WindowType::None => vec2(LOGICAL_WIDTH / 2.0, LOGICAL_HEIGHT / 2.0),
+        let inventory = match &self.current_state {
+            InGame(in_game_state) => Some(&in_game_state.instance.player.inventory),
+            _ => None,
         };
-        let click_action = self.iter_widgets(canvas, window_center, &screen.widgets, inputs);
+        let placed = layout(screen, inputs.mouse_position);
+        let interaction = interact(&placed, inputs, inventory);
+        self.draw_widgets(canvas, &placed, &interaction);
+        let click_action = interaction.actions;
         self.process_ui_action(canvas, &click_action, inputs.mouse_position);
         click_action
     }

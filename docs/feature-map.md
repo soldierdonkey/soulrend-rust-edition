@@ -87,8 +87,9 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | menus | `game/crates/data/src/ui.rs`, `game/crates/data/src/ui/tests.rs` | The types a screen's data file parses into, `UiAction` and `SlotBinding`, and their tests |
 | menus | `game/crates/game/src/menu.rs` | The module list |
 | menus | `game/crates/game/src/menu/screen.rs` | `render_screen` and carrying out actions |
-| menus | `game/crates/game/src/menu/widget.rs` | Drawing widgets and reading the mouse |
-| menus | `game/crates/game/src/menu/layout.rs` | Where windows and widgets go |
+| menus | `game/crates/game/src/menu/layout.rs`, `game/crates/game/src/menu/layout/tests.rs` | `layout`: where everything on a screen goes, and its tests |
+| menus | `game/crates/game/src/menu/interact.rs`, `game/crates/game/src/menu/interact/tests.rs` | `interact`: what the mouse is on and what a click does, and its tests |
+| menus | `game/crates/game/src/menu/widget.rs` | Drawing what is on a screen |
 | menus | `game/crates/game/src/menu/prompt.rs` | `draw_prompt`: the red lines of the instance screens and of play |
 | menus | `game/crates/game/src/menu/main_menu.rs`, `game/crates/game/src/menu/instance_manager.rs`, `game/crates/game/src/menu/instance_creator.rs` | The three menu states |
 | menus | `game/assets/soulrend/gui/`, `game/assets/menu/` | Screens and button textures |

@@ -8,13 +8,16 @@ Data-driven screens, their widgets and actions, and the instance screens. Behavi
 - `game/crates/data/src/ui/tests.rs`: tests of which screens need an instance
 - `game/crates/game/src/menu.rs`: the module list
 - `game/crates/game/src/menu/screen.rs`: `render_screen` and carrying out actions
-- `game/crates/game/src/menu/widget.rs`: drawing widgets and reading the mouse
-- `game/crates/game/src/menu/layout.rs`: where windows and widgets go
+- `game/crates/game/src/menu/layout.rs`, `game/crates/game/src/menu/layout/tests.rs`: `layout`, where everything on a screen goes, and its tests
+- `game/crates/game/src/menu/interact.rs`, `game/crates/game/src/menu/interact/tests.rs`: `interact`, what the mouse is on and what a click does, and its tests
+- `game/crates/game/src/menu/widget.rs`: drawing what is on a screen
 - `game/crates/game/src/menu/prompt.rs`: `draw_prompt`, the red lines of the instance screens and of play
 - `game/crates/game/src/menu/main_menu.rs`, `game/crates/game/src/menu/instance_manager.rs`, `game/crates/game/src/menu/instance_creator.rs`: the three menu states
 - `game/assets/soulrend/gui/`, `game/assets/menu/`: screens and button textures
 
 ## How it works
+
+A frame of a screen starts with two steps that need no graphics device. `layout` flattens the screen's data into a list of `Placed`, in drawing order, each with its final `Rect`. `interact` finds what is under the mouse in that list, and the actions. Then the list is drawn, and the actions are carried out.
 
 `render_screen` is on `Runtime` because a widget may need the player's inventory, and an action may change the game state.
 
@@ -37,12 +40,15 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 With no graphics device, `in_game/tests.rs` tests that E toggles once for each press, that each key for the player is ignored from the first tick of E's frame, that a waiting press is dropped, that a held key counts again, that the player falls and stops, that a script ends the same with E pressed in it, and that a recording made with the inventory open, slot swaps included, plays back to the same digest. `runtime/tests.rs` tests `Runtime::escape`.
 
+With no graphics device, `layout/tests.rs` tests where windows, groups and widgets go and in what order, and `interact/tests.rs` what is hovered and clicked.
+
 `ui/tests.rs` tests which screens work only in play. [headless-render](headless-render.md#tests)'s tests draw both of today's screens through the program, with the mouse on a slot and on a button, and click on them.
 
 To look at a screen without the game, save it with `--screen` ([headless-render](../spec/headless-render.md#a-menu-screen)). By hand, with `cargo run`: the real mouse, and E.
 
 ## Changes
 
+- 2026-12-25: layout and interaction are steps of their own, before drawing. Behaviour is unchanged: 80 pictures of the menus, the inventory and play, and what the clicks print, are the same to the byte.
 - 2026-12-24: the inventory key (`menus-inventory-key`) is finished. The owner checked it in the running game: E, Escape, the ignored keys, a key held while it closes, and an item left on the mouse. The 18 main slots were left out on purpose, since the inventory will be revised later.
 - 2026-12-24: E opens and closes the inventory in play, the keys for the player are ignored under it, and Escape closes it before it leaves the instance. The prompt says so. Pictures of the inventory before and after differ only in the prompt's words, and those of play, the menus and 74 headless runs are the same. The window wasn't opened.
 - 2026-12-24: the main menu's file is RON ([data](../spec/data.md#from-json-to-ron)). Its pictures are the same to the byte: with the mouse away, on the play button and pressing it, and after clicks on the button and either side of each edge. The window wasn't opened.
