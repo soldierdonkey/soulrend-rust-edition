@@ -17,7 +17,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 ## How it works
 
-`sim::step` ([main-loop](main-loop.md)) puts the tick's `Actions` in `Player::actions`, then calls `Player::move_player`, which calls `Creature::update`. Each hands down the params. That calls `Movement::update`, with a slower walk in a duck, then poses the limbs ([kinematics](kinematics.md#how-it-works)).
+`sim::step` ([main-loop](main-loop.md)) puts the tick's `Actions` in `Player::actions`, calls `Player::take_in_hand` ([items](items.md#how-it-works)), then `Player::move_player`, which calls `Creature::update`. Each hands down the params. That calls `Movement::update`, with a slower walk in a duck, then poses the limbs ([kinematics](kinematics.md#how-it-works)).
 
 `Movement::update` moves its `hitbox` on one axis at a time, and gives it to `SceneMap::handle_collisions` after each, with the box `before` that move. That compares it with the tiles from `solid_tiles_near`, one after the other, by row. In each pass, `before` with the other pass's `inset` tells which side of a tile the body came from: a tile that the other pass let it past is clear of that box ([collision](../spec/movement.md#collision)).
 

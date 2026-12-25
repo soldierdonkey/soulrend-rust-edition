@@ -1,4 +1,5 @@
 use data::assets;
+use data::items::{HeldWeapon, ItemType};
 use data::params::{AttributeParams, Params, PlayerParams, StatParams};
 use glam::Vec2;
 
@@ -89,6 +90,78 @@ fn every_slot_holds_its_own_item() {
     for (index, slot) in slots.iter().enumerate() {
         assert_eq!(inventory.read_slot(slot), &item(index), "{slot:?}");
     }
+}
+
+const AXE: &str = "test:iron_axe";
+
+fn axe() -> Option<Item> {
+    Some(Item::new(AXE.to_string()))
+}
+
+fn in_hand(player: &Player) -> Option<&HeldWeapon> {
+    player.creature.kinematics.arm_pairs[0].weapon.as_ref()
+}
+
+#[test]
+fn a_pick_puts_what_is_in_its_slot_in_the_hand() {
+    assets::init();
+    let mut player = Player::new(&Params::for_tests());
+    player.set_slot(&SlotBinding::Hotbar(1), axe());
+    assert_eq!(in_hand(&player), None, "slot 0 is picked");
+    let held = HeldWeapon::OneHand(AXE.to_string());
+    for (pick, expected) in [
+        (Some(1), Some(&held)),
+        // It stays there with nothing picked.
+        (None, Some(&held)),
+        (Some(0), None),
+        (Some(1), Some(&held)),
+        (Some(2), None),
+    ] {
+        player.actions.pick = pick;
+        player.take_in_hand();
+        assert_eq!(in_hand(&player), expected, "{pick:?}");
+    }
+}
+
+/// With no tick in between.
+#[test]
+fn only_a_change_to_the_picked_slot_changes_the_hand() {
+    use SlotBinding::{Hotbar, Mouse};
+    assets::init();
+    let mut player = Player::new(&Params::for_tests());
+    player.set_slot(&Hotbar(3), axe());
+    player.swap_slots((&Hotbar(3), &Mouse));
+    player.swap_slots((&Hotbar(4), &Mouse));
+    assert_eq!(in_hand(&player), None);
+    player.swap_slots((&Hotbar(0), &Hotbar(4)));
+    assert!(in_hand(&player).is_some());
+    player.swap_slots((&Hotbar(5), &Hotbar(6)));
+    assert!(in_hand(&player).is_some());
+    player.swap_slots((&Hotbar(0), &Mouse));
+    assert_eq!(in_hand(&player), None);
+    player.set_slot(&Hotbar(0), axe());
+    assert!(in_hand(&player).is_some());
+    player.set_slot(&Hotbar(0), None);
+    assert_eq!(in_hand(&player), None);
+}
+
+/// Every item in the assets is a weapon, and a test can't add another.
+#[test]
+fn only_a_weapon_is_held() {
+    assets::init();
+    let axe = &assets::items::get(AXE).unwrap().item_type;
+    let held = HeldWeapon::OneHand(AXE.to_string());
+    assert_eq!(as_weapon(AXE, axe), Some(held));
+    assert_eq!(as_weapon("a:stone", &ItemType::Material), None);
+}
+
+#[test]
+#[should_panic(expected = "Could not find items blueprint 'test:missing'")]
+fn an_item_that_isnt_registered_panics_when_it_is_picked() {
+    assets::init();
+    let mut player = Player::new(&Params::for_tests());
+    let missing = Item::new("test:missing".to_string());
+    player.set_slot(&SlotBinding::Hotbar(0), Some(missing));
 }
 
 /// Each number is another one, so that none can stand in for another.

@@ -478,6 +478,10 @@ fn play_by_hand(runtime: &mut Runtime) -> String {
         if [21, 61].contains(&number) {
             inputs.keys_pressed.insert(Key::R);
         }
+        // The slot that the axe is put in.
+        if number == 50 {
+            inputs.keys_pressed.insert(Key::Digit4);
+        }
         if number == 121 {
             inputs.keys_pressed.insert(Key::W);
         }
@@ -489,7 +493,9 @@ fn play_by_hand(runtime: &mut Runtime) -> String {
     assert!(state.instance.player.actions.dash);
     let end = state.instance.player.creature.movement.position;
     assert!((end - start).length() > 1.0);
-    assert!(state.instance.player.inventory.hotbar[3].is_some());
+    let player = &state.instance.player;
+    assert!(player.inventory.hotbar[3].is_some());
+    assert!(player.creature.kinematics.arm_pairs[0].weapon.is_some());
     replay::digest(&state.instance)
 }
 
@@ -513,6 +519,7 @@ fn a_recording_plays_back_to_the_same_state() {
         fs::remove_dir_all(path.parent().unwrap()).unwrap();
         assert_eq!(text.matches("dash: true").count(), 3, "{text}");
         assert!(text.matches("jump: true").count() >= 2, "{text}");
+        assert_eq!(text.matches("pick: 3").count(), 1, "{text}");
         assert_eq!(text.matches("after: ").count(), 2, "{text}");
         assert!(text.contains(&end));
 

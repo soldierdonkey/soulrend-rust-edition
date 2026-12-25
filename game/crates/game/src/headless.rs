@@ -127,8 +127,8 @@ fn game_for(
     if assets::uiscreen::get(screen).is_some_and(|screen| screen.needs_instance()) {
         let mut instance = make_instance(|| Instance::starting_in(None, &game.params))?;
         for (slot, key) in items {
-            let inventory = &mut instance.player.inventory;
-            inventory.set_slot(slot, Some(Item::new(key.clone())));
+            let item = Item::new(key.clone());
+            instance.player.set_slot(slot, Some(item));
         }
         game.current_state = GameState::InGame(InGameState::new(instance));
     }

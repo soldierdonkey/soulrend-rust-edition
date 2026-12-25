@@ -1,4 +1,5 @@
 use data::assets;
+use data::items::HeldWeapon;
 use data::params::Params;
 use serde::Deserialize;
 
@@ -36,6 +37,12 @@ impl Creature {
     pub fn stand(&mut self) {
         self.kinematics
             .update(0.0, self.movement.size.y, self.facing, 0.0);
+    }
+
+    /// Puts a weapon in its front hand, or empties it. A body with no arms holds
+    /// nothing.
+    pub fn hold(&mut self, weapon: Option<HeldWeapon>) {
+        self.kinematics.hold_weapon(weapon, self.facing);
     }
 
     /// One step: moves the creature, turns it the way it is asked to go, takes

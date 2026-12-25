@@ -260,6 +260,24 @@ fn a_hand_with_a_weapon_turns_with_it() {
     assert_eq!(hands(&creature), [0.0, 0.0]);
 }
 
+/// It is drawn before the next step when a slot is changed between two ticks.
+#[test]
+fn a_hand_turns_as_soon_as_it_takes_a_weapon() {
+    for facing in [Facing::Right, Facing::Left] {
+        let empty = posed(&whole_pose(), facing);
+        let mut taken = empty.clone();
+        taken.hold(axe());
+        let mut stepped = taken.clone();
+        stepped.stand();
+        assert!(taken == stepped && taken != empty, "{facing:?}");
+        taken.hold(None);
+        assert!(taken == empty, "{facing:?}");
+    }
+    let mut armless = standing();
+    armless.kinematics.arm_pairs.clear();
+    armless.hold(axe());
+}
+
 #[test]
 #[should_panic(expected = "Could not find items blueprint 'test:missing'")]
 fn a_held_weapon_that_isnt_registered_panics() {

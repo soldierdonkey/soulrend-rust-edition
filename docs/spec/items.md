@@ -31,7 +31,9 @@ The keys 1 to 9 pick a hotbar slot, `Inventory::hotbar_selected`. A pick is a pr
 
 **(planned)** ([todo](../todo/general-first-fight.md), step 5): during a [move](combat.md#moves) a pick is dropped, and the move keeps the weapon it began with.
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 3). If the item in the picked slot is a weapon, the creature holds it: it is the creature's `ArmPair::weapon`, as a `HeldWeapon::OneHand`. With an empty slot or any other item the hand is empty, and there is nothing to swing. A new player has `test:iron_axe` in the first slot, picked, and nothing in the armour slots.
+If the item in the picked slot is a weapon, the creature holds it: it is the creature's `ArmPair::weapon`, as a `HeldWeapon::OneHand`. With an empty slot or any other item the hand is empty, and there is nothing to swing. The hand is right from the start of the tick that has the pick, before the move, and at once when the picked slot is changed between two ticks, as by a click in the inventory.
+
+**(planned)** ([todo](../todo/general-first-fight.md), step 3). A new player has `test:iron_axe` in the first slot, picked, and nothing in the armour slots.
 
 Play shows the nine slots along the bottom of the screen, with the picked one marked. They are under any open screen.
 
@@ -72,7 +74,7 @@ Weapon moves (`WeaponMoveset`, `WeaponMove`), affixes and `get_next_rarity` are 
 ## Edge cases
 
 - **A tooltip near the canvas's right or bottom edge** is cut off there: it always starts at the mouse. In the inventory that happens over the last hotbar slot and the last column of the 18 inventory slots.
-- **An item whose key isn't registered** panics when its slot is drawn, or when a creature that holds it as a weapon is. So does a held item that isn't a weapon.
+- **An item whose key isn't registered** panics when its slot is drawn or picked, or when a creature that holds it as a weapon is drawn. So does a held item that isn't a weapon.
 
 ## Deferred
 

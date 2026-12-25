@@ -399,8 +399,8 @@ impl Playback {
         while let Some(swap) = self.replay.swaps.get(self.next_swap)
             && swap.after == instance.tick
         {
-            let inventory = &mut instance.player.inventory;
-            inventory.swap_slots_safe((&swap.slot, &SlotBinding::Mouse));
+            let player = &mut instance.player;
+            player.swap_slots((&swap.slot, &SlotBinding::Mouse));
             self.next_swap += 1;
         }
     }

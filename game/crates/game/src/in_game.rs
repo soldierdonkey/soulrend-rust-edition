@@ -77,8 +77,8 @@ impl InGameState {
             Tape::Record(recording) => recording.swap(slot),
             Tape::Off => {}
         }
-        let inventory = &mut self.instance.player.inventory;
-        inventory.swap_slots_safe((slot, &SlotBinding::Mouse));
+        let player = &mut self.instance.player;
+        player.swap_slots((slot, &SlotBinding::Mouse));
     }
 
     /// Draws the instance between its last two ticks, by the time since then, and

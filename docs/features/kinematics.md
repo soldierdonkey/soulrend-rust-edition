@@ -33,6 +33,8 @@ The drawing is in [rendering](rendering.md#files)'s `player.rs`.
 
 `KinematicsData::pose` is a `PoseBlend`. `aim` starts a change to another pose, and `step` moves it on by a tick. `now` is a `Pose` made of plain numbers. For each hand and foot it has a `share`: 0 leaves it to the walk or lets it hang, 1 puts it where the pose says, and `End::place` mixes the two. So a blend of two poses, or of a blend and a pose, is the average of their numbers, and a foot can go on walking under it. The pose is stored as if the creature faced right, and mirrored with `Facing::sign` where it is used.
 
+`Creature::hold` puts a weapon in the front hand and turns the hand with it, between two updates too.
+
 `Creature::between` makes the creature to draw between two ticks ([between two ticks](../spec/kinematics.md#between-two-ticks)): a copy whose limbs `KinematicsData::move_back` puts part of the way back.
 
 `Creature::parts` works out where each segment ends with `Segment::end`, and gives every part in the order it is drawn ([drawing](../spec/kinematics.md#drawing)). Each part's `blueprint` is its registry entry. `draw_player` draws that list with one helper, `draw_part`. Anything else that needs to know where a body is, such as a hit, should read the same list.
@@ -100,7 +102,7 @@ Where the parts are, in `game/crates/sim/src/kinematics/parts/tests.rs`. The pos
 - `with_no_pose_nothing_moves`: every part of a standing player, against places worked out by hand from its body's files, so it changes when they do.
 - `a_poses_hands_and_feet_are_where_it_says`, `a_pose_facing_left_is_the_mirror_of_one_facing_right`, `the_lean_turns_the_head_and_shoulders_about_the_hips`.
 - `lowered_hips_leave_the_feet_where_they_were`: in each tick of a change, and between two ticks.
-- `the_weapon_is_in_the_front_hand_and_under_that_arm`, `a_hand_with_a_weapon_turns_with_it`, `a_held_weapon_that_isnt_registered_panics`.
+- `the_weapon_is_in_the_front_hand_and_under_that_arm`, `a_hand_with_a_weapon_turns_with_it`, `a_hand_turns_as_soon_as_it_takes_a_weapon`, `a_held_weapon_that_isnt_registered_panics`.
 - `other_limbs_hang_in_the_direction_of_the_body`, facing each way, `a_pose_places_only_the_first_pair_of_arms`, `a_body_with_no_legs_leans_about_the_bottom_of_its_torso`: with bodies changed by the test, since the player's has neither.
 - `the_arm_in_front_is_drawn_last_and_the_legs_keep_their_order`, `the_front_limb_is_the_one_that_joins_furthest_forward`.
 - `a_torsos_offset_moves_it_up`: with torsos made in the test, offset up, down and not at all, since the player's has only a small offset up.
@@ -130,6 +132,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-25: `Creature::hold` puts a weapon in the front hand, or empties it ([items](items.md#changes)).
 - 2026-12-25: said in the spec which ticks a duck slows, and tested that `other_limbs` lean the right way facing left too. Nothing in play changed.
 - 2026-12-25: the player ducks while S is held on the ground: the hips go down, the body leans forward and the walk slows. Looked at in headless pictures: ducking facing each way, half way down, and in the walk, where a knee goes up to 18 pixels into the ground. With no S, 18 headless pictures and their runs were the same to the byte. Not checked in the running game.
 - 2026-12-25: the weapon in `ArmPair::weapon` is drawn in the front hand, and that hand turns with it ([items](items.md#changes)).

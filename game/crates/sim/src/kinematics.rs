@@ -74,6 +74,16 @@ impl KinematicsData {
         self.pose.now
     }
 
+    /// Puts a weapon in the front hand of the first pair, and turns that hand with
+    /// it at once: it can be drawn before the next update.
+    pub fn hold_weapon(&mut self, weapon: Option<HeldWeapon>, facing: Facing) {
+        let pose = pose_of_pair(&self.held(), 0);
+        if let Some(pair) = self.arm_pairs.first_mut() {
+            pair.weapon = weapon;
+            pair.turn_hands(&pose, facing);
+        }
+    }
+
     /// Steps the legs, and puts the arms and other limbs where the pose has them.
     /// It doesn't step the pose. `velocity` is along the ground, and 0 in the air.
     pub fn update(&mut self, velocity: f32, hitbox_height: f32, facing: Facing, dt: f32) {

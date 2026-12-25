@@ -1,5 +1,6 @@
+use data::assets;
 use data::debug::debug_frame;
-use data::items::{ArmorSlot, slot_to_index};
+use data::items::{ArmorSlot, HeldWeapon, ItemType, slot_to_index};
 use data::ui::SlotBinding;
 use serde::Deserialize;
 
@@ -45,6 +46,13 @@ impl Inventory {
     }
     pub fn get_selected_hotbar_item(&self) -> &Option<Item> {
         &self.hotbar[self.hotbar_selected]
+    }
+    /// The item in the picked slot, as it is held. `None` if there is none, or it
+    /// isn't a weapon.
+    pub fn picked_weapon(&self) -> Option<HeldWeapon> {
+        let key = &self.get_selected_hotbar_item().as_ref()?.id;
+        let entry = assets::items::get(key).unwrap_or_else(|| data::global_panic!(data items key));
+        as_weapon(key, &entry.item_type)
     }
     pub fn read_slot(&self, slot: &SlotBinding) -> &Option<Item> {
         match slot {
@@ -92,5 +100,13 @@ impl Inventory {
                 self.read_slot(slots.1)
             );
         }
+    }
+}
+
+/// How an item is held in the hand, if it is one to hold.
+pub(super) fn as_weapon(key: &str, item_type: &ItemType) -> Option<HeldWeapon> {
+    match item_type {
+        ItemType::Weapon(_) => Some(HeldWeapon::OneHand(key.to_string())),
+        ItemType::Armor(_) | ItemType::Material => None,
     }
 }
