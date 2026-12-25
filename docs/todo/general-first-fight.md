@@ -119,6 +119,11 @@ Changed:
   - Inferred: the feet and a step are measured from the body's files, `stride` included, so a larger body is steadier (mirrors `game/assets/soulrend/legs/test.ron`)
   - Inferred: if one push of a tick was a hit, they all count as a hit (follows from "from anything else" in the design)
   - Inferred: at a wall, only the walk or the push that leads into it becomes 0 (mirrors `game/crates/sim/src/scene.rs`, where a velocity that leads away is kept)
+  - Inferred: in the air each tick moves a creature by `push` times the tick's length (mirrors `game/crates/sim/src/movement.rs`, where a velocity does)
+  - Inferred: a creature that lands with no push since it left the ground is judged by the last tick that had one, so a hit that carries it off a ledge can make a fall (follows from "on landing" in the spec)
+  - Inferred: a hit in the tick that a miss or a parry would make a stumble makes a fall, as it would one tick later (follows from the rule for a hit on a `Stumbling` creature)
+  - Inferred: a hit in the tick a stumble would end goes first, and makes a fall (follows from the same rule)
+  - Inferred: a fall at a wall comes at once, before the strikes are swept, so the creature neither strikes nor parries in that tick, and its strike isn't a miss (follows from "a wall doesn't wait for the landing" in the spec)
 - 2026-12-25: what the design left open about moves and hits, to review:
   - Inferred: `weight_index` scales `damage` and `own_push` too (mirrors `game/crates/data/src/items/weapons.rs`: damage times speed stays 1)
   - Inferred: a hit pushes the way the attacker faces, and a parry the way the defender faces (follows from the locked facing)

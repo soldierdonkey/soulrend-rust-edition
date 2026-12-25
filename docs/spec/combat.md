@@ -4,7 +4,7 @@
 
 Creatures fight with moves, which are data files. Where the weapon goes, the rules of a parry and one number for balance decide what comes of a move.
 
-**(planned)**: none of it is built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is a proposal until it is, names included.
+**(planned)**: none of it is built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
 
 ## Decisions
 
@@ -40,7 +40,7 @@ In `sim`, all **(planned)**:
 | | The weapon it holds |
 | | The move it is in: its key, its tick, the creatures its strike has hit, and where the weapon's edge was |
 | | Its [pose](kinematics.md#poses) |
-| | Its [`push`](#push) and its [state of balance](#the-states) |
+| | Its [`push`](#push), its [state of balance](#the-states), and what that state needs to know of its last pushes |
 | | The points of its body in a [fall](#falls) |
 | | What its last hit or parry came to, for the [state dump](headless-render.md#the-state-dump) |
 | The player only | The inventory and the picked slot, and that `hp` stops at 1 |
@@ -60,9 +60,9 @@ Two creatures can hit each other only in the same world and scene, and none hits
 
 **(planned)** ([todo](../todo/general-first-fight.md), steps 4 to 8). Each tick goes in this order:
 
-1. Each creature in turn, the player first, takes its `Actions`, starts a move or goes on with one, moves by its walk and its push, and is posed.
+1. Each creature in turn, the player first, takes its `Actions`, starts a move or goes on with one, moves by its walk and its push, and is posed. One that meets a [wall](#push) too fast falls here.
 2. Every strike in its `active` phase is swept against every other creature, all of them where step 1 left them. A strike that meets one is a [hit](#hits), unless it is [parried](#parries).
-3. All hits, parries and misses are applied together: first `hp`, then `push`. Then each creature's [state](#the-states) is read once.
+3. All hits, parries and misses are applied together: first `hp`, then `push`. Then each creature's [state](#the-states) is read once, from its `push` and from what pushed it.
 
 So two swings can land in the same tick, and the order of the creatures never matters. A push given in one tick first moves the creature in the next.
 
@@ -128,7 +128,7 @@ The weapons don't have to touch. The state dump says which rule failed, so a mis
 
 A parried strike does no damage and doesn't count as a miss. It is spent: it hits nothing in later ticks. In the same tick, it still hits the creatures that didn't parry it.
 
-The attacker takes the parry's `push`, the way the defender faces, and [the states](#the-states) say what comes of it. Either it flinches or steps and its move goes on into `recovery`, or it stumbles and its move ends. The push counts as from its own swing, so a parry alone never makes it fall, except [into a wall](#push). A hit while it stumbles does.
+The attacker takes the parry's `push`, the way the defender faces, and [the states](#the-states) say what comes of it. Either it flinches or steps and its move goes on into `recovery`, or it stumbles and its move ends. The push counts as from its own swing, so a parry alone never makes it fall, except [into a wall](#push). A hit does, while it stumbles or in the tick the stumble would begin.
 
 ### Push
 
@@ -137,10 +137,10 @@ The attacker takes the parry's `push`, the way the defender faces, and [the stat
 - **`push`** is in blocks per second, positive to the right. A hit, a parry or a miss adds the number in the move's file divided by the weight of the creature that takes it.
 - **Weight** is the sum of the weights of the torso, the head, and every segment and joint. What the creature holds or wears doesn't count. The player's is 65, once `TorsoRegistryData` has a `weight` and its torso 20.
 - **It dies away** on the ground, as `e^(-ωt)`. `ω` is `√(gravity / h)`, and `h` is how high the hips are above the ground when the body stands, from its files. A pose doesn't change `h`. Below 0.01 blocks per second `push` becomes 0, so a creature comes fully to rest.
-- **How far it carries the creature** is `push / ω` in all. Each tick moves it by the `push` before the tick less the `push` after it, divided by `ω`, so the ticks add up to exactly that. The player's `h` is 0.8 blocks and its `ω` 5.24 per second, so a push of 2 carries it 0.38 blocks.
-- **In the air** it doesn't die away, since there are no feet to brake it.
+- **How far it carries the creature** on the ground is `push / ω` in all. Each tick there moves it by the `push` before the tick less the `push` after it, divided by `ω`, so the ticks add up to exactly that. The player's `h` is 0.8 blocks and its `ω` 5.24 per second, so a push of 2 carries it 0.38 blocks.
+- **In the air** it doesn't die away, since there are no feet to brake it. Each tick moves the creature by `push` times the tick's length.
 - **With the walk.** It is kept apart from the walk's velocity, which a held key sets at once. The hitbox moves by the two together, in one move on x, so [collision](movement.md#collision) sees their sum.
-- **At a wall,** whichever of the two leads into the wall becomes 0, and the other stays. If `push` leads into it and is `balance.wall_speed` or more, the creature falls, whatever pushed it, a parry included. The walk's speed doesn't count.
+- **At a wall,** whichever of the two leads into the wall becomes 0, and the other stays. If `push` leads into it and is `balance.wall_speed` or more, the creature falls, whatever pushed it, a parry included. The walk's speed doesn't count. It falls at once, in the first part of [the tick](#a-tick), and its move ends there: it neither sweeps a strike nor parries in that tick, and the strike it broke off isn't a [miss](#hits).
 - **Off a ledge.** A push carries a creature over an edge as a walk does. Creatures still don't push each other.
 
 ### The states
@@ -161,9 +161,9 @@ stateDiagram-v2
     Falling --> Steady: got up
 ```
 
-From any state, a [wall](#push) at `balance.wall_speed` or more makes a fall, and so does a dummy's `hp` at 0.
+From any state, a [wall](#push) at `balance.wall_speed` or more makes a fall, and so does a dummy's `hp` at 0. A hit in the tick a stumble would begin makes one too, whatever the sum of the pushes.
 
-The state follows from how far the push still carries the creature, `d = |push| / ω`, against two distances from the body's files. So a larger body is harder to unbalance.
+The state follows from how far the push would still carry the creature on the ground, `d = |push| / ω`, against two distances from the body's files. So a larger body is harder to unbalance.
 
 - **The feet** reach from the middle of the hitbox to the outer edge of the outermost foot, as the body stands.
 - **A step** reaches half a [`stride`](kinematics.md#the-walk) further, times the `reach` of the move's phase. Outside a move, it is all of that half.
@@ -179,8 +179,9 @@ The state follows from how far the push still carries the creature, `d = |push| 
 - **It gets better** only once `d` is below `balance.leave` times the boundary, so a state doesn't flicker.
 - **What pushed it** is every push of that tick. If one of them was a hit, they count as a hit.
 - **A hit on a `Stumbling` creature** makes it fall, however small it is and from whichever side. So a missed heavy swing is a real opening. By the sum alone, a hit from the front would cancel the push of the missed swing and steady the creature.
-- **A stumble ends** once `d` is below `balance.leave` times the feet, but not before the move it ended would have been over. The second half is waiting on Q1 ([deferred](#deferred)).
-- **In the air** there are no feet to stand on: a push is added, and the state stays as it is. It is read on landing, and every push since the creature left the ground counts as that tick's. A wall and a dummy's `hp` at 0 don't wait for the landing.
+- **A hit in the tick a stumble would begin** makes it fall too: if its own swing or a parry would have made it stumble without the hit, the hit doesn't cancel that.
+- **A stumble ends,** in a tick with no hit, once `d` is below `balance.leave` times the feet, but not before the move it ended would have been over. The second half is waiting on Q1 ([deferred](#deferred)).
+- **In the air** there are no feet to stand on: a push is added, and the state stays as it is. It is read on landing, and every push since the creature left the ground counts as that tick's. If there was none, what pushed it is every push of the last tick that had one. A wall and a dummy's `hp` at 0 don't wait for the landing.
 - **Walking, turning, jumping and landing** add no push, so they never leave `Steady`.
 
 ### Falls
@@ -236,7 +237,7 @@ All **(planned)**. A value is chosen when the part that uses it is built.
 
 - **A body with no legs** has no feet and no `h`. What balance does with it is unspecified.
 - **The file that names the get-up pose** is unspecified.
-- **A limb that crosses the place the edge has just left,** in the tick it moves, could be missed. At today's speeds it isn't: the player walks 0.12 blocks in a tick, and its thinnest part is 0.19 blocks thick.
+- **A limb that crosses the place the edge has just left,** in the tick it moves, could be missed. A walk alone is too slow for that: it moves the player 0.12 blocks in a tick, and the player's thinnest part is 0.19 blocks thick. With a push on top, or a limb that swings, it can happen.
 - **A fallen body past the map's end** falls for ever, as a standing one does.
 - **A click on a screen open over play** is the screen's and never a strike, even if it closes the screen.
 - **The digest leaves out the tick,** so two instances with a swinging dummy can have the same digest and swing at different times.
