@@ -33,7 +33,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 | `movement.friction` | `game/assets/config/params.ron` | How fast a walk stops |
 | `movement.skin` | `game/assets/config/params.ron` | The collision inset |
 | `movement.duck_walk` | `game/assets/config/params.ron` | How much of the walk speed is left while S is held |
-| `player.attributes`, `player.stats` | `game/assets/config/params.ron` | A new player's `hp`, `max_hp`, `Attributes` and `Stats`. Nothing uses them yet |
+| `player.attributes`, `player.stats` | `game/assets/config/params.ron` | A new player's `hp`, its `Attributes` and `Stats`, and the `max_hp` of every creature. Nothing uses them yet |
 
 ## Tests
 

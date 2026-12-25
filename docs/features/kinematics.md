@@ -21,7 +21,7 @@ A creature's body as segments and joints. A creature's limbs are built from its 
 - `game/assets/soulrend/poses/`: poses. `soulrend:duck` is the player's duck
 - `game/assets/test/limbs/`: limb textures
 
-The drawing is in [rendering](rendering.md#files)'s `player.rs`.
+The drawing is in [rendering](rendering.md#files)'s `creature.rs`.
 
 ## How it works
 

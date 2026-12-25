@@ -60,7 +60,7 @@ A screen's `keys` are written `keys: [(Space, StartInstance)]`. A press carries 
 
 - **E** opens the inventory. If any screen is open, E closes the one on top. Holding E does nothing more.
 
-- **Drawing.** The top screen is over the scene, the player, the debug overlay and the prompt. [Play's hotbar](#the-hotbar-in-play) isn't drawn.
+- **Drawing.** The top screen is over the scene, every creature in it, the debug overlay and the prompt. [Play's hotbar](#the-hotbar-in-play) isn't drawn.
 - **Play goes on** under it: ticks run. The keys for the player (W, A, S, D, R and 1 to 9) are ignored, so the player falls, and slows down by friction.
 - **Which ticks.** E is read before the ticks of its frame, so all of them go by what it leaves open. W, R or a number pressed before that, and not yet had by a tick, is dropped. So is a press while a screen is open. A held W, A, S or D counts again when the screen closes: at once with E, and from the next frame with Close or Escape. A held W then jumps, as it does on each landing. R and the numbers are presses only, so one held through the closing does nothing.
 - **Comma and Period** work as with no screen.
@@ -72,7 +72,7 @@ A screen's `keys` are written `keys: [(Space, StartInstance)]`. A press carries 
 
 ### The hotbar in play
 
-With no screen open, play draws the nine hotbar slots in a row at the bottom, over the scene, the player and the debug overlay, with [the picked one](items.md#the-weapon-in-hand) marked by a white frame. The mouse does nothing to them: no slot lights up, shows a tooltip or is clicked.
+With no screen open, play draws the nine hotbar slots in a row at the bottom, over the scene, every creature in it and the debug overlay, with [the picked one](items.md#the-weapon-in-hand) marked by a white frame. The mouse does nothing to them: no slot lights up, shows a tooltip or is clicked.
 
 While a screen is open they aren't drawn. The inventory has the same nine slots, which can be clicked, and marks the picked one itself.
 
