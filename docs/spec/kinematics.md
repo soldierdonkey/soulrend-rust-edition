@@ -156,8 +156,8 @@ The duck is a pose while S is held (`Actions::vertical` at `Down`) on the ground
 
 - **What it does.** It lowers the hips, so a high swing passes over the body. No part of the player's duck is as high as the middle of its standing head.
 - **The hitbox** stays as it is, so a creature that ducks doesn't fit under a lower roof, and it collides as without the duck.
-- **The walk** goes at `movement.duck_walk` of its speed, from the first tick of the duck to the last tick S is held ([a step](movement.md#a-step)).
-- **In the air** there is no duck, and the walk isn't slowed. S held through a jump ducks on landing.
+- **The walk** goes at `movement.duck_walk` of its speed in each tick that S is held and that begins on the ground ([a step](movement.md#a-step)). So the tick of a landing still has the full speed. The tick of a jump tapped with S held has the slower one, though it ends in the air.
+- **In the air** there is no duck, and a tick that begins there isn't slowed. S held through a jump ducks on landing.
 - **A jump** goes before it: W held with S is `Up`, and a tap on W while S is held jumps too.
 - **A move's** poses will take its place ([planned](combat.md#moves)).
 

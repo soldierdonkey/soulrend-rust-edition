@@ -274,12 +274,18 @@ fn other_limbs_hang_in_the_direction_of_the_body() {
     let mut creature = standing();
     creature.kinematics.other_limbs = vec![Limb::new("soulrend:test/arm_left")];
     creature.kinematics.pose.now = Pose::of(&whole_pose());
-    creature.stand();
-    let parts = boxes(&creature);
-    let [.., upper, lower, _, _] = parts.as_slice() else {
-        panic!("{parts:?}");
-    };
-    assert!((upper.angle - 0.3).abs() < 1e-3 && (lower.angle - 0.3).abs() < 1e-3);
+    for facing in [Facing::Right, Facing::Left] {
+        creature.facing = facing;
+        creature.stand();
+        let parts = boxes(&creature);
+        let [.., upper, lower, _, _] = parts.as_slice() else {
+            panic!("{parts:?}");
+        };
+        let lean = 0.3 * facing.sign();
+        for angle in [upper.angle, lower.angle] {
+            assert!((angle - lean).abs() < 1e-3, "{facing:?}: {angle}");
+        }
+    }
 }
 
 #[test]

@@ -55,8 +55,9 @@ The player's body, in `game/assets/soulrend/`. Weights have no effect yet, and h
 | `length`, `width`, `weight` | `segments/test/*.ron`, `joints/test/*.ron` | per part, blocks | Half limbs, and the joints over them |
 | `hips`, `lean` | `poses/duck.ron` | 0.3 blocks, 0.5 radians | How deep the duck is. Deeper, a knee goes further into the ground in the walk |
 | `front_hand`, `back_hand` | `poses/duck.ron` | (0.35, -0.4), (0.2, -0.6) blocks | Where its hands are, forward and up from the shoulders. Left to hang, the front one would be in the ground |
+| `poses.blend` | `game/assets/config/params.ron` | In the file | How many ticks a change of pose takes, such as into the duck |
 
-`poses.blend`, in `game/assets/config/params.ron`, is how many ticks a change of pose takes, such as into the duck. `movement.duck_walk` is in [movement](movement.md#config--tunables).
+`movement.duck_walk` is in [movement](movement.md#config--tunables).
 
 ## Tests
 
@@ -100,7 +101,7 @@ Where the parts are, in `game/crates/sim/src/kinematics/parts/tests.rs`. The pos
 - `a_poses_hands_and_feet_are_where_it_says`, `a_pose_facing_left_is_the_mirror_of_one_facing_right`, `the_lean_turns_the_head_and_shoulders_about_the_hips`.
 - `lowered_hips_leave_the_feet_where_they_were`: in each tick of a change, and between two ticks.
 - `the_weapon_is_in_the_front_hand_and_under_that_arm`, `a_hand_with_a_weapon_turns_with_it`, `a_held_weapon_that_isnt_registered_panics`.
-- `other_limbs_hang_in_the_direction_of_the_body`, `a_pose_places_only_the_first_pair_of_arms`, `a_body_with_no_legs_leans_about_the_bottom_of_its_torso`: with bodies changed by the test, since the player's has neither.
+- `other_limbs_hang_in_the_direction_of_the_body`, facing each way, `a_pose_places_only_the_first_pair_of_arms`, `a_body_with_no_legs_leans_about_the_bottom_of_its_torso`: with bodies changed by the test, since the player's has neither.
 - `the_arm_in_front_is_drawn_last_and_the_legs_keep_their_order`, `the_front_limb_is_the_one_that_joins_furthest_forward`.
 - `a_torsos_offset_moves_it_up`: with torsos made in the test, offset up, down and not at all, since the player's has only a small offset up.
 
@@ -129,6 +130,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-25: said in the spec which ticks a duck slows, and tested that `other_limbs` lean the right way facing left too. Nothing in play changed.
 - 2026-12-25: the player ducks while S is held on the ground: the hips go down, the body leans forward and the walk slows. Looked at in headless pictures: ducking facing each way, half way down, and in the walk, where a knee goes up to 18 pixels into the ground. With no S, 18 headless pictures and their runs were the same to the byte. Not checked in the running game.
 - 2026-12-25: the weapon in `ArmPair::weapon` is drawn in the front hand, and that hand turns with it ([items](items.md#changes)).
 - 2026-12-25: a body can be held in a [pose](../spec/kinematics.md#poses), and changes from one to another over some ticks. Nothing gives a creature a pose yet but the tests, so nothing is drawn differently: 20 headless pictures were the same to the byte, and so were the runs but for the digests, which cover the new `KinematicsData::pose`.
