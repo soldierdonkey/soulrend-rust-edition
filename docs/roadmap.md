@@ -29,6 +29,10 @@ They let an agent run the game, see it and check it without a person at the keyb
 
 `menus-inventory-grid`: the 18 main slots are on the inventory screen ([todo](todo/menus-inventory-grid.md)). Built; the owner's check in the running game is left.
 
+## Then: the first fight
+
+`general-first-fight`: the player and a dummy trade blows, with moves as data, balance, parries by rules, and falls ([todo](todo/general-first-fight.md)). It comes before enemies, which will use the same moves. Its open questions have to be settled first.
+
 ## Later
 
 With no todo yet. All but the first are from the old readme:
