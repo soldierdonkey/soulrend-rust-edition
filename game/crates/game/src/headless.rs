@@ -22,6 +22,7 @@ use render::gpu::{Gpu, GpuError};
 use render::painter::{Painter, Sprite};
 use render::pixels::Pixels;
 use serde::Serialize;
+use sim::balance::BalanceState;
 use sim::combat::Hit;
 use sim::creature::Creature;
 use sim::helper::Vec2Def;
@@ -289,14 +290,27 @@ struct CreatureDump<'a> {
     position: Vec2,
     #[serde(with = "Vec2Def")]
     velocity: Vec2,
+    /// Left out at 0, as is `balance` while it is steady.
+    #[serde(skip_serializing_if = "is_no_push")]
+    push: f32,
     is_grounded: bool,
     hp: f32,
+    #[serde(skip_serializing_if = "is_steady")]
+    balance: BalanceState,
     facing: Facing,
     /// The key of what is in its front hand.
     #[serde(skip_serializing_if = "Option::is_none")]
     weapon: Option<&'a str>,
     #[serde(skip_serializing_if = "Option::is_none")]
     r#move: Option<MoveDump<'a>>,
+}
+
+fn is_no_push(push: &f32) -> bool {
+    *push == 0.0
+}
+
+fn is_steady(state: &BalanceState) -> bool {
+    *state == BalanceState::Steady
 }
 
 #[derive(Serialize)]
@@ -317,8 +331,10 @@ impl<'a> CreatureDump<'a> {
             name: &creature.name,
             position: creature.movement.position,
             velocity: creature.movement.velocity,
+            push: creature.balance.push,
             is_grounded: creature.movement.is_grounded,
             hp: creature.hp,
+            balance: creature.balance.state,
             facing: creature.facing,
             weapon: weapon.map(HeldWeapon::in_front),
             r#move: current.map(|current| MoveDump {

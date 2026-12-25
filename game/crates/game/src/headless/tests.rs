@@ -1,4 +1,5 @@
 use data::assets;
+use sim::balance::BalanceState;
 use sim::combat::CurrentMove;
 use sim::kinematics::{BodyPart, LimbPart};
 use sim::player::Actions;
@@ -80,6 +81,45 @@ fn a_dump_has_each_creatures_hp_and_what_its_strike_has_hit() {
     let line = dump(&instance).unwrap();
     let hits = "hits:[(creature:1,part:Head,tick:33),(creature:2,part:Limb(3,Connection),tick:34)]";
     assert!(line.contains(&format!("{start},{hits}))")), "{line}");
+}
+
+/// Nothing of either in the dump of a creature at rest, such as the dummy here.
+#[test]
+fn a_dump_has_each_creatures_push_and_balance() {
+    assets::init();
+    let scene = test_scenes::get("dummy");
+    let mut instance = Instance::starting_in(scene, &Params::for_tests());
+    let at_rest = "velocity:(x:0.0,y:0.0),is_grounded:false,hp:100.0,facing:";
+    assert_eq!(dump(&instance).unwrap().matches(at_rest).count(), 2);
+    for (push, state, pushed, balance) in [
+        (-0.25, BalanceState::Steady, "push:-0.25,", ""),
+        (
+            3.5,
+            BalanceState::Perturbed,
+            "push:3.5,",
+            "balance:Perturbed,",
+        ),
+        (
+            0.5,
+            BalanceState::Stumbling { left: 33 },
+            "push:0.5,",
+            "balance:Stumbling(left:33),",
+        ),
+        (
+            0.0,
+            BalanceState::Falling { left: 60 },
+            "",
+            "balance:Falling(left:60),",
+        ),
+    ] {
+        let player = &mut instance.player.creature;
+        player.balance.push = push;
+        player.balance.state = state;
+        let line = dump(&instance).unwrap();
+        let expected = format!("(x:0.0,y:0.0),{pushed}is_grounded:false,hp:100.0,{balance}facing:");
+        assert!(line.contains(&expected), "{line}");
+        assert_eq!(line.matches(at_rest).count(), 1, "{line}");
+    }
 }
 
 #[test]

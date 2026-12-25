@@ -74,8 +74,10 @@ One line, with these fields:
 | --- | --- |
 | `name` | Its name |
 | `position`, `velocity` | In blocks, and in blocks per second |
+| `push` | What its [pushes](combat.md#push) add to the `velocity`, in blocks per second, positive to the right. Left out at 0 |
 | `is_grounded` | Whether it stands on something |
 | `hp` | How much it has left |
+| `balance` | Its [state of balance](combat.md#the-states): `Perturbed`, or `Stumbling(left: 33)` or `Falling(left: 60)`, with the ticks that it lasts at least. Left out while it is `Steady` |
 | `facing` | `Left` or `Right`. A [move](combat.md#moves) locks it |
 | `weapon` | The key of the item in its front hand. Left out with an empty hand |
 | `move` | The move it is in: its `key`, its `tick` from 1, and its `phase`, `Startup`, `Active` or `Recovery`. Once its strike has [hit](combat.md#hits), also its `hits`, such as `(creature: 1, part: Head, tick: 33)`: which of the dump's `creatures`, from 0, which [part](kinematics.md#drawing) of it, and in which tick of the move. They stay as long as the move does. `move` is there from the tick that got the press to the move's last, and left out without one |

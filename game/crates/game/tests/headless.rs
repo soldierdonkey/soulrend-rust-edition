@@ -35,13 +35,30 @@ struct Creature {
     name: String,
     position: Vec2,
     velocity: Vec2,
+    #[serde(default)]
+    push: f32,
     is_grounded: bool,
     hp: f32,
+    #[serde(default)]
+    balance: Balance,
     facing: Facing,
     #[serde(default)]
     weapon: Option<String>,
     #[serde(default)]
     r#move: Option<Move>,
+}
+
+#[derive(Debug, Default, Deserialize, PartialEq)]
+enum Balance {
+    #[default]
+    Steady,
+    Perturbed,
+    Stumbling {
+        left: u32,
+    },
+    Falling {
+        left: u32,
+    },
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
@@ -256,6 +273,7 @@ fn a_script_swings_the_axe_at_the_dummy() {
     let mut swung = 0;
     let mut last_hits = Vec::new();
     let mut was_out = false;
+    let mut moved_by = 0.0;
     for line in text(&output.stdout).lines() {
         let state: State = ron::from_str(line).unwrap();
         let [mut player, dummy]: [Creature; 2] = state.creatures.try_into().unwrap();
@@ -268,6 +286,18 @@ fn a_script_swings_the_axe_at_the_dummy() {
             assert!(new == 0 || player.r#move.as_ref().unwrap().phase == Phase::Active);
             assert!(hits.iter().all(|hit| hit.creature == 1));
             last_hits = hits;
+        }
+        // A hit pushes the way the player faces, and moves from the next tick on.
+        assert_eq!((player.push, &player.balance), (0.0, &Balance::Steady));
+        let moved = dummy.position.x - 10.0;
+        if last_hits.is_empty() {
+            assert_eq!((dummy.push, &dummy.balance), (0.0, &Balance::Steady));
+            assert_eq!(moved, 0.0);
+        }
+        assert!(dummy.push >= 0.0 && moved >= moved_by, "{line}");
+        moved_by = moved;
+        if let Balance::Stumbling { .. } = dummy.balance {
+            panic!("a hit alone makes no stumble: {line}");
         }
         assert_eq!(player.hp, 100.0);
         let hp = if last_hits.is_empty() {
