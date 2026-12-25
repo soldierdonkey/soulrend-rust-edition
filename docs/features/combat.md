@@ -68,6 +68,7 @@ The values are in the files, and only there. The planned ones are in [the spec](
 - `game/crates/sim/src/creature/tests.rs`: the axe's strike, facing each way: its ticks and phases, that the body is in each key pose at its tick, that the two facings mirror each other, the locked facing, keys held through it, presses during it, what goes first, the slowed walk and the flight, that the axe swings forward and stays out of the ground, and that nothing is left over after it. They read the ticks from the move's file, so tuning it breaks none of them.
 - `game/crates/sim/src/player/tests.rs`: a move keeps its weapon and drops picks, and a pick goes before a strike.
 - `game/crates/game/src/in_game/tests.rs`: a click swings once, and a recording with a swing plays back the same.
+- `game/crates/game/tests/headless.rs`: the program plays `axe_overhead.ron`, and dumps the move at each tick.
 - `dummy/tests.rs`: where a new dummy is, its facing, its weapon and its `hp`, and that it already stands.
 - `game/crates/sim/src/instance/tests.rs`: the order of the creatures.
 - `game/crates/sim/src/step/tests.rs`: a dummy in the air falls and keeps its facing, the player and a dummy pass through each other, in `dummy`, each creature stands on the ground of its own scene, and an armed dummy strikes by its own `Actions`.

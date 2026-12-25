@@ -66,7 +66,18 @@ One line, with these fields:
 | `scene` | The `scene_id` of the scene the player is in |
 | `tick` | How many times the instance has been stepped |
 | `digest` | [The digest](#the-digest), as 16 hexadecimal digits |
-| `creatures` | For each creature of the instance, the player first: `name`, `position` and `velocity` in blocks, and `is_grounded` |
+| `creatures` | For each creature of the instance, the player first, [these](#a-creature-in-a-dump) |
+
+#### A creature in a dump
+
+| Field | Meaning |
+| --- | --- |
+| `name` | Its name |
+| `position`, `velocity` | In blocks, and in blocks per second |
+| `is_grounded` | Whether it stands on something |
+| `facing` | `Left` or `Right`. A [move](combat.md#moves) locks it |
+| `weapon` | The key of the item in its front hand. Left out with an empty hand |
+| `move` | The move it is in: its `key`, its `tick` from 1, and its `phase`, `Startup`, `Active` or `Recovery`. It is there from the tick that got the press to the move's last, and left out without one |
 
 ### Formats
 

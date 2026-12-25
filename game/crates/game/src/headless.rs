@@ -13,6 +13,8 @@ use std::path::Path;
 
 use data::assets;
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use data::items::HeldWeapon;
+use data::moves::Phase;
 use data::params::Params;
 use data::ui::{SlotBinding, UiAction};
 use glam::{Vec2, vec2};
@@ -24,6 +26,7 @@ use sim::creature::Creature;
 use sim::helper::Vec2Def;
 use sim::instance::Instance;
 use sim::item::Item;
+use sim::kinematics::Facing;
 
 use crate::args::Args;
 use crate::frame::{draw_frame, new_canvas, new_painter};
@@ -286,15 +289,38 @@ struct CreatureDump<'a> {
     #[serde(with = "Vec2Def")]
     velocity: Vec2,
     is_grounded: bool,
+    facing: Facing,
+    /// The key of what is in its front hand.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    weapon: Option<&'a str>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    r#move: Option<MoveDump<'a>>,
+}
+
+#[derive(Serialize)]
+struct MoveDump<'a> {
+    key: &'a str,
+    tick: u32,
+    phase: Phase,
 }
 
 impl<'a> CreatureDump<'a> {
     fn new(creature: &'a Creature) -> Self {
+        let hands = creature.kinematics.arm_pairs.first();
+        let weapon = hands.and_then(|pair| pair.weapon.as_ref());
+        let current = creature.current_move.as_ref();
         Self {
             name: &creature.name,
             position: creature.movement.position,
             velocity: creature.movement.velocity,
             is_grounded: creature.movement.is_grounded,
+            facing: creature.facing,
+            weapon: weapon.map(HeldWeapon::in_front),
+            r#move: current.map(|current| MoveDump {
+                key: &current.key,
+                tick: current.tick,
+                phase: current.phase(),
+            }),
         }
     }
 }

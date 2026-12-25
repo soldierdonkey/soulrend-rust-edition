@@ -6,7 +6,7 @@ use data::kinematics::{
     JointBalance, JointRegistryData, LegSetRegistryData, LimbRegistryData, SegmentRegistryData,
 };
 use glam::{Vec2, vec2};
-use serde::Deserialize;
+use serde::{Deserialize, Serialize};
 
 use crate::helper::approach::approach;
 
@@ -447,7 +447,7 @@ impl Joint {
 }
 
 /// Which way a creature faces. Knees bend forward and elbows back.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
 pub enum Facing {
     Left,
     Right,

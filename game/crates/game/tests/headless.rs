@@ -12,6 +12,7 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
+use data::items::ItemType;
 use data::ui::{SlotBinding, UiAction};
 use render::pixels::Pixels;
 use serde::Deserialize;
@@ -33,6 +34,32 @@ struct Creature {
     position: Vec2,
     velocity: Vec2,
     is_grounded: bool,
+    facing: Facing,
+    #[serde(default)]
+    weapon: Option<String>,
+    #[serde(default)]
+    r#move: Option<Move>,
+}
+
+#[derive(Debug, Deserialize, PartialEq)]
+enum Facing {
+    Left,
+    Right,
+}
+
+#[derive(Debug, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct Move {
+    key: String,
+    tick: u32,
+    phase: Phase,
+}
+
+#[derive(Debug, Deserialize, PartialEq)]
+enum Phase {
+    Startup,
+    Active,
+    Recovery,
 }
 
 #[derive(Debug, Deserialize, PartialEq)]
@@ -176,6 +203,66 @@ const JUMP_THE_GAP: &str = concat!(
     env!("CARGO_MANIFEST_DIR"),
     "/tests/scripts/jump_the_gap.ron"
 );
+
+/// It walks up to the dummy for 10 ticks, and swings in the next. How long the
+/// swing is comes from the move's and the axe's own files, which the owner tunes.
+#[test]
+fn a_script_swings_the_axe_at_the_dummy() {
+    data::assets::init();
+    let key = "soulrend:axe/overhead";
+    let swing = data::assets::moves::get(key).unwrap();
+    let axe = data::assets::items::get("test:iron_axe").unwrap();
+    let ItemType::Weapon(axe) = &axe.item_type else {
+        panic!("the axe isn't a weapon");
+    };
+    let [startup, active, end] = swing
+        .last_ticks()
+        .map(|tick| (tick as f32 * axe.weight_index).round() as u32);
+
+    let path = concat!(
+        env!("CARGO_MANIFEST_DIR"),
+        "/tests/scripts/axe_overhead.ron"
+    );
+    // The script can be shorter than a swing that has been made longer.
+    let ticks = (end + 12).to_string();
+    let output = game(&[
+        "--headless",
+        "--script",
+        path,
+        "--every",
+        "1",
+        "--ticks",
+        &ticks,
+    ]);
+    assert_eq!(output.status.code(), Some(0));
+    let mut swung = 0;
+    for line in text(&output.stdout).lines() {
+        let state: State = ron::from_str(line).unwrap();
+        let [player, dummy] = &state.creatures[..] else {
+            panic!("not two creatures: {line}");
+        };
+        assert_eq!(player.weapon.as_deref(), Some("test:iron_axe"));
+        assert_eq!(player.facing, Facing::Right);
+        assert_eq!((&dummy.weapon, &dummy.r#move), (&None, &None));
+        assert_eq!(dummy.facing, Facing::Left);
+
+        let tick = (state.tick as u32).saturating_sub(10);
+        let expected = (1..=end).contains(&tick).then(|| Move {
+            key: key.to_string(),
+            tick,
+            phase: if tick <= startup {
+                Phase::Startup
+            } else if tick <= active {
+                Phase::Active
+            } else {
+                Phase::Recovery
+            },
+        });
+        swung += u32::from(expected.is_some());
+        assert_eq!(player.r#move, expected, "tick {}", state.tick);
+    }
+    assert_eq!(swung, end);
+}
 
 /// The example in docs/spec/debug-tools.md#replays.
 #[test]
