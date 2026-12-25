@@ -37,7 +37,8 @@ The slots are 120x120, as the others are. The grid's top is level with the armou
 
 ## Notes
 
-- 2026-12-25: the owner asked for this todo. The layout is the agent's proposal. It was tried in a copy of the project: `--check assets` found nothing, the picture looked right, and of all the tests only `a_click_on_nothing_changes_nothing` failed.
+- 2026-12-25: the owner asked for this todo. The agent proposed the layout. It was tried in a copy of the project: `--check assets` found nothing, the picture looked right, and of all the tests only `a_click_on_nothing_changes_nothing` failed.
 - 2026-12-25: two rows of nine, as wide as the hotbar, were considered. They don't fit between the armour and the hotbar, so the window would have to be nearly as tall as the canvas, and Close would have to move.
 - 2026-12-25: a tooltip is cut off at the canvas's right edge over the grid's last column, as it already is over the last hotbar slot. Fixing that is left out.
 - 2026-12-25: the rest of the revised inventory is left out too, such as which items fit which slots.
+- 2026-12-25: the owner settled the layout: 6 columns by 3 rows, as in [Design](#design). Nothing is left to ask.
