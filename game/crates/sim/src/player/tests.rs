@@ -29,8 +29,8 @@ fn a_new_player_starts_on_the_ground_and_not_in_it() {
         let mut player = Player::new(&params);
         let start = player.creature.movement.position;
         let walks = !matches!(direction, Direction::None);
-        player.actions.direction = direction;
-        player.move_player(&map, DT, &params);
+        player.creature.actions.direction = direction;
+        player.creature.update(&map, DT, &params);
         let movement = &player.creature.movement;
         assert!(movement.is_grounded, "`player.start` isn't on the ground");
         assert_eq!(movement.velocity.x != 0.0, walks);
@@ -63,11 +63,17 @@ fn moving_the_player_moves_only_as_movement_does() {
     ];
     let mut jumped = false;
     for (direction, vertical, steps) in script {
-        player.actions.direction = direction;
-        player.actions.vertical = vertical;
+        player.creature.actions.direction = direction;
+        player.creature.actions.vertical = vertical;
         for _ in 0..steps {
-            player.move_player(&map, 1.0 / 60.0, &params);
-            movement.update(&player.actions, &map, 1.0 / 60.0, &params.movement, 1.0);
+            player.creature.update(&map, 1.0 / 60.0, &params);
+            movement.update(
+                &player.creature.actions,
+                &map,
+                1.0 / 60.0,
+                &params.movement,
+                1.0,
+            );
             let moved = &player.creature.movement;
             assert_eq!(moved.position, movement.position);
             assert_eq!(moved.velocity, movement.velocity);
@@ -117,7 +123,7 @@ fn a_pick_puts_what_is_in_its_slot_in_the_hand() {
         (Some(1), Some(&held)),
         (Some(2), None),
     ] {
-        player.actions.pick = pick;
+        player.creature.actions.pick = pick;
         player.take_in_hand();
         assert_eq!(in_hand(&player), expected, "{pick:?}");
     }
@@ -188,10 +194,13 @@ fn a_new_player_has_what_the_params_say() {
     let movement = &player.creature.movement;
     assert_eq!(movement.friction, 1.0);
     assert_eq!(movement.position, Vec2::new(2.0, 3.0));
+    let creature = &player.creature;
+    assert_eq!(creature.name, "Player");
+    assert_eq!((creature.hp, creature.max_hp), (8.0, 4.0));
     let attributes = player.attributes;
-    assert_eq!((attributes.max_hp, attributes.max_mp), (4.0, 5.0));
+    assert_eq!(attributes.max_mp, 5.0);
     assert_eq!(attributes.max_stamina, 6.0);
     assert_eq!(attributes.stamina_regen, 7.0);
     let stats = player.stats;
-    assert_eq!((stats.hp, stats.mp, stats.stamina), (8.0, 9.0, 10.0));
+    assert_eq!((stats.mp, stats.stamina), (9.0, 10.0));
 }

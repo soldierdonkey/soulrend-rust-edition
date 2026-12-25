@@ -266,7 +266,7 @@ fn dump(instance: &Instance) -> io::Result<String> {
         scene: &instance.scene().scene_id,
         tick: instance.tick,
         digest: digest(instance),
-        creatures: vec![CreatureDump::new(&player.name, &player.creature)],
+        creatures: vec![CreatureDump::new(&player.creature)],
     })
     .map_err(io::Error::other)
 }
@@ -290,9 +290,9 @@ struct CreatureDump<'a> {
 }
 
 impl<'a> CreatureDump<'a> {
-    fn new(name: &'a str, creature: &Creature) -> Self {
+    fn new(creature: &'a Creature) -> Self {
         Self {
-            name,
+            name: &creature.name,
             position: creature.movement.position,
             velocity: creature.movement.velocity,
             is_grounded: creature.movement.is_grounded,

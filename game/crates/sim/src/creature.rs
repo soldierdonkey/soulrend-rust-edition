@@ -1,6 +1,7 @@
 use data::assets;
 use data::items::HeldWeapon;
 use data::params::Params;
+use glam::Vec2;
 use serde::Deserialize;
 
 use crate::helper::direction::Direction;
@@ -9,8 +10,14 @@ use crate::movement::Movement;
 use crate::player::Actions;
 use crate::scene::SceneMap;
 
+/// What every creature has. What only the player has is in `Player`.
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Creature {
+    pub name: String,
+    /// What it is asked for this tick.
+    pub actions: Actions,
+    pub hp: f32,
+    pub max_hp: f32,
     pub movement: Movement,
     pub world: usize,
     pub scene: usize,
@@ -19,11 +26,18 @@ pub struct Creature {
 }
 
 impl Creature {
-    pub fn new(params: &Params) -> Self {
-        let (x, y) = params.player.start;
-        let movement = Movement::new(x, y, "soulrend:test", params.movement.friction);
+    /// With the player's body and its full `hp`. `start` is its hitbox's top-left
+    /// corner, in blocks.
+    pub fn new(name: &str, start: Vec2, params: &Params) -> Self {
+        let friction = params.movement.friction;
+        let movement = Movement::new(start.x, start.y, "soulrend:test", friction);
         let kinematics = KinematicsData::new(&movement.kinematics_id);
+        let max_hp = params.player.attributes.max_hp;
         Self {
+            name: name.to_string(),
+            actions: Actions::new(),
+            hp: max_hp,
+            max_hp,
             movement,
             world: 0,
             scene: 0,
@@ -45,22 +59,22 @@ impl Creature {
         self.kinematics.hold_weapon(weapon, self.facing);
     }
 
-    /// One step: moves the creature, turns it the way it is asked to go, takes
-    /// it on towards its pose, and puts its limbs there.
-    pub fn update(&mut self, actions: &Actions, scene_map: &SceneMap, dt: f32, params: &Params) {
-        let walk = match duck_of(&self.movement, actions) {
+    /// One step, by its `actions`: moves the creature, turns it the way it is asked
+    /// to go, takes it on towards its pose, and puts its limbs there.
+    pub fn update(&mut self, scene_map: &SceneMap, dt: f32, params: &Params) {
+        let walk = match duck_of(&self.movement, &self.actions) {
             Some(_) => params.movement.duck_walk,
             None => 1.0,
         };
         self.movement
-            .update(actions, scene_map, dt, &params.movement, walk);
-        match actions.direction {
+            .update(&self.actions, scene_map, dt, &params.movement, walk);
+        match self.actions.direction {
             Direction::Left => self.facing = Facing::Left,
             Direction::Right => self.facing = Facing::Right,
             _ => {}
         }
         // Asked again, since the move can leave the ground or land.
-        let pose = duck_of(&self.movement, actions);
+        let pose = duck_of(&self.movement, &self.actions);
         self.kinematics.pose.aim(pose, params.poses.blend);
         self.kinematics.pose.step();
         // In the air there is no ground to walk along.

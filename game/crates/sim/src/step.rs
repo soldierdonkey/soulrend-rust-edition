@@ -14,8 +14,8 @@ pub const TICK_TIME: f32 = 1.0 / 60.0;
 pub fn step(instance: &mut Instance, actions: &Actions, params: &Params) {
     let player = &mut instance.player;
     let scene = instance.environment.scene_of(&player.creature);
-    player.actions = actions.clone();
+    player.creature.actions = actions.clone();
     player.take_in_hand();
-    player.move_player(&scene.tiles, TICK_TIME, params);
+    player.creature.update(&scene.tiles, TICK_TIME, params);
     instance.tick += 1;
 }

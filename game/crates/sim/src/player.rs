@@ -4,7 +4,6 @@ use serde::Deserialize;
 
 use crate::creature::Creature;
 use crate::item::Item;
-use crate::scene::SceneMap;
 
 mod actions;
 mod attributes;
@@ -17,28 +16,26 @@ pub use self::stats::*;
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Player {
-    pub name: String,
     pub attributes: Attributes,
     pub stats: Stats,
-    pub actions: Actions,
     pub inventory: Inventory,
     pub creature: Creature,
 }
 impl Player {
     pub fn new(params: &Params) -> Self {
+        let mut creature = Creature::new("Player", params.player.start.into(), params);
+        creature.hp = params.player.stats.hp;
         Self {
-            name: "Player".to_string(),
             stats: Stats::new(&params.player.stats),
             attributes: Attributes::new(&params.player.attributes),
             inventory: Inventory::new(),
-            actions: Actions::new(),
-            creature: Creature::new(params),
+            creature,
         }
     }
 
     /// The start of a tick: the slot that is asked for, and then what is in it.
     pub fn take_in_hand(&mut self) {
-        if let Some(slot) = self.actions.pick {
+        if let Some(slot) = self.creature.actions.pick {
             self.inventory.pick(slot);
         }
         self.hold_picked();
@@ -61,11 +58,6 @@ impl Player {
     /// (docs/spec/items.md#the-weapon-in-hand).
     fn hold_picked(&mut self) {
         self.creature.hold(self.inventory.picked_weapon());
-    }
-
-    pub fn move_player(&mut self, scene: &SceneMap, delta_time: f32, params: &Params) {
-        self.creature
-            .update(&self.actions, scene, delta_time, params);
     }
 }
 

@@ -314,7 +314,7 @@ fn a_press_in_a_menu_doesnt_reach_a_new_instance() {
         let GameState::InGame(state) = &game.current_state else {
             panic!("play hasn't started");
         };
-        assert!(!state.instance.player.actions.jump);
+        assert!(!state.instance.player.creature.actions.jump);
         assert!(state.instance.player.creature.movement.velocity.y >= 0.0);
     }
 }

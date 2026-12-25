@@ -32,16 +32,16 @@ An asset that the instance needs and that is missing or broken is a panic in `si
 
 ```
 $ cargo run -q -- --headless --ticks 120 2>/dev/null
-(scene:"first_scene",tick:120,digest:"a089f00159b37951",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:120,digest:"dd313c5be11640dd",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true)])
 ```
 
 Walking right, with a line every 10 ticks:
 
 ```
 $ cargo run -q -- --headless --ticks 20 --every 10 --hold right 2>/dev/null
-(scene:"first_scene",tick:0,digest:"e31333d3c4a4ae9c",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false)])
-(scene:"first_scene",tick:10,digest:"ba60aa88c185688b",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
-(scene:"first_scene",tick:20,digest:"c511ed28e89b0f8c",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:0,digest:"9024bdf46a1bcbd0",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false)])
+(scene:"first_scene",tick:10,digest:"7ccf622e09edf58f",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
+(scene:"first_scene",tick:20,digest:"ac58319727586138",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true)])
 ```
 
 A picture of the player against a wall, to look at:
@@ -66,7 +66,7 @@ With `--script`, the instance and each tick come from a `Playback` ([debug-tools
 
 To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`, and a line to `USAGE`. If it needs `--headless` or another option, add the pair to `needs` in `Args::check_together`; if it can't go with one, to `not_together`. `point` reads an X,Y.
 
-`Instance::digest` hashes the state, so two runs can be compared by one number ([the digest](../spec/headless-render.md#the-digest)). It names every field of an `Instance`, its scenes and their tiles, so a new field doesn't compile until it is written or left out. The player goes in as its `Debug` text, so a new field there is covered by itself.
+`Instance::digest` hashes the state, so two runs can be compared by one number ([the digest](../spec/headless-render.md#the-digest)). It names every field of an `Instance`, its scenes and their tiles, so a new field doesn't compile until it is written or left out. The player goes in as its `Debug` text, so a new field there or in its `Creature` is covered by itself.
 
 ## Config / tunables
 
@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-25: the digests in the examples are new, since `Creature` has new fields ([movement](movement.md#changes)).
 - 2026-12-25: the examples have the mouse on the first hotbar slot, where a new player's axe is now ([items](items.md#changes)). The digests in them are new too.
 - 2026-12-25: a menu screen is opened on the stack and drawn by `draw_frame`, as in the window ([menus](menus.md)). The pictures are the same.
 - 2026-12-25: what `--click` prints has no `Tooltip` any more, only what the click did ([menus](menus.md)).

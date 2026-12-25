@@ -5,12 +5,13 @@ use data::params::Params;
 
 use super::*;
 use crate::kinematics::{ArmPair, Pose};
+use crate::player::Player;
 use data::poses::PoseRegistryData;
 
 /// Standing, facing right, with its hitbox's corner at 0,0.
 fn standing() -> Creature {
     assets::init();
-    let mut creature = Creature::new(&Params::for_tests());
+    let mut creature = Player::new(&Params::for_tests()).creature;
     creature.stand();
     creature
 }

@@ -1,8 +1,8 @@
 use data::params::Params;
 
 use super::*;
-use crate::creature::Creature;
 use crate::kinematics::{LegSet, Limb};
+use crate::player::Player;
 
 /// Places everything.
 fn whole() -> Pose {
@@ -139,7 +139,10 @@ fn a_pose_that_isnt_registered_panics() {
 #[test]
 fn a_foot_half_way_to_its_place_is_half_way_from_its_walk() {
     assets::init();
-    let mut walking = Creature::new(&Params::for_tests()).kinematics.leg_set;
+    let mut walking = Player::new(&Params::for_tests())
+        .creature
+        .kinematics
+        .leg_set;
     let feet = |leg_set: &LegSet| -> Vec<Vec2> { leg_set.legs.iter().map(Limb::end).collect() };
     let placed = Pose {
         hips: 0.0,

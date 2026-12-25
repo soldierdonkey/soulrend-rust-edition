@@ -4,8 +4,8 @@ use serde::{Deserialize, Serialize};
 
 use crate::helper::direction::Direction;
 
-/// What the player asks for in one tick. `game` fills it from the keyboard or
-/// from a replay, whose file leaves out what isn't asked for
+/// What a creature is asked for in one tick. `game` fills the player's from the
+/// keyboard or from a replay, whose file leaves out what isn't asked for
 /// (docs/spec/debug-tools.md#replays).
 #[derive(Debug, Default, Clone, Serialize, Deserialize, PartialEq)]
 #[serde(default, deny_unknown_fields)]
@@ -21,7 +21,7 @@ pub struct Actions {
     pub jump: bool,
     #[serde(skip_serializing_if = "Not::not")]
     pub dash: bool,
-    /// The hotbar slot to pick, counted from 0 as `SlotBinding::Hotbar` is.
+    /// The hotbar slot to pick, which only the player has, counted from 0 as `SlotBinding::Hotbar` is.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pick: Option<usize>,
 }

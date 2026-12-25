@@ -3,16 +3,15 @@ use serde::Deserialize;
 
 use super::attributes::Attributes;
 
+/// What only the player has. `hp` is every creature's (`Creature`).
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Stats {
-    pub hp: f32,
     pub mp: f32,
     pub stamina: f32,
 }
 impl Stats {
     pub fn new(params: &StatParams) -> Self {
         Self {
-            hp: params.hp,
             mp: params.mp,
             stamina: params.stamina,
         }

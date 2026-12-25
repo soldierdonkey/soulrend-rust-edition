@@ -89,12 +89,7 @@ fn a_stall_doesnt_pass_the_player_through_a_tile() {
 
     // In one step of the whole stall it would pass through.
     let mut in_one_step = creature.clone();
-    in_one_step.update(
-        &Actions::new(),
-        &state.instance.scene().tiles,
-        STALL,
-        &params,
-    );
+    in_one_step.update(&state.instance.scene().tiles, STALL, &params);
     assert!(in_one_step.movement.position.y > 21.0);
 
     frame(&mut state, &Inputs::default(), STALL);
@@ -114,17 +109,17 @@ fn a_dash_waits_for_the_next_tick_and_counts_once() {
     assert_eq!(state.instance.tick, 0);
     frame(&mut state, &Inputs::default(), QUARTER);
     assert_eq!(state.instance.tick, 1);
-    assert!(state.instance.player.actions.dash);
+    assert!(state.instance.player.creature.actions.dash);
     for _ in 0..4 {
         frame(&mut state, &Inputs::default(), QUARTER);
     }
     assert_eq!(state.instance.tick, 2);
-    assert!(!state.instance.player.actions.dash);
+    assert!(!state.instance.player.creature.actions.dash);
 
     // With two ticks in the frame, only the first gets it.
     frame(&mut state, &pressing(Key::R), 1.0 / 30.0);
     assert_eq!(state.instance.tick, 4);
-    assert!(!state.instance.player.actions.dash);
+    assert!(!state.instance.player.creature.actions.dash);
 }
 
 /// On the ground, with no time owed, so that a jump leaves in the next tick.
@@ -156,10 +151,10 @@ fn a_tap_on_w_between_two_ticks_jumps() {
         frame(&mut state, &after, HALF);
         assert_eq!(state.instance.tick, 2);
         // A recording of the tick's actions has the whole jump in it.
-        assert!(state.instance.player.actions.jump);
+        assert!(state.instance.player.creature.actions.jump);
         assert!(is_rising(&state));
         frame(&mut state, &Inputs::default(), 1.0 / 60.0);
-        assert!(!state.instance.player.actions.jump);
+        assert!(!state.instance.player.creature.actions.jump);
     }
 }
 
@@ -174,10 +169,10 @@ fn a_tap_counts_for_the_first_of_the_ticks_in_a_frame() {
     frame(&mut state, &tap, 0.101);
     assert_eq!(state.instance.tick, 7);
     assert!(is_rising(&state));
-    assert_eq!(state.instance.player.actions, Actions::new());
+    assert_eq!(state.instance.player.creature.actions, Actions::new());
     for _ in 0..90 {
         frame(&mut state, &Inputs::default(), 1.0 / 60.0);
-        assert!(!state.instance.player.actions.jump);
+        assert!(!state.instance.player.creature.actions.jump);
     }
     let movement = &state.instance.player.creature.movement;
     assert!(movement.is_grounded);
@@ -234,7 +229,10 @@ fn held_keys_go_to_every_tick_in_a_frame() {
     let mut state = new_game();
     frame(&mut state, &holding(&[Key::D]), 1.0 / 30.0);
     assert_eq!(state.instance.tick, 2);
-    assert_eq!(state.instance.player.actions.direction, Direction::Right);
+    assert_eq!(
+        state.instance.player.creature.actions.direction,
+        Direction::Right
+    );
 }
 
 const SCRIPT: &str = "(version: 1, scene: \"gap\", ticks: 61, inputs: [
@@ -324,7 +322,11 @@ fn the_keys_for_the_player_are_ignored_under_a_screen() {
         // Without a screen each of them asks for something.
         let mut state = standing();
         frame(&mut state, &pressing(key), 1.0 / 60.0);
-        assert_ne!(state.instance.player.actions, Actions::new(), "{key:?}");
+        assert_ne!(
+            state.instance.player.creature.actions,
+            Actions::new(),
+            "{key:?}"
+        );
 
         // In the frame of E too, with E and the key down, and from its first tick.
         let mut state = standing();
@@ -333,13 +335,25 @@ fn the_keys_for_the_player_are_ignored_under_a_screen() {
         both.keys_pressed.insert(key);
         frame(&mut state, &both, 1.0 / 60.0);
         assert_eq!(state.instance.tick, 2);
-        assert_eq!(state.instance.player.actions, Actions::new(), "{key:?}");
+        assert_eq!(
+            state.instance.player.creature.actions,
+            Actions::new(),
+            "{key:?}"
+        );
         frame(&mut state, &pressing(key), 1.0 / 60.0);
-        assert_eq!(state.instance.player.actions, Actions::new(), "{key:?}");
+        assert_eq!(
+            state.instance.player.creature.actions,
+            Actions::new(),
+            "{key:?}"
+        );
         // It closes with the key let go: the press isn't kept.
         frame(&mut state, &pressing(Key::E), 1.0 / 60.0);
         assert!(state.open_screens.is_empty());
-        assert_eq!(state.instance.player.actions, Actions::new(), "{key:?}");
+        assert_eq!(
+            state.instance.player.creature.actions,
+            Actions::new(),
+            "{key:?}"
+        );
     }
 }
 
@@ -359,7 +373,11 @@ fn a_press_that_no_tick_has_had_is_dropped_when_a_screen_opens() {
         assert_eq!(state.instance.tick, 1);
         frame(&mut state, &Inputs::default(), 1.0 / 60.0);
         assert_eq!(state.instance.tick, 2);
-        assert_eq!(state.instance.player.actions, Actions::new(), "{key:?}");
+        assert_eq!(
+            state.instance.player.creature.actions,
+            Actions::new(),
+            "{key:?}"
+        );
         assert_eq!(state.instance.player.inventory.hotbar_selected, 0);
     }
 }
@@ -494,7 +512,7 @@ fn play_by_hand(runtime: &mut Runtime) -> String {
     }
     let last = pressing(Key::R);
     frame(state, &last, 1.0 / 60.0);
-    assert!(state.instance.player.actions.dash);
+    assert!(state.instance.player.creature.actions.dash);
     let end = state.instance.player.creature.movement.position;
     assert!((end - start).length() > 1.0);
     let player = &state.instance.player;

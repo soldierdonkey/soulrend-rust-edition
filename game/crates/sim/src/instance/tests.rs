@@ -4,7 +4,6 @@ use data::params::Params;
 use glam::Vec2;
 
 use super::*;
-use crate::player::Actions;
 
 #[test]
 fn a_new_instance_has_a_player_in_a_scene_of_100_by_50() {
@@ -47,7 +46,7 @@ fn a_new_instances_player_already_stands() {
 
     let scene = instance.environment.scene_of(&instance.player.creature);
     let creature = &mut instance.player.creature;
-    creature.update(&Actions::new(), &scene.tiles, 1.0 / 60.0, &params);
+    creature.update(&scene.tiles, 1.0 / 60.0, &params);
     assert!(creature.movement.is_grounded);
     assert!(creature.kinematics == before);
 }

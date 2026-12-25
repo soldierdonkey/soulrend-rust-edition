@@ -25,7 +25,7 @@ fn a_script_needs_only_a_version_and_ticks() {
     let instance = play("(version: 1, ticks: 5)", None);
     assert_eq!(instance.tick, 5);
     assert_eq!(instance.scene().scene_id, "first_scene");
-    assert_eq!(instance.player.actions, Actions::new());
+    assert_eq!(instance.player.creature.actions, Actions::new());
 }
 
 #[test]
@@ -41,7 +41,7 @@ fn an_input_lasts_until_the_next_and_a_press_for_one_tick() {
     let given: Vec<Actions> = (0..6)
         .map(|_| {
             playback.step(&mut instance, &Params::for_tests());
-            instance.player.actions.clone()
+            instance.player.creature.actions.clone()
         })
         .collect();
     let right = walking(Direction::Right);
@@ -71,11 +71,11 @@ fn everything_is_let_go_after_the_last_tick() {
     for ticks in [None, Some(5), Some(10)] {
         let instance = play(text, ticks);
         assert_eq!(instance.tick, 10);
-        assert_eq!(instance.player.actions, walking(Direction::Right));
+        assert_eq!(instance.player.creature.actions, walking(Direction::Right));
     }
     let instance = play(text, Some(40));
     assert_eq!(instance.tick, 40);
-    assert_eq!(instance.player.actions, Actions::new());
+    assert_eq!(instance.player.creature.actions, Actions::new());
     assert_eq!(instance.player.creature.movement.velocity.x, 0.0);
 }
 

@@ -4,6 +4,7 @@ use glam::{Vec2, vec2};
 
 use super::*;
 use crate::kinematics::{Drawn, Limb, Part};
+use crate::player::Player;
 use crate::test_scenes;
 
 const DT: f32 = 1.0 / 60.0;
@@ -22,8 +23,9 @@ fn walk(direction: Direction) -> Actions {
 
 fn run(creature: &mut Creature, map: &SceneMap, actions: &Actions, ticks: usize) {
     let params = Params::for_tests();
+    creature.actions = actions.clone();
     for _ in 0..ticks {
-        creature.update(actions, map, DT, &params);
+        creature.update(map, DT, &params);
     }
 }
 
@@ -31,7 +33,7 @@ fn run(creature: &mut Creature, map: &SceneMap, actions: &Actions, ticks: usize)
 fn standing_creature() -> (Creature, SceneMap) {
     assets::init();
     let map = test_scenes::get("wall").unwrap().map();
-    let mut creature = Creature::new(&Params::for_tests());
+    let mut creature = Player::new(&Params::for_tests()).creature;
     // Half a block above the ground.
     creature.movement.position = vec2(4.0, 8.0 - creature.movement.size.y - 0.5);
     run(&mut creature, &map, &Actions::new(), 60);
@@ -369,9 +371,9 @@ fn a_duck_takes_as_long_as_the_params_say() {
     let (mut creature, map) = standing_creature();
     let mut params = Params::for_tests();
     params.poses.blend = 2;
-    let down = actions(Direction::None, Direction::Down);
+    creature.actions = actions(Direction::None, Direction::Down);
     for expected in [(1, 2), (0, 0)] {
-        creature.update(&down, &map, DT, &params);
+        creature.update(&map, DT, &params);
         let pose = &creature.kinematics.pose;
         assert_eq!((pose.tick, pose.ticks), expected);
     }
@@ -386,20 +388,23 @@ fn a_duck_slows_the_walk_on_the_ground_and_not_in_the_air() {
     params.movement.walk_speed = 5.0;
     params.movement.duck_walk = 0.5;
     let ducking = actions(Direction::Right, Direction::Down);
-    creature.update(&ducking, &map, DT, &params);
+    creature.actions = ducking.clone();
+    creature.update(&map, DT, &params);
     assert_eq!(creature.movement.velocity.x, 2.5);
-    creature.update(&walk(Direction::Right), &map, DT, &params);
+    creature.actions = walk(Direction::Right);
+    creature.update(&map, DT, &params);
     assert_eq!(creature.movement.velocity.x, 5.0);
 
     creature.movement.position.y -= 1.0;
     creature.movement.is_grounded = false;
-    creature.update(&ducking, &map, DT, &params);
+    creature.actions = ducking;
+    creature.update(&map, DT, &params);
     assert!(!creature.movement.is_grounded);
     assert_eq!(creature.movement.velocity.x, 5.0);
     assert_eq!(duck_key(&creature), None);
     // It ducks once it lands.
     for _ in 0..60 {
-        creature.update(&ducking, &map, DT, &params);
+        creature.update(&map, DT, &params);
         assert_eq!(duck_key(&creature).is_some(), creature.movement.is_grounded);
     }
     assert!(creature.movement.is_grounded);

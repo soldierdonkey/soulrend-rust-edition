@@ -2,7 +2,7 @@
 
 ## Summary
 
-Movement turns the player's actions into velocity and position each step, and stops the body at solid tiles. It is kinematic: no forces between bodies.
+Movement turns a creature's actions into velocity and position each step, and stops the body at solid tiles. It is kinematic: no forces between bodies.
 
 ## Decisions
 
@@ -12,8 +12,8 @@ Movement turns the player's actions into velocity and position each step, and st
 ## Model
 
 - **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `kinematics_id`.
-- **`Actions`** (`sim`): what the player asks for in one [tick](main-loop.md#the-tick): `direction` and `vertical` (`Up` jumps, `Down` [ducks](kinematics.md#the-duck)), which are held, and `jump`, `dash` and `pick`, which are presses and count for one tick. `pick` is a hotbar slot, counted from 0 ([items](items.md#the-weapon-in-hand)). A [replay](debug-tools.md#replays) stores them by these names.
-- **`Creature`** (`sim`): a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), and which `world` and `scene` it is in. **`Player`** holds one.
+- **`Actions`** (`sim`): what a creature is asked for in one [tick](main-loop.md#the-tick): `direction` and `vertical` (`Up` jumps, `Down` [ducks](kinematics.md#the-duck)), which are held, and `jump`, `dash` and `pick`, which are presses and count for one tick. `pick` is a hotbar slot, counted from 0, and does something only for the player ([items](items.md#the-weapon-in-hand)). A [replay](debug-tools.md#replays) stores them by these names.
+- **`Creature`** (`sim`): what every creature has: its `name`, the `actions` it is asked for this tick, `hp` and `max_hp`, a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), and which `world` and `scene` it is in. **`Player`** holds one, with what only the player has: `Inventory`, `Attributes` and `Stats`.
 - **`Rect`** (`sim`): an axis-aligned box. Touching edges count as overlapping. A point on the left or top edge is inside; one on the right or bottom edge isn't.
 
 ## Behaviour
@@ -71,7 +71,7 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 | `movement.friction` | same | How fast a walk stops | blocks/s² |
 | `movement.skin` | same | The inset | blocks |
 | `movement.duck_walk` | same | How much of the walk speed is left in [a duck](kinematics.md#the-duck) | fraction |
-| `player.attributes`, `player.stats` | same | What a new player's `Attributes` and `Stats` hold. Nothing uses them yet | points, points/s |
+| `player.attributes`, `player.stats` | same | A new player's `max_hp` and `hp`, which are in its `Creature`, and what its `Attributes` and `Stats` hold. Nothing uses them yet | points, points/s |
 
 ## Edge cases
 
