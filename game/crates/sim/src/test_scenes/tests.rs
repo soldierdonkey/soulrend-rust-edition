@@ -144,6 +144,17 @@ fn only_the_dummy_in_duel_swings() {
     }
 }
 
+/// The swinging dummy goes a long way in a few minutes, and would walk off the map.
+#[test]
+fn duel_has_a_wall_at_each_end() {
+    assets::init();
+    for row in &get("duel").unwrap().map().tiles {
+        for end in [row.first(), row.last()] {
+            assert!(end.unwrap().tile_data.is_solid);
+        }
+    }
+}
+
 /// `corner` is about a fall, so it starts in the air.
 #[test]
 fn the_player_starts_on_the_ground_except_in_corner() {

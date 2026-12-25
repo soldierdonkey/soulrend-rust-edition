@@ -96,7 +96,7 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 
 ## Tests
 
-- `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, the player starts clear of solid tiles, on the ground except in `corner`, and a scene's dummy stands clear of them too, in view and facing the player. Only the one in `duel` swings, and what it holds has a strike.
+- `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, the player starts clear of solid tiles, on the ground except in `corner`, and a scene's dummy stands clear of them too, in view and facing the player. Only the one in `duel` swings, and what it holds has a strike. Its map has a wall at each end.
 - [movement](movement.md#tests)'s tests answer each scene's question, and [combat](combat.md#tests)'s those of `dummy`, `brink` and `duel`.
 - [headless-render](headless-render.md#tests)'s and [main-loop](main-loop.md#tests)'s cover `--test-scene`: the parsing, a headless run, and the window's first state.
 - `replay/tests.rs`: what may be left out, how long an input and a press last, a pick among them, the end of a replay, another version, another build, a different end, when a swap is made, what a recording is written as, that it reads back the same, and the message for each kind of bad file.
