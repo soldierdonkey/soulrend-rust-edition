@@ -11,7 +11,11 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 Those settled on 2026-12-25, before the work began, are rows in [decisions](../decisions.md#decisions), from Parries to Duck. Their details are in [combat](../spec/combat.md), [kinematics](../spec/kinematics.md#poses) and [items](../spec/items.md#the-weapon-in-hand). Change them there.
 
-An answer given while this todo is worked on goes in a table here first. It moves to [decisions](../decisions.md#decisions) in the commit that builds it. None is waiting now.
+An answer given while this todo is worked on goes in a table here first. It moves to [decisions](../decisions.md#decisions) in the commit that builds it.
+
+| Topic | Decision |
+| --- | --- |
+| Turning of the swinging dummy | It turns to face the player as it starts each swing. From then on its facing is locked, as in any swing ([the dummy](../spec/combat.md#the-dummy)). To build before step 11 |
 
 ## Design
 
@@ -52,13 +56,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 
 ## Open questions
 
-Q1 to Q6 were settled on 2026-12-25. Give a new question the next free number, Q8: the Q-numbers in the older [notes](#notes) are of earlier questions.
-
-**Q7. Should the swinging dummy turn to face the player?** [The spec](../spec/combat.md#the-dummy) says that a dummy never turns. That was the agent's proposal, and no row in [decisions](../decisions.md#decisions) covers it. It blocks nothing: A is built. **It is best answered before step 13,** whose scripts play in this scene, and "facing both ways" in step 14 depends on it.
-
-- **A. No.** Nothing to change, and the simplest dummy to foresee. But the player can walk behind it, where it is harmless and goes on to the left wall, and then has to start again. And in the running game the player is only ever hit, and parries, from one side.
-- **B. It turns as it starts a swing.** In the tick of its press it also asks for the player's direction, if it faces away. From then on its facing is locked, as in any swing, so walking through it during the swing still works. It costs a few lines in `Dummy::ask`, which then has to know where the player is, and "It never turns" in the spec changes for `duel`. The scene and its map can stay. **Recommended:** the fight can then go on for as long as the owner likes, and both sides can be checked in one scene.
-- **C. A second scene, the mirror of this one.** Both sides can be seen, and the rule stays as it is. But in each the dummy still goes off once the player is behind it, and there is one more scene to keep.
+None. Q1 to Q7 were settled on 2026-12-25. Give a new question the next free number, Q8: the Q-numbers in the older [notes](#notes) are of earlier questions.
 
 ## Files
 
@@ -291,3 +289,4 @@ Changed:
   - Inferred: the map is 160 long with walls at its ends, so that a dummy that never turns has room for minutes (follows from the miss's step in `docs/spec/combat.md`)
   - Inferred: it holds the player's axe (follows from "the same swing" in the spec: there is one weapon with moves)
   - Inferred: the player's `hp` doesn't come back (follows from the At 0 `hp` row in [decisions](../decisions.md#decisions))
+- 2026-12-25: whether the swinging dummy turns to face the player (Q7). Considered never, as built in step 10; as it starts a swing; and a second scene, the mirror of `duel`. The owner chose the second: the dummy never gets stuck away from the player, and being hit and parrying can be checked from both sides in one scene.

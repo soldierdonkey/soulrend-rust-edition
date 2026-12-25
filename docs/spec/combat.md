@@ -234,6 +234,8 @@ It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played 
 
 In the scene `duel` it holds an axe and starts the same swing every 120 ticks, so that being hit, and later parries, can be practised and tested. It asks for a strike in each tick whose number 120 divides. A tick's number is the `tick` of [a state dump](headless-render.md#the-state-dump) after it, so the first swing starts in tick 120. If the dummy can't act then, the strike is dropped like any press, and the next comes 120 ticks later. The 120 is a constant beside the scene. Each miss takes the dummy a step forward, so the map is long, with a wall at each end.
 
+**(planned)** ([todo](../todo/general-first-fight.md), before step 11) A dummy that swings turns to face the player as it starts each swing. From then on its [facing is locked](#moves), as in any swing. Until then, and for a dummy that doesn't swing, it never turns.
+
 ## Interfaces
 
 - **`CurrentMove`** (`Creature::current_move`): the move, its `phase` in this tick, and whether it `is_over`. It is there from its first tick until the tick after its last begins, so whatever comes after the creatures' own part of a tick still sees it in its last one. `Creature::is_in_a_move` says whether it has ticks left.
