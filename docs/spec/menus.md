@@ -28,7 +28,9 @@ Positions are of centres. A widget's `Coordinates` are measured from its window'
 
 ### Widgets
 
-`Runtime::render_screen(canvas, id, inputs)` draws the window, then the widgets in order. A button picks its skin by state: `<sprite>/normal`, `/hover` or `/pressed`. A slot has only the first two. A release of the left button over a widget is a click. The actions are collected and carried out after everything is drawn, so a tooltip is on top.
+`Runtime::render_screen(canvas, id, inputs)` draws the window, then the widgets in order. A button picks its skin by state: `<sprite>/normal`, `/hover` or `/pressed`. A slot has only the first two.
+
+**The hovered widget** is the topmost one under the mouse, so the last drawn. At most one is hovered, and only that one lights up, shows a tooltip or is clicked. Windows, backgrounds and disabled slots are never hovered, and what is under them still is: the item that the mouse holds is a disabled slot. A release of the left button over the hovered widget is a click, which does one thing. It is carried out after everything is drawn.
 
 `CloseCurrentMenu` closes [the screen that is open over play](#a-screen-over-play), and does nothing if there is none. `OpenMenu` isn't handled yet and panics; no screen uses it.
 
@@ -73,7 +75,6 @@ Any screen can be seen without the game: a headless run saves it as a picture ([
 - **An inventory slot or tooltip outside `InGame`** panics.
 - **`Center` on a widget** centres it on the canvas, not on its window. Use `Coordinates` for widgets.
 - **E in the frame of another key or a click.** E comes first. So a click in the frame in which E closes the screen does nothing. With Escape, E opens a screen that Escape closes, or closes the one that is open, and then Escape leaves the instance.
-- **A click where two widgets overlap** does both actions, in list order.
 - **A `SpriteButton` whose texture isn't there** isn't drawn, but can still be clicked. A missing window skin or background panics.
 
 ## Deferred

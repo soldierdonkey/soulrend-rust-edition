@@ -28,7 +28,7 @@ pub fn draw_widgets(
     params: &Params,
 ) {
     for (index, &Placed { rect, ref content }) in placed.iter().enumerate() {
-        let hovered = interaction.hovered.contains(&index);
+        let hovered = interaction.hovered == Some(index);
         let pressed = hovered && interaction.pressed;
         match content {
             Content::Window(sprite) => draw_3_patch_window(canvas, sprite, rect),
@@ -75,16 +75,11 @@ pub fn draw_widgets(
         }
     }
     // Over everything else.
-    for &index in &interaction.hovered {
-        if let Content::Slot {
-            binding,
-            disabled: false,
-            ..
-        } = &placed[index].content
-            && let Some(item) = item_in(inventory, binding)
-        {
-            draw_tooltip(canvas, item, mouse, params);
-        }
+    if let Some(index) = interaction.hovered
+        && let Content::Slot { binding, .. } = &placed[index].content
+        && let Some(item) = item_in(inventory, binding)
+    {
+        draw_tooltip(canvas, item, mouse, params);
     }
 }
 
