@@ -14,7 +14,11 @@ pub struct InputState {
     /// In the window's pixels, since a resize moves it on the canvas. It is the
     /// top-left corner until the mouse first moves.
     cursor: Vec2,
-    /// What the next frame gets.
+    /// Where the press that is held began, in the window's pixels.
+    pressed: Option<Vec2>,
+    /// Where the last press that was let go since the last frame began.
+    released: Option<Vec2>,
+    /// What the next frame gets. Its places are filled in then.
     inputs: Inputs,
 }
 
@@ -42,28 +46,32 @@ impl InputState {
     /// The left button. Letting go counts only if the press is still held, so
     /// one that `let_go` ended isn't a click.
     pub fn mouse_button(&mut self, down: bool) {
-        if self.inputs.mouse_down && !down {
-            self.inputs.mouse_released = true;
+        if down {
+            self.pressed = Some(self.cursor);
+        } else if let Some(began) = self.pressed.take() {
+            self.released = Some(began);
         }
-        self.inputs.mouse_down = down;
     }
 
     /// The window lost focus, and won't hear of keys let go from now on. It
     /// isn't a click.
     pub fn let_go(&mut self) {
         self.inputs.keys_down.clear();
-        self.inputs.mouse_down = false;
+        self.pressed = None;
     }
 
     /// The inputs for one frame, in a window of this size. Anything that went
     /// down and up since the last frame is in it, and in no later one.
     pub fn frame(&mut self, window: Vec2) -> Inputs {
-        // A minimised window can have no size. The mouse then stays put.
+        // A minimised window can have no size. Everything then stays put.
         if window.min_element() > 0.0 {
+            let on_canvas = |point| window_to_canvas(point, window);
             self.inputs.mouse_position = window_to_canvas(self.cursor, window);
+            self.inputs.mouse_down = self.pressed.map(on_canvas);
+            self.inputs.mouse_released = self.released.take().map(on_canvas);
         }
         let inputs = self.inputs.clone();
-        self.inputs.mouse_released = false;
+        self.inputs.mouse_released = None;
         self.inputs.keys_pressed.clear();
         inputs
     }

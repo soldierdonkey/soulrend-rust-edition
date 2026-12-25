@@ -17,7 +17,7 @@ Data-driven screens, their widgets and actions, and the instance screens. Behavi
 
 ## How it works
 
-A frame of a screen starts with two steps that need no graphics device. `layout` flattens the screen's data into a list of `Placed`, in drawing order, each with its final `Rect`. `interact` finds the hovered widget in that list, and the actions. `draw_widgets` draws the list, with the inventory passed in for the slots, and the tooltip last. `Runtime::process_ui_action` carries out the actions, and needs no `Canvas`.
+A frame of a screen starts with two steps that need no graphics device. `layout` flattens the screen's data into a list of `Placed`, in drawing order, each with its final `Rect`. `interact` finds the hovered widget in that list, and the actions. Where a press began is in `Inputs`, so a screen has nothing to remember between frames. `draw_widgets` draws the list, with the inventory passed in for the slots, and the tooltip last. `Runtime::process_ui_action` carries out the actions, and needs no `Canvas`.
 
 `render_screen`, which does all four, is on `Runtime` because an action may change the game state.
 
@@ -40,7 +40,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 With no graphics device, `in_game/tests.rs` tests that E toggles once for each press, that each key for the player is ignored from the first tick of E's frame, that a waiting press is dropped, that a held key counts again, that the player falls and stops, that a script ends the same with E pressed in it, and that a recording made with the inventory open, slot swaps included, plays back to the same digest. `runtime/tests.rs` tests `Runtime::escape`.
 
-With no graphics device, `layout/tests.rs` tests where windows, groups and widgets go and in what order, and `interact/tests.rs` what is hovered and clicked: overlapping widgets, the held item and a widget in a group included.
+With no graphics device, `layout/tests.rs` tests where windows, groups and widgets go and in what order, and `interact/tests.rs` what is hovered and clicked: overlapping widgets, the held item, a widget in a group, and presses that are dragged included.
 
 `ui/tests.rs` tests which screens work only in play. [headless-render](headless-render.md#tests)'s tests draw both of today's screens through the program, with the mouse on a slot and on a button, and click on them.
 
@@ -48,6 +48,7 @@ To look at a screen without the game, save it with `--screen` ([headless-render]
 
 ## Changes
 
+- 2026-12-25: a click needs its press on the same widget, where letting go on one was enough, and a button that a press is dragged onto doesn't look pressed. The same pictures and printed actions are the same to the byte: `--click` and `--press` don't move the mouse.
 - 2026-12-25: only the topmost widget is hovered and clicked, where overlapping ones all were. No screen has widgets that overlap but the held item, so the same pictures and printed actions are the same to the byte.
 - 2026-12-25: drawing is apart from carrying out actions, and widgets no longer read `Runtime`. The same pictures and printed actions are the same to the byte.
 - 2026-12-25: layout and interaction are steps of their own, before drawing. Behaviour is unchanged: 80 pictures of the menus, the inventory and play, and what the clicks print, are the same to the byte.

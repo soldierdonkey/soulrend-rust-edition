@@ -30,7 +30,9 @@ Positions are of centres. A widget's `Coordinates` are measured from its window'
 
 `Runtime::render_screen(canvas, id, inputs)` draws the window, then the widgets in order. A button picks its skin by state: `<sprite>/normal`, `/hover` or `/pressed`. A slot has only the first two.
 
-**The hovered widget** is the topmost one under the mouse, so the last drawn. At most one is hovered, and only that one lights up, shows a tooltip or is clicked. Windows, backgrounds and disabled slots are never hovered, and what is under them still is: the item that the mouse holds is a disabled slot. A release of the left button over the hovered widget is a click, which does one thing. It is carried out after everything is drawn.
+**The hovered widget** is the topmost one under the mouse, so the last drawn. At most one is hovered, and only that one lights up, shows a tooltip or is clicked. Windows, backgrounds and disabled slots are never hovered, and what is under them still is: the item that the mouse holds is a disabled slot.
+
+**A click** is a press and a release of the left button on the same widget, and does one thing. It is carried out after everything is drawn. A press that began elsewhere does nothing when it is dragged onto a widget and let go, and doesn't make it look pressed. Dragged off a widget and back, a press is on it again: it looks pressed, and letting go is a click. A press and a release within one frame are a click too.
 
 `CloseCurrentMenu` closes [the screen that is open over play](#a-screen-over-play), and does nothing if there is none. `OpenMenu` isn't handled yet and panics; no screen uses it.
 

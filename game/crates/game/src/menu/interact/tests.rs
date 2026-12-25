@@ -41,7 +41,7 @@ fn hover(mouse_position: Vec2) -> Inputs {
 
 fn click(mouse_position: Vec2) -> Inputs {
     Inputs {
-        mouse_released: true,
+        mouse_released: Some(mouse_position),
         ..hover(mouse_position)
     }
 }
@@ -139,4 +139,38 @@ fn a_widget_in_a_group_is_above_what_comes_before_the_group() {
     };
     assert_eq!(clicked(0), [UiAction::CloseCurrentMenu]);
     assert_eq!(clicked(500), [UiAction::OpenMenu("a:b".to_string())]);
+}
+
+/// Two buttons side by side, and nothing at 250.
+#[test]
+fn a_click_is_a_press_and_a_release_on_one_widget() {
+    let other = UiAction::OpenMenu("a:b".to_string());
+    let placed = [at(0.0, 0.0, button(&PLAY)), at(100.0, 0.0, button(&other))];
+    // (where the press began, where the mouse is now, whether that counts)
+    let cases = [
+        (50.0, 50.0, true),
+        // Elsewhere on it, or dragged off it and back: only the ends count.
+        (10.0, 90.0, true),
+        (50.0, 150.0, false),
+        (50.0, 250.0, false),
+        (250.0, 50.0, false),
+        (250.0, 250.0, false),
+    ];
+    for (began, now, counts) in cases {
+        let (began, now) = (Some(vec2(began, 50.0)), vec2(now, 50.0));
+        let held = Inputs {
+            mouse_down: began,
+            ..hover(now)
+        };
+        let let_go = Inputs {
+            mouse_released: began,
+            ..hover(now)
+        };
+        let held = interact(&placed, &held, None);
+        assert_eq!((held.pressed, held.actions), (counts, vec![]), "{began:?}");
+        let let_go = interact(&placed, &let_go, None);
+        assert!(!let_go.pressed);
+        assert_eq!(!let_go.actions.is_empty(), counts, "{began:?}");
+        assert_eq!(held.hovered, let_go.hovered);
+    }
 }

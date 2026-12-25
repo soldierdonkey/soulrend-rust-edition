@@ -37,10 +37,10 @@ fn a_tap_between_two_frames_counts_once() {
     state.mouse_button(false);
     let first = state.frame(WINDOW);
     assert!(!first.is_down(Key::Space) && first.is_pressed(Key::Space));
-    assert!(!first.mouse_down && first.mouse_released);
+    assert!(first.mouse_down.is_none() && first.mouse_released.is_some());
 
     let second = state.frame(WINDOW);
-    assert!(!second.is_pressed(Key::Space) && !second.mouse_released);
+    assert!(!second.is_pressed(Key::Space) && second.mouse_released.is_none());
 }
 
 #[test]
@@ -51,12 +51,12 @@ fn losing_focus_lets_go_of_everything_and_is_not_a_click() {
     state.frame(WINDOW);
     state.let_go();
     let inputs = state.frame(WINDOW);
-    assert!(inputs.keys_down.is_empty() && !inputs.mouse_down);
-    assert!(!inputs.mouse_released);
+    assert!(inputs.keys_down.is_empty() && inputs.mouse_down.is_none());
+    assert!(inputs.mouse_released.is_none());
 
     // The button is let go over the window after all.
     state.mouse_button(false);
-    assert!(!state.frame(WINDOW).mouse_released);
+    assert!(state.frame(WINDOW).mouse_released.is_none());
 }
 
 #[test]
@@ -96,4 +96,41 @@ fn a_resize_moves_a_still_mouse_on_the_canvas() {
     assert_eq!(half, vec2(800.0, 420.0));
     // Minimised: there is nowhere for the mouse to be.
     assert_eq!(state.frame(Vec2::ZERO).mouse_position, half);
+}
+
+#[test]
+fn a_press_stays_where_it_began() {
+    let (began, end) = (vec2(400.0, 210.0), vec2(900.0, 500.0));
+    let mut state = InputState::default();
+    state.mouse_moved(began);
+    state.mouse_button(true);
+    state.mouse_moved(end);
+    for _ in 0..2 {
+        let held = state.frame(WINDOW);
+        assert_eq!((held.mouse_position, held.mouse_down), (end, Some(began)));
+        assert_eq!(held.mouse_released, None);
+    }
+    // In canvas pixels, whatever the window's size is by now.
+    assert_eq!(state.frame(WINDOW / 2.0).mouse_down, Some(began * 2.0));
+    state.mouse_button(false);
+    let let_go = state.frame(WINDOW);
+    assert_eq!(
+        (let_go.mouse_down, let_go.mouse_released),
+        (None, Some(began))
+    );
+}
+
+/// So neither of two quick clicks on two widgets is taken for the other.
+#[test]
+fn a_new_press_in_the_frame_of_a_release_keeps_both_places() {
+    let (first, second) = (vec2(400.0, 210.0), vec2(900.0, 500.0));
+    let mut state = InputState::default();
+    state.mouse_moved(first);
+    state.mouse_button(true);
+    state.mouse_button(false);
+    state.mouse_moved(second);
+    state.mouse_button(true);
+    let inputs = state.frame(WINDOW);
+    assert_eq!(inputs.mouse_released, Some(first));
+    assert_eq!(inputs.mouse_down, Some(second));
 }

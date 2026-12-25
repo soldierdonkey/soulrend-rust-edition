@@ -65,7 +65,7 @@ fn pressing(key: Key) -> Inputs {
 fn click(mouse_position: Vec2) -> Inputs {
     Inputs {
         mouse_position,
-        mouse_released: true,
+        mouse_released: Some(mouse_position),
         ..Default::default()
     }
 }
@@ -215,10 +215,10 @@ fn each_prompt_and_tooltip_size_changes_a_picture() {
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_play_button_follows_the_mouse_and_opens_the_manager() {
     let mut game = Runtime::new(Params::for_tests());
-    let mut picture = |mouse_position, mouse_down| {
+    let mut picture = |mouse_position, mouse_down: bool| {
         let inputs = Inputs {
             mouse_position,
-            mouse_down,
+            mouse_down: mouse_down.then_some(mouse_position),
             ..Default::default()
         };
         frame(&mut game, &inputs)
@@ -661,7 +661,7 @@ fn escape_closes_the_inventory_before_it_leaves() {
             open_inventory(&mut game);
             let inputs = Inputs {
                 mouse_position: mouse,
-                mouse_released: clicked,
+                mouse_released: clicked.then_some(mouse),
                 ..pressing(Key::Escape)
             };
             frame(&mut game, &inputs);

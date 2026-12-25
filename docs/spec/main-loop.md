@@ -16,7 +16,7 @@ The main loop reads input, updates and draws the current game state on the canva
 - **`GameState`** (`game`): `MainMenu`, `InstanceManager`, `InstanceCreator` or `InGame(InGameState)`.
 - **`InGameState`** (`game`): `instance: Instance`, the simulation's whole state ([world](world.md#model)); `actions: Actions`, what the next tick is given; `clock: TickClock`; and two that are only for drawing: `previous: Creature`, the player's creature one tick ago, and `camera`, a point to look at in place of the player, which only a headless run sets. `open_screen` is the key of the [screen open over play](menus.md#a-screen-over-play), or none. `tape: Tape` says whether the ticks are given the keyboard's `Actions` or a [script](debug-tools.md#replays)'s, and whether they are recorded.
 - **`TickClock`** (`game`): the time since the last tick, from which each frame's ticks are counted.
-- **`Inputs`** (`game`): one frame's keyboard and mouse. `mouse_position` is in canvas pixels, `mouse_down` is the left button held and `mouse_released` the left button let go since the last frame. `keys_down` and `keys_pressed` are the `Key`s held and just pressed.
+- **`Inputs`** (`game`): one frame's keyboard and mouse. `mouse_position` is in canvas pixels, `mouse_down` is set while the left button is held, and `mouse_released` if it was let go since the last frame. Each is where that press began, in canvas pixels. `keys_down` and `keys_pressed` are the `Key`s held and just pressed.
 - **`Key`** (`game`): a key the game uses, named by its place on a US keyboard.
 - **`InputState`** (`game`): the keyboard and mouse between frames, from which each frame's `Inputs` is made.
 

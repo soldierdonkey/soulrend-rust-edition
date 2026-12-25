@@ -135,10 +135,12 @@ keys! {
 pub struct Inputs {
     /// In canvas pixels. Over a black bar it is outside the canvas.
     pub mouse_position: Vec2,
-    /// The left button is held.
-    pub mouse_down: bool,
-    /// The left button was let go since the last frame.
-    pub mouse_released: bool,
+    /// The left button is held, and this is where its press began, in canvas
+    /// pixels.
+    pub mouse_down: Option<Vec2>,
+    /// The left button was let go since the last frame, and this is where that
+    /// press began. It can be down again by now, somewhere else.
+    pub mouse_released: Option<Vec2>,
     pub keys_down: HashSet<Key>,
     /// Went down since the last frame. Holding a key doesn't repeat it.
     pub keys_pressed: HashSet<Key>,

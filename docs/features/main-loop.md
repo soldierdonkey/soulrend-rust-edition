@@ -59,6 +59,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-25: `Inputs::mouse_down` and `mouse_released` hold where the press began, for the [menus](menus.md).
 - 2026-12-24: added `Key::E` and `Runtime::escape`. `read_inputs` ignores the keys for the player while a screen is open ([menus](menus.md)).
 - 2026-12-24: the fixed tick (`main-loop-fixed-tick`) is finished. The owner checked it in the running game: walking, jumping, taps on W, losing focus and minimising.
 - 2026-12-24: `main` reads the params before anything runs, and `Runtime::params` holds them ([data](data.md)). A params file that can't be read is a message and exit code 1. The window wasn't opened to check.

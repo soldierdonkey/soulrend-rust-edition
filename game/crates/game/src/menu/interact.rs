@@ -16,7 +16,8 @@ use crate::runtime::Inputs;
 pub struct Interaction {
     /// Where the widget under the mouse is in the layout.
     pub hovered: Option<usize>,
-    /// The left button is held, so what is hovered looks pressed.
+    /// The left button is held, from a press on the hovered widget, so it looks
+    /// pressed.
     pub pressed: bool,
     pub actions: Vec<UiAction>,
 }
@@ -24,6 +25,10 @@ pub struct Interaction {
 /// `inventory` is what the slots show, if there is one.
 pub fn interact(placed: &[Placed], inputs: &Inputs, inventory: Option<&Inventory>) -> Interaction {
     let hovered = topmost(placed, inputs.mouse_position);
+    // Dragged off a widget and back, it is still a press on that widget.
+    let began_here = |press: Option<Vec2>| {
+        press.is_some_and(|began| hovered.is_some() && topmost(placed, began) == hovered)
+    };
     let mut actions = Vec::new();
     if let Some(index) = hovered {
         let content = &placed[index].content;
@@ -32,13 +37,13 @@ pub fn interact(placed: &[Placed], inputs: &Inputs, inventory: Option<&Inventory
         {
             actions.push(UiAction::Tooltip((*binding).clone()));
         }
-        if inputs.mouse_released {
+        if began_here(inputs.mouse_released) {
             actions.extend(click(content));
         }
     }
     Interaction {
         hovered,
-        pressed: hovered.is_some() && inputs.mouse_down,
+        pressed: began_here(inputs.mouse_down),
         actions,
     }
 }
