@@ -35,6 +35,7 @@ fn add_dummy(instance: &mut Instance, start: Vec2) -> &mut Creature {
         start,
         facing: Facing::Left,
         weapon: None,
+        swings_every: None,
     };
     instance
         .dummies

@@ -16,13 +16,16 @@ pub struct DummyStart {
     pub facing: Facing,
     /// The key of the item in its hand.
     pub weapon: Option<&'static str>,
+    /// It asks for a strike in each tick whose number this divides. `None` never does.
+    pub swings_every: Option<u64>,
 }
 
 /// A second creature, with no mind (docs/spec/combat.md#the-dummy). Its
-/// `Actions` ask for nothing, so it never turns.
+/// `Actions` ask for nothing but a strike now and then, so it never turns.
 #[derive(Debug, Clone, PartialEq)]
 pub struct Dummy {
     pub creature: Creature,
+    pub swings_every: Option<u64>,
 }
 
 impl Dummy {
@@ -33,7 +36,18 @@ impl Dummy {
         let weapon = start.weapon;
         creature.hold(weapon.map(|key| HeldWeapon::OneHand(key.to_string())));
         creature.stand();
-        Self { creature }
+        Self {
+            creature,
+            swings_every: start.swings_every,
+        }
+    }
+
+    /// The start of a tick: asks for a strike in each tick that `swings_every` divides, and
+    /// takes it back in every other. `tick` is what `Instance::tick` will be after it.
+    pub(crate) fn ask(&mut self, tick: u64) {
+        if let Some(every) = self.swings_every {
+            self.creature.actions.strike = tick.is_multiple_of(every);
+        }
     }
 
     /// The end of a tick: full `hp` for one that has none and has got up. In the tick in

@@ -29,6 +29,9 @@ pub fn step(instance: &mut Instance, actions: &Actions, params: &Params) {
     } = instance;
     player.creature.actions = actions.clone();
     player.take_in_hand();
+    for dummy in dummies.iter_mut() {
+        dummy.ask(*tick + 1);
+    }
     let dummies = dummies.iter_mut().map(|dummy| &mut dummy.creature);
     for creature in iter::once(&mut player.creature).chain(dummies) {
         let scene = environment.scene_of(creature);

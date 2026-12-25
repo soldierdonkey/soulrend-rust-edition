@@ -46,7 +46,7 @@ In `sim`:
 | | **(planned)** The points of its body in a [fall](#falls) |
 | The player only (`Player`) | The inventory and the picked slot |
 | | That `hp` stops at 1 |
-| The dummy only (`Dummy`) | That it gets up with full `hp`. **(planned)** The rule that makes its `Actions` |
+| The dummy only (`Dummy`) | That it gets up with full `hp`, and how often it asks for a strike (`swings_every`) |
 
 An `Instance` holds its creatures in a fixed order, the player first: `player`, then `dummies`. `Instance::creatures` gives them all, and a place in that order stands for one creature. All of this is plain data in them, so `Instance`'s comparison, [the digest](headless-render.md#the-digest) and [replays](debug-tools.md#replays) cover it.
 

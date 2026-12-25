@@ -69,6 +69,7 @@ fn the_creatures_are_the_player_and_then_the_dummies_in_order() {
             start: vec2(x, 9.0),
             facing: Facing::Left,
             weapon: None,
+            swings_every: None,
         };
         instance.dummies.push(Dummy::new(&start, &params));
     }

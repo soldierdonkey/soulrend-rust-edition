@@ -139,6 +139,7 @@ pub static TEST_SCENES: [TestScene; 9] = [
             start: vec2(10.0, 6.0),
             facing: Facing::Left,
             weapon: None,
+            swings_every: None,
         }),
         rows: &LEVEL_GROUND,
     },
@@ -151,6 +152,7 @@ pub static TEST_SCENES: [TestScene; 9] = [
             start: vec2(9.0, 6.0),
             facing: Facing::Left,
             weapon: None,
+            swings_every: None,
         }),
         // The pit is two blocks deep, so that a jump gets out of it.
         rows: &[

@@ -160,6 +160,7 @@ fn with_a_dummy(start: Vec2, params: &Params) -> Instance {
         start,
         facing: Facing::Left,
         weapon: None,
+        swings_every: None,
     };
     instance.dummies.push(Dummy::new(&start, params));
     instance
@@ -210,7 +211,7 @@ fn the_player_and_a_dummy_pass_through_each_other() {
     assert_eq!(standing.creature.movement.position, vec2(10.0, 6.0));
 }
 
-/// By its own `actions`, as the swinging dummy will.
+/// By its own `actions`, as the swinging dummy does.
 #[test]
 fn an_armed_dummy_strikes_and_the_player_doesnt() {
     assets::init();
@@ -227,6 +228,30 @@ fn an_armed_dummy_strikes_and_the_player_doesnt() {
         assert_eq!(current.map(|current| current.tick), Some(tick));
         assert_eq!(instance.player.creature.current_move, None);
     }
+}
+
+/// It lies when its number comes round, and gets up well before the next time.
+#[test]
+fn a_swing_that_the_dummy_cant_start_is_dropped() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = with_a_dummy(vec2(12.0, 6.0), &params);
+    instance.tick = 118;
+    let dummy = &mut instance.dummies[0];
+    dummy.swings_every = Some(120);
+    let creature = &mut dummy.creature;
+    creature.hold(Some(HeldWeapon::OneHand("test:iron_axe".to_string())));
+    creature.balance.state = BalanceState::Falling { left: 30 };
+    while instance.tick < 239 {
+        step(&mut instance, &Actions::new(), &params);
+        let dummy = &instance.dummies[0].creature;
+        assert_eq!(dummy.actions.strike, instance.tick == 120);
+        assert_eq!(dummy.current_move, None, "{}", instance.tick);
+    }
+    assert!(instance.dummies[0].creature.can_act());
+    step(&mut instance, &Actions::new(), &params);
+    let current = instance.dummies[0].creature.current_move.as_ref();
+    assert_eq!(current.map(|current| current.tick), Some(1));
 }
 
 /// The dummy's scene has its ground 5 blocks further down than the player's.

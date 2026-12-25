@@ -441,6 +441,7 @@ fn dummy_at(x: f32) -> Dummy {
         start: vec2(x, 6.0),
         facing: Facing::Left,
         weapon: Some("test:iron_axe"),
+        swings_every: None,
     };
     Dummy::new(&start, &Params::for_tests())
 }

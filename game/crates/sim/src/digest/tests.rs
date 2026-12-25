@@ -22,6 +22,7 @@ fn new_instance() -> Instance {
         start: vec2(7.0, 9.0),
         facing: Facing::Left,
         weapon: None,
+        swings_every: None,
     };
     instance.dummies.push(Dummy::new(&start, &params));
     instance
@@ -63,7 +64,7 @@ fn equal_runs_have_equal_digests() {
 #[test]
 fn any_change_to_the_state_changes_the_digest() {
     type Change = fn(&mut Instance);
-    let changes: [(&str, Change); 21] = [
+    let changes: [(&str, Change); 22] = [
         ("position", |i| {
             let x = &mut i.player.creature.movement.position.x;
             *x = x.next_up();
@@ -129,6 +130,7 @@ fn any_change_to_the_state_changes_the_digest() {
             *x = x.next_up();
         }),
         ("a dummy's hp", |i| i.dummies[0].creature.hp -= 1.0),
+        ("a dummy's swings", |i| i.dummies[0].swings_every = Some(7)),
         ("no dummy", |i| i.dummies.clear()),
         ("a tile", |i| {
             let tile = &mut i.environment.worlds[0].scenes[0].tiles.tiles[0][0];

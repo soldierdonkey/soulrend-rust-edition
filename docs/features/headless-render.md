@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-25: the digests of runs with a dummy are new, since `Dummy` has a new field ([combat](combat.md#changes)). Those in the examples have none, and are the same.
 - 2026-12-25: the test of a swing by a script allows for a [miss](combat.md#changes), which pushes the player and can end the swing.
 - 2026-12-25: `--test-scene` takes `brink` too ([debug-tools](debug-tools.md#changes)).
 - 2026-12-25: a dump says how a creature is pushed and which state of [balance](combat.md#changes) it is in. A line in which nobody is pushed or off balance is the same as before, and so are the digests.

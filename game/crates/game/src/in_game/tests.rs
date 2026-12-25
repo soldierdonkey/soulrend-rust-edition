@@ -33,6 +33,7 @@ fn new_game_with_a_dummy() -> InGameState {
         start: vec2(8.0, 2.0),
         facing: Facing::Left,
         weapon: None,
+        swings_every: None,
     };
     instance.dummies.push(Dummy::new(&start, &params));
     InGameState::new(instance)
