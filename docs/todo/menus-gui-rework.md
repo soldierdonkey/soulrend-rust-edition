@@ -4,7 +4,7 @@ Rework how screens are laid out, clicked and drawn. `iter_widgets` in `game/crat
 
 - **Feature:** `menus` ([doc](../features/menus.md))
 - **Added:** 2026-12-24
-- **Progress:** 5/13 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 6/13 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** a screen goes through layout, interaction, drawing and actions as separate steps, the first two tested with no graphics device; a click does at most one thing; and every menu is a screen in a data file.
 
 ## Decisions
@@ -56,7 +56,7 @@ Each is its own commit, with its docs.
 - [x] Split drawing from applying, and pass the inventory in, so that widgets don't read `Runtime`. The same comparison.
 - [x] Only the topmost widget is hovered and clicked. Test overlaps, the held item, and a widget in a group.
 - [x] A click needs its press on the same widget. Test a drag onto a button, a drag off it, a drag off and back, and a press and release in one frame. A button dragged onto doesn't look pressed.
-- [ ] Remove `UiAction::Tooltip`: the tooltip is drawn from the hovered slot. `--click` no longer prints it, so change `game/crates/game/tests/headless.rs` and [the click](../spec/headless-render.md#a-click) with it.
+- [x] Remove `UiAction::Tooltip`: the tooltip is drawn from the hovered slot. `--click` no longer prints it, so change `game/crates/game/tests/headless.rs` and [the click](../spec/headless-render.md#a-click) with it.
 - [ ] Improve the data format. Convert the inventory to RON, add `SlotGrid` and use it for the armour and the hotbar, and make `Center` on a widget centre it on its parent. The inventory's pictures are the same to the byte.
 - [ ] Write the instance manager and creator as screen files, with a text label widget, `keys` and `StartInstance`. Nothing opens them yet but `--screen`, whose pictures are the same to the byte as those of the states. `data` can't use winit, so it gets the names of the keys, and `Key::from_code` stays in `game`. `--check assets` finds Escape or E in a list.
 - [ ] Make menus a stack: `GameState::Menu`, a stack over play, `OpenMenu` and `CloseCurrentMenu` on both, and `keys` carried out. Remove the three old states, `EnterInstanceManager`, and what only they use of `prompts`: `x` and `line_height`. The play button uses `OpenMenu`, so what its `--click` prints changes, with the tests in `game/crates/game/tests/headless.rs`. Test going back, in play and outside it, and that a screen that needs an instance gives a clear error outside play.

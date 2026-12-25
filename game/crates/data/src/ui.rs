@@ -99,12 +99,11 @@ pub enum UiAction {
     EnterInstanceManager,
     SwitchItemWithMouse(SlotBinding),
     OpenMenu(String),
-    Tooltip(SlotBinding),
 }
 impl UiAction {
     fn needs_instance(&self) -> bool {
         match self {
-            Self::SwitchItemWithMouse(_) | Self::Tooltip(_) => true,
+            Self::SwitchItemWithMouse(_) => true,
             Self::CloseCurrentMenu | Self::EnterInstanceManager | Self::OpenMenu(_) => false,
         }
     }

@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-25: what `--click` prints has no `Tooltip` any more, only what the click did ([menus](menus.md)).
 - 2026-12-24: `--out` (`headless-render-frame`) is finished. The owner compared a picture of a new instance with the running game.
 - 2026-12-24: added `--data DIR` ([data](data.md)). The end-to-end tests run with the test values.
 - 2026-12-23: added `--seconds` and `--no-vsync`, for the window only ([debug-tools](debug-tools.md#the-frame-log)). `whole_number` checks its lowest number itself.

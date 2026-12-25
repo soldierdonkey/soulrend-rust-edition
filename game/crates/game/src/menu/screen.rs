@@ -30,7 +30,7 @@ impl Runtime {
             _ => None,
         };
         let placed = layout(screen, inputs.mouse_position);
-        let interaction = interact(&placed, inputs, inventory);
+        let interaction = interact(&placed, inputs);
         draw_widgets(
             canvas,
             &placed,
@@ -39,9 +39,9 @@ impl Runtime {
             inputs.mouse_position,
             &self.params,
         );
-        let click_action = interaction.actions;
-        self.process_ui_action(&click_action);
-        click_action
+        let actions = Vec::from_iter(interaction.action);
+        self.process_ui_action(&actions);
+        actions
     }
     /// The last step of a screen's frame.
     pub fn process_ui_action(&mut self, input: &[UiAction]) {
@@ -59,8 +59,6 @@ impl Runtime {
                     data::global_panic!(gamestate action)
                 }
             }
-            // It is drawn with its slot.
-            UiAction::Tooltip(_) => {}
             UiAction::CloseCurrentMenu => {
                 if let InGame(in_game_state) = &mut self.current_state {
                     in_game_state.open_screen = None;

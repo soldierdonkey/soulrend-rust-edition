@@ -6,7 +6,6 @@ mod tests;
 
 use data::ui::UiAction;
 use glam::Vec2;
-use sim::player::Inventory;
 
 use crate::menu::layout::{Content, Placed};
 use crate::runtime::Inputs;
@@ -19,32 +18,20 @@ pub struct Interaction {
     /// The left button is held, from a press on the hovered widget, so it looks
     /// pressed.
     pub pressed: bool,
-    pub actions: Vec<UiAction>,
+    pub action: Option<UiAction>,
 }
 
-/// `inventory` is what the slots show, if there is one.
-pub fn interact(placed: &[Placed], inputs: &Inputs, inventory: Option<&Inventory>) -> Interaction {
+pub fn interact(placed: &[Placed], inputs: &Inputs) -> Interaction {
     let hovered = topmost(placed, inputs.mouse_position);
     // Dragged off a widget and back, it is still a press on that widget.
     let began_here = |press: Option<Vec2>| {
         press.is_some_and(|began| hovered.is_some() && topmost(placed, began) == hovered)
     };
-    let mut actions = Vec::new();
-    if let Some(index) = hovered {
-        let content = &placed[index].content;
-        if let Content::Slot { binding, .. } = content
-            && inventory.is_some_and(|inventory| inventory.read_slot(binding).is_some())
-        {
-            actions.push(UiAction::Tooltip((*binding).clone()));
-        }
-        if began_here(inputs.mouse_released) {
-            actions.extend(click(content));
-        }
-    }
+    let clicked = hovered.filter(|_| began_here(inputs.mouse_released));
     Interaction {
         hovered,
         pressed: began_here(inputs.mouse_down),
-        actions,
+        action: clicked.and_then(|index| click(&placed[index].content)),
     }
 }
 

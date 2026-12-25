@@ -1,6 +1,5 @@
 use data::ui::SlotBinding;
 use glam::{Vec2, vec2};
-use sim::item::Item;
 use sim::rect::Rect;
 
 use super::*;
@@ -52,35 +51,24 @@ fn only_what_is_under_the_mouse_is_hovered_and_clicked() {
         at(0.0, 0.0, button(&PLAY)),
         at(200.0, 0.0, slot(&HOTBAR, false)),
     ];
-    let find = |inputs: &Inputs| interact(&placed, inputs, None);
+    let find = |inputs: &Inputs| interact(&placed, inputs);
     assert_eq!(find(&hover(vec2(150.0, 50.0))), Interaction::default());
     assert_eq!(find(&click(vec2(150.0, 50.0))), Interaction::default());
 
     let hovered = find(&hover(vec2(50.0, 50.0)));
-    assert_eq!((hovered.hovered, hovered.actions), (Some(0), vec![]));
-    assert_eq!(find(&click(vec2(50.0, 50.0))).actions, [PLAY]);
+    assert_eq!((hovered.hovered, hovered.action), (Some(0), None));
+    assert_eq!(find(&click(vec2(50.0, 50.0))).action, Some(PLAY));
     let swap = UiAction::SwitchItemWithMouse(HOTBAR);
-    assert_eq!(find(&click(vec2(250.0, 50.0))).actions, [swap]);
+    assert_eq!(find(&click(vec2(250.0, 50.0))).action, Some(swap));
 }
 
 #[test]
 fn what_is_behind_a_screen_takes_no_click() {
     for content in [Content::Window("a:w"), Content::Background("a:b")] {
         let placed = [at(0.0, 0.0, content)];
-        let found = interact(&placed, &click(vec2(50.0, 50.0)), None);
+        let found = interact(&placed, &click(vec2(50.0, 50.0)));
         assert_eq!(found, Interaction::default());
     }
-}
-
-#[test]
-fn a_slot_has_a_tooltip_only_with_an_item_in_it() {
-    let mut inventory = Inventory::new();
-    let placed = [at(0.0, 0.0, slot(&HOTBAR, false))];
-    let mouse = hover(vec2(50.0, 50.0));
-    assert_eq!(interact(&placed, &mouse, Some(&inventory)).actions, []);
-    inventory.set_slot(&HOTBAR, Some(Item::new("test:iron_axe".to_string())));
-    let actions = interact(&placed, &mouse, Some(&inventory)).actions;
-    assert_eq!(actions, [UiAction::Tooltip(HOTBAR)]);
 }
 
 /// Where two widgets overlap, only the one on top is hovered and clicked.
@@ -89,9 +77,9 @@ fn the_topmost_widget_takes_the_click() {
     let (below, above) = (UiAction::OpenMenu("a:b".to_string()), PLAY);
     let placed = [at(0.0, 0.0, button(&below)), at(50.0, 0.0, button(&above))];
     for (x, index, action) in [(25.0, 0, &below), (75.0, 1, &above), (125.0, 1, &above)] {
-        let found = interact(&placed, &click(vec2(x, 50.0)), None);
+        let found = interact(&placed, &click(vec2(x, 50.0)));
         assert_eq!(found.hovered, Some(index), "{x}");
-        assert_eq!(found.actions, std::slice::from_ref(action), "{x}");
+        assert_eq!(found.action.as_ref(), Some(action), "{x}");
     }
 }
 
@@ -103,13 +91,11 @@ fn a_disabled_slot_is_not_in_the_way() {
         at(0.0, 0.0, slot(&HOTBAR, false)),
         at(0.0, 0.0, slot(&held, true)),
     ];
-    let mut inventory = Inventory::new();
-    inventory.set_slot(&held, Some(Item::new("test:iron_axe".to_string())));
-    let found = interact(&placed, &click(vec2(50.0, 50.0)), Some(&inventory));
+    let found = interact(&placed, &click(vec2(50.0, 50.0)));
     assert_eq!(found.hovered, Some(0));
-    assert_eq!(found.actions, [UiAction::SwitchItemWithMouse(HOTBAR)]);
+    assert_eq!(found.action, Some(UiAction::SwitchItemWithMouse(HOTBAR)));
     // Alone, it is nothing to click.
-    let found = interact(&placed[1..], &click(vec2(50.0, 50.0)), Some(&inventory));
+    let found = interact(&placed[1..], &click(vec2(50.0, 50.0)));
     assert_eq!(found, Interaction::default());
 }
 
@@ -135,10 +121,10 @@ fn a_widget_in_a_group_is_above_what_comes_before_the_group() {
         let text = format!("(window: None, widgets: (list: [{below}, {}]))", group(x));
         let screen = ron::from_str(&text).unwrap();
         let middle = vec2(960.0, 540.0);
-        interact(&layout(&screen, middle), &click(middle), None).actions
+        interact(&layout(&screen, middle), &click(middle)).action
     };
-    assert_eq!(clicked(0), [UiAction::CloseCurrentMenu]);
-    assert_eq!(clicked(500), [UiAction::OpenMenu("a:b".to_string())]);
+    assert_eq!(clicked(0), Some(UiAction::CloseCurrentMenu));
+    assert_eq!(clicked(500), Some(UiAction::OpenMenu("a:b".to_string())));
 }
 
 /// Two buttons side by side, and nothing at 250.
@@ -166,11 +152,11 @@ fn a_click_is_a_press_and_a_release_on_one_widget() {
             mouse_released: began,
             ..hover(now)
         };
-        let held = interact(&placed, &held, None);
-        assert_eq!((held.pressed, held.actions), (counts, vec![]), "{began:?}");
-        let let_go = interact(&placed, &let_go, None);
+        let held = interact(&placed, &held);
+        assert_eq!((held.pressed, held.action), (counts, None), "{began:?}");
+        let let_go = interact(&placed, &let_go);
         assert!(!let_go.pressed);
-        assert_eq!(!let_go.actions.is_empty(), counts, "{began:?}");
+        assert_eq!(let_go.action.is_some(), counts, "{began:?}");
         assert_eq!(held.hovered, let_go.hovered);
     }
 }

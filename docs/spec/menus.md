@@ -18,7 +18,7 @@ All in `data`:
 - **`WindowType`**: `Ui` (a three-patch window with a place and a size), `Background` (a full-canvas sprite) or `None`.
 - **`WidgetElement`**: `position`, `size` and a `WidgetKind`: `TextButton`, `SpriteButton`, `InventorySlot` or `Group`.
 - **`Centering`**: `Center`, `Coordinates(x, y)` or `Mouse`.
-- **`UiAction`**: `CloseCurrentMenu`, `EnterInstanceManager`, `SwitchItemWithMouse`, `OpenMenu`, `Tooltip`.
+- **`UiAction`**: `CloseCurrentMenu`, `EnterInstanceManager`, `SwitchItemWithMouse`, `OpenMenu`.
 
 ## Behaviour
 
@@ -28,7 +28,7 @@ Positions are of centres. A widget's `Coordinates` are measured from its window'
 
 ### Widgets
 
-`Runtime::render_screen(canvas, id, inputs)` draws the window, then the widgets in order. A button picks its skin by state: `<sprite>/normal`, `/hover` or `/pressed`. A slot has only the first two.
+`Runtime::render_screen(canvas, id, inputs)` draws the window, then the widgets in order. A button picks its skin by state: `<sprite>/normal`, `/hover` or `/pressed`. A slot has only the first two. The tooltip of the hovered slot's item, if it has one, is drawn last, on top of everything.
 
 **The hovered widget** is the topmost one under the mouse, so the last drawn. At most one is hovered, and only that one lights up, shows a tooltip or is clicked. Windows, backgrounds and disabled slots are never hovered, and what is under them still is: the item that the mouse holds is a disabled slot.
 
@@ -56,7 +56,7 @@ Positions are of centres. A widget's `Coordinates` are measured from its window'
 
 `soulrend:background/main_menu` is the main menu. `soulrend:inventory` has the armour and hotbar slots and a Close button, but no widgets for the 18 inventory slots. E opens it in play ([above](#a-screen-over-play)). The instance manager and creator are plain text and keys, not screens.
 
-`UiScreenRegistryData::needs_instance` says whether a screen works only in play: it has an inventory slot, or a button whose action uses the inventory (`SwitchItemWithMouse` or `Tooltip`), in a group or not. Of today's, only the inventory does.
+`UiScreenRegistryData::needs_instance` says whether a screen works only in play: it has an inventory slot, or a button whose action uses the inventory (`SwitchItemWithMouse`), in a group or not. Of today's, only the inventory does.
 
 Any screen can be seen without the game: a headless run saves it as a picture ([headless-render](headless-render.md#a-menu-screen)).
 
@@ -74,7 +74,7 @@ Any screen can be seen without the game: a headless run saves it as a picture ([
 
 ## Edge cases
 
-- **An inventory slot or tooltip outside `InGame`** panics.
+- **An inventory slot outside `InGame`** panics.
 - **`Center` on a widget** centres it on the canvas, not on its window. Use `Coordinates` for widgets.
 - **E in the frame of another key or a click.** E comes first. So a click in the frame in which E closes the screen does nothing. With Escape, E opens a screen that Escape closes, or closes the one that is open, and then Escape leaves the instance.
 - **A `SpriteButton` whose texture isn't there** isn't drawn, but can still be clicked. A missing window skin or background panics.

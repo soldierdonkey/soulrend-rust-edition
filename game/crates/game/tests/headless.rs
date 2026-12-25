@@ -423,11 +423,7 @@ fn clicking_a_slot_swaps_it_with_the_mouse() {
     let inventory = |args: &[&str]| screen("soulrend:inventory", args, &path);
     let head = SlotBinding::Armor(ArmorSlot::Head);
     let (printed, taken) = inventory(&["--mouse", "400,210", "--click"]);
-    let expected = [
-        UiAction::Tooltip(head.clone()),
-        UiAction::SwitchItemWithMouse(head),
-    ];
-    assert_eq!(actions(&printed), expected);
+    assert_eq!(actions(&printed), [UiAction::SwitchItemWithMouse(head)]);
     // The hand has the axe now, and an empty slot has no tooltip.
     let (_, before) = inventory(&["--mouse", "400,210"]);
     assert_ne!(differences(&taken, &before, 460..1610, 0..1080), 0);

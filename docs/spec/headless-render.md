@@ -113,10 +113,10 @@ The same command gives the same picture on the same machine. Another GPU can dif
 
 ```
 $ cargo run -q -- --headless --screen soulrend:inventory --mouse 400,210 --click --out swap.png 2>/dev/null
-[Tooltip(Armor(Head)),SwitchItemWithMouse(Armor(Head))]
+[SwitchItemWithMouse(Armor(Head))]
 ```
 
-- **The line** is a RON list of the [`UiAction`s](menus.md#model) that the frame of the click carried out, in order, and `[]` if there were none. `Tooltip` is one of them, since the mouse is over an item.
+- **The line** is a RON list of the [`UiAction`s](menus.md#model) that the frame of the click carried out, in order, and `[]` if there were none. A click does at most one thing, so today there is never more than one.
 - **If the click leaves the screen,** the picture is of what comes next. The main menu's play button gives the instance manager, and the inventory's Close button gives play with no screen open.
 - **An action that the menus don't handle yet** ([menus](menus.md#widgets)), which no screen has today, is a message that names it and exit code 1. Nothing goes to stdout, and no picture is saved.
 

@@ -33,7 +33,7 @@ fn a_screen_needs_an_instance_if_a_widget_uses_the_inventory() {
         (slot.to_string(), true),
         (group(&group(slot)), true),
         (button("SwitchItemWithMouse(Mouse)"), true),
-        (text("Tooltip(Mouse)"), true),
+        (text("SwitchItemWithMouse(Mouse)"), true),
         (text("CloseCurrentMenu"), false),
         (group(&button("EnterInstanceManager")), false),
         (button("OpenMenu(\"a:b\")"), false),
