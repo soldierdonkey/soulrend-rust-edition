@@ -53,6 +53,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Moving during a move | A move says how much of the walk speed is left in each phase. No jump starts until it ends, and one begun in the air keeps its flight (2026-12-25) ([combat](spec/combat.md#moving-during-a-move)) |
 | Flight during a move | In the air during a move, A and D do nothing: the horizontal speed stays as it was until the creature lands or the move ends, and `friction` doesn't slow it (2026-12-25) ([combat](spec/combat.md#moving-during-a-move)) |
 | Length of a stumble | Until the creature has caught itself, and at least until the move it ended would have been over (2026-12-25) ([combat](spec/combat.md#the-states)) |
+| Cause of a stumble | A creature's own missed swing, or being parried. A hit alone makes a flinch, a step or a fall (2026-12-25) ([combat](spec/combat.md#the-states)) |
 | Fight buttons | The left mouse button strikes and the right one parries (2026-12-25) ([combat](spec/combat.md#moves)) |
 | At 0 `hp` | The dummy falls, and gets up with full `hp`. The player's `hp` stops at 1, until the roguelite loop brings death (2026-12-25) ([combat](spec/combat.md#hits)) |
 | Swinging dummy | It starts a swing every 120 ticks, a constant beside its test scene (2026-12-25) ([combat](spec/combat.md#the-dummy)) |

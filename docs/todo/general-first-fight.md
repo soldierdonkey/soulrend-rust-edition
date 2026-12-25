@@ -5,13 +5,17 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 - **Feature:** `general` (movement, kinematics, items, debug-tools, and a new feature, `combat`)
 - **Added:** 2026-12-25
 - **Progress:** 8/15 (keep in sync with the row in [../TODO.md](../TODO.md))
-- **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, stumbles or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
+- **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, steps or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
 
 ## Decisions
 
 Those settled on 2026-12-25, before the work began, are rows in [decisions](../decisions.md#decisions), from Parries to Duck. Their details are in [combat](../spec/combat.md), [kinematics](../spec/kinematics.md#poses) and [items](../spec/items.md#the-weapon-in-hand). Change them there.
 
-An answer given while this todo is worked on goes in a table here first. It moves to [decisions](../decisions.md#decisions) in the commit that builds it. None is waiting now.
+An answer given while this todo is worked on goes in a table here first. It moves to [decisions](../decisions.md#decisions) in the commit that builds it.
+
+| Topic | Decision |
+| --- | --- |
+| A hit soon after a miss | A hit counts at least as much as it would alone: the push of the creature's own miss never softens it ([the states](../spec/combat.md#the-states)). To build before step 10 |
 
 ## Design
 
@@ -52,18 +56,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 
 ## Open questions
 
-Q1 to Q4 were settled on 2026-12-25. Give a new question the next free number, Q7: the Q-numbers in the older [notes](#notes) are of earlier questions.
-
-**Q5. Should a hit alone be able to make a stumble?** "Done when" says that the dummy "flinches, stumbles or falls by how hard it was hit". By [the states](../spec/combat.md#the-states), a hit makes a flinch, a step or a fall, and never a stumble. It blocks nothing: A is built. It is best judged at step 9, with the dummy in front of the owner.
-
-- **A. No.** A stumble is what a creature does to itself, by a miss or by being parried, and any hit then makes it fall. The "stumbles" in "Done when" is the step. **Recommended:** a stumble then always means "strike now", which is easy to read.
-- **B. Yes.** A hit a little beyond a step makes a stumble, and one well beyond it a fall. It gives a third result by force alone, which is what "Done when" says word for word, and a hard hit then opens the way for a second one, which makes a fall. It needs one more number, and changes the table of the states.
-
-**Q6. Should a creature's own miss soften a hit from the front?** By [the spec](../spec/combat.md#the-states) the pushes are added. An axe hit from the front makes a creature in `recovery` fall. If that creature has just missed, its own push meets the hit, and for 20 of the 34 ticks from the miss to the end of its swing it only flinches or steps. A creature that stumbles always falls. It blocks nothing in steps 8 and 9: A is built, and nobody hits the player yet. **It is best answered before step 10,** the first in which such a hit can happen.
-
-- **A. Yes, as the spec says.** One rule, the sum, and nothing to change. But a miss then protects a little against the very hit it invites, and one who misses gets off lighter than one who hits somebody else.
-- **B. No: a hit counts at least as much as it would alone.** The state is read from the sum or from the tick's hits by themselves, whichever is more, so a miss is never better than no miss. It costs one condition in `Balance::settle` and one line in the spec. Two hits from two sides in one tick still cancel. **Recommended:** a hit in the recovery then always does the same, so the player can see why it happened.
-- **C. Make the axe's miss a stumble,** with an `own_push` of 139 or more. No rule changes, and any hit after a miss makes a fall. But a lighter miss, which is a step, keeps the oddity, and it goes against "the axe's miss recovers" in step 8.
+None. Q1 to Q6 were settled on 2026-12-25. Give a new question the next free number, Q7: the Q-numbers in the older [notes](#notes) are of earlier questions.
 
 ## Files
 
@@ -266,3 +259,5 @@ Changed:
   - Inferred: `own_push` can be negative, and the check only wants it finite (follows from "a positive one goes the way the owner faces" in the spec)
   - Inferred: the dump and the overlay don't name a miss, since the push and the state show it (mirrors a hit's push there)
   - Inferred: the axe's `own_push` of 100 is a first value, to tune at step 9 (mirrors `push` in `game/assets/soulrend/moves/axe/overhead.ron`)
+- 2026-12-25: whether a hit alone can make a stumble (Q5). Considered no, and a stumble for a hit a little beyond a step with a fall for one well beyond it. The owner chose no, as built: a stumble always means that its owner made a mistake, so it always means "strike now". "Done when" said "flinches, stumbles or falls", and now says "steps".
+- 2026-12-25: whether a creature's own miss softens a hit from the front (Q6). Considered yes, by the sum of the pushes, as built in step 8; no, a hit counts at least as much as it would alone; and an axe's miss that is a stumble. The owner chose no: a hit in the `recovery` then always does the same, so the player can see why it happened.
