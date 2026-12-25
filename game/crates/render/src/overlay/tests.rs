@@ -1,6 +1,7 @@
 use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI, SQRT_2};
 
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use sim::balance::BalanceState;
 use sim::combat::{CurrentMove, Hit};
 use sim::dummy::{Dummy, DummyStart};
 use sim::kinematics::{BodyPart, Facing, LimbPart};
@@ -136,6 +137,23 @@ fn the_velocity_is_a_line_from_the_middle() {
     }
 }
 
+/// As long as the velocity's for the same speed, and just under it.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn the_push_is_a_line_under_the_velocitys() {
+    let mut instance = standing("flat", Vec2::new(4.0, 6.0));
+    let picture = draw(&instance, &all(&instance));
+    assert_eq!(bounds(&picture, PUSH_COLOR), None);
+    instance.player.creature.movement.velocity.x = 5.0;
+    for (push, expected) in [(5.0, [576, 698, 703, 701]), (-2.5, [512, 698, 575, 701])] {
+        instance.player.creature.balance.push = push;
+        let picture = draw(&instance, &all(&instance));
+        assert_eq!(bounds(&picture, PUSH_COLOR), Some(expected), "{push}");
+        let velocity = Some([576, 694, 703, 697]);
+        assert_eq!(bounds(&picture, VELOCITY_COLOR), velocity);
+    }
+}
+
 /// Between two ticks the player is drawn beside where the last tick left it. The
 /// tiles are the ones that the tick knows.
 #[test]
@@ -231,12 +249,12 @@ fn a_dummys_numbers_come_after_the_players_under_its_name() {
             "tick: 0, hp: 100.0",
             "position: 4.000, 6.000",
             "velocity: 0.000, 0.000",
-            "is_grounded: true",
+            "push: 0.000, Steady",
             "move: none",
             "Dummy, hp: 69.5",
             "position: 10.000, 5.500",
             "velocity: 0.000, 0.250",
-            "is_grounded: true",
+            "push: 0.000, Steady",
             "move: none",
         ]
     );
@@ -254,10 +272,34 @@ fn the_numbers_are_the_ticks() {
             "tick: 42, hp: 1.0",
             "position: 4.123, 6.000",
             "velocity: -7.000, 0.367",
-            "is_grounded: true",
+            "push: 0.000, Steady",
             "move: none",
         ]
     );
+}
+
+#[test]
+fn the_numbers_say_how_a_creature_is_pushed_and_how_it_stands() {
+    let mut instance = standing("flat", Vec2::new(4.0, 6.0));
+    for (push, state, line) in [
+        (0.25, BalanceState::Steady, "push: 0.250, Steady"),
+        (-3.9231, BalanceState::Perturbed, "push: -3.923, Perturbed"),
+        (
+            0.5,
+            BalanceState::Stumbling { left: 33 },
+            "push: 0.500, Stumbling 33",
+        ),
+        (
+            0.0,
+            BalanceState::Falling { left: 60 },
+            "push: 0.000, Falling 60",
+        ),
+    ] {
+        let balance = &mut instance.player.creature.balance;
+        balance.push = push;
+        balance.state = state;
+        assert_eq!(numbers(&instance)[3], line);
+    }
 }
 
 /// The last tick of each phase of the axe's strike, by the same schedule as play.
@@ -434,11 +476,11 @@ fn the_panel_grows_with_each_creature() {
     let mut instance = standing("flat", Vec2::new(4.0, 6.0));
     add_dummy(&mut instance, Vec2::new(10.0, 6.0));
     let picture = draw(&instance, &all(&instance));
-    assert_eq!(bounds(&picture, PANEL_COLOR), Some([0, 96, 559, 515]));
+    assert_eq!(bounds(&picture, PANEL_COLOR), Some([0, 96, 599, 515]));
 }
 
-/// The prompt's last row is 87. The panel is as wide for a fast fall in a move as
-/// for a player who stands.
+/// The prompt's last row is 87. The panel is as wide for a fast fall, a long stumble
+/// and the end of a move as for a player who stands.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_numbers_are_on_a_panel_under_the_prompt() {
@@ -446,14 +488,18 @@ fn the_numbers_are_on_a_panel_under_the_prompt() {
     let movement = &mut instance.player.creature.movement;
     movement.velocity = Vec2::new(-7.0, -11.0);
     movement.is_grounded = false;
+    // Harder than any hit so far, and a longer stumble than any move's.
+    instance.player.creature.balance.push = -9.999;
+    let stumbling = BalanceState::Stumbling { left: 99 };
+    instance.player.creature.balance.state = stumbling;
     let mut current = CurrentMove::new("soulrend:axe/overhead", 1.5);
     current.tick = current.schedule().end();
     instance.player.creature.current_move = Some(current);
     instance.tick = 99_999;
     let picture = draw(&instance, &all(&instance));
     let panel = bounds(&picture, PANEL_COLOR).unwrap();
-    assert_eq!(panel, [0, 96, 559, 315]);
+    assert_eq!(panel, [0, 96, 599, 315]);
     let [left, top, right, bottom] = bounds(&picture, WHITE).unwrap();
-    assert!(left >= 10 && right < 550, "{left} to {right}");
+    assert!(left >= 10 && right < 590, "{left} to {right}");
     assert!(top >= 106 && bottom < 306, "{top} to {bottom}");
 }

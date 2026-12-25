@@ -68,7 +68,7 @@ cargo run -q -- --headless --script crates/game/tests/scripts/jump_the_gap.ron -
 cargo run -q -- --headless --test-scene wall --hold right --overlay --out target/headless/wall.png
 ```
 
-`draw_overlay` goes over `Instance::creatures`, so another kind of creature needs nothing here. `outline_tiles` outlines the tiles near one, `outline_body` its hitbox and velocity, `draw_swept` the area of its strike, by the same `EdgePlace::way` as the hits, `outline_part` a part that was hit, and `numbers_of` gives its lines on the panel: what is to be shown of each creature goes there.
+`draw_overlay` goes over `Instance::creatures`, so another kind of creature needs nothing here. `outline_tiles` outlines the tiles near one, `outline_body` its hitbox, its velocity and its push, `draw_swept` the area of its strike, by the same `EdgePlace::way` as the hits, `outline_part` a part that was hit, and `numbers_of` gives its lines on the panel: what is to be shown of each creature goes there.
 
 ### The frame log
 
@@ -84,10 +84,10 @@ To add a row, add its name to `ROWS` and its time to the array in `FrameLog::add
 
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
-| `VELOCITY_LINE_TIME` | `game/crates/render/src/overlay.rs` | 0.2 s | How far ahead the velocity line reaches: 1.4 blocks for a walk, 2.2 for a jump |
+| `VELOCITY_LINE_TIME` | `game/crates/render/src/overlay.rs` | 0.2 s | How far ahead the lines of the velocity and the push reach: 1.4 blocks for a walk, 2.2 for a jump, 0.8 for the axe's hit |
 | `LINE` | `game/crates/render/src/overlay.rs` | 4 canvas pixels | The thickness of every line |
 | `PANEL` | `game/crates/render/src/overlay.rs` | 0, 96 | The numbers' corner, under the prompt |
-| `PANEL_WIDTH` | `game/crates/render/src/overlay.rs` | 560 canvas pixels | The panel's least width, so it keeps still while the numbers change |
+| `PANEL_WIDTH` | `game/crates/render/src/overlay.rs` | 600 canvas pixels | The panel's least width, so it keeps still while the numbers change |
 | `PADDING` | `game/crates/render/src/overlay.rs` | 10 canvas pixels | The space around the numbers |
 | `SKIPPED` | `game/crates/game/src/frame_log.rs` | 1 s | How much of a run's start the frame log leaves out |
 
@@ -101,7 +101,7 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 - `replay/tests.rs`: what may be left out, how long an input and a press last, a pick among them, the end of a replay, another version, another build, a different end, when a swap is made, what a recording is written as, that it reads back the same, and the message for each kind of bad file.
 - `game/crates/game/tests/headless.rs`: `jump_the_gap.ron` lands on the far side, and without its jump falls in; `frame_log.ron` stays on the map, crosses at least 30 blocks of it and is longer than 30 seconds; a file that can't be read is named, with exit code 1.
 - [main-loop](main-loop.md#tests)'s cover a script in play: it ends as it does headless, whatever the frame times and the keys held; and Escape. They cover recording too: play at uneven frame times, with a tap on W, dashes, a pick, three slot swaps, one of them after the last tick, and an end on a dash, is saved to a file that plays back to the same digest; the last instance replaces the file; Escape ends a recording; a click on the inventory screen is in it; and a recording made with the inventory open plays back to the same digest.
-- `overlay/tests.rs`: where the outlines of a standing player and its ground are, of a wall, the colour in the air, the line's place and length, the hitbox where the player is drawn between two ticks, all of that for a dummy too, the player's hitbox over a dummy's, nothing of a creature in another scene, the area of a strike, the part that was hit where it is drawn and turned as it is, and the numbers, those of a move too, and their panel. All but the numbers' text need a GPU or a software graphics driver.
+- `overlay/tests.rs`: where the outlines of a standing player and its ground are, of a wall, the colour in the air, the places and lengths of the two lines, the hitbox where the player is drawn between two ticks, all of that for a dummy too, the player's hitbox over a dummy's, nothing of a creature in another scene, the area of a strike, the part that was hit where it is drawn and turned as it is, and the numbers, those of a move and of balance too, and their panel. All but the numbers' text need a GPU or a software graphics driver.
 - [main-loop](main-loop.md#tests)'s `frame/tests.rs`: with the overlay and without, the same input gives the same digest after each frame, at two frame rates, and another picture; the hitbox moves with the drawn player; and Comma turns it on and off, in play and in a script, does nothing in a menu, holds for the next instance and isn't recorded. They need a driver too. `app/tests.rs`: the window starts with it only if asked.
 - `game/crates/game/tests/headless.rs`: `--overlay` changes the picture and not the dump, and the prompt is as without it.
 - By hand: files that those tests recorded, in a new instance and two test scenes, each 290 ticks, were played with `--headless --script`. The digests were the same, with no warning.
@@ -138,6 +138,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 
 ## Changes
 
+- 2026-12-25: the overlay shows how each creature is [pushed](combat.md#changes), as a blue line, and its state of balance. They take the place of `is_grounded`, which the hitbox's colour says, so the panel is as high as before. It is 40 canvas pixels wider, for the longest line. Looked at in headless pictures of a hit and of the fall after four. Without the overlay no picture changed. Not checked in the running game.
 - 2026-12-25: a test fails if the outline of a part that was hit turns the wrong way. The overlay is the same.
 - 2026-12-25: the overlay shows the area that a strike has swept, the part it hit and each creature's `hp` ([combat](combat.md#changes)). Looked at in headless pictures: the swing at a dummy through each active tick, facing each way, from close, from as far as the axe reaches, and a miss. Without the overlay no picture changed. Not checked in the running game.
 - 2026-12-25: the test scene `dummy` asks about a swing too ([combat](combat.md#changes)). The scene is the same.

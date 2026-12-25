@@ -7,6 +7,7 @@ Newest first. One line per change that a player would notice, starting with the 
 - combat: a hit pushes a dummy back. It leans away and steps to catch itself, and it falls beside a wall or when its `hp` runs out. A fallen one stays down for a second, and has full `hp` again if it had none.
 - combat: the player holds the axe up, ready to swing, where it pointed straight ahead.
 - combat: the left mouse button swings the axe overhead. The player slows down, and can't turn or jump until the swing ends. It takes `hp` from a dummy that it hits.
+- debug-tools: Comma shows how each creature is pushed, as a blue line, and its state of balance, in place of whether it is on the ground, which the colour of its box says.
 - debug-tools: Comma also shows each creature's `hp`, the area a swing has covered and the part it hit.
 - menus: play shows the nine hotbar slots along the bottom, with the picked one marked.
 - menus: the inventory marks the picked hotbar slot with a white frame.
