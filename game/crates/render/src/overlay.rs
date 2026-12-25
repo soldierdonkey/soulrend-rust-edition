@@ -6,9 +6,11 @@ mod tests;
 
 use data::consts::TILE_SIZE;
 use data::params::{Params, TextParams};
-use glam::Vec2;
+use glam::{Vec2, vec2};
+use sim::combat::EdgePlace;
 use sim::creature::Creature;
 use sim::instance::Instance;
+use sim::kinematics::{Drawn, Part};
 use sim::rect::Rect;
 use sim::scene::SceneMap;
 
@@ -21,9 +23,11 @@ const TILE_COLOR: Color = Color::from_rgba(0, 255, 255, 255);
 const GROUNDED_COLOR: Color = Color::from_rgba(0, 255, 0, 255);
 const AIRBORNE_COLOR: Color = Color::from_rgba(255, 128, 0, 255);
 const VELOCITY_COLOR: Color = Color::from_rgba(255, 255, 0, 255);
+const SWEPT_COLOR: Color = Color::from_rgba(255, 0, 255, 255);
+const HIT_COLOR: Color = Color::from_rgba(255, 0, 0, 255);
 const PANEL_COLOR: Color = Color::from_rgba(0, 0, 0, 160);
 
-/// The thickness of an outline and of the velocity line, in canvas pixels.
+/// The thickness of every line, in canvas pixels.
 const LINE: f32 = 4.0;
 /// In seconds. The velocity line ends where the body would be after this long
 /// at its present speed.
@@ -38,9 +42,10 @@ const PANEL_WIDTH: f32 = 560.0;
 const PADDING: f32 = 10.0;
 
 /// Draws the solid tiles near each creature in the player's scene, its hitbox and
-/// velocity, and the numbers of all of them. `shown` are the instance's creatures,
-/// in its order, as `draw_creature` drew them in the same view: the hitboxes and
-/// the velocities are drawn there, and everything else is from the last tick.
+/// velocity, what its strike has swept and hit, and the numbers of all of them.
+/// `shown` are the instance's creatures, in its order, as `draw_creature` drew them
+/// in the same view: the hitboxes, the velocities and the parts that were hit are
+/// drawn there, and everything else is from the last tick.
 pub fn draw_overlay(
     canvas: &mut Canvas,
     instance: &Instance,
@@ -62,6 +67,27 @@ pub fn draw_overlay(
     // The player last, as it is drawn.
     for (current, shown) in creatures.iter().rev() {
         outline_body(canvas, corner, current, shown);
+    }
+    let moves = || {
+        let current = creatures.iter().map(|(current, _)| current);
+        current.filter_map(|current| current.current_move.as_ref())
+    };
+    for current in moves() {
+        draw_swept(canvas, corner, &current.swept);
+    }
+    for hit in moves().flat_map(|current| &current.hits) {
+        // Only a creature in the same scene can be hit.
+        let Some(target) = shown.get(hit.creature) else {
+            continue;
+        };
+        let origin = to_canvas(target.movement.position, corner);
+        for drawn in target.parts() {
+            if let Drawn::Part(part) = drawn
+                && part.which == hit.part
+            {
+                outline_part(canvas, origin, &part);
+            }
+        }
     }
     draw_numbers(canvas, &numbers(instance), &params.text);
 }
@@ -90,6 +116,44 @@ fn outline_body(canvas: &mut Canvas, corner: Vec2, current: &Creature, shown: &C
     canvas.line(middle, middle + reach, LINE, VELOCITY_COLOR);
 }
 
+/// The weapon's edge where each tick left it, and the way of its two ends from each
+/// place to the next, which is what the hits go by.
+fn draw_swept(canvas: &mut Canvas, corner: Vec2, swept: &[EdgePlace]) {
+    let mut line = |from, to| {
+        let (from, to) = (to_canvas(from, corner), to_canvas(to, corner));
+        canvas.line(from, to, LINE, SWEPT_COLOR);
+    };
+    for place in swept {
+        let [near, far] = place.ends();
+        line(near, far);
+    }
+    for places in swept.windows(2) {
+        let way: Vec<[Vec2; 2]> = places[0]
+            .way(&places[1])
+            .map(|place| place.ends())
+            .collect();
+        for step in way.windows(2) {
+            line(step[0][0], step[1][0]);
+            line(step[0][1], step[1][1]);
+        }
+    }
+}
+
+/// Inside the part's edges, and turned with it. `origin` is the corner of its
+/// creature's hitbox on the canvas.
+fn outline_part(canvas: &mut Canvas, origin: Vec2, part: &Part) {
+    let centre = origin + part.centre * TILE_SIZE;
+    let half = part.size * TILE_SIZE / 2.0;
+    let middle = half - LINE / 2.0;
+    let turn = Vec2::from_angle(part.angle);
+    let at = |x, y| centre + turn.rotate(vec2(x, y));
+    for side in [-1.0, 1.0] {
+        let (x, y) = (side * middle.x, side * middle.y);
+        canvas.line(at(-half.x, y), at(half.x, y), LINE, HIT_COLOR);
+        canvas.line(at(x, -half.y), at(x, half.y), LINE, HIT_COLOR);
+    }
+}
+
 /// A box on the map, in canvas pixels. Its corner is rounded, as a tile's and
 /// a body's are.
 fn on_canvas(rect: Rect, view_corner: Vec2) -> Rect {
@@ -107,16 +171,16 @@ fn outline(canvas: &mut Canvas, rect: Rect, color: Color) {
     canvas.rect(Rect::new(x + w - LINE, y, LINE, h), color);
 }
 
-/// Named as in a state dump, which has the exact numbers. The player's come first
-/// and have no name over them. Then each other creature in its scene has its name
-/// and its numbers.
+/// Named as in a state dump, which has the exact numbers. The player's come first,
+/// under the tick. Then come those of each other creature in its scene, under its
+/// name. `hp` shares a line, so that the panel ends above the bodies.
 fn numbers(instance: &Instance) -> Vec<String> {
     let player = &instance.player.creature;
-    let mut lines = vec![format!("tick: {}", instance.tick)];
+    let mut lines = vec![format!("tick: {}, hp: {:.1}", instance.tick, player.hp)];
     lines.extend(numbers_of(player));
     for creature in instance.creatures().skip(1) {
         if creature.shares_scene(player) {
-            lines.push(creature.name.clone());
+            lines.push(format!("{}, hp: {:.1}", creature.name, creature.hp));
             lines.extend(numbers_of(creature));
         }
     }

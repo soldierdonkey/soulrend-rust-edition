@@ -125,13 +125,16 @@ Draws what the simulation knows over what it looks like, since a picture alone d
 | The solid tiles near each creature | a cyan outline around each |
 | Each creature's hitbox | a green outline on the ground, and an orange one in the air |
 | The velocity | a yellow line from the middle of the hitbox. It ends where the body would be 0.2 s later at that speed, and isn't there at rest |
-| The numbers | `tick`, `position`, `velocity` and `is_grounded`, as in [a state dump](headless-render.md#the-state-dump) but to three decimals, and `move`: the phase and the tick of the [move](combat.md#moves) it is in, such as `Active 32`, or `none`. White on a dark panel at the top left. The player's come first. Every other creature's follow, without the `tick` and under its `name` |
+| The area a [strike](combat.md#hits) has swept | magenta lines: the weapon's edge at the end of each tick so far, and the way of its two ends between them |
+| Each part that a strike has hit | a red outline around it, turned with it |
+| The numbers | `tick`, `hp`, `position`, `velocity` and `is_grounded`, as in [a state dump](headless-render.md#the-state-dump) but to three decimals, or one for `hp`, and `move`: the phase and the tick of the [move](combat.md#moves) it is in, such as `Active 32`, or `none`. White on a dark panel at the top left. The player's come first. Every other creature's follow, with its `name` in place of the `tick` |
 
 Only creatures in the player's world and scene are in it, as only those are drawn. An outline is inside its box: its outer edge is the box's own. A creature's limbs can reach out of the hitbox, over a wall for example, and that is only how the body looks.
 
 - **Which tiles.** The ones that `handle_collisions` would look at for a body where the creature is after the tick, on either axis ([movement](movement.md#interfaces)). That is up to a block around the hitbox, so a tile with an outline isn't always one that is touched. During the tick the body can have been a little further on, before it was put back, so that search can have reached one tile further. The tile that stopped it is always outlined.
-- **Between two ticks.** The hitbox and the line are drawn where the body is drawn, so they stay on it. The numbers, the colour and the tiles are the last tick's. So for less than a tick, the box can be green a little above the ground it has just landed on.
-- **What is over it.** The overlay is over the scene and every creature, and under the prompt, [the hotbar](menus.md#the-hotbar-in-play) and any menu screen. In the overlay, all the tiles come first, then each creature's hitbox and line, the player's last, then the panel. It is drawn in play only.
+- **A strike's area and hits** stay until its move ends, so that there is time to see them. The area stays where it was on the map, and the outline is on the part wherever it is now. The area is the one that hits go by, so it lies along the shaft and not along the blade.
+- **Between two ticks.** The hitbox, the velocity and the part that was hit are drawn where the body is drawn, so they stay on it. The numbers, the colour, the tiles and the area are the last tick's. So the area is up to a tick ahead of the weapon. And for less than a tick, the box can be green a little above the ground it has just landed on.
+- **What is over it.** The overlay is over the scene and every creature, and under the prompt, [the hotbar](menus.md#the-hotbar-in-play) and any menu screen. In the overlay, all the tiles come first, then each creature's hitbox and velocity, the player's last, then the areas, the parts that were hit, and the panel. It is drawn in play only.
 - **It changes nothing.** The state, and so its digest, is the same with it and without.
 
 Comma does nothing in the menus. Whether the overlay is on holds from one instance to the next, but not once the game is closed. The key isn't recorded, and works while a script plays.

@@ -1,7 +1,9 @@
+use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI, SQRT_2};
+
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
-use sim::combat::CurrentMove;
+use sim::combat::{CurrentMove, Hit};
 use sim::dummy::{Dummy, DummyStart};
-use sim::kinematics::Facing;
+use sim::kinematics::{BodyPart, Facing};
 use sim::test_scenes;
 
 use super::*;
@@ -220,18 +222,18 @@ fn a_creature_in_another_scene_isnt_outlined_or_listed() {
 #[test]
 fn a_dummys_numbers_come_after_the_players_under_its_name() {
     let mut instance = standing("flat", Vec2::new(4.0, 6.0));
-    add_dummy(&mut instance, Vec2::new(10.0, 5.5))
-        .movement
-        .velocity = Vec2::new(0.0, 0.25);
+    let dummy = add_dummy(&mut instance, Vec2::new(10.0, 5.5));
+    dummy.movement.velocity = Vec2::new(0.0, 0.25);
+    dummy.hp = 69.54;
     assert_eq!(
         numbers(&instance),
         [
-            "tick: 0",
+            "tick: 0, hp: 100.0",
             "position: 4.000, 6.000",
             "velocity: 0.000, 0.000",
             "is_grounded: true",
             "move: none",
-            "Dummy",
+            "Dummy, hp: 69.5",
             "position: 10.000, 5.500",
             "velocity: 0.000, 0.250",
             "is_grounded: true",
@@ -244,11 +246,12 @@ fn a_dummys_numbers_come_after_the_players_under_its_name() {
 fn the_numbers_are_the_ticks() {
     let mut instance = standing("flat", Vec2::new(4.12345, 6.0));
     instance.tick = 42;
+    instance.player.creature.hp = 1.0;
     instance.player.creature.movement.velocity = Vec2::new(-7.0, 0.36666);
     assert_eq!(
         numbers(&instance),
         [
-            "tick: 42",
+            "tick: 42, hp: 1.0",
             "position: 4.123, 6.000",
             "velocity: -7.000, 0.367",
             "is_grounded: true",
@@ -276,6 +279,114 @@ fn the_numbers_say_which_part_of_a_move_a_creature_is_in() {
     assert_eq!(phases, ["Startup", "Active", "Recovery"]);
 }
 
+/// A strike that has been in these places, with the edge from a quarter of a block to
+/// three quarters from the grip.
+fn strike_in(places: &[(f32, f32)]) -> CurrentMove {
+    let mut current = CurrentMove::new("soulrend:axe/overhead", 1.5);
+    let place = |&(x, angle): &(f32, f32)| EdgePlace {
+        grip: Vec2::new(x, 7.0),
+        angle,
+        stretch: (0.25, 0.75),
+    };
+    current.swept = places.iter().map(place).collect();
+    current
+}
+
+/// The view's corner is at 0,1.5625, so the grip at 5,7 is at 640,696.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn the_area_a_strike_has_swept_is_outlined() {
+    let ahead = -FRAC_PI_2;
+    let mut instance = standing("flat", Vec2::new(4.0, 6.0));
+    for (places, expected) in [
+        (&[][..], None),
+        (&[(5.0, ahead)], Some([672, 694, 735, 697])),
+        // A block on. Its two ends go along the same line.
+        (&[(5.0, ahead), (6.0, ahead)], Some([672, 694, 863, 697])),
+        // From straight up. Half of the line is outside the outer end's way.
+        (&[(5.0, -PI), (5.0, ahead)], Some([638, 598, 737, 697])),
+    ] {
+        instance.player.creature.current_move = Some(strike_in(places));
+        let picture = draw(&instance, &all(&instance));
+        assert_eq!(bounds(&picture, SWEPT_COLOR), expected, "{places:?}");
+    }
+    // The last one: half way round, 96 and 32 pixels from the grip, and not between.
+    let picture = draw(&instance, &all(&instance));
+    let diagonal = |far: f32| {
+        let along = (far * 0.5_f32.sqrt()) as u32;
+        picture.get(640 + along, 696 - along)
+    };
+    let swept = SWEPT_COLOR.to_bytes();
+    assert_eq!([96.0, 32.0].map(diagonal), [swept; 2]);
+    assert_ne!(diagonal(64.0), swept);
+    // It stays where it was while the creature is drawn elsewhere.
+    let before = bounds(&picture, SWEPT_COLOR);
+    let mut shown = all(&instance);
+    shown[0].movement.position.x += 0.5;
+    assert_eq!(bounds(&draw(&instance, &shown), SWEPT_COLOR), before);
+}
+
+/// The head is half a block wide, and starts a quarter of a block into the hitbox.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn the_part_that_was_hit_is_outlined_where_it_is_shown() {
+    let mut instance = standing("flat", Vec2::new(4.0, 6.0));
+    add_dummy(&mut instance, Vec2::new(10.0, 6.0));
+    let mut current = strike_in(&[]);
+    current.hits.push(Hit {
+        creature: 1,
+        part: BodyPart::Head,
+        tick: 33,
+    });
+    instance.player.creature.current_move = Some(current);
+    // As `draw_creature` places it: 0.28125 blocks below the corner, at 1280,568.
+    let picture = draw(&instance, &all(&instance));
+    assert_eq!(bounds(&picture, HIT_COLOR), Some([1312, 572, 1375, 635]));
+    assert_ne!(picture.get(1344, 604), HIT_COLOR.to_bytes(), "the middle");
+
+    let mut shown = all(&instance);
+    shown[1].movement.position.x += 0.5;
+    let picture = draw(&instance, &shown);
+    assert_eq!(bounds(&picture, HIT_COLOR), Some([1376, 572, 1439, 635]));
+
+    // A leaning head's outline leans with it: its corners reach further out.
+    shown[1].kinematics.pose.now.lean = FRAC_PI_4;
+    let [left, top, right, bottom] = bounds(&draw(&instance, &shown), HIT_COLOR).unwrap();
+    let across = 64.0 * SQRT_2;
+    for size in [right - left, bottom - top] {
+        assert!((size as f32 - across).abs() < 3.0, "{size}, not {across}");
+    }
+}
+
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn a_strike_in_another_scene_isnt_drawn() {
+    let mut instance = standing("flat", Vec2::new(4.0, 6.0));
+    add_dummy(&mut instance, Vec2::new(10.0, 6.0));
+    let mut current = strike_in(&[(5.0, -FRAC_PI_2)]);
+    current.hits.push(Hit {
+        creature: 0,
+        part: BodyPart::Head,
+        tick: 33,
+    });
+    let dummy = &mut instance.dummies[0].creature;
+    dummy.current_move = Some(current);
+    let colors = [SWEPT_COLOR, HIT_COLOR];
+    let picture = draw(&instance, &all(&instance));
+    assert!(
+        colors
+            .iter()
+            .all(|&color| bounds(&picture, color).is_some())
+    );
+    instance.dummies[0].creature.scene = 1;
+    let picture = draw(&instance, &all(&instance));
+    assert!(
+        colors
+            .iter()
+            .all(|&color| bounds(&picture, color).is_none())
+    );
+}
+
 /// Clear of the bodies in the test scenes, whose hitboxes start at row 568.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
@@ -298,6 +409,7 @@ fn the_numbers_are_on_a_panel_under_the_prompt() {
     let mut current = CurrentMove::new("soulrend:axe/overhead", 1.5);
     current.tick = current.schedule().end();
     instance.player.creature.current_move = Some(current);
+    instance.tick = 99_999;
     let picture = draw(&instance, &all(&instance));
     let panel = bounds(&picture, PANEL_COLOR).unwrap();
     assert_eq!(panel, [0, 96, 559, 315]);

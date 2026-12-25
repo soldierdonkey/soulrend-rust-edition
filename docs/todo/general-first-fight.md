@@ -4,7 +4,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 - **Feature:** `general` (movement, kinematics, items, debug-tools, and a new feature, `combat`)
 - **Added:** 2026-12-25
-- **Progress:** 5/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 6/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, stumbles or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
 
 ## Decisions
@@ -43,7 +43,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 - [x] 3. The weapon in hand: picking a hotbar slot with 1 to 9, the new player's axe in the first, and the hotbar in play. Look at a picture with each of two slots picked.
 - [x] 4. More than one creature in an `Instance`, covered by the digest, the state dump, drawing and the overlay. A test scene with a standing dummy.
 - [x] 5. Moves: the file format, the phases, the locked facing, the slowed walk, the input, and the axe's overhead swing. `--check assets` finds a moveset, a move or a pose that doesn't exist, and phases or key poses that don't fit.
-- [ ] 6. Hits: the sweep, one hit per swing, and `hp`. The overlay draws the swept area and the part that was hit. Tests: a fast swing can't skip a thin part, a high thrust, made in the test, misses a duck, two swings in one tick both land, and the creatures' order doesn't matter.
+- [x] 6. Hits: the sweep, one hit per swing, and `hp`. The overlay draws the swept area and the part that was hit. Tests: a fast swing can't skip a thin part, a high thrust, made in the test, misses a duck, two swings in one tick both land, and the creatures' order doesn't matter.
 - [ ] 7. Balance: `push`, moving the hitbox by it, the states, the flinch, the catching step and the stumble. Tests for each state, that a push carries a creature off a ledge, that a wall stops a slow one and a fast one makes a fall, and that walking, turning, jumping and landing never leave `Steady`.
 - [ ] 8. Missed swings cost balance, by `own_push`. A test that the axe's miss recovers, and that a hit during a stumble makes a fall.
 - [ ] 9. **The owner's check: does hitting the dummy feel right?** Tune the numbers with `--data` and the move's file. If it doesn't feel right, stop here and change the plan before building more.
@@ -66,7 +66,7 @@ New:
 - `game/crates/data/src/moves.rs`, `game/crates/data/src/poses.rs`
 - `game/crates/sim/src/kinematics/pose.rs`, `game/crates/sim/src/kinematics/parts.rs`
 - `game/crates/sim/src/dummy.rs`
-- `game/crates/sim/src/combat.rs`, `game/crates/sim/src/balance.rs`, `game/crates/sim/src/fall.rs`
+- `game/crates/sim/src/combat.rs`, `game/crates/sim/src/combat/sweep.rs`, `game/crates/sim/src/balance.rs`, `game/crates/sim/src/fall.rs`
 - `game/assets/soulrend/movesets/`, `game/assets/soulrend/moves/`, `game/assets/soulrend/poses/`
 - `game/crates/game/src/menu/hotbar.rs`, `game/assets/soulrend/gui/hotbar/`, `game/assets/soulrend/window/picked/`
 - Scripts in `game/crates/game/tests/scripts/`
@@ -200,3 +200,23 @@ Changed:
   - Inferred: the dump has `facing`, `weapon` and `move`, and the overlay the phase and the tick (mirrors `CreatureDump` in `game/crates/game/src/headless.rs`)
   - Inferred: the swing's numbers are first values, to tune at step 9 (mirrors `game/assets/soulrend/poses/duck.ron`)
   - Inferred: the pose `sunk` leaves the feet free, where the plan planted them. In `recovery` the body moves on with a key held, and both feet slid a quarter of a block with it (follows from the walk, where a gripping foot never slides)
+- 2026-12-25: step 6 built hits. How later steps use it:
+  - Step 7: a strike's push goes in `Strike` and `Blow`, beside `damage`. Sort the pushes before adding them, as `apply` in `game/crates/sim/src/step.rs` does with damage, and not in the order they were found. The states are read after `hp`, in `apply`.
+  - Step 7: a fall that ends a move takes its `hits` with it. So in a trade of hits, the dump and the overlay lose the one that the falling creature landed. If that matters, end the move at the start of the next tick.
+  - Step 7: a dummy at 0 `hp` stands until `Falling` is there. Its full `hp` comes back in `Dummy`, not in `Creature`.
+  - Step 7: a target counts where it is after its own part of the tick, and what it crossed in that tick isn't swept. Look again at whether a push can carry a thin part past an edge.
+  - Step 8: a miss is a strike with no `hits` after its last active tick.
+  - Step 9: the axe hits a standing dummy from bodies that overlap by 0.1 blocks to 1.5 blocks apart. One that overlaps the player by more is missed, since the axe comes down in front. The poses decide that, not `edge`. The edge is on the shaft, about 0.2 blocks behind the drawn blade, so a hit counts about a tick after the blade touches.
+  - Step 11: `find_blows` is where a parry is asked about, before a `Blow` is made. A parried strike has to be marked as spent in its move.
+  - Step 12: `Blow::part` says which points get the push once more.
+- 2026-12-25: what step 6 left to infer, to review:
+  - Inferred: a strike has a `startup` of at least 1 (follows from the turn in a move's first tick, in the spec)
+  - Inferred: `push` waits for step 7, which reads it first (follows from the spec's rule for a move's fields)
+  - Inferred: what a strike swept and hit is kept in `CurrentMove`, and goes with the move (mirrors `CurrentMove` in `game/crates/sim/src/combat.rs`)
+  - Inferred: the edge goes from one tick to the next much as it is drawn between them (mirrors `Creature::between` in `game/crates/sim/src/creature.rs`)
+  - Inferred: parts met within a thousandth of a tick are met at once (follows from "at once" in the spec, and rounding)
+  - Inferred: a part's name is its limb's number and its place in the limb (mirrors `KinematicsData::limbs` in `game/crates/sim/src/kinematics.rs`)
+  - Inferred: a dummy at 0 `hp` stays there and stands until step 7 (follows from the steps: falls are built there)
+  - Inferred: the least `hp` of the player is a constant (mirrors `TICK_TIME` in `game/crates/sim/src/step.rs`; the owner settled the number)
+  - Inferred: the overlay keeps the area and the part until the move ends, and `hp` shares a line (follows from the panel's room)
+  - Inferred: a `damage` of 20 and the axe's `edge` of 0.3 to 1.0 are first values, to tune at step 9 (mirrors the example in `docs/spec/combat.md`)

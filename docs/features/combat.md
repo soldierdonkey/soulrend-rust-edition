@@ -38,7 +38,7 @@ A creature's move is `Creature::current_move`. `Creature::update` starts with `n
 
 Outside a move, `rest_pose` gives the duck or the `stance` of the moveset, which `PoseBlend::aim` is asked for in every tick, so a change of weapon changes the pose by itself. To see an axe without one, take the line out of `game/assets/soulrend/movesets/axe.ron`.
 
-To see the axe's swing, at its 32nd tick:
+To see the axe's swing, at its 32nd tick (add `--overlay` for the area it has swept, and what it hit from the 33rd on):
 
 ```
 $ cargo run -q -- --headless --script crates/game/tests/scripts/axe_overhead.ron --every 1
