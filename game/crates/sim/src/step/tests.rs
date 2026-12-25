@@ -504,7 +504,7 @@ fn a_hit_during_the_stumble_of_a_miss_makes_a_fall() {
     }
 }
 
-/// The two pushes nearly cancel, which would leave the player standing.
+/// A step would catch the hit, and what the two come to.
 #[test]
 fn a_hit_in_the_tick_of_a_heavy_miss_makes_a_fall() {
     assets::init();
@@ -512,15 +512,14 @@ fn a_hit_in_the_tick_of_a_heavy_miss_makes_a_fall() {
     let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
     step(&mut instance, &Actions::new(), &params);
     let own_push = heavy_miss(&instance.player.creature, &params);
-    let strikes = [
-        missing_strike(own_push),
-        // The dummy faces the player.
-        pushing_strike(1.0, own_push * 0.98),
-    ];
+    let hit = own_push * 0.2;
+    // The dummy faces the player.
+    let strikes = [missing_strike(own_push), pushing_strike(1.0, hit)];
     hit_with(&mut instance, &strikes);
     let balance = &instance.player.creature.balance;
     let body = Stability::of(&instance.player.creature, params.movement.gravity);
-    assert!(body.carries(balance.push).abs() < body.feet);
+    assert!(hit / body.weight < body.most_caught());
+    assert!(balance.push.abs() < body.most_caught());
     assert!(balance.is_falling());
 }
 
@@ -902,6 +901,57 @@ fn the_axes_miss_recovers() {
         assert!((moved - body.carries(expected)).abs() < 1e-3, "{moved}");
         step(&mut instance, &strike, &params);
         assert!(instance.player.creature.is_in_a_move());
+    }
+}
+
+/// In each tick from the miss to the end of the swing, the least hit that makes a fall does
+/// so whether its owner has just missed or not. The dummy behind the player's back faces
+/// against the player, so its hit pushes against the miss.
+#[test]
+fn the_axes_miss_doesnt_soften_a_hit_from_the_front() {
+    assets::init();
+    let params = Params::for_tests();
+    let strike = Actions {
+        strike: true,
+        ..Actions::new()
+    };
+    for facing in [Facing::Right, Facing::Left] {
+        let mut instance = ready(facing, &params);
+        let behind = vec2(9.0 - 3.0 * facing.sign(), 6.0);
+        let mut dummy = with_a_dummy(behind, &params).dummies.remove(0);
+        dummy.creature.facing = match facing {
+            Facing::Right => Facing::Left,
+            Facing::Left => Facing::Right,
+        };
+        instance.dummies.push(dummy);
+        step(&mut instance, &strike, &params);
+        let schedule = instance.player.creature.current_move.as_ref();
+        let end = schedule.unwrap().schedule().end();
+        while !is_at_the_end_of_active(&instance.player.creature) {
+            step(&mut instance, &Actions::new(), &params);
+        }
+        let miss = instance.player.creature.current_move.as_ref().unwrap().tick;
+        let body = Stability::of(&instance.player.creature, params.movement.gravity);
+        for tick in miss..=end {
+            let player = instance.player.creature.clone();
+            // A miss that the files make a stumble ends the move.
+            let reach = player.current_move.as_ref().map_or(1.0, |current| {
+                assert_eq!(current.tick, tick);
+                current.schedule().reach(tick)
+            });
+            let least = body.omega * (body.feet + body.step * reach) * body.weight;
+            for balance in [Balance::default(), player.balance] {
+                instance.player.creature = player.clone();
+                instance.player.creature.balance = balance;
+                in_a_move(&mut instance.dummies[0].creature);
+                hit_with(&mut instance, &[None, pushing_strike(1.0, least * 1.01)]);
+                assert_eq!(has_hit(&instance.dummies[0].creature), [0]);
+                let now = &instance.player.creature.balance;
+                assert!(now.is_falling(), "{facing:?} {tick}, {balance:?}");
+            }
+            instance.player.creature = player;
+            step(&mut instance, &Actions::new(), &params);
+        }
     }
 }
 

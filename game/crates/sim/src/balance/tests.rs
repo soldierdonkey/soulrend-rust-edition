@@ -183,10 +183,17 @@ fn any_hit_on_a_stumbling_creature_makes_it_fall() {
     }
 }
 
-/// The two pushes come to almost nothing, but without the hit it would stumble.
+/// The sum would leave it standing, and so would some of the hits alone, but without the
+/// hit it would stumble.
 #[test]
 fn a_hit_in_the_tick_a_stumble_would_begin_makes_a_fall() {
-    for (own, hit) in [(4.0, -3.9), (-4.0, 3.9), (4.0, 0.1)] {
+    for (own, hit) in [
+        (4.0, -3.9),
+        (-4.0, 3.9),
+        (4.0, -1.0),
+        (-4.0, 1.0),
+        (4.0, 0.1),
+    ] {
         let mut balance = Balance::default();
         balance.settle(&[hit], &[own], &now(0.5));
         assert_eq!(balance.state, fallen(), "{own}, {hit}");
@@ -194,11 +201,60 @@ fn a_hit_in_the_tick_a_stumble_would_begin_makes_a_fall() {
         let mut balance = pushed(Perturbed, own / 2.0);
         balance.settle(&[hit], &[own / 2.0], &now(0.5));
         assert_eq!(balance.state, fallen(), "{own}, {hit}");
-        // With one that a step catches, they only cancel.
-        let mut balance = Balance::default();
-        balance.settle(&[-3.0], &[3.0], &now(0.5));
-        assert_eq!(balance, Balance::default());
     }
+    // With one that a step catches, the hit does what it would alone. The two pushes
+    // cancel, so the step is over a tick later.
+    let mut balance = Balance::default();
+    balance.settle(&[-3.0], &[3.0], &now(0.5));
+    assert_eq!((balance.state, balance.push), (Perturbed, 0.0));
+    balance.settle(&[], &[], &now(0.5));
+    assert_eq!(balance, Balance::default());
+}
+
+/// In the tick of the miss, and in each tick until nothing is left of its push.
+#[test]
+fn a_miss_never_softens_a_hit_from_the_front() {
+    for side in [1.0, -1.0] {
+        for ticks in 0..=120 {
+            for (hit, expected) in [
+                (3.25 + BIT, Some(fallen())),
+                (2.5, Some(Perturbed)),
+                // Within the feet, so the state stays what the ticks before made it.
+                (FEET - BIT, None),
+            ] {
+                let (hit, own) = (-hit * side, 3.0 * side);
+                let mut balance = Balance::default();
+                let mut new = vec![own];
+                for _ in 0..ticks {
+                    balance.settle(&[], &new, &now(0.5));
+                    new.clear();
+                    balance.slide(&BODY, true, DT);
+                }
+                let before = balance;
+                balance.settle(&[hit], &new, &now(0.5));
+                let expected = expected.unwrap_or(before.state);
+                assert_eq!(balance.state, expected, "{hit}, {ticks}");
+                // It still moves by the sum.
+                let sum = before.push + hit + new.iter().sum::<f32>();
+                assert_eq!(balance.push, sum, "{hit}, {ticks}");
+            }
+        }
+    }
+}
+
+/// What is left of an earlier hit softens the next one no more than a miss does.
+#[test]
+fn hits_from_two_sides_cancel_only_in_one_tick() {
+    let mut balance = Balance::default();
+    balance.settle(&[4.0, -4.0], &[], &now(0.5));
+    assert_eq!(balance, Balance::default());
+
+    balance.settle(&[3.0], &[], &now(0.5));
+    assert_eq!(balance.state, Perturbed);
+    balance.slide(&BODY, true, DT);
+    balance.settle(&[-3.3], &[], &now(0.5));
+    assert!(balance.push.abs() < FEET);
+    assert_eq!(balance.state, fallen());
 }
 
 /// A shorter `reach` alone takes nobody's balance, and neither does a push from
@@ -290,15 +346,21 @@ fn a_push_in_the_air_waits_for_the_landing() {
     let stumble = Stumbling { left: LEFT };
     // (the hits and the own pushes of some ticks, the state after the landing)
     type Ticks = &'static [(&'static [f32], &'static [f32])];
-    let cases: [(Ticks, BalanceState); 8] = [
+    let cases: [(Ticks, BalanceState); 12] = [
         (&[(&[2.5], &[])], Perturbed),
         (&[(&[2.5], &[]), (&[2.5], &[])], fallen()),
         (&[(&[], &[2.5]), (&[], &[2.5])], stumble),
         // One hit among them, before or after.
         (&[(&[0.1], &[]), (&[], &[5.0])], fallen()),
         (&[(&[], &[5.0]), (&[0.1], &[])], fallen()),
-        // They cancel, but without the hit it would stumble.
         (&[(&[], &[5.0]), (&[-5.0], &[])], fallen()),
+        // The hit alone, before or after a push of its own that would soften it.
+        (&[(&[], &[3.0]), (&[-4.6], &[])], fallen()),
+        (&[(&[-4.6], &[]), (&[], &[3.0])], fallen()),
+        (&[(&[], &[3.0]), (&[-3.0], &[])], Perturbed),
+        // Neither the hit nor the sum is beyond a step, but without the hit it would
+        // stumble.
+        (&[(&[], &[5.0]), (&[-1.0], &[])], fallen()),
         (&[(&[5.0], &[]), (&[-5.0], &[])], Steady),
         (&[(&[], &[5.0]), (&[], &[-5.0])], Steady),
     ];

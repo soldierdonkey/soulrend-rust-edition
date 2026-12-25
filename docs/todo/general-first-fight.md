@@ -11,11 +11,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 Those settled on 2026-12-25, before the work began, are rows in [decisions](../decisions.md#decisions), from Parries to Duck. Their details are in [combat](../spec/combat.md), [kinematics](../spec/kinematics.md#poses) and [items](../spec/items.md#the-weapon-in-hand). Change them there.
 
-An answer given while this todo is worked on goes in a table here first. It moves to [decisions](../decisions.md#decisions) in the commit that builds it.
-
-| Topic | Decision |
-| --- | --- |
-| A hit soon after a miss | A hit counts at least as much as it would alone: the push of the creature's own miss never softens it ([the states](../spec/combat.md#the-states)). To build before step 10 |
+An answer given while this todo is worked on goes in a table here first. It moves to [decisions](../decisions.md#decisions) in the commit that builds it. None is waiting now.
 
 ## Design
 
@@ -222,7 +218,7 @@ Changed:
   - Inferred: the overlay keeps the area and the part until the move ends, and `hp` shares a line (follows from the panel's room)
   - Inferred: a `damage` of 20 and the axe's `edge` of 0.3 to 1.0 are first values, to tune at step 9 (mirrors the example in `docs/spec/combat.md`)
 - 2026-12-25: step 7 built balance. How later steps use it:
-  - Step 8: `Balance::settle` takes a creature's own pushes as `own`, and `Creature::settle` gives it none yet. At the axe's `reach` of 0.4, a miss steps up to an `own_push` of 138 and stumbles above it. About 100 is a clear step. A miss pushes forward, so the flinch takes the blade towards the ground: look at it. A hit from the front less than about 20 ticks after a missed swing meets that push, and makes a step where it would have made a fall. Only a `Stumbling` creature is safe from that.
+  - Step 8: `Balance::settle` takes a creature's own pushes as `own`, and `Creature::settle` gives it none yet. At the axe's `reach` of 0.4, a miss steps up to an `own_push` of 138 and stumbles above it. About 100 is a clear step. A miss pushes forward, so the flinch takes the blade towards the ground: look at it. A hit from the front soon after a miss counts as it would alone (Q6).
   - Step 8: `moving_about_never_costs_balance` in `game/crates/sim/src/step/tests.rs` swings at nothing, which will cost balance then.
   - Step 9: with one weapon and one move, every axe hit on a standing dummy is the same step, 0.75 blocks. It falls beside a wall and at the fourth hit. To see a flinch or a fall by force alone, try a `push` of 60 or 240 in `game/assets/soulrend/moves/axe/overhead.ron`. That takes a rebuild, not `--data`. A hit at the start of a jump carries a creature about 4 blocks.
   - Step 10: the dummy's own swing goes on through a hit in its wind-up, so the player can't stop it by hitting first.
@@ -248,7 +244,7 @@ Changed:
   - Inferred: the axe's `push` and `reach`, the `balance` values and `fall.wait` are first values, to tune at step 9 (mirrors `game/assets/soulrend/moves/axe/overhead.ron`)
 - 2026-12-25: step 8 built missed swings. How later steps use it:
   - Step 9: the axe's miss is a step of 0.44 blocks. It is a flinch up to an `own_push` of 83 and a stumble from 139. With `--data` alone, a `gravity` of 10 makes every miss on the ground a stumble. A miss right against a wall makes the player fall, from 0.07 blocks away or less.
-  - Step 10: it is the first step in which a hit from the front can meet the push of a miss (Q6), and in which a hit on a stumbling creature can be seen.
+  - Step 10: it is the first step in which a hit from the front can meet the push of a miss, which doesn't soften it, and in which a hit on a stumbling creature can be seen. Look at a fall with little push left.
   - Step 11: a parried strike isn't a miss. Mark it in its move, and have `find_misses` in `game/crates/sim/src/combat.rs` skip it. A parry's push goes in the `own` list of `Creature::settle`, the way the defender faces.
   - Step 12: a miss against a wall is an easy way to a fall with the axe in hand.
   - Step 13: a miss needs only a strike at nothing in `flat`. One in `wall`, after a walk up to it, shows the fall there.
@@ -261,3 +257,9 @@ Changed:
   - Inferred: the axe's `own_push` of 100 is a first value, to tune at step 9 (mirrors `push` in `game/assets/soulrend/moves/axe/overhead.ron`)
 - 2026-12-25: whether a hit alone can make a stumble (Q5). Considered no, and a stumble for a hit a little beyond a step with a fall for one well beyond it. The owner chose no, as built: a stumble always means that its owner made a mistake, so it always means "strike now". "Done when" said "flinches, stumbles or falls", and now says "steps".
 - 2026-12-25: whether a creature's own miss softens a hit from the front (Q6). Considered yes, by the sum of the pushes, as built in step 8; no, a hit counts at least as much as it would alone; and an axe's miss that is a stumble. The owner chose no: a hit in the `recovery` then always does the same, so the player can see why it happened.
+- 2026-12-25: Q6 is built, before step 10. What it left to infer, to review:
+  - Inferred: **what is left of an earlier hit softens a new one no more than a miss does.** The owner's answer spoke only of a miss. So two hits from two sides in different ticks each count in full, and only hits in one tick cancel. It takes two attackers, so it can't happen in this todo's fight (follows from "the tick's hits by themselves" in [the states](../spec/combat.md#the-states), as the owner's answer was written down). To tell an old hit from an old miss would take a new field in `Balance`
+  - Inferred: all hits of a flight count together, so two from two sides cancel there (follows from "every push since the creature left the ground counts as that tick's" in the spec)
+  - Inferred: a push from before a ledge is judged on landing by the sum alone (mirrors `Flight::Unpushed` in `game/crates/sim/src/balance.rs`)
+  - Inferred: a wall, the flinch and the catching foot go by the sum, which is how the body moves (mirrors `Creature::go` in `game/crates/sim/src/creature.rs`)
+  - Inferred: the cap of 60 can still hide a hit, only in the air, if a push stops at the cap and the creature's own push then takes it back in a later tick (follows from the cap in the spec). A push of 60 is 15 times the axe's hit on the player

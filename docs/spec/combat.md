@@ -185,7 +185,7 @@ stateDiagram-v2
 
 From any state, a [wall](#push) at `balance.wall_speed` or more makes a fall, and so does a dummy's `hp` at 0. A hit in the tick a stumble would begin makes one too, whatever the sum of the pushes.
 
-The state follows from how far the push would still carry the creature on the ground, `d = |push| / ω`, against two distances from the body's files. So a larger body is harder to unbalance.
+The state follows from how far the push would still carry the creature on the ground, `d = |push| / ω`, against two distances from the body's files. A hit can count for more, as said below. A larger body is harder to unbalance.
 
 - **The feet** reach from the middle of the hitbox to the outer edge of the outermost foot, as the body stands.
 - **A step** reaches half a [`stride`](kinematics.md#the-walk) further, times the `reach` of the move's phase. Outside a move, it is all of that half.
@@ -202,7 +202,7 @@ The state follows from how far the push would still carry the creature on the gr
 - **What pushed it** is every push of that tick. If one of them was a hit, they count as a hit.
 - **A hit on a `Stumbling` creature** makes it fall, however small it is and from whichever side. So a missed heavy swing is a real opening. By the sum alone, a hit from the front would cancel the push of the missed swing and steady the creature.
 - **A hit in the tick a stumble would begin** makes it fall too: if its own swing or a parry would have made it stumble without the hit, the hit doesn't cancel that.
-- **A hit after a miss.** **(planned)** ([todo](../todo/general-first-fight.md), before step 10) A hit counts at least as much as it would alone: the state is read from the sum of the pushes, or from the tick's hits by themselves, whichever gives the greater `d`. So the push of a creature's own miss never softens a hit from the front. Hits from two sides in one tick still cancel. Until then only the sum counts.
+- **A hit after a miss** counts at least as much as it would alone: the state is read from the sum of the pushes, or from the tick's hits by themselves, whichever gives the greater `d`. So the push of a creature's own miss never softens a hit from the front, and neither does what is left of an earlier hit. The body still moves by the sum, so it can fall nearly on the spot, and a [wall](#push) meets only the sum. Hits from two sides in one tick still cancel. On a landing with no push since the ground, only the sum is left to read.
 - **A stumble ends,** in a tick with no hit, once `d` is at most `balance.leave` times the feet, but not before the move it ended would have been over.
 - **In the air** there are no feet to stand on: a push is added, and the state stays as it is. It is read on landing, where the creature is after its move, and every push since the creature left the ground counts as that tick's. If there was none, what pushed it is every push of the last tick that had one. So a hit in the tick that it leaves the ground waits for the landing, and one in the tick that it lands counts at once. A wall in the air that ends a push leaves nothing of it to judge, but for a hit on a `Stumbling` creature: that still makes it fall as it lands. A wall and a dummy's `hp` at 0 don't wait for the landing.
 - **Walking, turning, jumping and landing** add no push, so they never leave `Steady`.
@@ -268,7 +268,7 @@ It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played 
 
 - **A body with no legs** stands on its hitbox: its feet reach half the hitbox's width, its `h` is half the height, and it has no step.
 - **A `gravity` of 0 or less** has nothing to pull a body down to its feet: its `ω` is 0, a push never dies away, and any push is beyond a step.
-- **Pushes that cancel** in one tick, such as two hits from two sides, leave the creature `Steady`.
+- **Hits that cancel** in one tick, from two sides, leave the creature `Steady`. A hit and the creature's own push don't cancel ([the states](#the-states)).
 - **A limb that crosses the place the edge has just left,** in the tick it moves, could be missed. A walk alone is too slow for that: it moves the player 0.12 blocks in a tick, and the player's thinnest part is 0.19 blocks thick. With a push on top, or a limb that swings, it can happen.
 - **A fallen body past the map's end** falls for ever, as a standing one does.
 - **A click on a screen open over play** is the screen's and never a strike, even if it closes the screen. So is one in the frame in which E closes the screen.

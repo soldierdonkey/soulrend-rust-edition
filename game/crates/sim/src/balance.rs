@@ -137,8 +137,9 @@ impl Balance {
 
     /// The end of a tick: adds its pushes, those of `hits` and those that the creature
     /// gave itself or was parried with, and reads the state once
-    /// (docs/spec/combat.md#the-states). Gives whether a creature that still stands
-    /// was pushed in this tick, or has landed with a push.
+    /// (docs/spec/combat.md#the-states). A hit counts at least as much as it would
+    /// alone. Gives whether a creature that still stands was pushed in this tick, or
+    /// has landed with a push.
     pub fn settle(&mut self, hits: &[f32], own: &[f32], now: &Now) -> bool {
         let is_pushed = !hits.is_empty() || !own.is_empty();
         let in_flight = matches!(self.flight, Flight::Pushed { .. });
@@ -186,13 +187,16 @@ impl Balance {
         }
 
         let Stability { feet, step, .. } = now.body;
-        let distance = now.body.carries(self.push).abs();
+        let carries = |push| now.body.carries(push).abs();
+        // The hits by themselves are what `push` has beyond `without_hits`. Nothing else
+        // that pushes the creature softens them.
+        let distance = carries(self.push).max(carries(self.push - without_hits));
         let is_judged = is_pushed || self.flight != Flight::None;
         self.flight = Flight::None;
         if is_judged {
             let limit = feet + step * now.reach;
             let is_stumbling = matches!(self.state, BalanceState::Stumbling { .. });
-            let would_stumble = now.body.carries(without_hits).abs() > limit;
+            let would_stumble = carries(without_hits) > limit;
             if self.was_hit && (is_stumbling || distance > limit || would_stumble) {
                 self.fall(now.params);
                 return false;
