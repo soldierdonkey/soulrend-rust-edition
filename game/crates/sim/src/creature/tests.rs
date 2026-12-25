@@ -762,7 +762,10 @@ fn a_strike_slows_the_walk_and_keeps_a_flight() {
     let right = walk(Direction::Right);
     run(&mut creature, &map, &right, 1);
     let mut speed = creature.movement.velocity.x;
+    let start = creature.movement.position;
     for tick in 1..=strike_ticks() {
+        // However long the swing is, it never gets to the wall.
+        creature.movement.position = start;
         let strike = tick == 1;
         let asked = Actions {
             strike,
