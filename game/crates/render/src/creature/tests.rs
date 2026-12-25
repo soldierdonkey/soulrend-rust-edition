@@ -39,7 +39,7 @@ fn draw(player: &Player) -> Pixels {
     let mut terrain = Params::for_tests().terrain;
     terrain.size = (20, 12);
     let scene = Scene::new("a".into(), "b".into(), "c".into(), &terrain);
-    draw_player(&mut canvas, &player.creature, &scene, (8.5, 7.0));
+    draw_creature(&mut canvas, &player.creature, &scene, (8.5, 7.0));
     canvas.finish();
     gpu.read(&target.texture)
 }

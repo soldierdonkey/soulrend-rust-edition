@@ -9,9 +9,9 @@ use crate::canvas::{Canvas, SpriteParams};
 use crate::scene::{to_canvas, view_corner};
 use crate::sprites;
 
-/// Draws the player's body, from its `creature` (docs/spec/kinematics.md#drawing) in the view that
+/// Draws a creature's body (docs/spec/kinematics.md#drawing) in the view that
 /// `draw_scene` shows for the same `central_coordinates`.
-pub fn draw_player(
+pub fn draw_creature(
     canvas: &mut Canvas,
     creature: &Creature,
     scene: &Scene,

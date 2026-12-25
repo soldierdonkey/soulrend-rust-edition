@@ -1,8 +1,8 @@
 use data::params::Params;
 use data::ui::SlotBinding;
 use render::canvas::Canvas;
+use render::creature::draw_creature;
 use render::overlay::draw_overlay;
-use render::player::draw_player;
 use render::scene::draw_scene;
 use sim::creature::Creature;
 use sim::player::Actions;
@@ -92,7 +92,7 @@ impl InGameState {
         let player = movement.position + movement.size / 2.0;
         let centre = self.camera.unwrap_or(player).into();
         draw_scene(canvas, scene, centre);
-        draw_player(canvas, &creature, scene, centre);
+        draw_creature(canvas, &creature, scene, centre);
         if overlay {
             draw_overlay(canvas, &self.instance, &creature, centre, params);
         }

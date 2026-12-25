@@ -59,7 +59,7 @@ cargo run -q -- --headless --script crates/game/tests/scripts/jump_the_gap.ron -
 
 ### The overlay
 
-`InGameState::draw` calls `draw_overlay` last, if `Runtime::overlay` is set, with the same `Creature::between` that the body and the view are drawn from. It places everything with `view_corner` and `to_canvas`, as `draw_scene` and `draw_player` do, so it lines up with both. The tiles come from `SceneMap::solid_tiles_near`, which `handle_collisions` itself uses, once for each axis. It takes the `Instance` by `&`, so it can't change it.
+`InGameState::draw` calls `draw_overlay` last, if `Runtime::overlay` is set, with the same `Creature::between` that the body and the view are drawn from. It places everything with `view_corner` and `to_canvas`, as `draw_scene` and `draw_creature` do, so it lines up with both. The tiles come from `SceneMap::solid_tiles_near`, which `handle_collisions` itself uses, once for each axis. It takes the `Instance` by `&`, so it can't change it.
 
 `--overlay` sets `Runtime::overlay`, in `first_state` for the window and in `headless::run` for a picture. Comma changes it in `draw_state`'s arm for play. That reads the `Inputs` and never the `Actions`, so a recording doesn't have it and a script doesn't stop it. To see why a walk stops:
 

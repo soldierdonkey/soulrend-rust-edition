@@ -20,7 +20,7 @@ A held `Item` stores only its key and its own data; the name, sprite and type ar
 
 Between two ticks, whatever changes a slot of an instance goes through `Player::swap_slots` or `Player::set_slot`: a click in the inventory, a replay's swap and `--item`. They change the hand at once. Code that writes to `Player::inventory` itself leaves the hand wrong until the next tick.
 
-A weapon in a creature's hand is an entry in `Creature::parts` ([kinematics](kinematics.md#how-it-works)). `draw_player` draws it: `place_weapon` works out where its sprite goes and how far it turns from its `grip`, `tip` and `length`.
+A weapon in a creature's hand is an entry in `Creature::parts` ([kinematics](kinematics.md#how-it-works)). `draw_creature` draws it: `place_weapon` works out where its sprite goes and how far it turns from its `grip`, `tip` and `length`.
 
 ## Config / tunables
 

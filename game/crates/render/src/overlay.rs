@@ -38,7 +38,7 @@ const PANEL_WIDTH: f32 = 560.0;
 const PADDING: f32 = 10.0;
 
 /// Draws the solid tiles near the player, its hitbox and velocity, and its
-/// numbers. `shown` is the player's creature as `draw_player` drew it, in the
+/// numbers. `shown` is the player's creature as `draw_creature` drew it, in the
 /// same view: the hitbox and the velocity are drawn there, and everything else
 /// is from the last tick.
 pub fn draw_overlay(

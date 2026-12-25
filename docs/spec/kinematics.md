@@ -163,7 +163,7 @@ The duck is a pose while S is held (`Actions::vertical` at `Down`) on the ground
 
 ### Drawing
 
-`Creature::parts` works out where every part of a creature's body is, from back to front: its sprite, centre, size and angle, from the hitbox's top-left corner. The weapon is in the list too, with the place of its grip and its angle. The body is the one that its `kinematics_id` names. `draw_player` draws that list in [the camera's view](rendering.md#the-camera). A sprite is stretched over the whole of its part.
+`Creature::parts` works out where every part of a creature's body is, from back to front: its sprite, centre, size and angle, from the hitbox's top-left corner. The weapon is in the list too, with the place of its grip and its angle. The body is the one that its `kinematics_id` names. `draw_creature` draws that list in [the camera's view](rendering.md#the-camera). A sprite is stretched over the whole of its part.
 
 | Part | Where its centre is | Size | Turned by |
 | --- | --- | --- | --- |
@@ -204,7 +204,7 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 - **To change the pose:** `PoseBlend::aim`, with the pose's key and how many ticks the change takes, then `PoseBlend::step` once a tick, before `KinematicsData::update`. What needs the lean or the hips reads them from `KinematicsData::held`.
 - **Reads:** the registries ([data](data.md)), in `KinematicsData::new`, which `Creature::new` calls, in `KinematicsData::update`, and in `PoseBlend::aim` and `PoseBlend::step`.
 - **Each update:** `Creature::update` moves the creature, sets `facing`, moves the pose on towards the duck or away from it, then calls `KinematicsData::update` with the horizontal velocity (0 in the air), the hitbox's height, `facing` and the time step. The duck slows the walk, and nothing else here changes [movement](movement.md).
-- **Read by:** [movement](movement.md) for the size. `render::player::draw_player`, which [draws](#drawing) what `Creature::parts` gives and changes nothing.
+- **Read by:** [movement](movement.md) for the size. `render::creature::draw_creature`, which [draws](#drawing) what `Creature::parts` gives and changes nothing.
 
 ## Tunables
 
@@ -227,7 +227,7 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 - **A `stride` longer than the leg reaches** leaves the leg straight towards the foot's place.
 - **A knee can go below the ground** if the leg is long for the height of its hip, and it is then drawn over the tiles. Without a pose, the player's can't: with a thigh straight down, the lowest corner of the knee's sprite is at most 83 canvas pixels below the hip, and the ground is 102 below it. In a duck the hips are lower: standing still, nothing goes into the ground, but in the walk the trailing knee does for most of each step, by up to 18 canvas pixels.
 - **A long step** can pass several landings in one update. Play never has one: its steps are all one [tick](main-loop.md#the-tick).
-- **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A pose that isn't registered panics when a creature first goes to it. A torso or head that isn't registered makes `Creature::parts` panic, and a sprite `draw_player`, the first time the body is drawn.
+- **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A pose that isn't registered panics when a creature first goes to it. A torso or head that isn't registered makes `Creature::parts` panic, and a sprite `draw_creature`, the first time the body is drawn.
 
 ## Deferred
 

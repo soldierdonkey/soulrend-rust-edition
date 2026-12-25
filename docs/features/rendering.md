@@ -7,8 +7,8 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 - `game/crates/render/src/sprites.rs`: textures from the PNGs, baked modular sprites
 - `game/crates/render/src/sprites/tests.rs`: its tests
 - `game/crates/render/src/scene.rs`: `draw_scene`: the tiles in view. `view_corner` and `to_canvas` turn a place on the map into a canvas pixel
-- `game/crates/render/src/player.rs`: `draw_player`: the player's body and the weapon in its hand, from `Creature::parts` ([kinematics](kinematics.md#how-it-works))
-- `game/crates/render/src/player/tests.rs`: its tests
+- `game/crates/render/src/creature.rs`: `draw_creature`: a creature's body and the weapon in its hand, from `Creature::parts` ([kinematics](kinematics.md#how-it-works))
+- `game/crates/render/src/creature/tests.rs`: its tests
 - `game/crates/render/src/threepatch.rs`: `draw_3_patch_window`
 - `game/crates/render/src/threepatch/tests.rs`: its tests
 - `game/crates/render/src/rich_text.rs`: `draw_rich_text`
@@ -69,13 +69,14 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 - `letters/tests.rs`: letters never touch each other or the edge of their texture.
 - `threepatch/tests.rs`: a window reaches the edges of its rectangle and no further, and its border is the same on every side.
 - `rich_text/tests.rs`: the place and colour of text, and the place and thickness of lines and rules. A tooltip drawn between two pixels is the same, pixel by pixel, as at the nearest whole one. Each `text` value changes a picture. Wrapping and centring aren't tested. They use `soulrend:crimson`'s colours, and the tooltip its window.
-- `player/tests.rs`: the player's body. What each test checks, and what none of them can catch, is in [kinematics](kinematics.md#tests).
+- `creature/tests.rs`: a creature's body, the player's. What each test checks, and what none of them can catch, is in [kinematics](kinematics.md#tests).
 - `pixels/tests.rs`: each PNG colour type becomes RGBA, and a broken file is an error. An image encoded as a PNG comes back the same, and the PNG names no colour profile. Interlaced files aren't tested.
 - `sprites/tests.rs`: a baked sprite's exact pixels, each layer in its own palette, and its panics. Baked sprites are added to the PNGs, and replace one with the same key. Every PNG in `game/assets/` is loaded under its key, and draws its own pixels with `Canvas`. No asset has a modular sprite, so the tests make their own; that `load` passes on the ones in the registry isn't tested. The baking tests use `soulrend:crimson`, so a change to its thresholds changes them.
 - The scene, the menus and the prompts are drawn by [main-loop](main-loop.md#tests)'s `frame/tests.rs`. The magenta square for a missing sprite isn't tested. The inventory screen and the rest of a tooltip aren't tested either, and no key opens them in game.
 
 ## Changes
 
+- 2026-12-25: `draw_player` is `draw_creature`, in `creature.rs`: it draws any `Creature`, and there will be others than the player ([combat](combat.md)). No pixel changed.
 - 2026-12-25: added `SpriteParams::flip_x`, and `draw_player` draws the weapon in a creature's hand ([items](items.md#changes)). Nothing else is drawn differently.
 - 2026-12-25: `draw_player` draws the parts that `Creature::parts` gives ([kinematics](kinematics.md#changes)). No pixel changed.
 - 2026-12-24: a build with `--cfg no_graphics`, for CI, opens no graphics device ([agent-commands](agent-commands.md#how-it-works)). Nothing is drawn differently.
@@ -103,7 +104,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Gotchas
 
-- The `gpu`, `canvas`, `threepatch`, `rich_text` and `player` tests, and `every_sprite_draws_its_own_pixels`, need a GPU or a software graphics driver, and fail without one. CI leaves out the marked ones ([agent-commands](agent-commands.md#how-it-works)).
+- The `gpu`, `canvas`, `threepatch`, `rich_text` and `creature` tests, and `every_sprite_draws_its_own_pixels`, need a GPU or a software graphics driver, and fail without one. CI leaves out the marked ones ([agent-commands](agent-commands.md#how-it-works)).
 - DirectX 12 has never been run, only type-checked for Windows from macOS. On a Windows machine with a Vulkan driver, the tests use Vulkan.
 - A `Color` becomes bytes by dropping the fraction, not rounding ([rendering](../spec/rendering.md#model)).
 - Keep font sizes multiples of 8 ([rendering](../spec/rendering.md#the-font)).

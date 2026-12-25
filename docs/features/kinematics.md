@@ -37,7 +37,7 @@ The drawing is in [rendering](rendering.md#files)'s `player.rs`.
 
 `Creature::between` makes the creature to draw between two ticks ([between two ticks](../spec/kinematics.md#between-two-ticks)): a copy whose limbs `KinematicsData::move_back` puts part of the way back.
 
-`Creature::parts` works out where each segment ends with `Segment::end`, and gives every part in the order it is drawn ([drawing](../spec/kinematics.md#drawing)). Each part's `blueprint` is its registry entry. `draw_player` draws that list with one helper, `draw_part`. Anything else that needs to know where a body is, such as a hit, should read the same list.
+`Creature::parts` works out where each segment ends with `Segment::end`, and gives every part in the order it is drawn ([drawing](../spec/kinematics.md#drawing)). Each part's `blueprint` is its registry entry. `draw_creature` draws that list with one helper, `draw_part`. Anything else that needs to know where a body is, such as a hit, should read the same list.
 
 ## Config / tunables
 
@@ -115,7 +115,7 @@ The duck, in `game/crates/sim/src/creature/tests.rs`:
 
 That a body with no `duck` can't duck isn't tested: every body in the assets has one, and a test can't add another.
 
-The drawing, in `game/crates/render/src/player/tests.rs`, needs a GPU or a software graphics driver. It uses the player's body, so its numbers change when the body's sizes or sprites do:
+The drawing, in `game/crates/render/src/creature/tests.rs`, needs a GPU or a software graphics driver. It uses the player's body, so its numbers change when the body's sizes or sprites do:
 
 - `a_standing_player_covers_the_right_pixels`, facing each way.
 - `every_part_is_in_its_place_and_order`: which texture is at chosen pixels. The body's three textures share no colour.

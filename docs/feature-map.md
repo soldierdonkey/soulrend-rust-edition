@@ -106,8 +106,8 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | rendering | `game/crates/render/src/sprites.rs` | Textures from the PNGs, baked modular sprites |
 | rendering | `game/crates/render/src/sprites/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/scene.rs` | `draw_scene`: the tiles in view, and where the map is on the canvas |
-| rendering | `game/crates/render/src/player.rs` | `draw_player`: the player's body and its weapon |
-| rendering | `game/crates/render/src/player/tests.rs` | Its tests |
+| rendering | `game/crates/render/src/creature.rs` | `draw_creature`: a creature's body and its weapon |
+| rendering | `game/crates/render/src/creature/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/threepatch.rs` | `draw_3_patch_window` |
 | rendering | `game/crates/render/src/threepatch/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/rich_text.rs` | `draw_rich_text` |
