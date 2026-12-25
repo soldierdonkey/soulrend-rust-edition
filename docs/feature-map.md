@@ -78,7 +78,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | kinematics | `game/crates/data/src/poses.rs`, `game/crates/data/src/poses/tests.rs` | `PoseRegistryData`, the format of a pose, and its tests |
 | kinematics | `game/crates/sim/src/kinematics.rs`, `game/crates/sim/src/kinematics/tests.rs` | The per-creature state, the limb solver, the walk, and their tests |
 | kinematics | `game/crates/sim/src/kinematics/pose.rs`, `game/crates/sim/src/kinematics/pose/tests.rs` | A creature's pose, the blend from one to another, and their tests |
-| kinematics | `game/crates/sim/src/kinematics/parts.rs`, `game/crates/sim/src/kinematics/parts/tests.rs` | Where every part of a body is, for drawing, and its tests |
+| kinematics | `game/crates/sim/src/kinematics/parts.rs`, `game/crates/sim/src/kinematics/parts/tests.rs` | Where every part of a body and its weapon is, for drawing, and its tests |
 | kinematics | `game/crates/sim/src/creature/tests.rs` | A whole creature's walk, facing and arms |
 | kinematics | `game/assets/soulrend/kinematics/`, `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/` | The player's body and its parts |
 | kinematics | `game/assets/soulrend/poses/` | Poses |
@@ -105,7 +105,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | rendering | `game/crates/render/src/sprites.rs` | Textures from the PNGs, baked modular sprites |
 | rendering | `game/crates/render/src/sprites/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/scene.rs` | `draw_scene`: the tiles in view, and where the map is on the canvas |
-| rendering | `game/crates/render/src/player.rs` | `draw_player`: the player's body |
+| rendering | `game/crates/render/src/player.rs` | `draw_player`: the player's body and its weapon |
 | rendering | `game/crates/render/src/player/tests.rs` | Its tests |
 | rendering | `game/crates/render/src/threepatch.rs` | `draw_3_patch_window` |
 | rendering | `game/crates/render/src/threepatch/tests.rs` | Its tests |

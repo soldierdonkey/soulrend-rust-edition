@@ -1,7 +1,7 @@
 use std::f32::consts::PI;
 
 use data::assets;
-use data::items::HeldWeapon;
+use data::items::{HeldWeapon, ItemType, WeaponType};
 use data::kinematics::{
     JointBalance, JointRegistryData, LegSetRegistryData, LimbRegistryData, SegmentRegistryData,
 };
@@ -98,9 +98,12 @@ impl KinematicsData {
         for (leg, before) in legs {
             leg.move_back(before, facing.knee(), t);
         }
-        for (pair, before) in self.arm_pairs.iter_mut().zip(&previous.arm_pairs) {
+        let pose = self.held();
+        let pairs = self.arm_pairs.iter_mut().zip(&previous.arm_pairs);
+        for (i, (pair, before)) in pairs.enumerate() {
             pair.arms.0.move_back(&before.arms.0, facing.elbow(), t);
             pair.arms.1.move_back(&before.arms.1, facing.elbow(), t);
+            pair.turn_hands(&pose_of_pair(&pose, i), facing);
         }
         for (limb, before) in self.other_limbs.iter_mut().zip(&previous.other_limbs) {
             limb.move_back(before, facing.elbow(), t);
@@ -234,6 +237,28 @@ impl ArmPair {
             let hanging = vec2(0.0, arm.length());
             arm.pose(held.place(hanging, facing), facing.elbow());
         }
+        self.turn_hands(pose, facing);
+    }
+
+    /// Turns the hand that holds a weapon with it, and any other upright.
+    fn turn_hands(&mut self, pose: &Pose, facing: Facing) {
+        let weapon = match self.weapon {
+            Some(_) => pose.weapon * facing.sign(),
+            None => 0.0,
+        };
+        let (front, back) = self.front_and_back_mut(facing);
+        front.connection.control(weapon);
+        back.connection.control(0.0);
+    }
+
+    /// The weapon in the front hand.
+    pub fn weapon_type(&self) -> Option<&WeaponType> {
+        let key = self.weapon.as_ref()?.in_front();
+        let item = assets::items::get(key).unwrap_or_else(|| data::global_panic!(data items key));
+        match &item.item_type {
+            ItemType::Weapon(weapon) => Some(weapon),
+            _ => panic!("Item Error: '{key}' is held as a weapon, and isn't one."),
+        }
     }
 
     fn front_is_first(&self, facing: Facing) -> bool {
@@ -258,7 +283,7 @@ impl ArmPair {
     }
 }
 
-/// A pose places the hands of the first pair. Any others hang.
+/// A pose places the hands and the weapon of the first pair. Any others hang.
 fn pose_of_pair(pose: &Pose, pair: usize) -> Pose {
     if pair == 0 { *pose } else { Pose::NONE }
 }
@@ -400,6 +425,13 @@ impl Joint {
             JointBalance::Flat => self.angle = 0.0,
             JointBalance::Midpoint => self.angle = midpoint,
             JointBalance::Controlled => {}
+        }
+    }
+
+    /// Only for a hand that a weapon can turn.
+    fn control(&mut self, angle: f32) {
+        if matches!(self.blueprint().balance, JointBalance::Controlled) {
+            self.angle = angle;
         }
     }
 }

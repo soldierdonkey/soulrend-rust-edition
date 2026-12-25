@@ -39,7 +39,7 @@ If wgpu reports that the device was lost, the game stops with a message. On Meta
 
 ### The 2D layer
 
-`Canvas` takes sprites (which can be rotated), solid rectangles, lines and text, and draws them in the order they were given, onto whichever texture it is handed. `game` draws through it and never calls wgpu to draw.
+`Canvas` takes sprites (which can be mirrored left to right, and then rotated), solid rectangles, lines and text, and draws them in the order they were given, onto whichever texture it is handed. `game` draws through it and never calls wgpu to draw.
 
 A pixel is covered when its centre is inside a shape, and edges aren't smoothed. Something half transparent is mixed with what is under it, and an opaque canvas stays opaque. Colours are mixed as the numbers they are stored as, since no texture has an sRGB format. `Gpu::read` returns the pixels of what was drawn.
 
@@ -51,7 +51,7 @@ A pixel is covered when its centre is inside a shape, and edges aren't smoothed.
 
 `draw_scene(canvas, scene, centre)` shows the part of the map around `centre`, in blocks. The view is clamped to the map, so near an edge the centre isn't in the middle. Only tiles in view are drawn. A solid tile whose sprite is missing is drawn as a magenta square, and so is a `Fluid` one, which has no sprite yet.
 
-`draw_player(canvas, creature, scene, centre)` draws the player's body, from its `Creature`, in the same view, when it is given the same `centre`. How a body is drawn is in [kinematics](kinematics.md#drawing). `draw_overlay(canvas, instance, shown, centre, params)` draws the [debug overlay](debug-tools.md#the-overlay) in that view too, around `shown`, the same `Creature`.
+`draw_player(canvas, creature, scene, centre)` draws the player's body, from its `Creature`, in the same view, when it is given the same `centre`. How a body is drawn is in [kinematics](kinematics.md#drawing), and the weapon in its hand in [items](items.md#a-weapons-sprite). `draw_overlay(canvas, instance, shown, centre, params)` draws the [debug overlay](debug-tools.md#the-overlay) in that view too, around `shown`, the same `Creature`.
 
 ### Sprites
 

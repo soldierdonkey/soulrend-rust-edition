@@ -14,7 +14,7 @@ Items are defined by data files and held in the player's inventory by key. An it
 
 - **`ItemRegistryData`** (`data`): `name`, `sprite`, optional `integrated_sprite`, `item_type`, `rarity`, `palette`.
 - **`ItemType`** (`data`): `Weapon(WeaponType)`, `Armor(ArmorType)` or `Material`.
-- **`WeaponType`** (`data`): `sprite`, `weight_index`, `moveset`. Damage and attack speed come from the weight: 0.5 is a dagger, 1 a sword, 2 a hammer, and damage times speed stays 1.
+- **`WeaponType`** (`data`): `sprite`, `weight_index`, `moveset`, and `length`, `grip` and `tip` ([its sprite](#a-weapons-sprite)). Damage and attack speed come from the weight: 0.5 is a dagger, 1 a sword, 2 a hammer, and damage times speed stays 1.
 - **`Rarity`** (`data`): `Common` to `Esoteric` in order, and `Exotic` outside it.
 - **`Item`** (`sim`): one held item: its `id` (the key) and `ItemData`.
 - **`Inventory`** (`sim`): below. **`SlotBinding`** (`data`) names a slot: `Armor`, `Hotbar`, `Inventory` or `Mouse`.
@@ -33,15 +33,22 @@ If the item in the picked slot is a weapon, the creature holds it: it is the cre
 
 Play shows the nine slots along the bottom of the screen, with the picked one marked. They are under any open screen.
 
-`WeaponType` gets four fields, for drawing the weapon and for its [hits](combat.md#hits):
+`WeaponType` gets one more field, `edge`, for its [hits](combat.md#hits): the stretch that hits, as two fractions of the way from the grip to the tip.
+
+### A weapon's sprite
+
+The weapon in `ArmPair::weapon` is drawn in the creature's front hand ([poses](kinematics.md#poses)), by `WeaponType::sprite` and these:
 
 | Field | What it is |
 | --- | --- |
-| `length` | From the grip to the tip, in blocks |
-| `grip`, `tip` | Two points on the sprite, as fractions of its size. The hand is at the grip |
-| `edge` | The stretch that hits, as two fractions of the way from the grip to the tip |
+| `length` | From the grip to the tip, in blocks. More than 0 |
+| `grip`, `tip` | Two different points on the sprite, as fractions of its size. The hand is at the grip |
 
-The weapon's angle is that of the line from the grip to the tip, measured as [a segment's](kinematics.md#angles).
+The sprite is scaled so that the grip and the tip are `length` apart, whatever its size in pixels, and turned about the grip. The weapon's angle is that of the line from the grip to the tip, measured as [a segment's](kinematics.md#angles).
+
+**How to draw one:** pointing any way, with the side that strikes on the left of the line from the grip to the tip. `test:iron_axe` points up and to the right, with its blade on the upper left. The sprite is drawn as it is on a creature facing left, and mirrored on one facing right, so that the blade leads a swing forward both ways.
+
+Of a `HeldWeapon::DualWield`, only the first weapon is drawn. Nothing makes one yet.
 
 ### The tooltip
 
@@ -63,7 +70,7 @@ Weapon moves (`WeaponMoveset`, `WeaponMove`), affixes and `get_next_rarity` are 
 ## Edge cases
 
 - **A tooltip near the canvas's right or bottom edge** is cut off there: it always starts at the mouse. In the inventory that happens over the last hotbar slot and the last column of the 18 inventory slots.
-- **An item whose key isn't registered** panics when its slot is drawn.
+- **An item whose key isn't registered** panics when its slot is drawn, or when a creature that holds it as a weapon is. So does a held item that isn't a weapon.
 
 ## Deferred
 

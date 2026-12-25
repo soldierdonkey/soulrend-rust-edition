@@ -95,6 +95,7 @@ Where the parts are, in `game/crates/sim/src/kinematics/parts/tests.rs`. The pos
 - `with_no_pose_nothing_moves`: every part of a standing player, against places worked out by hand from its body's files, so it changes when they do.
 - `a_poses_hands_and_feet_are_where_it_says`, `a_pose_facing_left_is_the_mirror_of_one_facing_right`, `the_lean_turns_the_head_and_shoulders_about_the_hips`.
 - `lowered_hips_leave_the_feet_where_they_were`: in each tick of a change, and between two ticks.
+- `the_weapon_is_in_the_front_hand_and_under_that_arm`, `a_hand_with_a_weapon_turns_with_it`, `a_held_weapon_that_isnt_registered_panics`.
 - `other_limbs_hang_in_the_direction_of_the_body`, `a_pose_places_only_the_first_pair_of_arms`, `a_body_with_no_legs_leans_about_the_bottom_of_its_torso`: with bodies changed by the test, since the player's has neither.
 - `the_arm_in_front_is_drawn_last_and_the_legs_keep_their_order`, `the_front_limb_is_the_one_that_joins_furthest_forward`.
 - `a_torsos_offset_moves_it_up`: with torsos made in the test, offset up, down and not at all, since the player's has only a small offset up.
@@ -105,6 +106,7 @@ The drawing, in `game/crates/render/src/player/tests.rs`, needs a GPU or a softw
 - `every_part_is_in_its_place_and_order`: which texture is at chosen pixels. The body's three textures share no colour.
 - `a_limb_is_drawn_over_the_joints_of_the_one_before`: with one thigh lifted by the test, since the only joint under a later limb when standing is a knee behind a hand, and they share a texture. Only this test catches all the joints being drawn last.
 - `a_player_between_pixels_is_drawn_at_the_nearest_whole_one`.
+- `a_weapons_grip_is_in_the_hand_and_its_tip_along_its_angle`: by numbers, facing each way, and that the striking side leads. It needs no graphics driver. `a_weapon_is_over_the_torso_and_under_the_hand` does.
 - `a_body_that_isnt_registered_panics`: the body drawn is the one in `kinematics_id`.
 
 `the_player_is_drawn_in_play` (`game/crates/game/src/frame/tests.rs`) covers the call from the game.
@@ -115,6 +117,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-25: the weapon in `ArmPair::weapon` is drawn in the front hand, and that hand turns with it ([items](items.md#changes)).
 - 2026-12-25: a body can be held in a [pose](../spec/kinematics.md#poses), and changes from one to another over some ticks. Nothing gives a creature a pose yet but the tests, so nothing is drawn differently: 20 headless pictures were the same to the byte, and so were the runs but for the digests, which cover the new `KinematicsData::pose`.
 - 2026-12-25: `Creature::parts` works out where the parts are, in `sim`, and `draw_player` only draws them. The back arm is drawn before the front one, so the order follows the facing. The arms never touch today, so no pixel changed.
 - 2026-12-25: added the format of a [pose](../spec/kinematics.md#poses), the player's duck, and `duck` in a body's file. Nothing reads them yet, so nothing a player sees changed.

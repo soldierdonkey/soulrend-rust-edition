@@ -3,12 +3,14 @@ use std::f32::consts::FRAC_PI_2;
 
 use data::assets;
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use data::items::{HeldWeapon, WeaponType};
 use data::params::Params;
-use glam::vec2;
-use sim::kinematics::Facing;
+use data::poses::PoseRegistryData;
+use sim::kinematics::{Facing, Pose};
 use sim::player::Player;
 
 use super::*;
+use crate::canvas::turn;
 use crate::color::BLANK;
 use crate::pixels::Pixels;
 use crate::threepatch::tests::graphics;
@@ -140,6 +142,85 @@ fn a_player_between_pixels_is_drawn_at_the_nearest_whole_one() {
     assert!(draw(&player) == whole);
     player.creature.movement.position.x = 8.0 + 0.6 / TILE_SIZE;
     assert_eq!(bounds(&draw(&player)), [895, 416, 1049, 667]);
+}
+
+/// A sprite 32 pixels wide and 16 tall, whose line from grip to tip goes 12
+/// right and 5 up: 13 pixels, which `length` makes 2 blocks.
+#[test]
+fn a_weapons_grip_is_in_the_hand_and_its_tip_along_its_angle() {
+    let weapon = WeaponType {
+        sprite: String::new(),
+        weight_index: 1.0,
+        moveset: String::new(),
+        length: 2.0,
+        grip: (0.25, 0.75),
+        tip: (0.625, 0.4375),
+    };
+    let size = vec2(32.0, 16.0);
+    let scale = 2.0 * TILE_SIZE / 13.0;
+    let origin = vec2(100.0, 200.0);
+    let hand = vec2(100.0, 200.0) + vec2(0.5, 1.5) * TILE_SIZE;
+    for (facing, sign) in [(Facing::Right, 1.0), (Facing::Left, -1.0)] {
+        for angle in [0.0, -FRAC_PI_2, -2.6, 1.0].map(|angle| angle * sign) {
+            let held = WeaponInHand {
+                weapon: &weapon,
+                grip: vec2(0.5, 1.5),
+                angle,
+                facing,
+            };
+            let (dest, params) = place_weapon(&held, size, origin);
+            assert_eq!(params.flip_x, facing == Facing::Right);
+            assert_eq!(params.pivot, hand);
+            assert!((dest.w - 32.0 * scale).abs() < 1e-2, "{dest:?}");
+            assert!((dest.h - 16.0 * scale).abs() < 1e-2, "{dest:?}");
+            // Where a point of the sprite, as a fraction of it, is drawn.
+            let drawn = |x: f32, y: f32| {
+                let x = if params.flip_x { 1.0 - x } else { x };
+                let point = vec2(dest.x + x * dest.w, dest.y + y * dest.h);
+                turn(point, params.rotation, params.pivot)
+            };
+            let forward = vec2(-angle.sin(), angle.cos());
+            let grip = drawn(0.25, 0.75);
+            assert!(grip.abs_diff_eq(hand, 1e-2), "{facing:?} {angle}: {grip}");
+            let tip = drawn(0.625, 0.4375);
+            let expected = hand + forward * 2.0 * TILE_SIZE;
+            assert!(tip.abs_diff_eq(expected, 1e-2), "{facing:?} {angle}: {tip}");
+            // The sprite's top left is on the left of the line. It leads: it is
+            // ahead of the line in a swing forward, clockwise facing right.
+            let ahead = forward.perp() * sign;
+            let side = (drawn(0.0, 0.0) - hand).dot(ahead);
+            assert!(side > 0.0, "{facing:?} {angle}: {side}");
+        }
+    }
+}
+
+/// The hand is in front of the torso, and the axe hangs down from it.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn a_weapon_is_over_the_torso_and_under_the_hand() {
+    let mut player = player(Facing::Right);
+    let creature = &mut player.creature;
+    creature.kinematics.pose.now = Pose::of(&PoseRegistryData {
+        front_hand: Some((-0.4, -0.3)),
+        weapon: Some(0.0),
+        ..Default::default()
+    });
+    creature.stand();
+    let without = draw(&player);
+    let axe = HeldWeapon::OneHand("test:iron_axe".to_string());
+    player.creature.kinematics.arm_pairs[0].weapon = Some(axe);
+    let with = draw(&player);
+    let changed = |x: u32, y: u32| {
+        let (x, y) = (CORNER.0 + x, CORNER.1 + y);
+        with.get(x, y) != without.get(x, y)
+    };
+    // The hand is 24 x 24 pixels around 66,106, and the torso ends at 160.
+    for (x, y) in (56..77).flat_map(|x| (96..117).map(move |y| (x, y))) {
+        assert!(!changed(x, y), "{x},{y} is the hand");
+    }
+    for y in [125, 140, 155] {
+        assert!(changed(66, y), "{y} is the shaft, over the torso");
+    }
 }
 
 #[test]

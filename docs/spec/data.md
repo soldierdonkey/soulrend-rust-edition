@@ -110,6 +110,7 @@ $ cargo run -q -- --headless --test-scene flat --hold right --data target/tuning
 - [The params file](#the-params-file), if it is missing or has an error.
 - A file that nothing reads: a data file whose type folder no registry lists, and any file fewer than two folders deep but the font and the params file. A file whose name starts with a dot is let off.
 - Two files that give one key in one registry, or two PNGs that give one sprite.
+- A weapon whose `length` isn't more than 0, or whose `grip` and `tip` are one point ([items](items.md#a-weapons-sprite)).
 - A pose with a number that isn't finite.
 - A palette with no `thresholds`, or a modular sprite with no `layers`.
 - A `SlotGrid` with no slots, or whose size leaves no room for them, and Escape or E in a screen's `keys` ([menus](menus.md#keys)).

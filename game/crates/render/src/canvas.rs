@@ -59,6 +59,8 @@ pub struct SpriteParams {
     pub rotation: f32,
     /// A point on the canvas, not on the sprite.
     pub pivot: Vec2,
+    /// Mirrors what is drawn left to right within `dest`, before it turns.
+    pub flip_x: bool,
 }
 
 impl Default for SpriteParams {
@@ -68,6 +70,7 @@ impl Default for SpriteParams {
             color: WHITE,
             rotation: 0.0,
             pivot: Vec2::ZERO,
+            flip_x: false,
         }
     }
 }
@@ -95,10 +98,16 @@ impl<'a> Canvas<'a> {
     pub fn sprite(&mut self, sprite: &Sprite, dest: Rect, params: SpriteParams) {
         let size = vec2(sprite.width(), sprite.height());
         let source = params.source.unwrap_or(Rect::new(0.0, 0.0, size.x, size.y));
+        let mut uvs = corners(source).map(|corner| corner / size);
+        if params.flip_x {
+            // Each corner shows the point of the one beside it.
+            uvs.swap(0, 1);
+            uvs.swap(2, 3);
+        }
         self.quad(
             sprite,
             corners(dest).map(|corner| turn(corner, params.rotation, params.pivot)),
-            corners(source).map(|corner| corner / size),
+            uvs,
             params.color,
         );
     }
@@ -222,7 +231,8 @@ fn corners(rect: Rect) -> [Vec2; 4] {
     ]
 }
 
-fn turn(point: Vec2, rotation: f32, pivot: Vec2) -> Vec2 {
+/// Clockwise, in radians.
+pub(crate) fn turn(point: Vec2, rotation: f32, pivot: Vec2) -> Vec2 {
     if rotation == 0.0 {
         return point;
     }

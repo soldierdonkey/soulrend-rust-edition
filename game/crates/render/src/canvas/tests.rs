@@ -174,6 +174,26 @@ fn quarter_turns_point_each_corner_outwards() {
     assert_eq!(letters(&pixels), ["RGBR", "BWWG", "GWWB", "RBGR"]);
 }
 
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn a_flipped_sprite_is_mirrored_before_it_turns() {
+    let sprite = four_colours();
+    let pixels = draw(4, 2, |canvas| {
+        let flipped = SpriteParams {
+            flip_x: true,
+            ..Default::default()
+        };
+        canvas.sprite(&sprite, at(0.0, 0.0, 2.0, 2.0), flipped);
+        let turned = SpriteParams {
+            flip_x: true,
+            ..turned(FRAC_PI_2, 4.0, 0.0)
+        };
+        canvas.sprite(&sprite, at(4.0, 0.0, 2.0, 2.0), turned);
+    });
+    // Turned first, the second would be GW over RB.
+    assert_eq!(letters(&pixels), ["GRWG", "WBBR"]);
+}
+
 /// The part is inside the sprite, away from every edge, so that drawing any
 /// other part gives other pixels.
 #[test]

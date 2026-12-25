@@ -72,7 +72,9 @@ fn a_tiles_missing_sprite_is_reported_with_the_closest_keys() {
 fn an_items_missing_references_are_reported() {
     let axe = r#"(
         name: "Axe", sprite: "a:one", rarity: Common, palette: "a:plan",
-        item_type: Weapon((sprite: "a:two", weight_index: 1, moveset: "a:none")),
+        item_type: Weapon((
+            sprite: "a:two", weight_index: 1, moveset: "a:none", length: 1, grip: (0, 1), tip: (1, 0),
+        )),
     )"#;
     assert_eq!(
         report(&[WHITE, PLAIN, ("a/items/axe.ron", axe)]),
@@ -83,6 +85,38 @@ fn an_items_missing_references_are_reported() {
             "a:axe (a/items/axe.ron): `sprite` needs `a:one`, which isn't in sprites",
         ]
     );
+}
+
+#[test]
+fn a_weapon_that_cant_be_drawn_is_reported() {
+    let problems = |length: &str, grip: &str, tip: &str| {
+        let axe = format!(
+            r#"(
+            name: "Axe", sprite: "a:grass", rarity: Common, palette: "a:plain",
+            item_type: Weapon((
+                sprite: "a:grass", weight_index: 1, moveset: "a:none",
+                length: {length}, grip: {grip}, tip: {tip},
+            )),
+        )"#
+        );
+        report(&[GRASS, WHITE, PLAIN, ("a/items/axe.ron", &axe)])
+    };
+    assert_eq!(problems("0.7", "(0.5, 1)", "(0.5, 0)"), [""; 0]);
+    let start = "a:axe (a/items/axe.ron): `item_type.";
+    for length in ["0", "-1", "inf", "NaN"] {
+        let lines = problems(length, "(0, 1)", "(1, 0)");
+        assert_eq!(lines.len(), 1, "{lines:#?}");
+        let expected = format!("{start}length` must be more than 0, not ");
+        assert!(lines[0].starts_with(&expected), "{}", lines[0]);
+    }
+    for tip in ["(0.2, 0.8)", "(NaN, 0)", "(0, inf)"] {
+        assert_eq!(
+            problems("0.7", "(0.2, 0.8)", tip),
+            [format!(
+                "{start}grip` and `item_type.tip` must be two points"
+            )]
+        );
+    }
 }
 
 #[test]

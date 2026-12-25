@@ -7,7 +7,7 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 - `game/crates/render/src/sprites.rs`: textures from the PNGs, baked modular sprites
 - `game/crates/render/src/sprites/tests.rs`: its tests
 - `game/crates/render/src/scene.rs`: `draw_scene`: the tiles in view. `view_corner` and `to_canvas` turn a place on the map into a canvas pixel
-- `game/crates/render/src/player.rs`: `draw_player`: the player's body, from `Creature::parts` ([kinematics](kinematics.md#how-it-works))
+- `game/crates/render/src/player.rs`: `draw_player`: the player's body and the weapon in its hand, from `Creature::parts` ([kinematics](kinematics.md#how-it-works))
 - `game/crates/render/src/player/tests.rs`: its tests
 - `game/crates/render/src/threepatch.rs`: `draw_3_patch_window`
 - `game/crates/render/src/threepatch/tests.rs`: its tests
@@ -63,7 +63,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 - `color/tests.rs`: a `Color`'s bytes, and `hex_to_color`.
 - `gpu/tests.rs`: `Gpu` opens with no window, and having no adapter, or a window that can't be drawn to, is an error. Opening with a real window isn't tested, and neither is showing a picture in one. The tests have run only on Metal.
-- `canvas/tests.rs`: what is sent (a turn, a line's corners, which calls share a draw call, a window's format), and the exact pixels that come back, with no window: sprites, quarter turns, part of a sprite, the thickness of level and upright lines, positions between pixels, order, transparency, colours, and one canvas drawn onto another. They also cover `Gpu::read`, and text: exact pixels, half-transparent text, that what is drawn is inside what `measure_text` gives, and letters that need a new texture in the middle of a picture.
+- `canvas/tests.rs`: what is sent (a turn, a line's corners, which calls share a draw call, a window's format), and the exact pixels that come back, with no window: sprites, quarter turns, a mirrored sprite, part of a sprite, the thickness of level and upright lines, positions between pixels, order, transparency, colours, and one canvas drawn onto another. They also cover `Gpu::read`, and text: exact pixels, half-transparent text, that what is drawn is inside what `measure_text` gives, and letters that need a new texture in the middle of a picture.
 - `window_surface/tests.rs`: an sRGB format is never chosen, and without vsync neither is a present mode that waits for the display.
 - `font/tests.rs`: measurements, worked out by hand from the font's grid of squares; that letters have hard edges at the sizes in use; and the panics for a missing or broken font. They need no graphics driver. That `sprites::init` reads the font at start isn't tested. A change to the font's letters changes them.
 - `letters/tests.rs`: letters never touch each other or the edge of their texture.
@@ -76,6 +76,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Changes
 
+- 2026-12-25: added `SpriteParams::flip_x`, and `draw_player` draws the weapon in a creature's hand ([items](items.md#changes)). Nothing else is drawn differently.
 - 2026-12-25: `draw_player` draws the parts that `Creature::parts` gives ([kinematics](kinematics.md#changes)). No pixel changed.
 - 2026-12-24: a build with `--cfg no_graphics`, for CI, opens no graphics device ([agent-commands](agent-commands.md#how-it-works)). Nothing is drawn differently.
 - 2026-12-24: the sizes of rich text and of its rules and lines are in [the params file](../spec/data.md#the-params-file). `draw_rich_text` takes them as `TextParams`, and its corner as a `Vec2`. No pixel changed.

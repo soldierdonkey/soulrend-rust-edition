@@ -1,3 +1,6 @@
+use std::f32::consts::FRAC_PI_2;
+
+use data::items::HeldWeapon;
 use data::params::Params;
 
 use super::*;
@@ -12,12 +15,21 @@ fn standing() -> Creature {
     creature
 }
 
+/// Every part but the weapons.
+fn boxes(creature: &Creature) -> Vec<Part<'_>> {
+    let body = |drawn| match drawn {
+        Drawn::Part(part) => Some(part),
+        Drawn::Weapon(_) => None,
+    };
+    creature.parts().into_iter().filter_map(body).collect()
+}
+
 /// Where the middle of each part is, worked out by hand from the files of the
 /// player's body.
 #[test]
 fn with_no_pose_nothing_moves() {
     let creature = standing();
-    let parts = creature.parts();
+    let parts = boxes(&creature);
     // From the hip, 0.675 down to the middle of the foot.
     let knee = vec2((0.46875_f32.powi(2) - 0.3375_f32.powi(2)).sqrt(), 0.3375);
     let leg = |x: f32| {
@@ -74,7 +86,7 @@ fn whole_pose() -> PoseRegistryData {
 
 /// The middles of the feet of legs 0 and 1.
 fn feet(creature: &Creature) -> [Vec2; 2] {
-    let parts = creature.parts();
+    let parts = boxes(creature);
     [parts[5].centre, parts[9].centre]
 }
 
@@ -82,7 +94,7 @@ fn feet(creature: &Creature) -> [Vec2; 2] {
 fn a_pose_facing_left_is_the_mirror_of_one_facing_right() {
     let width = standing().movement.size.x;
     let [right, left] = [Facing::Right, Facing::Left].map(|facing| posed(&whole_pose(), facing));
-    let (right, mut left) = (right.parts(), left.parts());
+    let (right, mut left) = (boxes(&right), boxes(&left));
     // The legs are in the order of the file both ways, and the arms by facing.
     let (first, second) = left[2..10].split_at_mut(4);
     first.swap_with_slice(second);
@@ -98,7 +110,7 @@ fn a_pose_facing_left_is_the_mirror_of_one_facing_right() {
 #[test]
 fn a_poses_hands_and_feet_are_where_it_says() {
     let creature = posed(&whole_pose(), Facing::Right);
-    let parts = creature.parts();
+    let parts = boxes(&creature);
     // The torso's middle goes to the right and down, so it leans forward.
     let lean = Vec2::from_angle(0.3);
     let shoulder = |x: f32| lean.rotate(vec2(x, 0.532) - vec2(0.5, 1.2)) + vec2(0.5, 1.35);
@@ -133,7 +145,7 @@ fn lowered_hips_leave_the_feet_where_they_were() {
     let before = standing();
     let mut after = before.clone();
     after.kinematics.pose.aim(Some("soulrend:duck"), 6);
-    let knee = |creature: &Creature| creature.parts()[4].centre;
+    let knee = |creature: &Creature| boxes(creature)[4].centre;
     for tick in 1..=6 {
         let last = after.clone();
         after.kinematics.pose.step();
@@ -164,7 +176,7 @@ fn the_lean_turns_the_head_and_shoulders_about_the_hips() {
             feet(&leaning).map(|foot| foot.y),
             feet(&upright).map(|foot| foot.y)
         );
-        let (parts, before) = (leaning.parts(), upright.parts());
+        let (parts, before) = (boxes(&leaning), boxes(&upright));
         let pivot = vec2(0.5, 1.2);
         for (part, upright) in parts[..2].iter().zip(&before) {
             let (now, was) = (part.centre - pivot, upright.centre - pivot);
@@ -187,13 +199,83 @@ fn the_lean_turns_the_head_and_shoulders_about_the_hips() {
     }
 }
 
+/// The one weapon a creature holds, and its place in the order.
+fn weapon(creature: &Creature) -> (usize, WeaponInHand<'_>) {
+    let mut weapons = creature.parts().into_iter().enumerate();
+    let found = weapons.find_map(|(i, drawn)| match drawn {
+        Drawn::Weapon(weapon) => Some((i, weapon)),
+        Drawn::Part(_) => None,
+    });
+    found.expect("a weapon")
+}
+
+fn axe() -> Option<HeldWeapon> {
+    Some(HeldWeapon::OneHand("test:iron_axe".to_string()))
+}
+
+#[test]
+fn the_weapon_is_in_the_front_hand_and_under_that_arm() {
+    for (facing, sign) in [(Facing::Right, 1.0), (Facing::Left, -1.0)] {
+        for (pose, angle) in [(whole_pose(), -2.6), (Default::default(), -FRAC_PI_2)] {
+            let mut creature = posed(&pose, facing);
+            creature.kinematics.arm_pairs[0].weapon = axe();
+            let (i, weapon) = weapon(&creature);
+            // After the torso, the head, two legs and the back arm.
+            assert_eq!(i, 2 + 3 * 4);
+            assert_eq!((weapon.angle, weapon.facing), (angle * sign, facing));
+            assert_eq!(weapon.weapon.sprite, "test:iron_axe");
+            let hand = boxes(&creature)[17].centre;
+            assert!(weapon.grip.abs_diff_eq(hand, 1e-5), "{}", weapon.grip);
+        }
+    }
+}
+
+#[test]
+fn a_hand_with_a_weapon_turns_with_it() {
+    let mut creature = posed(&whole_pose(), Facing::Right);
+    let hands = |creature: &Creature| {
+        let arms = &creature.kinematics.arm_pairs[0].arms;
+        [arms.0.connection.angle, arms.1.connection.angle]
+    };
+    assert_eq!(hands(&creature), [0.0, 0.0]);
+    creature.kinematics.arm_pairs[0].weapon = axe();
+    creature.stand();
+    assert_eq!(hands(&creature), [0.0, -2.6]);
+    // The other hand is the front one then.
+    creature.facing = Facing::Left;
+    creature.stand();
+    assert_eq!(hands(&creature), [2.6, 0.0]);
+
+    // Between two ticks it is with the weapon too.
+    let previous = creature.clone();
+    creature.kinematics.pose.now.weapon = -2.0;
+    creature.stand();
+    let between = Creature::between(&previous, &creature, 0.5);
+    let angle = weapon(&between).1.angle;
+    assert!((angle - 2.3).abs() < 1e-5, "{angle}");
+    assert_eq!(hands(&between), [angle, 0.0]);
+
+    creature.kinematics.arm_pairs[0].weapon = None;
+    creature.stand();
+    assert_eq!(hands(&creature), [0.0, 0.0]);
+}
+
+#[test]
+#[should_panic(expected = "Could not find items blueprint 'test:missing'")]
+fn a_held_weapon_that_isnt_registered_panics() {
+    let mut creature = standing();
+    let missing = HeldWeapon::OneHand("test:missing".to_string());
+    creature.kinematics.arm_pairs[0].weapon = Some(missing);
+    creature.parts();
+}
+
 #[test]
 fn other_limbs_hang_in_the_direction_of_the_body() {
     let mut creature = standing();
     creature.kinematics.other_limbs = vec![Limb::new("soulrend:test/arm_left")];
     creature.kinematics.pose.now = Pose::of(&whole_pose());
     creature.stand();
-    let parts = creature.parts();
+    let parts = boxes(&creature);
     let [.., upper, lower, _, _] = parts.as_slice() else {
         panic!("{parts:?}");
     };
@@ -222,7 +304,7 @@ fn a_body_with_no_legs_leans_about_the_bottom_of_its_torso() {
     let mut creature = standing();
     creature.kinematics.leg_set.legs.clear();
     creature.kinematics.pose.now.lean = 0.5;
-    let torso = creature.parts()[0];
+    let torso = boxes(&creature)[0];
     let bottom = torso.centre + Vec2::from_angle(0.5).rotate(vec2(0.0, torso.size.y / 2.0));
     assert!(bottom.abs_diff_eq(vec2(0.5, 1.25), 1e-4), "{bottom}");
 }
@@ -232,7 +314,7 @@ fn the_arm_in_front_is_drawn_last_and_the_legs_keep_their_order() {
     let mut creature = standing();
     // Each limb's four parts, after the torso and the head.
     let joined_at = |creature: &Creature| -> Vec<f32> {
-        let parts = creature.parts();
+        let parts = boxes(creature);
         (0..4)
             .map(|limb| parts[2 + 4 * limb + 3].centre.x)
             .collect()

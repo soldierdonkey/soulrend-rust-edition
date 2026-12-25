@@ -5,6 +5,10 @@
         sprite: "test:iron_axe",
         weight_index: 1.5,
         moveset: "soulrend:movesets/axe",
+        length: 0.7,
+        // Both on the shaft: pixels 8,26 and 24,10 of 32.
+        grip: (0.25, 0.8125),
+        tip: (0.75, 0.3125),
     )),
     rarity: Common,
     palette: "soulrend:crimson",

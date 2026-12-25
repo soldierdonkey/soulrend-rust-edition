@@ -9,7 +9,7 @@ use std::fmt;
 use std::path::Path;
 
 use crate::assets::{self, DATA_FOLDERS, FONT_PATH, LoadedAssets, SPRITES};
-use crate::items::ItemType;
+use crate::items::{ItemType, WeaponType};
 use crate::key::Key;
 use crate::levenshtein::closest;
 use crate::palette::ModularSpriteLayer;
@@ -255,7 +255,24 @@ impl<'a> Checker<'a> {
             self.needs(&from, "palette", &["palette"], &item.palette);
             if let ItemType::Weapon(weapon) = &item.item_type {
                 self.sprite(&from, "item_type.sprite", &weapon.sprite);
+                self.weapon(&from, weapon);
             }
+        }
+    }
+
+    /// Its sprite is scaled by `length` over the distance between the points.
+    fn weapon(&mut self, from: &CheckedFile, weapon: &WeaponType) {
+        let WeaponType {
+            length, grip, tip, ..
+        } = *weapon;
+        if length <= 0.0 || !length.is_finite() {
+            let message = format!("`item_type.length` must be more than 0, not {length}");
+            self.report(from, message, Vec::new());
+        }
+        let apart = (tip.0 - grip.0).hypot(tip.1 - grip.1);
+        if apart == 0.0 || !apart.is_finite() {
+            let message = "`item_type.grip` and `item_type.tip` must be two points".to_string();
+            self.report(from, message, Vec::new());
         }
     }
 

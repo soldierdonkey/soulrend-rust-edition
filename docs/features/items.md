@@ -15,6 +15,8 @@ Item definitions, the player's inventory and tooltips. Behaviour is in the spec:
 
 A held `Item` stores only its key and its own data; the name, sprite and type are looked up when it is drawn.
 
+A weapon in a creature's hand is an entry in `Creature::parts` ([kinematics](kinematics.md#how-it-works)). `draw_player` draws it: `place_weapon` works out where its sprite goes and how far it turns from its `grip`, `tip` and `length`.
+
 ## Config / tunables
 
 The values are in the file, and only there ([data](data.md#how-it-works)).
@@ -22,13 +24,15 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 | Key | File | Effect |
 | --- | --- | --- |
 | `tooltip.max_width` | `game/assets/config/params.ron` | Where a tooltip's lines wrap |
+| `length` | a weapon's own file, such as `game/assets/test/items/iron_axe.ron` | How long it is from its grip to its tip, in blocks. It scales the sprite |
 
 ## Tests
 
-`game/crates/sim/src/player/tests.rs` tests that `slots` has every slot, and that each holds its own item. That a tooltip is moved to the nearest whole pixel is tested in [rendering](rendering.md#tests)'s `rich_text/tests.rs`. That the inventory screen draws the axe and its tooltip is tested in [main-loop](main-loop.md#tests)'s `frame/tests.rs`. Nothing else is tested yet.
+`game/crates/sim/src/player/tests.rs` tests that `slots` has every slot, and that each holds its own item. That a tooltip is moved to the nearest whole pixel is tested in [rendering](rendering.md#tests)'s `rich_text/tests.rs`. That the inventory screen draws the axe and its tooltip is tested in [main-loop](main-loop.md#tests)'s `frame/tests.rs`. That a weapon is drawn in the hand, the right way round, is tested in [kinematics](kinematics.md#tests)'s `parts/tests.rs` and `player/tests.rs`. Nothing else is tested yet.
 
 ## Changes
 
+- 2026-12-25: a weapon has a `length`, a `grip` and a `tip`, and can be drawn in a creature's hand. Nothing puts one there in play yet. Looked at in a scratch copy, headless: the axe facing each way, with no pose and with one that sets everything. Its blade is on the leading side both ways.
 - 2026-12-25: the tooltip's two functions are no longer on `Runtime`, and take what they draw ([menus](menus.md)). It looks the same.
 - 2026-12-24: a tooltip's width is `tooltip.max_width` in [the params file](../spec/data.md#the-params-file). It is as wide as before.
 - 2026-12-23: added `Inventory::slots`, from which `--item` takes the names of the slots ([headless-render](headless-render.md)).
