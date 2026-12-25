@@ -1,11 +1,11 @@
 # movement-snap-to-far-side
 
-A body moving slowly up or down beside a tile can snap to the tile's far side, up to 3 blocks away. Play doesn't reach it with today's jump, but a change to `gravity` or `jump_speed` could, so fix it before anyone tunes the jump.
+A body moving slowly beside a tile could snap to the tile's far side, up to 3 blocks away. Play doesn't reach it with today's values, but tuning them could. Both axes are fixed; the owner's look is left.
 
 - **Feature:** `movement` ([doc](../features/movement.md))
 - **Added:** 2026-12-23
-- **Progress:** 5/7 (keep in sync with the row in [../TODO.md](../TODO.md))
-- **Done when:** a body that enters a tile's column while it overlaps the tile by less than `skin` stays at the face it came from, tests show it from both sides, and the other movement tests pass unchanged.
+- **Progress:** 6/7 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Done when:** a body that enters a tile's column or row while it overlaps the tile by less than `skin` stays at the face it came from, tests show it from both sides, and the other movement tests pass unchanged.
 
 ## The fault
 
@@ -17,6 +17,8 @@ Both were seen in the real code, with a body placed by hand:
 | --- | --- | --- | --- |
 | `step`, beside the ledge | y = 5.015 | rising at 0.6 blocks/s, walking into the ledge | y = 8 |
 | `ceiling`, beside the roof | y = 4.985 | falling from rest, walking under the roof | y = 2 |
+
+The x move had the same fault, since the y move is inset at the sides. In `gap`, a body at (5.982, 6.5), moving right at 1 block/s with no key held, went to x = 4.
 
 ## Decisions
 
@@ -30,6 +32,7 @@ The first two were proposed when this was written, and the rest settled while bu
 | Which side it was on | The side of the tile that the x pass's `inset` of the box is on, so the rule covers exactly the overlaps that the x move lets through |
 | A body already deeper in a tile than `skin` | Inferred: on neither side, so its velocity decides, as before (mirrors the spec's [edge cases](../spec/movement.md#edge-cases)) |
 | The same fault on x | Fix it too, with the same rule (the owner, 2026-12-24) |
+| Which side it was on, on x | Inferred: the side of the tile that the y pass's `inset` of the box is on (mirrors the row above, in `game/crates/sim/src/scene.rs`) |
 | Movement values | `gravity`, `walk_speed`, `jump_speed` and `skin` stay as they are |
 
 ## Steps
@@ -38,7 +41,7 @@ The first two were proposed when this was written, and the rest settled while bu
 - [x] Make the y move snap to the face on the side the body came from.
 - [x] Settle what a rising body put back on a ledge does: keep rising or stop, and whether it is grounded. The proposal is that it keeps its velocity and isn't grounded, since it is moving away from the face.
 - [x] Check that nothing else changed: the state digests of every test scene, held left, right and up, are the same before and after.
-- [ ] Fix the same fault in the x pass, with the same `before` rule: tests that fail first, from both sides, then the fix. Play stays the same.
+- [x] Fix the same fault in the x pass, with the same `before` rule: tests that fail first, from both sides, then the fix. Play stays the same.
 - [ ] Checked by the owner in the running game: walking off and jumping onto ledges, and jumping under a low roof ([the list](#to-check-in-the-running-game)). An agent can't open the window.
 - [x] Update the feature doc (its Gotchas describe the fault), the spec's [collision](../spec/movement.md#collision) section, the [feature map](../feature-map.md), and CHANGELOG.md if a player would notice.
 
@@ -63,3 +66,5 @@ From `game/`. The game opens fullscreen. Nothing should feel different from befo
 - 2026-12-23: this should come before `data-params-file`, whose `--data` makes the jump easy to change.
 - 2026-12-23: fixed. The two tests of the cases above failed first, with a body one block tall: it went to y = 8 beside the ledge, and to y = 3, on top of the roof, beside the roof. The 74 headless runs that `debug-tools-overlay` compared are the same line for line before and after.
 - 2026-12-23: CHANGELOG.md has no line, since play doesn't reach the fault. The feature map needed no change: no file was added.
+- 2026-12-24: fixed on x. The two new tests failed first: a body half a block wide went from x = 5.982 to 4.5, and one a block wide from 10.001 to 12. The 74 headless runs, 2 scripts and 11 pictures are the same before and after.
+- 2026-12-24: tried other values with `--data`, walking off the left ledge in `gap`. Before the fix, with the key let go near the edge, `walk_speed` within 3% of the first number and 500 runs each: 7 with `friction` 25 snapped in 0 runs, 7 with 20 in 2, 7 with 15 in 0, 7 with 13 in 2, 5 with 10 in 10, 4 with 5 in 58, 2 with 2 in 191. With the key held, about 0.4 or slower snapped too. After the fix none did, and only the runs that had snapped were different.

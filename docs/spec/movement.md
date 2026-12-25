@@ -33,7 +33,7 @@ A and D together stand still. A held Up jumps again on each landing. A `jump` in
 
 Each axis is resolved alone. The box is inset by `skin` on the other axis, so a floor's seams don't stop a walk and a wall doesn't ground a fall. When the box overlaps a solid tile it snaps to that tile's face and its velocity on that axis becomes zero. Landing on a top face sets `is_grounded`, which is cleared at each y move.
 
-On x, and for a body deep in a tile, the face is the one the velocity leads into. On y there is one more rule, since the inset lets the x move carry a body into a tile's column while it overlaps the tile's top or bottom by less than `skin`. Such a body goes back to the face it came from, never through the tile:
+The face is the one the velocity leads into, with one more rule for a small overlap. The inset lets the x move carry a body into a tile's column while it overlaps the tile's top or bottom by less than `skin`, and lets the y move carry it into a tile's row while it overlaps the tile's side by that much. Such a body goes back to the face it came from, never through the tile. On y:
 
 | Before the y move | Moving | Snaps to | Velocity | `is_grounded` |
 | --- | --- | --- | --- | --- |
@@ -42,7 +42,16 @@ On x, and for a body deep in a tile, the face is the one the velocity leads into
 | Below the tile, or in its bottom by less than `skin` | up | the bottom | zero | not set |
 | The same | down | the bottom | kept | not set |
 
-A velocity that is kept leads away from the face. So a rising body goes on up and lands a few ticks later, and a falling one goes on down: a roof doesn't hold it up.
+On x, which never sets `is_grounded`:
+
+| Before the x move | Moving | Snaps to | Velocity |
+| --- | --- | --- | --- |
+| Left of the tile, or in its left side by less than `skin` | right | the left side | zero |
+| The same | left | the left side | kept |
+| Right of the tile, or in its right side by less than `skin` | left | the right side | zero |
+| The same | right | the right side | kept |
+
+A velocity that is kept leads away from the face. So a rising body goes on up and lands a few ticks later, a falling one goes on down (a roof doesn't hold it up), and one drifting off a ledge's side goes on away from it. At a corner, a body that overlaps a tile by less than `skin` both ways is moved by neither pass.
 
 ## Interfaces
 

@@ -71,7 +71,7 @@ impl SceneMap {
     /// # Arguments
     ///
     /// * `bounds` - A mutable reference to the entity's bounding box (`Rect`). Position coordinates (`x` or `y`) will be updated upon collision.
-    /// * `before` - The bounding box before this axis's move. The vertical pass uses it to tell which side of a tile the entity came from.
+    /// * `before` - The bounding box before this axis's move. It tells which side of a tile the entity came from.
     /// * `velocity` - A mutable reference to the entity's velocity (`Vec2`). The corresponding axis component is zeroed upon impact, and kept if it already leads away from the face.
     /// * `checking_x` - `true` to check horizontal movement; `false` to check vertical movement.
     /// * `is_grounded` - An optional mutable reference to a grounded flag. Set to `true` when colliding downward against a solid top face.
@@ -95,13 +95,21 @@ impl SceneMap {
         mut is_grounded: Option<&mut bool>,
         skin: f32,
     ) {
-        // What the x pass compared with the tiles. A tile above or below it can
-        // still overlap `before` by less than `skin`.
-        let before = inset(before, true, skin);
+        // What the other axis's pass compared with the tiles. A tile clear of it
+        // on this axis can still overlap `before` by less than `skin`.
+        let before = inset(before, !checking_x, skin);
         for tile_rect in self.solid_tiles_near(*bounds, checking_x, skin) {
             // Made again for each tile, since the last one can have moved `bounds`.
             if inset(*bounds, checking_x, skin).overlaps(&tile_rect) {
-                if checking_x {
+                if checking_x && velocity.x < 0.0 && before.right() < tile_rect.left() {
+                    // Going left, with its right side just inside the left face:
+                    // back beside it, still going left.
+                    bounds.x = tile_rect.left() - bounds.w;
+                } else if checking_x && velocity.x > 0.0 && before.left() > tile_rect.right() {
+                    // Going right, with its left side just inside the right face:
+                    // back beside it, still going right.
+                    bounds.x = tile_rect.right();
+                } else if checking_x {
                     if velocity.x > 0.0 {
                         // Snaps right edge of target body against the left block face
                         bounds.x = tile_rect.left() - bounds.w;

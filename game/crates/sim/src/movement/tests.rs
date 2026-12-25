@@ -473,6 +473,100 @@ fn no_slow_body_snaps_past_a_tile() {
     }
 }
 
+/// The y pass lets a body fall beside a ledge while its side is in the ledge's by
+/// less than `skin`. docs/spec/movement.md#collision
+#[test]
+fn a_body_drifting_off_a_ledges_side_stays_beside_it() {
+    let map = map("gap");
+    // Away from the ledge that ends at 6, and from the one that starts at 11.
+    for direction in [Direction::Right, Direction::Left] {
+        let right = direction == Direction::Right;
+        for size in SIZES {
+            // Beside the ledge's first row, and beside both.
+            for feet in [8.5, 9.5] {
+                let (face, start, speed) = if right {
+                    (6.0, 6.0 - 0.018, 1.0)
+                } else {
+                    (11.0 - size.x, 11.0 - size.x + 0.018, -1.0)
+                };
+                let mut body = body_at(start, feet - size.y);
+                body.size = size;
+                body.velocity.x = speed;
+                let mut free = body.clone();
+                free.position.x = 8.5 - size.x / 2.0;
+
+                // No key: friction leaves it too slow to come clear in a tick.
+                run(&mut body, &map, &Actions::new(), 1);
+                run(&mut free, &map, &Actions::new(), 1);
+                assert_eq!(body.position.x, face, "{direction:?} {size} {feet}");
+                // Still on its way, across and down.
+                assert!(body.velocity.x * speed > 0.0);
+                assert_eq!(body.velocity, free.velocity);
+                assert_eq!(body.position.y, free.position.y);
+                assert!(!body.is_grounded);
+
+                for _ in 0..10 {
+                    run(&mut body, &map, &Actions::new(), 1);
+                    run(&mut free, &map, &Actions::new(), 1);
+                    let away = (body.position.x - face) * speed;
+                    assert!((0.0..0.1).contains(&away), "{body:?}");
+                    assert_eq!(body.position.y, free.position.y);
+                }
+                assert_eq!(body.velocity.x, 0.0);
+            }
+        }
+    }
+}
+
+/// Every shallow overlap of a side, at slow speeds both ways, beside a ledge and
+/// at its corner, where the body overlaps the top by less than `skin` too.
+#[test]
+fn no_slow_body_snaps_sideways_past_a_tile() {
+    let map = map("gap");
+    let furthest = |speed: f32| speed.abs() * DT + PARAMS.skin + 1e-4;
+    for overlap in 0..20 {
+        let overlap = overlap as f32 * 0.001;
+        // How far the feet are below the ledge's top.
+        for feet in [0.0, 0.005, 0.015, 0.019, 0.021, 0.024, 0.5, 1.5] {
+            for across in -13..=13 {
+                let across = across as f32 * 0.1;
+                for down in [-1.0, -0.6, -0.3, 0.0, 0.6] {
+                    for x in [6.0 - overlap, 10.0 + overlap] {
+                        let mut body = body_at(x, 6.0 + feet);
+                        body.size = Vec2::new(1.0, 2.0);
+                        body.velocity = Vec2::new(across, down);
+                        for _ in 0..10 {
+                            let from = body.clone();
+                            run(&mut body, &map, &Actions::new(), 1);
+                            let moved = (body.position - from.position).abs();
+                            let fall = from.velocity.y.abs() + PARAMS.gravity * DT;
+                            assert!(
+                                moved.x <= furthest(from.velocity.x) && moved.y <= furthest(fall),
+                                "{from:?} to {body:?}"
+                            );
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/// Its side is deeper in the ledge than `skin`, so its velocity decides, as it
+/// does on y. docs/spec/movement.md#edge-cases
+#[test]
+fn a_body_that_starts_deep_in_a_ledges_side_goes_where_its_velocity_leads() {
+    let map = map("gap");
+    for (speed, goes_to) in [(1.0, 4.0), (-1.0, 6.0)] {
+        let mut body = body_at(5.95, 6.5);
+        body.size = Vec2::new(1.0, 2.0);
+        body.velocity.x = speed;
+        run(&mut body, &map, &Actions::new(), 1);
+        assert_eq!(body.position.x, goes_to);
+        assert_eq!(body.velocity.x, 0.0);
+    }
+}
+
 /// Deeper in than `skin` it is on neither side, and its velocity decides.
 /// docs/spec/movement.md#edge-cases
 #[test]

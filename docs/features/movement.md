@@ -19,7 +19,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 `sim::step` ([main-loop](main-loop.md)) puts the tick's `Actions` in `Player::actions`, then calls `Player::move_player`, which calls `Creature::update`. Each hands down the `movement` group of the params. That calls `Movement::update`, then poses the limbs ([kinematics](kinematics.md#how-it-works)).
 
-`Movement::update` moves its `hitbox` on one axis at a time, and gives it to `SceneMap::handle_collisions` after each, with the box `before` that move. That compares it with the tiles from `solid_tiles_near`, one after the other, by row. In the y pass, `before` with the x pass's `inset` tells which side of a tile the body came from: a tile that the x pass let it past is above or below that box ([collision](../spec/movement.md#collision)).
+`Movement::update` moves its `hitbox` on one axis at a time, and gives it to `SceneMap::handle_collisions` after each, with the box `before` that move. That compares it with the tiles from `solid_tiles_near`, one after the other, by row. In each pass, `before` with the other pass's `inset` tells which side of a tile the body came from: a tile that the other pass let it past is clear of that box ([collision](../spec/movement.md#collision)).
 
 ## Config / tunables
 
@@ -49,6 +49,8 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 - `ceiling` with a raised floor: `a_body_that_just_fits_goes_into_a_corridor`.
 - `step` and `ceiling`: `no_slow_body_snaps_past_a_tile`, for overlaps up to 0.024 blocks and speeds up to 1.5 blocks/s.
 - `step`: `a_body_that_starts_inside_the_ledge_comes_out_on_top`.
+- `gap`, from both sides: `a_body_drifting_off_a_ledges_side_stays_beside_it`, with the same three sizes, and `no_slow_body_snaps_sideways_past_a_tile`, for overlaps under `skin` and speeds up to 1.3 blocks/s, at the ledges' corners too.
+- `gap`: `a_body_that_starts_deep_in_a_ledges_side_goes_where_its_velocity_leads`.
 - `step`: `skin_is_how_far_a_body_can_reach_over_a_ledge_and_fall`, for two values of `skin`.
 - `corner`: `a_wall_neither_slows_a_fall_nor_grounds_it`.
 - `edge`: `a_body_walks_off_either_end_of_the_map`.
@@ -65,6 +67,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-24: a body drifting sideways off a tile no longer snaps to the tile's far side. The x pass of `SceneMap::handle_collisions` uses `before` as the y pass does. Play didn't reach the fault with the game's values: 74 headless runs with a line for each tick, 2 scripts and 11 pictures were the same before and after. No movement value changed.
 - 2026-12-24: the movement values, and a new player's `Attributes` and `Stats`, are in [the params file](../spec/data.md#the-params-file), and are handed down as `Params`. `jump_force` is `movement.jump_speed` there. No value changed: 74 headless runs with a line for each tick had the same digests before and after.
 - 2026-12-24: removed `Movement::acceleration`, which nothing read. The digests of a run are other numbers for that alone: in 74 headless runs with a line for each tick, everything but the digest was the same before and after.
 - 2026-12-23: a body moving slowly up or down beside a tile no longer snaps to the tile's far side, up to 3 blocks away. `SceneMap::handle_collisions` takes the box `before` the move, and the y pass puts the body back on the side it came from. Play didn't reach the fault: 74 headless runs with a line for each tick (every test scene, held directions and random input) printed the same before and after. No movement value changed.
@@ -83,5 +86,6 @@ The other tests:
 
 ## Gotchas
 
-- **The x move can still snap a body to a tile's far side**, which play doesn't reach today. The y move ignores less than `skin` of the body's sides, so a body can fall beside a tile while it overlaps the tile's side by that much. If it is then moving slowly away from the tile (under about 1.2 blocks/s), the x move snaps it through. Seen by placing a body by hand: in `gap`, from (5.982, 6.5), moving right at 1 block/s with no key held, it went to (4, 6) in one tick. In 7,800 walks towards that edge, let go at different places, it didn't happen, but a change to `movement.friction` or `movement.walk_speed` could bring it into play. After tuning either, let go of the keys near ledges a few times. The y move had the same fault, and `before` in `SceneMap::handle_collisions` is what fixed it there ([movement-snap-to-far-side](../todo/movement-snap-to-far-side.md#open-questions)).
+- **Which face a slow body snaps to depends on `before`** in `SceneMap::handle_collisions`. Without it, a body that overlaps a tile by less than `skin` and moves slowly away from it (under about 1.2 blocks/s) goes through to the far side. The game's values don't reach that, but near ones do: before the fix, walks off the ledge in `gap`, let go near the edge, went 2 blocks back with `movement.friction` 20 and `movement.walk_speed` 7.03. So after changing the collision code, try other values with `--data` too, not only the game's.
+- **A body deeper in a tile than `skin` still goes where its velocity leads**, which can be the far side ([edge cases](../spec/movement.md#edge-cases)). Code that places a body or changes its size has to keep it clear of solid tiles.
 - `Stats::update` (stamina regeneration) is never called.
