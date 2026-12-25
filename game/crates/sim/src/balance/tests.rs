@@ -400,6 +400,35 @@ fn a_wall_in_the_air_leaves_nothing_to_judge() {
     assert_eq!(balance, Balance::default());
 }
 
+/// Any hit on a stumbling creature makes it fall. A slow wall takes the push of that hit,
+/// and not the hit.
+#[test]
+fn a_wall_in_the_air_doesnt_undo_a_hit_on_a_stumbling_creature() {
+    for (hits, expected) in [(&[0.1][..], fallen()), (&[], Stumbling { left: 2 })] {
+        let mut balance = pushed(Stumbling { left: 5 }, 1.0);
+        balance.settle(hits, &[], &in_the_air());
+        balance.stop_at_wall(PARAMS.balance.wall_speed - BIT, &PARAMS);
+        balance.settle(&[], &[], &in_the_air());
+        balance.settle(&[], &[], &now(1.0));
+        assert_eq!(balance.state, expected);
+    }
+}
+
+/// The move would have been over by then wherever the creature is. A fall's wait counts
+/// only on the ground.
+#[test]
+fn a_stumbles_ticks_count_in_the_air_too() {
+    let mut balance = pushed(Stumbling { left: 5 }, 3.0);
+    for left in [4, 3, 2, 1, 0, 0] {
+        balance.settle(&[], &[], &in_the_air());
+        assert_eq!(balance.state, Stumbling { left });
+    }
+    // Its push is over too, so it can act as soon as it lands.
+    balance.push = 0.0;
+    balance.settle(&[], &[], &now(1.0));
+    assert_eq!(balance, Balance::default());
+}
+
 #[test]
 fn a_creature_out_of_hp_falls_with_no_push() {
     for now in [now(1.0), in_the_air()] {
