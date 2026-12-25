@@ -121,16 +121,16 @@ Draws what the simulation knows over what it looks like, since a picture alone d
 
 | What | How it looks |
 | --- | --- |
-| The solid tiles near the player | a cyan outline around each |
-| The player's hitbox | a green outline on the ground, and an orange one in the air |
+| The solid tiles near each creature | a cyan outline around each |
+| Each creature's hitbox | a green outline on the ground, and an orange one in the air |
 | The velocity | a yellow line from the middle of the hitbox. It ends where the body would be 0.2 s later at that speed, and isn't there at rest |
-| The numbers | `tick`, `position`, `velocity` and `is_grounded`, as in [a state dump](headless-render.md#the-state-dump) but to three decimals, white on a dark panel at the top left |
+| The numbers | `tick`, `position`, `velocity` and `is_grounded`, as in [a state dump](headless-render.md#the-state-dump) but to three decimals, white on a dark panel at the top left. The player's come first. Every other creature's follow, without the `tick` and under its `name` |
 
-An outline is inside its box: its outer edge is the box's own. The player's limbs can reach out of the hitbox, over a wall for example, and that is only how the body looks.
+Only creatures in the player's world and scene are in it, as only those are drawn. An outline is inside its box: its outer edge is the box's own. A creature's limbs can reach out of the hitbox, over a wall for example, and that is only how the body looks.
 
-- **Which tiles.** The ones that `handle_collisions` would look at for a body where the player is after the tick, on either axis ([movement](movement.md#interfaces)). That is up to a block around the hitbox, so a tile with an outline isn't always one that is touched. During the tick the body can have been a little further on, before it was put back, so that search can have reached one tile further. The tile that stopped it is always outlined.
+- **Which tiles.** The ones that `handle_collisions` would look at for a body where the creature is after the tick, on either axis ([movement](movement.md#interfaces)). That is up to a block around the hitbox, so a tile with an outline isn't always one that is touched. During the tick the body can have been a little further on, before it was put back, so that search can have reached one tile further. The tile that stopped it is always outlined.
 - **Between two ticks.** The hitbox and the line are drawn where the body is drawn, so they stay on it. The numbers, the colour and the tiles are the last tick's. So for less than a tick, the box can be green a little above the ground it has just landed on.
-- **What is over it.** The overlay is over the scene and the player, and under the prompt, [the hotbar](menus.md#the-hotbar-in-play) and any menu screen. It is drawn in play only.
+- **What is over it.** The overlay is over the scene and every creature, and under the prompt, [the hotbar](menus.md#the-hotbar-in-play) and any menu screen. In the overlay, all the tiles come first, then each creature's hitbox and line, the player's last, then the panel. It is drawn in play only.
 - **It changes nothing.** The state, and so its digest, is the same with it and without.
 
 Comma does nothing in the menus. Whether the overlay is on holds from one instance to the next, but not once the game is closed. The key isn't recorded, and works while a script plays.
@@ -192,7 +192,7 @@ It takes over the screen for 30 seconds, so an agent asks the owner before each 
 ## Edge cases
 
 - **A player outside the view,** past the map's end, has no hitbox to see in the overlay. The numbers are still right.
-- **At a map's top left** the panel can cover the player.
+- **At a map's top left** the panel can cover the player. It gets 160 canvas pixels longer with each other creature.
 - **After Escape,** a script's window goes on as an ordinary game, which isn't recorded.
 - **A new instance left at once** is still the last one played, so its recording replaces the one before.
 

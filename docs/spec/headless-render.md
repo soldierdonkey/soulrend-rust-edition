@@ -85,7 +85,7 @@ Two runs that end in the same state have the same digest, on the same source, to
 - **The picture is the canvas:** 1920x1080 whatever the display is, with the canvas's own numbers and no colour profile. A wide-gamut screen on macOS shows the game's window more vivid ([rendering](rendering.md#the-window)).
 - **It is of the tick itself.** The window draws between two ticks, up to one tick behind.
 - **The view** follows the player, as in play. `--camera X,Y` centres it on another point, in blocks, and it stays on the map ([rendering](rendering.md#the-camera)). That is the middle of the view, while a dump's `position` is a hitbox's top-left corner. The view is 15 blocks wide and 8.4 high.
-- **`--overlay`** draws the [debug overlay](debug-tools.md#the-overlay) in it: the hitbox, the solid tiles near it, the velocity and the numbers. The dump is the same.
+- **`--overlay`** draws the [debug overlay](debug-tools.md#the-overlay) in it: each creature's hitbox, the solid tiles near it, its velocity and its numbers. The dump is the same.
 - **The path** is relative to the current folder. Its folders are made, a file that is there is replaced, and the file is a PNG whatever its name ends in.
 
 No window opens and no display is needed. It does need a graphics driver, which on a machine with no GPU, such as a CI runner, can be a software one. The graphics device opens before the simulation runs, so with no driver nothing is printed on stdout. Without `--out` no graphics device opens.

@@ -1,4 +1,6 @@
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use sim::dummy::{Dummy, DummyStart};
+use sim::kinematics::Facing;
 use sim::test_scenes;
 
 use super::*;
@@ -18,9 +20,29 @@ fn standing(scene: &str, position: Vec2) -> Instance {
     instance
 }
 
+/// With each creature shown where the last tick left it.
+fn all(instance: &Instance) -> Vec<Creature> {
+    instance.creatures().cloned().collect()
+}
+
+/// Puts a dummy in the instance, on the ground.
+fn add_dummy(instance: &mut Instance, start: Vec2) -> &mut Creature {
+    let start = DummyStart {
+        start,
+        facing: Facing::Left,
+        weapon: None,
+    };
+    instance
+        .dummies
+        .push(Dummy::new(&start, &Params::for_tests()));
+    let dummy = instance.dummies.last_mut().unwrap();
+    dummy.creature.movement.is_grounded = true;
+    &mut dummy.creature
+}
+
 /// The overlay alone, on a see-through canvas, in a view around the middle of
 /// the instance's hitbox.
-fn draw(instance: &Instance, shown: &Creature) -> Pixels {
+fn draw(instance: &Instance, shown: &[Creature]) -> Pixels {
     let (gpu, painter) = graphics();
     let target = painter.target(LOGICAL_WIDTH as u32, LOGICAL_HEIGHT as u32);
     let mut canvas = Canvas::new(painter, &target.texture, BLANK);
@@ -56,7 +78,7 @@ const GROUND: Option<[u32; 4]> = Some([384, 824, 767, 951]);
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn a_standing_players_hitbox_and_ground_are_outlined() {
     let instance = standing("flat", Vec2::new(4.0, 6.0));
-    let picture = draw(&instance, &instance.player.creature);
+    let picture = draw(&instance, &all(&instance));
     assert_eq!(bounds(&picture, GROUNDED_COLOR), HITBOX);
     assert_eq!(bounds(&picture, TILE_COLOR), GROUND);
     assert_eq!(bounds(&picture, AIRBORNE_COLOR), None);
@@ -82,7 +104,7 @@ fn a_standing_players_hitbox_and_ground_are_outlined() {
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_wall_beside_the_player_is_outlined() {
     let instance = standing("wall", Vec2::new(11.0, 6.0));
-    let picture = draw(&instance, &instance.player.creature);
+    let picture = draw(&instance, &all(&instance));
     assert_eq!(bounds(&picture, TILE_COLOR), Some([768, 440, 1151, 951]));
 }
 
@@ -91,7 +113,7 @@ fn the_wall_beside_the_player_is_outlined() {
 fn in_the_air_the_hitbox_is_another_colour() {
     let mut instance = standing("flat", Vec2::new(4.0, 6.0));
     instance.player.creature.movement.is_grounded = false;
-    let picture = draw(&instance, &instance.player.creature);
+    let picture = draw(&instance, &all(&instance));
     assert_eq!(bounds(&picture, AIRBORNE_COLOR), HITBOX);
     assert_eq!(bounds(&picture, GROUNDED_COLOR), None);
 }
@@ -106,7 +128,7 @@ fn the_velocity_is_a_line_from_the_middle() {
     ] {
         let mut instance = standing("flat", Vec2::new(4.0, 6.0));
         instance.player.creature.movement.velocity = velocity;
-        let picture = draw(&instance, &instance.player.creature);
+        let picture = draw(&instance, &all(&instance));
         assert_eq!(bounds(&picture, VELOCITY_COLOR), Some(expected));
     }
 }
@@ -117,12 +139,102 @@ fn the_velocity_is_a_line_from_the_middle() {
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_hitbox_is_where_the_player_is_shown() {
     let instance = standing("flat", Vec2::new(4.0, 6.0));
-    let mut shown = instance.player.creature.clone();
-    shown.movement.position.x += 0.5;
+    let mut shown = all(&instance);
+    shown[0].movement.position.x += 0.5;
     let picture = draw(&instance, &shown);
     let expected = Some([576, 568, 703, 823]);
     assert_eq!(bounds(&picture, GROUNDED_COLOR), expected);
     assert_eq!(bounds(&picture, TILE_COLOR), GROUND);
+}
+
+/// The two hitboxes, each with its own colour, line and place shown. The view's
+/// corner is at 0,1.5625.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn each_creature_has_its_hitbox_tiles_and_velocity() {
+    let mut instance = standing("flat", Vec2::new(4.0, 6.0));
+    add_dummy(&mut instance, Vec2::new(10.0, 6.0));
+    let picture = draw(&instance, &all(&instance));
+    let tile = TILE_COLOR.to_bytes();
+    assert_eq!(
+        bounds(&picture, GROUNDED_COLOR),
+        Some([512, 568, 1407, 823])
+    );
+    assert_eq!(bounds(&picture, TILE_COLOR), Some([384, 824, 1535, 951]));
+    // Between the two there is nothing.
+    for (x, there) in [(767, true), (768, false), (1151, false), (1152, true)] {
+        assert_eq!(picture.get(x, 888) == tile, there, "{x}");
+    }
+
+    let dummy = &mut instance.dummies[0].creature;
+    dummy.movement.is_grounded = false;
+    dummy.movement.velocity = Vec2::new(-5.0, 0.0);
+    let mut shown = all(&instance);
+    shown[1].movement.position.x += 0.5;
+    let picture = draw(&instance, &shown);
+    assert_eq!(bounds(&picture, GROUNDED_COLOR), HITBOX);
+    assert_eq!(
+        bounds(&picture, AIRBORNE_COLOR),
+        Some([1344, 568, 1471, 823])
+    );
+    assert_eq!(
+        bounds(&picture, VELOCITY_COLOR),
+        Some([1280, 694, 1407, 697])
+    );
+    assert_eq!(bounds(&picture, TILE_COLOR), Some([384, 824, 1535, 951]));
+}
+
+/// In the same place, in other colours.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn the_players_hitbox_is_over_a_dummys_and_both_over_the_tiles() {
+    let mut instance = standing("wall", Vec2::new(11.0, 6.0));
+    add_dummy(&mut instance, Vec2::new(11.0, 6.0))
+        .movement
+        .is_grounded = false;
+    let picture = draw(&instance, &all(&instance));
+    assert_eq!(bounds(&picture, AIRBORNE_COLOR), None);
+
+    // Half a block into the wall, whose outlines it crosses.
+    let mut shown = all(&instance);
+    shown[1].movement.position.x += 0.5;
+    let picture = draw(&instance, &shown);
+    assert_eq!(
+        bounds(&picture, AIRBORNE_COLOR),
+        Some([960, 568, 1087, 823])
+    );
+    assert_eq!(picture.get(1026, 570), AIRBORNE_COLOR.to_bytes());
+}
+
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn a_creature_in_another_scene_isnt_outlined_or_listed() {
+    let mut instance = standing("flat", Vec2::new(4.0, 6.0));
+    let alone = draw(&instance, &all(&instance));
+    add_dummy(&mut instance, Vec2::new(8.0, 6.0)).scene = 1;
+    add_dummy(&mut instance, Vec2::new(10.0, 6.0)).world = 1;
+    assert!(draw(&instance, &all(&instance)) == alone);
+}
+
+#[test]
+fn a_dummys_numbers_come_after_the_players_under_its_name() {
+    let mut instance = standing("flat", Vec2::new(4.0, 6.0));
+    add_dummy(&mut instance, Vec2::new(10.0, 5.5))
+        .movement
+        .velocity = Vec2::new(0.0, 0.25);
+    assert_eq!(
+        numbers(&instance),
+        [
+            "tick: 0",
+            "position: 4.000, 6.000",
+            "velocity: 0.000, 0.000",
+            "is_grounded: true",
+            "Dummy",
+            "position: 10.000, 5.500",
+            "velocity: 0.000, 0.250",
+            "is_grounded: true",
+        ]
+    );
 }
 
 #[test]
@@ -141,6 +253,16 @@ fn the_numbers_are_the_ticks() {
     );
 }
 
+/// Clear of the bodies in the test scenes, whose hitboxes start at row 568.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn the_panel_grows_with_each_creature() {
+    let mut instance = standing("flat", Vec2::new(4.0, 6.0));
+    add_dummy(&mut instance, Vec2::new(10.0, 6.0));
+    let picture = draw(&instance, &all(&instance));
+    assert_eq!(bounds(&picture, PANEL_COLOR), Some([0, 96, 559, 435]));
+}
+
 /// The prompt's last row is 87. The panel is as wide for a fast fall as for a
 /// player who stands.
 #[test]
@@ -150,7 +272,7 @@ fn the_numbers_are_on_a_panel_under_the_prompt() {
     let movement = &mut instance.player.creature.movement;
     movement.velocity = Vec2::new(-7.0, -11.0);
     movement.is_grounded = false;
-    let picture = draw(&instance, &instance.player.creature);
+    let picture = draw(&instance, &all(&instance));
     let panel = bounds(&picture, PANEL_COLOR).unwrap();
     assert_eq!(panel, [0, 96, 559, 275]);
     let [left, top, right, bottom] = bounds(&picture, WHITE).unwrap();

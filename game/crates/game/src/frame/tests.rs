@@ -502,12 +502,14 @@ fn the_player_is_drawn_over_a_dummy() {
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn a_dummy_in_another_scene_or_world_isnt_drawn() {
-    let without = still(in_flat(4.0, Vec::new()));
+    let mut without = in_flat(4.0, Vec::new());
+    without.overlay = true;
     let mut elsewhere = [dummy_at(8.0), dummy_at(10.0)];
     elsewhere[0].creature.scene = 1;
     elsewhere[1].creature.world = 1;
-    let with = still(in_flat(4.0, elsewhere.into()));
-    assert!(with == without);
+    let mut with = in_flat(4.0, elsewhere.into());
+    with.overlay = true;
+    assert!(still(with) == still(without));
 }
 
 /// Walking, jumping and dashing for a second, at a frame a tick and at more than

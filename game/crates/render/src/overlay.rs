@@ -37,40 +37,46 @@ const PANEL_WIDTH: f32 = 560.0;
 /// From the panel's edge to the text. The prompt starts as far in.
 const PADDING: f32 = 10.0;
 
-/// Draws the solid tiles near the player, its hitbox and velocity, and its
-/// numbers. `shown` is the player's creature as `draw_creature` drew it, in the
-/// same view: the hitbox and the velocity are drawn there, and everything else
-/// is from the last tick.
+/// Draws the solid tiles near each creature in the player's scene, its hitbox and
+/// velocity, and the numbers of all of them. `shown` are the instance's creatures,
+/// in its order, as `draw_creature` drew them in the same view: the hitboxes and
+/// the velocities are drawn there, and everything else is from the last tick.
 pub fn draw_overlay(
     canvas: &mut Canvas,
     instance: &Instance,
-    shown: &Creature,
+    shown: &[Creature],
     central_coordinates: (f32, f32),
     params: &Params,
 ) {
     let map = &instance.scene().tiles;
     let corner = view_corner(map, central_coordinates);
-    // Only the player exists. Other creatures are drawn in the same way.
-    let skin = params.movement.skin;
-    draw_creature(canvas, map, corner, &instance.player.creature, shown, skin);
+    let creatures: Vec<(&Creature, &Creature)> = instance
+        .creatures()
+        .zip(shown)
+        .filter(|(current, _)| current.shares_scene(&instance.player.creature))
+        .collect();
+    // All the tiles first, so that none is over a hitbox.
+    for (current, _) in &creatures {
+        outline_tiles(canvas, map, corner, current, params.movement.skin);
+    }
+    // The player last, as it is drawn.
+    for (current, shown) in creatures.iter().rev() {
+        outline_body(canvas, corner, current, shown);
+    }
     draw_numbers(canvas, &numbers(instance), &params.text);
 }
 
-fn draw_creature(
-    canvas: &mut Canvas,
-    map: &SceneMap,
-    corner: Vec2,
-    current: &Creature,
-    shown: &Creature,
-    skin: f32,
-) {
+fn outline_tiles(canvas: &mut Canvas, map: &SceneMap, corner: Vec2, current: &Creature, skin: f32) {
     let hitbox = current.movement.hitbox();
     for checking_x in [true, false] {
         for tile in map.solid_tiles_near(hitbox, checking_x, skin) {
             outline(canvas, on_canvas(tile, corner), TILE_COLOR);
         }
     }
+}
 
+/// The hitbox, and the velocity from its middle.
+fn outline_body(canvas: &mut Canvas, corner: Vec2, current: &Creature, shown: &Creature) {
     let hitbox = on_canvas(shown.movement.hitbox(), corner);
     let color = if current.movement.is_grounded {
         GROUNDED_COLOR
@@ -85,7 +91,7 @@ fn draw_creature(
 }
 
 /// A box on the map, in canvas pixels. Its corner is rounded, as a tile's and
-/// the player's are.
+/// a body's are.
 fn on_canvas(rect: Rect, view_corner: Vec2) -> Rect {
     let at = to_canvas(Vec2::new(rect.x, rect.y), view_corner);
     Rect::new(at.x, at.y, rect.w * TILE_SIZE, rect.h * TILE_SIZE)
@@ -101,12 +107,26 @@ fn outline(canvas: &mut Canvas, rect: Rect, color: Color) {
     canvas.rect(Rect::new(x + w - LINE, y, LINE, h), color);
 }
 
-/// Named as in a state dump, which has the exact numbers.
-fn numbers(instance: &Instance) -> [String; 4] {
-    let movement = &instance.player.creature.movement;
+/// Named as in a state dump, which has the exact numbers. The player's come first
+/// and have no name over them. Then each other creature in its scene has its name
+/// and its numbers.
+fn numbers(instance: &Instance) -> Vec<String> {
+    let player = &instance.player.creature;
+    let mut lines = vec![format!("tick: {}", instance.tick)];
+    lines.extend(numbers_of(player));
+    for creature in instance.creatures().skip(1) {
+        if creature.shares_scene(player) {
+            lines.push(creature.name.clone());
+            lines.extend(numbers_of(creature));
+        }
+    }
+    lines
+}
+
+fn numbers_of(creature: &Creature) -> [String; 3] {
+    let movement = &creature.movement;
     let (position, velocity) = (movement.position, movement.velocity);
     [
-        format!("tick: {}", instance.tick),
         format!("position: {:.3}, {:.3}", position.x, position.y),
         format!("velocity: {:.3}, {:.3}", velocity.x, velocity.y),
         format!("is_grounded: {}", movement.is_grounded),

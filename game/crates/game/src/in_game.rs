@@ -100,7 +100,7 @@ impl InGameState {
             }
         }
         if overlay {
-            draw_overlay(canvas, &self.instance, player, centre, params);
+            draw_overlay(canvas, &self.instance, &shown, centre, params);
         }
     }
 

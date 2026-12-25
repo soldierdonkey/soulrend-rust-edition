@@ -37,8 +37,8 @@ Options:
   --camera X,Y    What the picture is centred on, in blocks from the map's top left,
                   such as 12.5,8. It stays on the map. The default is the player.
                   Needs --out.
-  --overlay       Draw hitboxes, the solid tiles near the player, its velocity and its
-                  numbers over play, in the window or in the picture of --out.
+  --overlay       Draw each creature's hitbox, velocity and numbers and the solid tiles
+                  near it over play, in the window or in the picture of --out.
   --screen KEY    Draw a menu screen in place of a run, and save it at --out. One with
                   inventory slots is over a new instance. Needs --headless and --out.
   --mouse X,Y     Where the mouse is on the screen, in canvas pixels: 0,0 to 1920,1080.

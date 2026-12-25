@@ -59,7 +59,7 @@ cargo run -q -- --headless --script crates/game/tests/scripts/jump_the_gap.ron -
 
 ### The overlay
 
-`InGameState::draw` calls `draw_overlay` last, if `Runtime::overlay` is set, with the same `Creature::between` that the body and the view are drawn from. It places everything with `view_corner` and `to_canvas`, as `draw_scene` and `draw_creature` do, so it lines up with both. The tiles come from `SceneMap::solid_tiles_near`, which `handle_collisions` itself uses, once for each axis. It takes the `Instance` by `&`, so it can't change it.
+`InGameState::draw` calls `draw_overlay` last, if `Runtime::overlay` is set, with the same creatures, from `Creature::between`, that the bodies and the view are drawn from. It places everything with `view_corner` and `to_canvas`, as `draw_scene` and `draw_creature` do, so it lines up with both. The tiles come from `SceneMap::solid_tiles_near`, which `handle_collisions` itself uses, once for each axis. It takes the `Instance` by `&`, so it can't change it.
 
 `--overlay` sets `Runtime::overlay`, in `first_state` for the window and in `headless::run` for a picture. Comma changes it in `draw_state`'s arm for play. That reads the `Inputs` and never the `Actions`, so a recording doesn't have it and a script doesn't stop it. To see why a walk stops:
 
@@ -67,7 +67,7 @@ cargo run -q -- --headless --script crates/game/tests/scripts/jump_the_gap.ron -
 cargo run -q -- --headless --test-scene wall --hold right --overlay --out target/headless/wall.png
 ```
 
-`draw_creature` draws one creature's hitbox, tiles and velocity. Another kind of creature needs a call for each one of it in `draw_overlay`.
+`draw_overlay` goes over `Instance::creatures`, so another kind of creature needs nothing here. `outline_tiles` outlines the tiles near one, `outline_body` its hitbox and velocity, and `numbers_of` gives its lines on the panel: what is to be shown of each creature goes there.
 
 ### The frame log
 
@@ -100,7 +100,7 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 - `replay/tests.rs`: what may be left out, how long an input and a press last, a pick among them, the end of a replay, another version, another build, a different end, when a swap is made, what a recording is written as, that it reads back the same, and the message for each kind of bad file.
 - `game/crates/game/tests/headless.rs`: `jump_the_gap.ron` lands on the far side, and without its jump falls in; `frame_log.ron` stays on the map, crosses at least 30 blocks of it and is longer than 30 seconds; a file that can't be read is named, with exit code 1.
 - [main-loop](main-loop.md#tests)'s cover a script in play: it ends as it does headless, whatever the frame times and the keys held; and Escape. They cover recording too: play at uneven frame times, with a tap on W, dashes, a pick, three slot swaps, one of them after the last tick, and an end on a dash, is saved to a file that plays back to the same digest; the last instance replaces the file; Escape ends a recording; a click on the inventory screen is in it; and a recording made with the inventory open plays back to the same digest.
-- `overlay/tests.rs`: where the outlines of a standing player and its ground are, of a wall, the colour in the air, the line's place and length, the hitbox where the player is drawn between two ticks, and the numbers and their panel. All but the numbers' text need a GPU or a software graphics driver.
+- `overlay/tests.rs`: where the outlines of a standing player and its ground are, of a wall, the colour in the air, the line's place and length, the hitbox where the player is drawn between two ticks, all of that for a dummy too, the player's hitbox over a dummy's, nothing of a creature in another scene, and the numbers and their panel. All but the numbers' text need a GPU or a software graphics driver.
 - [main-loop](main-loop.md#tests)'s `frame/tests.rs`: with the overlay and without, the same input gives the same digest after each frame, at two frame rates, and another picture; the hitbox moves with the drawn player; and Comma turns it on and off, in play and in a script, does nothing in a menu, holds for the next instance and isn't recorded. They need a driver too. `app/tests.rs`: the window starts with it only if asked.
 - `game/crates/game/tests/headless.rs`: `--overlay` changes the picture and not the dump, and the prompt is as without it.
 - By hand: files that those tests recorded, in a new instance and two test scenes, each 290 ticks, were played with `--headless --script`. The digests were the same, with no warning.
@@ -137,6 +137,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 
 ## Changes
 
+- 2026-12-25: the overlay has every creature in the player's scene, not only the player ([combat](combat.md#changes)). With only the player no pixel changed. Not checked in the running game.
 - 2026-12-25: a replay's `actions` can have `pick`, a hotbar slot ([items](items.md#changes)). The version is still 1, since an older file means what it did.
 - 2026-12-24: a recording can be made with the inventory open, and E works while a script plays ([menus](menus.md)). The format is the same.
 - 2026-12-24: the frame log (`debug-tools-frame-log`) is finished, and [a target](../spec/debug-tools.md#the-target) is agreed. The owner ran it: the window closes by itself, the summary prints, and `--no-vsync` goes past the display's pace on macOS.
