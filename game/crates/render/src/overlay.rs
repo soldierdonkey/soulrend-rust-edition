@@ -123,13 +123,19 @@ fn numbers(instance: &Instance) -> Vec<String> {
     lines
 }
 
-fn numbers_of(creature: &Creature) -> [String; 3] {
+fn numbers_of(creature: &Creature) -> [String; 4] {
     let movement = &creature.movement;
     let (position, velocity) = (movement.position, movement.velocity);
+    // Without its key, which would make the panel wider than half the canvas.
+    let current = creature.current_move.as_ref();
+    let current = current.map_or("none".to_string(), |current| {
+        format!("{:?} {}", current.phase(), current.tick)
+    });
     [
         format!("position: {:.3}, {:.3}", position.x, position.y),
         format!("velocity: {:.3}, {:.3}", velocity.x, velocity.y),
         format!("is_grounded: {}", movement.is_grounded),
+        format!("move: {current}"),
     ]
 }
 

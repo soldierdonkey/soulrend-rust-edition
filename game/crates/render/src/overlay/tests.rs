@@ -1,4 +1,5 @@
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+use sim::combat::CurrentMove;
 use sim::dummy::{Dummy, DummyStart};
 use sim::kinematics::Facing;
 use sim::test_scenes;
@@ -229,10 +230,12 @@ fn a_dummys_numbers_come_after_the_players_under_its_name() {
             "position: 4.000, 6.000",
             "velocity: 0.000, 0.000",
             "is_grounded: true",
+            "move: none",
             "Dummy",
             "position: 10.000, 5.500",
             "velocity: 0.000, 0.250",
             "is_grounded: true",
+            "move: none",
         ]
     );
 }
@@ -249,8 +252,28 @@ fn the_numbers_are_the_ticks() {
             "position: 4.123, 6.000",
             "velocity: -7.000, 0.367",
             "is_grounded: true",
+            "move: none",
         ]
     );
+}
+
+/// The last tick of each phase of the axe's strike, by the same schedule as play.
+#[test]
+fn the_numbers_say_which_part_of_a_move_a_creature_is_in() {
+    let mut instance = standing("flat", Vec2::new(4.0, 6.0));
+    let mut current = CurrentMove::new("soulrend:axe/overhead", 1.5);
+    let line = |instance: &Instance| numbers(instance)[4].clone();
+    let mut phases = Vec::new();
+    for tick in 1..=current.schedule().end() {
+        current.tick = tick;
+        instance.player.creature.current_move = Some(current.clone());
+        let line = line(&instance);
+        let phase = line.strip_prefix("move: ").unwrap();
+        let phase = phase.strip_suffix(&format!(" {tick}")).unwrap();
+        phases.push(phase.to_string());
+    }
+    phases.dedup();
+    assert_eq!(phases, ["Startup", "Active", "Recovery"]);
 }
 
 /// Clear of the bodies in the test scenes, whose hitboxes start at row 568.
@@ -260,11 +283,11 @@ fn the_panel_grows_with_each_creature() {
     let mut instance = standing("flat", Vec2::new(4.0, 6.0));
     add_dummy(&mut instance, Vec2::new(10.0, 6.0));
     let picture = draw(&instance, &all(&instance));
-    assert_eq!(bounds(&picture, PANEL_COLOR), Some([0, 96, 559, 435]));
+    assert_eq!(bounds(&picture, PANEL_COLOR), Some([0, 96, 559, 515]));
 }
 
-/// The prompt's last row is 87. The panel is as wide for a fast fall as for a
-/// player who stands.
+/// The prompt's last row is 87. The panel is as wide for a fast fall in a move as
+/// for a player who stands.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_numbers_are_on_a_panel_under_the_prompt() {
@@ -272,10 +295,13 @@ fn the_numbers_are_on_a_panel_under_the_prompt() {
     let movement = &mut instance.player.creature.movement;
     movement.velocity = Vec2::new(-7.0, -11.0);
     movement.is_grounded = false;
+    let mut current = CurrentMove::new("soulrend:axe/overhead", 1.5);
+    current.tick = current.schedule().end();
+    instance.player.creature.current_move = Some(current);
     let picture = draw(&instance, &all(&instance));
     let panel = bounds(&picture, PANEL_COLOR).unwrap();
-    assert_eq!(panel, [0, 96, 559, 275]);
+    assert_eq!(panel, [0, 96, 559, 315]);
     let [left, top, right, bottom] = bounds(&picture, WHITE).unwrap();
     assert!(left >= 10 && right < 550, "{left} to {right}");
-    assert!(top >= 106 && bottom < 266, "{top} to {bottom}");
+    assert!(top >= 106 && bottom < 306, "{top} to {bottom}");
 }

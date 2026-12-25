@@ -125,7 +125,7 @@ Draws what the simulation knows over what it looks like, since a picture alone d
 | The solid tiles near each creature | a cyan outline around each |
 | Each creature's hitbox | a green outline on the ground, and an orange one in the air |
 | The velocity | a yellow line from the middle of the hitbox. It ends where the body would be 0.2 s later at that speed, and isn't there at rest |
-| The numbers | `tick`, `position`, `velocity` and `is_grounded`, as in [a state dump](headless-render.md#the-state-dump) but to three decimals, white on a dark panel at the top left. The player's come first. Every other creature's follow, without the `tick` and under its `name` |
+| The numbers | `tick`, `position`, `velocity` and `is_grounded`, as in [a state dump](headless-render.md#the-state-dump) but to three decimals, and `move`: the phase and the tick of the [move](combat.md#moves) it is in, such as `Active 32`, or `none`. White on a dark panel at the top left. The player's come first. Every other creature's follow, without the `tick` and under its `name` |
 
 Only creatures in the player's world and scene are in it, as only those are drawn. An outline is inside its box: its outer edge is the box's own. A creature's limbs can reach out of the hitbox, over a wall for example, and that is only how the body looks.
 
@@ -193,7 +193,7 @@ It takes over the screen for 30 seconds, so an agent asks the owner before each 
 ## Edge cases
 
 - **A player outside the view,** past the map's end, has no hitbox to see in the overlay. The numbers are still right.
-- **At a map's top left** the panel can cover the player. It gets 160 canvas pixels longer with each other creature.
+- **At a map's top left** the panel can cover the player. It gets 200 canvas pixels longer with each other creature.
 - **After Escape,** a script's window goes on as an ordinary game, which isn't recorded.
 - **A new instance left at once** is still the last one played, so its recording replaces the one before.
 
