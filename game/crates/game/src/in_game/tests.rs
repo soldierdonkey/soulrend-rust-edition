@@ -448,8 +448,13 @@ fn temporary(name: &str) -> PathBuf {
     std::env::temp_dir().join(folder).join("replay.ron")
 }
 
-/// Plays as a window would, for 150 frames at uneven frame times, and ends in a
-/// tick with a dash.
+fn is_armed(state: &InGameState) -> bool {
+    let hands = &state.instance.player.creature.kinematics.arm_pairs[0];
+    hands.weapon.is_some()
+}
+
+/// Plays as a window would, for 150 frames at uneven frame times. It ends in a tick
+/// with a dash, and then empties the hand with no tick after it.
 fn play_by_hand(runtime: &mut Runtime) -> String {
     let GameState::InGame(state) = &mut runtime.current_state else {
         panic!("play hasn't started");
@@ -494,7 +499,10 @@ fn play_by_hand(runtime: &mut Runtime) -> String {
     assert!((end - start).length() > 1.0);
     let player = &state.instance.player;
     assert!(player.inventory.hotbar[3].is_some());
-    assert!(player.creature.kinematics.arm_pairs[0].weapon.is_some());
+    assert!(is_armed(state));
+    // The digest has what is in hand, and no tick puts it right after this.
+    state.swap_with_mouse(&SlotBinding::Hotbar(3));
+    assert!(!is_armed(state));
     replay::digest(&state.instance)
 }
 
@@ -519,7 +527,7 @@ fn a_recording_plays_back_to_the_same_state() {
         assert_eq!(text.matches("dash: true").count(), 3, "{text}");
         assert!(text.matches("jump: true").count() >= 2, "{text}");
         assert_eq!(text.matches("pick: 3").count(), 1, "{text}");
-        assert_eq!(text.matches("after: ").count(), 2, "{text}");
+        assert_eq!(text.matches("after: ").count(), 3, "{text}");
         assert!(text.contains(&end));
 
         let mut playback = Playback::of(&text);
@@ -532,8 +540,8 @@ fn a_recording_plays_back_to_the_same_state() {
     }
 }
 
-/// Keys held and pressed under the inventory, and two slots swapped in it. What is
-/// recorded is what the ticks were given, so the file asks for nothing there.
+/// Keys held and pressed under the inventory, and slots swapped in it, the last two
+/// after the last tick. What is recorded is what the ticks were given, so the file asks for nothing there.
 #[test]
 fn a_recording_with_the_inventory_open_plays_back_to_the_same_state() {
     assets::init();
@@ -560,13 +568,18 @@ fn a_recording_with_the_inventory_open_plays_back_to_the_same_state() {
         assert_eq!(!state.open_screens.is_empty(), (20..60).contains(&number));
     }
     assert!(state.instance.player.inventory.hotbar[3].is_some());
+    // Back to the picked slot.
+    assert!(!is_armed(state));
+    state.swap_with_mouse(&SlotBinding::Hotbar(3));
+    state.swap_with_mouse(&SlotBinding::Hotbar(0));
+    assert!(is_armed(state));
     let end = replay::digest(&state.instance);
     runtime.open_instance_manager();
     let path = temporary("inventory");
     runtime.finished.take().unwrap().save(&path).unwrap();
     let text = fs::read_to_string(&path).unwrap();
     fs::remove_dir_all(path.parent().unwrap()).unwrap();
-    assert_eq!(text.matches("after: ").count(), 2, "{text}");
+    assert_eq!(text.matches("after: ").count(), 4, "{text}");
     assert!(!text.contains("jump") && !text.contains("dash"), "{text}");
 
     let mut playback = Playback::of(&text);
