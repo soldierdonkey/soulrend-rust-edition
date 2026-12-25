@@ -111,7 +111,7 @@ impl Runtime {
     }
 }
 
-fn screen(id: &str) -> &UiScreenRegistryData {
+pub(super) fn screen(id: &str) -> &UiScreenRegistryData {
     match assets::uiscreen::get(id) {
         Some(screen) => screen,
         None => data::global_panic!(asset uiscreen id),

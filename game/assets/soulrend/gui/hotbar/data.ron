@@ -1,0 +1,25 @@
+// The hotbar of play. Only play draws it: nothing opens it, and the mouse does
+// nothing to it.
+(
+    window: None,
+    widgets: (
+        list: [
+            (
+                // From 972 to 1068 down the canvas, 12 from the bottom.
+                position: Coordinates(0, 480),
+                size: (960, 96),
+                kind: SlotGrid(
+                    slots: [
+                        Hotbar(0), Hotbar(1), Hotbar(2),
+                        Hotbar(3), Hotbar(4), Hotbar(5),
+                        Hotbar(6), Hotbar(7), Hotbar(8),
+                    ],
+                    columns: 9,
+                    gap: 12,
+                    sprite: "soulrend:button",
+                    picked: "soulrend:picked",
+                ),
+            ),
+        ],
+    ),
+)

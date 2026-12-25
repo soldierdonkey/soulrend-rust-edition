@@ -12,6 +12,7 @@ Data-driven screens, their widgets and actions, and the stack that they open on.
 - `game/crates/game/src/menu/interact.rs`, `game/crates/game/src/menu/interact/tests.rs`: `interact`, what the mouse is on and what a click does, and its tests
 - `game/crates/game/src/menu/widget.rs`: drawing what is on a screen
 - `game/crates/game/src/menu/prompt.rs`: `draw_prompt`, the red line of play
+- `game/crates/game/src/menu/hotbar.rs`, `game/crates/game/src/menu/hotbar/tests.rs`: `draw_hotbar`, the hotbar of play, and its tests
 - `game/assets/soulrend/window/picked/`: the mark of the picked hotbar slot, a three-patch (the folder belongs to [rendering](rendering.md))
 - `game/assets/soulrend/gui/`, `game/assets/menu/`: screens and button textures
 
@@ -21,9 +22,9 @@ A frame of a screen starts with two steps that need no graphics device. `layout`
 
 `Runtime::draw_screen` is the first three steps, and `Runtime::update_screen` calls it for the screen on top, then carries out the click, the keys and Escape. It compares `place`, whether the game is in play and how many screens are open, to know whether one of them has left the screen: an action that leaves a screen has to change one of the two.
 
-The stack is in `GameState::Menu` outside play, and in `InGameState::open_screens` in play ([main-loop](main-loop.md)). `Runtime::screens` gives whichever there is, so `open_screen`, `close_screen` and `escape` are the same code for both. `InGameState::read_inputs`, in `in_game.rs`, changes it for E, and gives the ticks an empty `Actions` while a screen is open. That is before a tick is recorded, so a [replay](debug-tools.md#replays) needs to know nothing of screens. `draw_state` in `frame.rs` picks the prompt.
+The stack is in `GameState::Menu` outside play, and in `InGameState::open_screens` in play ([main-loop](main-loop.md)). `Runtime::screens` gives whichever there is, so `open_screen`, `close_screen` and `escape` are the same code for both. `InGameState::read_inputs`, in `in_game.rs`, changes it for E, and gives the ticks an empty `Actions` while a screen is open. That is before a tick is recorded, so a [replay](debug-tools.md#replays) needs to know nothing of screens. `draw_state` in `frame.rs` picks the prompt, and calls `draw_hotbar` if no screen is open. That lays out the file `soulrend:hotbar` and draws it with `draw_widgets`, as a screen, with an `Interaction` in which nothing is hovered.
 
-A new screen is a data file, and an `OpenMenu` in another one that opens it. The code names only the main menu, the instance manager and the inventory.
+A new screen is a data file, and an `OpenMenu` in another one that opens it. The code names only the main menu, the instance manager, the inventory and play's hotbar.
 
 ## Config / tunables
 
@@ -37,18 +38,21 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Tests
 
-[main-loop](main-loop.md#tests)'s `frame/tests.rs` draws the three menus outside play with no window. It tests that the main menu's background reaches the corners, where the play button is drawn, its looks under the mouse, its click, how high the instance manager's text is, that each button of the instance screens does what its key does, that the screens below the top one aren't drawn or clicked, and that a click on Close and Escape in one frame close one screen. `each_prompt_and_tooltip_size_changes_a_picture` changes each value of `prompts` and `tooltip`. It tests a screen open over play too: E shows and hides the inventory, with another prompt while it is open; a click on Close closes it and leaves the instance as it was; Escape closes it before it leaves, alone and in the frame of a click, in play and in a script; and Comma works under it. `the_inventory_marks_the_picked_slot` reads the borders of two hotbar slots.
+[main-loop](main-loop.md#tests)'s `frame/tests.rs` draws the three menus outside play with no window. It tests that the main menu's background reaches the corners, where the play button is drawn, its looks under the mouse, its click, how high the instance manager's text is, that each button of the instance screens does what its key does, that the screens below the top one aren't drawn or clicked, and that a click on Close and Escape in one frame close one screen. `each_prompt_and_tooltip_size_changes_a_picture` changes each value of `prompts` and `tooltip`. It tests a screen open over play too: E shows and hides the inventory, with another prompt while it is open; a click on Close closes it and leaves the instance as it was; Escape closes it before it leaves, alone and in the frame of a click, in play and in a script; and Comma works under it. `the_inventory_marks_the_picked_slot` reads the borders of two hotbar slots, and `play_shows_the_hotbar_and_marks_the_picked_slot` those of all nine in play, with a click on one and with the inventory open.
+
+With no graphics device, `hotbar/tests.rs` tests which slots play's hotbar has, and where.
 
 With no graphics device, `in_game/tests.rs` tests that E toggles once for each press, that each key for the player is ignored from the first tick of E's frame, that a waiting press is dropped, that a held key counts again, that the player falls and stops, that a script ends the same with E pressed in it, and that a recording made with the inventory open, slot swaps included, plays back to the same digest. It tests that E closes only the screen on top too. `runtime/tests.rs` tests the stack: going back by Escape and by Close, in play and outside it, a screen that needs an instance and one that isn't there, and that `StartInstance` in play ends a recording.
 
 With no graphics device, `layout/tests.rs` tests where windows, groups and widgets go and in what order, and that every slot of a grid has its skin and its mark, and `interact/tests.rs` what is hovered and clicked: overlapping widgets, the held item, a widget in a group, and presses that are dragged included.
 
-`ui/tests.rs` tests which screens work only in play. [headless-render](headless-render.md#tests)'s tests draw both of today's screens through the program, with the mouse on a slot and on a button, and click on them.
+`ui/tests.rs` tests which screens work only in play. [headless-render](headless-render.md#tests)'s tests draw the main menu and the inventory through the program, with the mouse on a slot and on a button, and click on them.
 
 To look at a screen without the game, save it with `--screen` ([headless-render](../spec/headless-render.md#a-menu-screen)). By hand, with `cargo run`: the real mouse, and E.
 
 ## Changes
 
+- 2026-12-25: play shows the hotbar, by a screen's file and the slot widget. Headless pictures were looked at: play with each of two slots picked, a duck, the overlay by a wall, and the inventory. Pictures of play differ from before only in the slots, and those of the menus and the inventory, and the runs, are the same to the byte. Not checked in the running game.
 - 2026-12-25: the inventory marks the picked hotbar slot with a white frame, by the new `picked` of a `SlotGrid`. Looked at in a headless picture. The rest of the inventory, 21 other pictures and 20 runs are the same to the byte. Not checked in the running game.
 - 2026-12-25: the keys 1 to 9 are ignored under a screen too ([items](items.md#changes)).
 - 2026-12-25: the inventory grid (`menus-inventory-grid`) is finished. The owner checked it in the running game.

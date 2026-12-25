@@ -130,7 +130,7 @@ An outline is inside its box: its outer edge is the box's own. The player's limb
 
 - **Which tiles.** The ones that `handle_collisions` would look at for a body where the player is after the tick, on either axis ([movement](movement.md#interfaces)). That is up to a block around the hitbox, so a tile with an outline isn't always one that is touched. During the tick the body can have been a little further on, before it was put back, so that search can have reached one tile further. The tile that stopped it is always outlined.
 - **Between two ticks.** The hitbox and the line are drawn where the body is drawn, so they stay on it. The numbers, the colour and the tiles are the last tick's. So for less than a tick, the box can be green a little above the ground it has just landed on.
-- **What is over it.** The overlay is over the scene and the player, and under the prompt and any menu screen. It is drawn in play only.
+- **What is over it.** The overlay is over the scene and the player, and under the prompt, [the hotbar](menus.md#the-hotbar-in-play) and any menu screen. It is drawn in play only.
 - **It changes nothing.** The state, and so its digest, is the same with it and without.
 
 Comma does nothing in the menus. Whether the overlay is on holds from one instance to the next, but not once the game is closed. The key isn't recorded, and works while a script plays.
@@ -147,7 +147,7 @@ When a run in the window ends, how long its frames took is printed on stdout. Th
 | `work` | From the start of the frame to its picture being shown, without `wait`: what the game's own code took on the CPU |
 | `ticks` | Reading the input and running the [ticks](main-loop.md#the-tick) that are due |
 | `scene` | Drawing the scene, the player and the debug overlay |
-| `screen` | A menu; in play, the prompt and the screen open over it |
+| `screen` | A menu; in play, the prompt, and the hotbar or the screen open over it |
 | `rest` | What is left of `work`: sending the pictures to the GPU, and the window's input |
 | `wait` | Waiting for the display, or the GPU, to have room for a picture |
 

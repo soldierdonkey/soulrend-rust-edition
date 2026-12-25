@@ -91,7 +91,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | items | `game/crates/data/src/items.rs` | `ItemRegistryData` and `ItemType` |
 | items | `game/crates/data/src/items/affixes.rs`, `game/crates/data/src/items/armor.rs`, `game/crates/data/src/items/rarity.rs`, `game/crates/data/src/items/weapons.rs` | Affixes, armour, rarity, and weapons with their moves |
 | items | `game/crates/sim/src/item.rs` | `Item`, one held item |
-| items | `game/crates/sim/src/player/inventory.rs` | `Inventory` and slot swaps |
+| items | `game/crates/sim/src/player/inventory.rs` | `Inventory`, slot swaps, the picked slot and the weapon in it |
 | items | `game/crates/game/src/tooltip.rs` | The tooltip's text and drawing |
 | items | `game/assets/test/items/` | The test items |
 | menus | `game/crates/data/src/ui.rs`, `game/crates/data/src/ui/tests.rs` | The types a screen's data file parses into, `UiAction` and `SlotBinding`, and their tests |
@@ -101,6 +101,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | menus | `game/crates/game/src/menu/interact.rs`, `game/crates/game/src/menu/interact/tests.rs` | `interact`: what the mouse is on and what a click does, and its tests |
 | menus | `game/crates/game/src/menu/widget.rs` | Drawing what is on a screen |
 | menus | `game/crates/game/src/menu/prompt.rs` | `draw_prompt`: the red line of play |
+| menus | `game/crates/game/src/menu/hotbar.rs`, `game/crates/game/src/menu/hotbar/tests.rs` | `draw_hotbar`: the hotbar of play, and its tests |
 | menus | `game/assets/soulrend/gui/`, `game/assets/menu/` | Screens and button textures |
 | rendering | `game/crates/render/src/sprites.rs` | Textures from the PNGs, baked modular sprites |
 | rendering | `game/crates/render/src/sprites/tests.rs` | Its tests |

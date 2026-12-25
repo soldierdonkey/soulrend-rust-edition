@@ -1,3 +1,4 @@
+pub mod hotbar;
 pub mod interact;
 pub mod layout;
 pub mod prompt;

@@ -574,6 +574,41 @@ fn the_inventory_draws_the_axe_and_its_tooltip() {
     assert!(changed.is_some(), "no tooltip");
 }
 
+/// By the middle of each slot's bottom border, which no item reaches.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn play_shows_the_hotbar_and_marks_the_picked_slot() {
+    let borders =
+        |picture: &Pixels| [0, 1, 2, 3, 4, 5, 6, 7, 8].map(|i| picture.get(528 + 108 * i, 1053));
+    let marked = |slot: usize| {
+        let mut expected = [BORDER_BYTES; 9];
+        expected[slot] = WHITE_BYTES;
+        expected
+    };
+    let mut game = playing();
+    let first = frame(&mut game, &Inputs::default());
+    assert_eq!(borders(&first), marked(0));
+    let second = frame(&mut game, &pressing(Key::Digit2));
+    assert_eq!(borders(&second), marked(1));
+    // The mouse does nothing to it.
+    let clicked = frame(&mut game, &click(vec2(528.0, 1020.0)));
+    assert_eq!(borders(&clicked), marked(1));
+    assert!(inventory(&mut game).hotbar[0].is_some());
+    let differs = bounds(&clicked, |x, y| {
+        y > 960 && clicked.get(x, y) != second.get(x, y)
+    });
+    assert_eq!(differs, None);
+
+    // It isn't under a screen, and is back when that closes.
+    let open = frame(&mut game, &pressing(Key::E));
+    assert_eq!(open_screen(&game), Some("soulrend:inventory"));
+    for colour in borders(&open) {
+        assert!(![WHITE_BYTES, BORDER_BYTES].contains(&colour), "{colour:?}");
+    }
+    let closed = frame(&mut game, &pressing(Key::E));
+    assert_eq!(borders(&closed), marked(1));
+}
+
 /// By the bottom borders of the first two hotbar slots.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]

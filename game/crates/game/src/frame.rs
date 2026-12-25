@@ -17,6 +17,7 @@ use render::sprites;
 use sim::rect::Rect;
 
 use crate::frame_log::Parts;
+use crate::menu::hotbar::draw_hotbar;
 use crate::menu::prompt::draw_prompt;
 use crate::runtime::{Inputs, Key, Runtime, letterbox};
 use crate::state::GameState;
@@ -87,6 +88,10 @@ fn draw_state(
             println!("[Player] => {player:#?}")
         }
         let text = if in_game_state.open_screens.is_empty() {
+            // Not under a screen: the inventory has the same slots
+            // (docs/spec/menus.md#the-hotbar-in-play).
+            let inventory = &in_game_state.instance.player.inventory;
+            draw_hotbar(canvas, inventory, &game.params);
             "Press Escape to exit the instance!"
         } else {
             "Press Escape to close the menu!"

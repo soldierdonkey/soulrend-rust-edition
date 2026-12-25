@@ -4,7 +4,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 - **Feature:** `general` (movement, kinematics, items, debug-tools, and a new feature, `combat`)
 - **Added:** 2026-12-25
-- **Progress:** 2/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 3/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, stumbles or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
 
 ## Decisions
@@ -29,7 +29,7 @@ Each step takes the mark off what it builds, and updates what else its change ma
 | 3 | [items](../spec/items.md), and [menus](../spec/menus.md) for how the hotbar is drawn. [world](../spec/world.md#a-new-instance): the axe is in the head slot. [main-loop](../spec/main-loop.md#the-tick): Keys. [movement](../spec/movement.md#model): `Actions`. [debug-tools](../spec/debug-tools.md#the-format): the format's fields. [headless-render](../spec/headless-render.md#a-menu-screen) and rule 7 of `AGENTS.md`: the example of the inventory with the mouse at 400,210. The keys in `README.md`, and `CHANGELOG.md` |
 | 4 | [world](../spec/world.md#model): `Instance`. [main-loop](../spec/main-loop.md#model): `InGameState::previous`. [headless-render](../spec/headless-render.md#the-state-dump): the dump and the digest. [debug-tools](../spec/debug-tools.md#test-scenes): the scenes and the overlay |
 | 5 | [data](../spec/data.md): the types, the check, and the line about `moveset` in Deferred. [items](../spec/items.md): the weapon moves that nothing uses. [main-loop](../spec/main-loop.md#the-tick): the mouse buttons. [movement](../spec/movement.md): `Actions` and A step. The keys in `README.md`, and `CHANGELOG.md` |
-| 6 | [movement](../spec/movement.md#tunables): that nothing uses `player.stats` and `player.attributes`. [headless-render](../spec/headless-render.md#the-state-dump): `hp` in the dump. [debug-tools](../spec/debug-tools.md#the-overlay): the swept area |
+| 6 | [items](../spec/items.md#the-weapon-in-hand): `edge`. [movement](../spec/movement.md#tunables): that nothing uses `player.stats` and `player.attributes`. [headless-render](../spec/headless-render.md#the-state-dump): `hp` in the dump. [debug-tools](../spec/debug-tools.md#the-overlay): the swept area |
 | 7 | [movement](../spec/movement.md): A step and Collision. [kinematics](../spec/kinematics.md#what-is-used-today): that nothing uses the weights. `docs/features/kinematics.md`: the torso's weight, in Gotchas |
 | 10 | [debug-tools](../spec/debug-tools.md#test-scenes): the scene |
 | 11 | [headless-render](../spec/headless-render.md#the-state-dump): which rule of a parry failed |
@@ -41,7 +41,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 
 - [x] 1. Docs first: rows in `docs/decisions.md`, `docs/features/combat.md` and `docs/spec/combat.md`, with what isn't built marked **(planned)**, and `combat` in the feature index and the map. Add move, pose, parry and push to the terms.
 - [x] 2. Poses: the type, its registry, blending, mirroring, the lean, the lowered hips, the drawn weapon, and the duck. Look at pictures of one pose facing each way, and of a duck. With no pose set and nothing in hand, every picture is the same to the byte as before.
-- [ ] 3. The weapon in hand: picking a hotbar slot with 1 to 9, the new player's axe in the first, and the hotbar in play. Look at a picture with each of two slots picked.
+- [x] 3. The weapon in hand: picking a hotbar slot with 1 to 9, the new player's axe in the first, and the hotbar in play. Look at a picture with each of two slots picked.
 - [ ] 4. More than one creature in an `Instance`, covered by the digest, the state dump, drawing and the overlay. A test scene with a standing dummy.
 - [ ] 5. Moves: the file format, the phases, the locked facing, the slowed walk, the input, and the axe's overhead swing. `--check assets` finds a moveset, a move or a pose that doesn't exist, and phases or key poses that don't fit.
 - [ ] 6. Hits: the sweep, one hit per swing, and `hp`. The overlay draws the swept area and the part that was hit. Tests: a fast swing can't skip a thin part, a high thrust, made in the test, misses a duck, two swings in one tick both land, and the creatures' order doesn't matter.
@@ -57,7 +57,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 
 ## Open questions
 
-None. Q1 to Q3 were settled on 2026-12-25. Give a new question the next free number, Q4: the Q-numbers in the older [notes](#notes) are of earlier questions.
+None. Q1 to Q4 were settled on 2026-12-25. Give a new question the next free number, Q5: the Q-numbers in the older [notes](#notes) are of earlier questions.
 
 ## Files
 
@@ -68,6 +68,7 @@ New:
 - `game/crates/sim/src/kinematics/pose.rs`, `game/crates/sim/src/kinematics/parts.rs`
 - `game/crates/sim/src/combat.rs`, `game/crates/sim/src/balance.rs`, `game/crates/sim/src/fall.rs`
 - `game/assets/soulrend/movesets/`, `game/assets/soulrend/moves/`, `game/assets/soulrend/poses/`
+- `game/crates/game/src/menu/hotbar.rs`, `game/assets/soulrend/gui/hotbar/`, `game/assets/soulrend/window/picked/`
 - Scripts in `game/crates/game/tests/scripts/`
 
 Changed:
@@ -78,7 +79,8 @@ Changed:
 - `game/assets/config/params.ron`, `game/crates/data/test_values/params.ron`, `game/assets/test/items/iron_axe.ron`
 - `game/crates/sim/src/kinematics.rs`, `game/crates/sim/src/creature.rs`, `game/crates/sim/src/movement.rs`, `game/crates/sim/src/player/actions.rs`
 - `game/crates/sim/src/instance.rs`, `game/crates/sim/src/step.rs`, `game/crates/sim/src/digest.rs`, `game/crates/sim/src/test_scenes.rs`
-- `game/crates/game/src/frame.rs`
+- `game/crates/game/src/frame.rs`, `game/crates/game/src/menu/layout.rs`, `game/crates/game/src/menu/widget.rs`, `game/crates/game/src/menu/screen.rs`, `game/crates/data/src/ui.rs`
+- `game/assets/soulrend/gui/inventory/data.ron`
 - `game/crates/render/src/player.rs`, `game/crates/render/src/overlay.rs`, `game/crates/render/src/canvas.rs`
 - `game/crates/game/src/controls.rs`, `game/crates/game/src/runtime.rs`, `game/crates/game/src/input_state.rs`, `game/crates/game/src/in_game.rs`, `game/crates/game/src/headless.rs`
 - `game/crates/game/src/state.rs`, `game/crates/game/src/replay.rs`, `game/crates/game/src/args.rs`
@@ -145,3 +147,18 @@ Changed:
 - 2026-12-25: how long a stumble lasts (Q1). Considered at least as long as the move it ended, that with a least time in the params file, and balance alone. The owner chose the first: a heavy miss never frees the attacker sooner, and the move's file sets the opening. By balance alone a stumble is about 14 to 21 ticks.
 - 2026-12-25: A and D in the air during a move (Q2). Considered that they do nothing, and that they steer as usual. The owner chose nothing: it makes a swing a commitment.
 - 2026-12-25: how deep the duck is (Q3). Considered hips lowered by 0.2, 0.3 and 0.45 blocks, and a rule that keeps knees above the ground. The owner chose 0.3 with a lean of 0.5, as built: a thrust at the middle of a standing head passes over, and the knee goes into the ground only a little and only while walking. The rule would make a planted foot slide.
+- 2026-12-25: what play's hotbar does while a screen is open (Q4). Considered not drawing it, keeping it under the screen, and leaving it out only under a screen that shows hotbar slots itself. The owner chose not drawing it, with the picked slot marked in the inventory's own hotbar: otherwise the same nine slots show twice, and only one row can be clicked.
+- 2026-12-25: step 3 built the weapon in hand. How later steps use it:
+  - `Player::take_in_hand` puts what is in the picked slot in the hand at the start of every tick, and `hold_picked` does after a change to a slot between two ticks. A move keeps its weapon if both return at once while it runs, and the first tick after it takes what is picked then.
+  - `Creature::hold` arms any creature, the dummy too.
+  - Whatever changes a slot of an instance goes through `Player::swap_slots` or `Player::set_slot`.
+  - The mouse does nothing to play's hotbar, so a click over it can strike.
+- 2026-12-25: what step 3 left to infer, to review:
+  - Inferred: `Actions::pick` is a slot from 0 to 8, not the key's number (mirrors `Hotbar(0)` in a replay's `swaps`, `docs/spec/debug-tools.md`)
+  - Inferred: of two number keys in one frame the lower one counts, and of two frames before one tick the later (follows from `keys_pressed`, a set, in `game/crates/game/src/runtime.rs`)
+  - Inferred: the number keys are ignored under a screen, and a pick that no tick has had is dropped (mirrors W and R, `docs/spec/menus.md`)
+  - Inferred: `--hold` doesn't take a pick (mirrors the dash, `docs/spec/headless-render.md`)
+  - Inferred: a replay's version stays 1 (mirrors the rule beside `VERSION`, `game/crates/game/src/replay.rs`)
+  - Inferred: the hand follows the slot in every tick, and at once after a swap (mirrors `Creature::update`, which aims at the duck in every tick, `game/crates/sim/src/creature.rs`)
+  - Inferred: play's hotbar is a screen's file that nothing opens, with slots of 96x96, 12 from the bottom (mirrors `game/assets/soulrend/gui/inventory/data.ron`; 96 is three times an item's 32 pixels)
+  - Inferred: the mark is a white frame, a new three-patch, named by a grid's `picked` (mirrors `sprite` in `SlotGrid`, `game/crates/data/src/ui.rs`)

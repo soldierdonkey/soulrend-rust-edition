@@ -35,9 +35,9 @@ If the item in the picked slot is a weapon, the creature holds it: it is the cre
 
 A new player has `test:iron_axe` in the first slot, picked, and nothing in the armour slots.
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 3). Play shows the nine slots along the bottom of the screen, with the picked one marked. They are under any open screen.
+Play shows the nine slots along the bottom of the screen, with the picked one marked. While a screen is open they aren't drawn, and the inventory marks the picked slot in its own hotbar ([the hotbar in play](menus.md#the-hotbar-in-play)).
 
-`WeaponType` gets one more field, `edge`, for its [hits](combat.md#hits): the stretch that hits, as two fractions of the way from the grip to the tip.
+**(planned)** ([todo](../todo/general-first-fight.md), step 6): `WeaponType` gets one more field, `edge`, for its [hits](combat.md#hits): the stretch that hits, as two fractions of the way from the grip to the tip.
 
 ### A weapon's sprite
 

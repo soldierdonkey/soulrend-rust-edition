@@ -60,7 +60,7 @@ A screen's `keys` are written `keys: [(Space, StartInstance)]`. A press carries 
 
 - **E** opens the inventory. If any screen is open, E closes the one on top. Holding E does nothing more.
 
-- **Drawing.** The top screen is over the scene, the player, the debug overlay and the prompt.
+- **Drawing.** The top screen is over the scene, the player, the debug overlay and the prompt. [Play's hotbar](#the-hotbar-in-play) isn't drawn.
 - **Play goes on** under it: ticks run. The keys for the player (W, A, S, D, R and 1 to 9) are ignored, so the player falls, and slows down by friction.
 - **Which ticks.** E is read before the ticks of its frame, so all of them go by what it leaves open. W, R or a number pressed before that, and not yet had by a tick, is dropped. So is a press while a screen is open. A key still held when the screen closes counts again: at once with E, and from the next frame with Close or Escape. A held W then jumps, as it does on each landing.
 - **Comma and Period** work as with no screen.
@@ -70,11 +70,19 @@ A screen's `keys` are written `keys: [(Space, StartInstance)]`. A press carries 
 - **In a [recording](debug-tools.md#recording-one)** are the slots that were swapped, and the ticks with nothing asked for. While a [script](debug-tools.md#playing-one) plays, E and Escape work and the script goes on: its input isn't the keyboard's.
 - **It isn't simulation state.** It isn't in `Instance`, so it isn't in a [state dump or the digest](headless-render.md#the-state-dump), or in a recording.
 
+### The hotbar in play
+
+With no screen open, play draws the nine hotbar slots in a row at the bottom, over the scene, the player and the debug overlay, with [the picked one](items.md#the-weapon-in-hand) marked by a white frame. The mouse does nothing to them: no slot lights up, shows a tooltip or is clicked.
+
+While a screen is open they aren't drawn. The inventory has the same nine slots, which can be clicked, and marks the picked one itself.
+
+Their places are in a screen's file, `soulrend:hotbar`, which nothing opens.
+
 ### Screens today
 
-`soulrend:background/main_menu` is the main menu. `soulrend:inventory` has the armour slots, the 18 inventory slots in 3 rows of 6, the hotbar slots, with the picked one marked by a white frame, and a Close button. E opens it in play ([above](#a-screen-over-play)). `soulrend:instance_manager` and `soulrend:instance_creator` are two lines of red text and two buttons each. In the manager, Space and "New instance" open the creator. In the creator, Space and "Create" start an instance. "Back" does what Escape does.
+`soulrend:background/main_menu` is the main menu. `soulrend:inventory` has the armour slots, the 18 inventory slots in 3 rows of 6, the hotbar slots, with the picked one marked by a white frame, and a Close button. E opens it in play ([above](#a-screen-over-play)). `soulrend:instance_manager` and `soulrend:instance_creator` are two lines of red text and two buttons each. `soulrend:hotbar` is [play's hotbar](#the-hotbar-in-play). In the manager, Space and "New instance" open the creator. In the creator, Space and "Create" start an instance. "Back" does what Escape does.
 
-`UiScreenRegistryData::needs_instance` says whether a screen works only in play: it has an inventory slot or a grid of them, or a button or key whose action uses the inventory (`SwitchItemWithMouse`), in a group or not. Of today's, only the inventory does.
+`UiScreenRegistryData::needs_instance` says whether a screen works only in play: it has an inventory slot or a grid of them, or a button or key whose action uses the inventory (`SwitchItemWithMouse`), in a group or not. Of today's, the inventory and the hotbar do.
 
 Any screen can be seen without the game: a headless run saves it as a picture ([headless-render](headless-render.md#a-menu-screen)).
 
@@ -82,7 +90,7 @@ Any screen can be seen without the game: a headless run saves it as a picture ([
 
 - **Reads:** the screen, item and three-patch registries, the frame's [`Inputs`](main-loop.md#model) for the mouse, E and Escape, and the player's inventory for slots.
 - **Writes:** `Runtime::current_state` with the stack in it, and the inventory on a swap. `update_screen` returns the actions it carried out.
-- **Called by:** `draw_state`, in every state ([main-loop](main-loop.md#interfaces)).
+- **Called by:** `draw_state`, in every state ([main-loop](main-loop.md#interfaces)). It calls `draw_hotbar` too, in play with no screen open.
 
 ## Tunables
 
