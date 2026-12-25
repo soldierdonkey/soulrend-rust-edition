@@ -6,7 +6,6 @@ Progress = done steps / total steps in the todo file (rough).
 
 | Todo | Added | Progress | File |
 | --- | --- | --- | --- |
-| Headless tools: `--out PATH` saves the last tick's frame as a PNG an agent can read | 2026-12-22 | 9/10 | [todo/headless-render-frame.md](todo/headless-render-frame.md) |
 | Headless tools: record the player's input, and play it back in a window or headless | 2026-12-22 | 9/10 | [todo/debug-tools-replays.md](todo/debug-tools-replays.md) |
 | Headless tools: an overlay of hitboxes and collision state, in a window or a PNG | 2026-12-22 | 8/9 | [todo/debug-tools-overlay.md](todo/debug-tools-overlay.md) |
 | Headless tools: log the frame time, so a slowdown is measured | 2026-12-22 | 7/8 | [todo/debug-tools-frame-log.md](todo/debug-tools-frame-log.md) |

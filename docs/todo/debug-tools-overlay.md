@@ -55,4 +55,4 @@ From `game/`. The game opens fullscreen.
 ## Notes
 
 - 2026-12-23: only the check in the running game is left. The outlines, the line, the numbers and the key are tested by their pixels, and pictures of five test scenes were looked at.
-- 2026-12-22: after [headless-render-frame](headless-render-frame.md).
+- 2026-12-22: after `headless-render-frame`.

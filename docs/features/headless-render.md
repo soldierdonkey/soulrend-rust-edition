@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-24: `--out` (`headless-render-frame`) is finished. The owner compared a picture of a new instance with the running game.
 - 2026-12-24: added `--data DIR` ([data](data.md)). The end-to-end tests run with the test values.
 - 2026-12-23: added `--seconds` and `--no-vsync`, for the window only ([debug-tools](debug-tools.md#the-frame-log)). `whole_number` checks its lowest number itself.
 - 2026-12-23: a click on the inventory's Close button gives a picture of play, where it was an error ([menus](menus.md)).
@@ -97,7 +98,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 - 2026-12-23: added `--list-screens`.
 - 2026-12-23: added `--script` ([debug-tools](debug-tools.md)).
 - 2026-12-23: added `--camera`. Pictures of the first scene centred at 10,8 and at 44,12, where its wall at x = 45 shows, were looked at.
-- 2026-12-23: added `--out`. Pictures of a new instance and of six test scenes were looked at: the ground, the walls, the player's body and the prompt are where the dump says. Not compared with the running game yet ([headless-render-frame](../todo/headless-render-frame.md)).
+- 2026-12-23: added `--out`. Pictures of a new instance and of six test scenes were looked at: the ground, the walls, the player's body and the prompt are where the dump says.
 - 2026-12-23: added `--test-scene`, for a headless run and for the window ([debug-tools](debug-tools.md)).
 - 2026-12-23: the headless run is complete. By hand on macOS: 600 ticks with a line for each were identical in a debug and a release build, walking right and jumping left. A run also worked with the window server and the GPU denied to it (`sandbox-exec`). Not tried: a real SSH session, Linux or Windows.
 - 2026-12-23: a headless run whose instance can't be made prints why and exits with code 1. Checked by hand in a scratch copy, both ways.
