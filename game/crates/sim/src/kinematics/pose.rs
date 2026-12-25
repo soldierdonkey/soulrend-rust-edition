@@ -132,7 +132,7 @@ fn mix(from: f32, to: f32, t: f32) -> f32 {
 
 /// The turn from one angle to another, of at most half a circle. At exactly half
 /// it is clockwise.
-fn short_way(from: f32, to: f32) -> f32 {
+pub(crate) fn short_way(from: f32, to: f32) -> f32 {
     let turn = to - from;
     if turn > -PI && turn <= PI {
         return turn;

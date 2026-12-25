@@ -1,8 +1,10 @@
 //! Moves in play: when each phase and each key pose of one comes
 //! (docs/spec/combat.md#moves).
 
+mod sweep;
 #[cfg(test)]
 mod tests;
+pub use self::sweep::*;
 
 use data::assets;
 use data::moves::{KeyPose, MoveRegistryData, MovesetRegistryData, Phase};
