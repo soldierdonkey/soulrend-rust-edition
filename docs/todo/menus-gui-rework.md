@@ -4,7 +4,7 @@ Rework how screens are laid out, clicked and drawn. `iter_widgets` in `game/crat
 
 - **Feature:** `menus` ([doc](../features/menus.md))
 - **Added:** 2026-12-24
-- **Progress:** 8/13 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 9/13 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** a screen goes through layout, interaction, drawing and actions as separate steps, the first two tested with no graphics device; a click does at most one thing; and every menu is a screen in a data file.
 
 ## Decisions
@@ -59,7 +59,7 @@ Each is its own commit, with its docs.
 - [x] Remove `UiAction::Tooltip`: the tooltip is drawn from the hovered slot. `--click` no longer prints it, so change `game/crates/game/tests/headless.rs` and [the click](../spec/headless-render.md#a-click) with it.
 - [x] Improve the data format. Convert the inventory to RON, add `SlotGrid` and use it for the armour and the hotbar, and make `Center` on a widget centre it on its parent. The inventory's pictures are the same to the byte.
 - [x] Write the instance manager and creator as screen files, with a text label widget, `keys` and `StartInstance`. Nothing opens them yet but `--screen`, whose pictures are the same to the byte as those of the states. `data` can't use winit, so it gets the names of the keys, and `Key::from_code` stays in `game`. `--check assets` finds Escape or E in a list.
-- [ ] Make menus a stack: `GameState::Menu`, a stack over play, `OpenMenu` and `CloseCurrentMenu` on both, and `keys` carried out. Remove the three old states, `EnterInstanceManager`, and what only they use of `prompts`: `x` and `line_height`. The play button uses `OpenMenu`, so what its `--click` prints changes, with the tests in `game/crates/game/tests/headless.rs`. Test going back, in play and outside it, and that a screen that needs an instance gives a clear error outside play.
+- [x] Make menus a stack: `GameState::Menu`, a stack over play, `OpenMenu` and `CloseCurrentMenu` on both, and `keys` carried out. Remove the three old states, `EnterInstanceManager`, and what only they use of `prompts`: `x` and `line_height`. The play button uses `OpenMenu`, so what its `--click` prints changes, with the tests in `game/crates/game/tests/headless.rs`. Test going back, in play and outside it, and that a screen that needs an instance gives a clear error outside play.
 - [ ] The rework is checked by the owner in the running game.
 - [ ] Only then, add buttons to the instance manager and creator, in their data files alone. The text and the keys stay. Look at the pictures.
 - [ ] The buttons are checked by the owner in the running game.
@@ -96,3 +96,4 @@ Each is its own commit, with its docs.
 - 2026-12-24: `OpenMenu`. Considered replacing the current screen, a stack of screens, and one state per menu as now. The owner chose the stack: going back always works, so one screen, such as settings, can be reached from both the main menu and play.
 - 2026-12-25: the look of the instance screens. Considered keeping them as they are, adding plain buttons, and a full design with new art. The owner chose the first for the rework, so that any changed pixel is a fault, and then the second at the end of this todo.
 - 2026-12-25: keys on a screen. Considered a list on the screen with Escape in code, a key on each button, and every key in the file. The first won: Escape can't be forgotten or go back twice in play, and Space works before the instance screens have buttons.
+- 2026-12-25: steps 1 to 9 are done, and the owner's check of the rework is next. Two things follow from "one press does one thing": Space and Escape in one frame on an instance screen do only what Space does, where Escape used to win, and a `StartInstance` over play ends the recording of the instance it leaves. The row in decisions is already added.

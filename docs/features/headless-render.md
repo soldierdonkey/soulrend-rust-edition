@@ -11,7 +11,7 @@ Runs parts of the game from the command line with no player. Behaviour and what 
 - `game/crates/game/tests/headless.rs`: tests that run the program itself
 - `game/crates/sim/src/digest.rs`: `Instance::digest`, a hash of the simulation's state
 - `game/crates/sim/src/digest/tests.rs`: its tests
-- `game/crates/game/src/frame.rs`: `new_painter`, `new_canvas`, `draw_frame` and `draw_screen`, which draw the pictures (it belongs to [main-loop](main-loop.md))
+- `game/crates/game/src/frame.rs`: `new_painter`, `new_canvas` and `draw_frame`, which draw the pictures (it belongs to [main-loop](main-loop.md))
 - `game/crates/render/src/pixels.rs`: `Pixels::to_png` (it belongs to [rendering](rendering.md))
 - `game/crates/game/src/state.rs`: `InGameState::camera` (it belongs to [main-loop](main-loop.md))
 - `game/crates/game/src/main.rs`: what each command line starts, and the exit codes (it belongs to [main-loop](main-loop.md))
@@ -26,7 +26,7 @@ With `--headless`, `main` parses the assets, reads the params ([data](data.md)) 
 
 With `--out`, `run` opens a `Drawing` first: the graphics device, and the `Painter` with its sprites. After `simulate`, it puts the instance in a new `InGameState`, and `Drawing::picture` draws one frame of it with `draw_frame` and a frame time of 0. No tick runs, and the state before the last tick is the same as the current one, so the instance is drawn exactly as it is. `--camera` goes in `InGameState::camera`, and `--overlay` in `Runtime::overlay`. `save` writes the PNG. `Drawing::picture` takes any `Runtime` and `Inputs`, so it can draw a menu too.
 
-With `--screen`, `save_screen` takes the place of all that. It makes a `Runtime` that is in play only if the screen `needs_instance`, gives a real `InputState` the mouse's place and button, and draws with `draw_screen` ([main-loop](main-loop.md)), which calls the menus' own `render_screen`. All the drawing is in `quietly`, since a wrong key in a screen's file is a panic with a useful message. `main` calls `Args::check_keys` after the assets are parsed, so an unknown screen is a bad command line like any other.
+With `--screen`, `save_screen` takes the place of all that. It makes a `Runtime` that is in play only if the screen `needs_instance`, gives a real `InputState` the mouse's place and button, opens the screen with the menus' own `open_screen`, and draws with `draw_frame` ([main-loop](main-loop.md)). All the drawing is in `quietly`, since a wrong key in a screen's file is a panic with a useful message. `main` calls `Args::check_keys` after the assets are parsed, so an unknown screen is a bad command line like any other.
 
 An asset that the instance needs and that is missing or broken is a panic in `sim` (`global_panic!`). `quietly` turns it into a message, and `main` exits with code 1. A sprite or a font that doesn't decode goes the same way.
 
@@ -58,7 +58,7 @@ $ cargo run -q -- --headless --screen soulrend:inventory --mouse 400,210 --out t
 
 `--item hotbar:0=test:iron_axe` puts an item in a slot first. The names of the slots come from `Inventory::slots`, so a new slot needs a name in `slot_name` before it compiles.
 
-`--click` draws twice. The first frame has the click in its `Inputs`, and `render_screen` carries out the actions after it has drawn, so that frame still shows the screen as it was. The second is the one that is saved. Over play, `draw_screen` opens the screen in `InGameState::open_screen`, and the second frame is drawn by `draw_frame`, which shows the screen only if the click didn't close it. It is drawn by `draw_frame` too if the click changed the `GameState`.
+`--click` draws twice. The first frame has the click in its `Inputs`, and `update_screen` carries out the action after it has drawn, so that frame still shows the screen as it was. The second is the one that is saved. `game_for` puts the screen on top of the stack, and `draw_frame` draws both frames, so the second shows whatever is on top by then.
 
 To find where a widget is, add up the centres in the screen's file: the canvas's middle is 960,540, a window with `Center` is there, and each group and widget is measured from the centre of what it is in.
 
@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-25: a menu screen is opened on the stack and drawn by `draw_frame`, as in the window ([menus](menus.md)). The pictures are the same.
 - 2026-12-25: what `--click` prints has no `Tooltip` any more, only what the click did ([menus](menus.md)).
 - 2026-12-24: `--out` (`headless-render-frame`) is finished. The owner compared a picture of a new instance with the running game.
 - 2026-12-24: added `--data DIR` ([data](data.md)). The end-to-end tests run with the test values.

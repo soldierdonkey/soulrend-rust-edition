@@ -15,6 +15,10 @@ use crate::state::{GameState, InGameState};
 #[cfg(test)]
 mod tests;
 
+/// The screens that the code opens by itself. The rest are named by other screens.
+pub const MAIN_MENU: &str = "soulrend:background/main_menu";
+pub const INSTANCE_MANAGER: &str = "soulrend:instance_manager";
+
 pub struct Runtime {
     pub current_state: GameState,
     /// What the instance and everything drawn is given. They stay the same for
@@ -30,7 +34,7 @@ pub struct Runtime {
 impl Runtime {
     pub fn new(params: Params) -> Self {
         Runtime {
-            current_state: GameState::MainMenu,
+            current_state: GameState::Menu(vec![MAIN_MENU.to_string()]),
             params,
             recording: false,
             finished: None,
@@ -44,20 +48,26 @@ impl Runtime {
         if self.recording {
             game.tape = Tape::Record(Recording::new(scene));
         }
-        self.current_state = GameState::InGame(game);
+        self.enter(GameState::InGame(game));
     }
 
     /// Starts a script.
     pub fn play(&mut self, mut playback: Playback) {
         let mut game = InGameState::new(playback.instance(&self.params));
         game.tape = Tape::Play(playback);
-        self.current_state = GameState::InGame(game);
+        self.enter(GameState::InGame(game));
     }
 
-    /// Goes to the instance manager. If that leaves an instance that was being
-    /// recorded, the recording is `finished`.
+    /// Goes to the instance manager, with the main menu below it. If that leaves
+    /// an instance that was being recorded, the recording is `finished`.
     pub fn open_instance_manager(&mut self) {
-        let left = mem::replace(&mut self.current_state, GameState::InstanceManager);
+        let screens = [MAIN_MENU, INSTANCE_MANAGER].map(str::to_string);
+        self.enter(GameState::Menu(screens.into()));
+    }
+
+    /// Every change of state, so that no recording is lost.
+    fn enter(&mut self, state: GameState) {
+        let left = mem::replace(&mut self.current_state, state);
         if let GameState::InGame(InGameState {
             instance,
             tape: Tape::Record(recording),
@@ -68,14 +78,19 @@ impl Runtime {
         }
     }
 
-    /// Escape in play: closes the screen that is open, and with none leaves the
-    /// instance. `screen_was_open` is from before the frame's click was carried
-    /// out, which can have closed it: one press does one thing.
-    pub fn escape(&mut self, screen_was_open: bool) {
-        if !screen_was_open {
-            self.open_instance_manager();
-        } else if let GameState::InGame(game) = &mut self.current_state {
-            game.open_screen = None;
+    /// The keys of the screens that are open, the one on top last. In play there
+    /// can be none.
+    pub fn screens(&self) -> &[String] {
+        match &self.current_state {
+            GameState::Menu(screens) => screens,
+            GameState::InGame(game) => &game.open_screens,
+        }
+    }
+
+    pub fn screens_mut(&mut self) -> &mut Vec<String> {
+        match &mut self.current_state {
+            GameState::Menu(screens) => screens,
+            GameState::InGame(game) => &mut game.open_screens,
         }
     }
 

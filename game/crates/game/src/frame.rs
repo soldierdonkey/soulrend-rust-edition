@@ -17,9 +17,6 @@ use render::sprites;
 use sim::rect::Rect;
 
 use crate::frame_log::Parts;
-use crate::menu::instance_creator::instance_creator;
-use crate::menu::instance_manager::instance_manager;
-use crate::menu::main_menu::main_menu;
 use crate::menu::prompt::draw_prompt;
 use crate::runtime::{Inputs, Key, Runtime, letterbox};
 use crate::state::GameState;
@@ -43,111 +40,62 @@ pub fn new_canvas(painter: &Painter) -> Sprite {
 
 /// Updates the current state and draws it on `target`, from `new_canvas`.
 /// `frame_time` is how long the last frame took, in seconds. At 0 no tick
-/// runs. Returns how long each part took.
+/// runs. Returns the actions that a screen carried out, and how long each part
+/// took.
 pub fn draw_frame(
     game: &mut Runtime,
     painter: &Painter,
     target: &Sprite,
     inputs: &Inputs,
     frame_time: f32,
-) -> Parts {
+) -> (Vec<UiAction>, Parts) {
     set_debug_frame(inputs.is_pressed(Key::Period));
     let mut canvas = Canvas::new(painter, &target.texture, BACKGROUND);
-    let (_, parts) = draw_state(game, &mut canvas, inputs, frame_time);
+    let drawn = draw_state(game, &mut canvas, inputs, frame_time);
     canvas.finish();
-    parts
+    drawn
 }
 
-/// Draws the screen with this key on `target`: opened over play if that is the
-/// current state, and by itself if not. No time passes. Returns the actions that
-/// it carried out.
-pub fn draw_screen(
-    game: &mut Runtime,
-    painter: &Painter,
-    target: &Sprite,
-    screen: &str,
-    inputs: &Inputs,
-) -> Vec<UiAction> {
-    set_debug_frame(inputs.is_pressed(Key::Period));
-    let mut canvas = Canvas::new(painter, &target.texture, BACKGROUND);
-    let actions = if let GameState::InGame(in_game_state) = &mut game.current_state {
-        in_game_state.open_screen = Some(screen.to_string());
-        draw_state(game, &mut canvas, inputs, 0.0).0
-    } else {
-        game.render_screen(&mut canvas, screen.to_string(), inputs)
-    };
-    canvas.finish();
-    actions
-}
-
-/// Updates the current state and draws it. Returns the actions that a screen open
-/// over play carried out, and how long each part took.
+/// Updates the current state and draws it. Returns what `draw_frame` does.
 fn draw_state(
     game: &mut Runtime,
     canvas: &mut Canvas,
     inputs: &Inputs,
     frame_time: f32,
 ) -> (Vec<UiAction>, Parts) {
-    let start = Instant::now();
-    match &mut game.current_state {
-        GameState::MainMenu => {
-            main_menu(game, canvas, inputs);
+    let mut parts = Parts::default();
+    let mut start = Instant::now();
+    if let GameState::InGame(in_game_state) = &mut game.current_state {
+        in_game_state.read_inputs(inputs);
+        in_game_state.advance(frame_time, &game.params);
+        let ticked = Instant::now();
+        if inputs.is_pressed(Key::Comma) {
+            game.overlay = !game.overlay;
         }
-        GameState::InstanceManager => {
-            instance_manager(game, canvas, inputs);
+        in_game_state.draw(canvas, game.overlay, &game.params);
+        let drawn = Instant::now();
+        parts.ticks = ticked - start;
+        parts.scene = drawn - ticked;
+        start = drawn;
+        if debug_frame() {
+            let player = &in_game_state.instance.player;
+            let movement = &player.creature.movement;
+            println!(
+                "Player velocity: x={}, y={}, Player position: x={}, y={}",
+                movement.velocity.x, movement.velocity.y, movement.position.x, movement.position.y
+            );
+            println!("[Player] => {player:#?}")
         }
-        GameState::InstanceCreator => {
-            instance_creator(game, canvas, inputs);
-        }
-        GameState::InGame(in_game_state) => {
-            in_game_state.read_inputs(inputs);
-            in_game_state.advance(frame_time, &game.params);
-            let ticked = Instant::now();
-            if inputs.is_pressed(Key::Comma) {
-                game.overlay = !game.overlay;
-            }
-            in_game_state.draw(canvas, game.overlay, &game.params);
-            let drawn = Instant::now();
-            if debug_frame() {
-                let player = &in_game_state.instance.player;
-                let movement = &player.creature.movement;
-                println!(
-                    "Player velocity: x={}, y={}, Player position: x={}, y={}",
-                    movement.velocity.x,
-                    movement.velocity.y,
-                    movement.position.x,
-                    movement.position.y
-                );
-                println!("[Player] => {player:#?}")
-            }
-            let prompts = &game.params.prompts;
-            let open_screen = in_game_state.open_screen.clone();
-            let screen_was_open = open_screen.is_some();
-            let text = if screen_was_open {
-                "Press Escape to close the menu!"
-            } else {
-                "Press Escape to exit the instance!"
-            };
-            draw_prompt(canvas, text, prompts.play_x, 0, prompts);
-            // Before Escape, so that a click in the same frame still counts.
-            let actions = open_screen.map(|screen| game.render_screen(canvas, screen, inputs));
-            if inputs.is_pressed(Key::Escape) {
-                game.escape(screen_was_open);
-            }
-            let parts = Parts {
-                ticks: ticked - start,
-                scene: drawn - ticked,
-                screen: drawn.elapsed(),
-            };
-            return (actions.unwrap_or_default(), parts);
-        }
+        let text = if in_game_state.open_screens.is_empty() {
+            "Press Escape to exit the instance!"
+        } else {
+            "Press Escape to close the menu!"
+        };
+        draw_prompt(canvas, text, &game.params.prompts);
     }
-    // A menu updates and draws in one call.
-    let parts = Parts {
-        screen: start.elapsed(),
-        ..Parts::default()
-    };
-    (vec![], parts)
+    let actions = game.update_screen(canvas, inputs);
+    parts.screen = start.elapsed();
+    (actions, parts)
 }
 
 /// Draws the finished canvas as large as fits. What it doesn't cover keeps the

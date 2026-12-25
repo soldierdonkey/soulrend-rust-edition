@@ -45,7 +45,7 @@ To add a scene: an entry in `TEST_SCENES`, a test in `game/crates/sim/src/moveme
 
 In the window, `app::run` reads the file and `Runtime::play` puts the `Playback` in `InGameState::tape`. `read_inputs` then leaves the `Actions` alone, and `advance` calls `Playback::step` in place of `sim::step`. It is the `Actions` that are replaced and not the `Inputs`, so E, Escape and the debug keys work. When `script_is_over`, `App` ends the event loop.
 
-With `--record`, `app::run` checks the file and sets `Runtime::recording`, so `Runtime::start` gives each instance a `Recording`. `advance` tells it the `Actions` just before `sim::step`, with the presses that `clear_presses` takes out afterwards. Whatever leaves the instance goes through `Runtime::open_instance_manager`, which puts the `Replay` in `Runtime::finished`. `App::save_recording` writes it after the frame, when the loop ends (`exiting`), and when a frame panics.
+With `--record`, `app::run` checks the file and sets `Runtime::recording`, so `Runtime::start` gives each instance a `Recording`. `advance` tells it the `Actions` just before `sim::step`, with the presses that `clear_presses` takes out afterwards. Every change of state goes through `Runtime::enter`, which puts the `Replay` in `Runtime::finished`. `App::save_recording` writes it after the frame, when the loop ends (`exiting`), and when a frame panics.
 
 A screen swaps slots by `InGameState::swap_with_mouse`, which records the swap, or ignores it while a script plays. `Playback` makes a replay's swaps after the tick they follow.
 
@@ -164,7 +164,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 - The frame log keeps 32 bytes for every frame, until the game closes.
 - Anything new that changes the instance outside `sim::step` has to be recorded and played, as `InGameState::swap_with_mouse` is.
 - Ctrl+C loses a recording: catching it needs a new dependency.
-- Leave an instance by `Runtime::open_instance_manager`, or its recording is lost.
+- Change `Runtime::current_state` by `Runtime::enter`, or its recording is lost.
 - A new source of a run's behaviour outside `data`, `sim` and the assets goes in `SOURCES` in `build.rs`.
 - A change to a test in `data` or `sim` makes cargo compile `game` again too, about a second, since cargo watches the whole folder for the build script.
 - A new field of `Actions` needs `skip_serializing_if`, so that a file leaves it out while it isn't asked for. If it is a press, it goes in `clear_presses` too.

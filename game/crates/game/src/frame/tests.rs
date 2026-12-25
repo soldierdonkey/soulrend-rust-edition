@@ -3,6 +3,7 @@ use std::sync::LazyLock;
 
 use super::*;
 use crate::replay::Playback;
+use crate::runtime::{INSTANCE_MANAGER, MAIN_MENU};
 use data::assets;
 use data::consts::TILE_SIZE;
 use data::params::Params;
@@ -70,27 +71,39 @@ fn click(mouse_position: Vec2) -> Inputs {
     }
 }
 
+const INSTANCE_CREATOR: &str = "soulrend:instance_creator";
+
+fn menu(screens: &[&str]) -> GameState {
+    GameState::Menu(screens.iter().map(|key| key.to_string()).collect())
+}
+
+/// The screens that are open outside play.
+fn menus(game: &Runtime) -> &[String] {
+    assert!(matches!(game.current_state, GameState::Menu(_)));
+    game.screens()
+}
+
 /// By its key, with no tick.
 fn open_inventory(game: &mut Runtime) {
     let GameState::InGame(state) = &mut game.current_state else {
         panic!("not in play");
     };
     state.read_inputs(&pressing(Key::E));
-    assert_eq!(state.open_screen.as_deref(), Some("soulrend:inventory"));
+    assert_eq!(state.open_screens, ["soulrend:inventory"]);
 }
 
-/// The key of the screen open over play.
+/// The key of the screen on top, over play.
 fn open_screen(game: &Runtime) -> Option<&str> {
     let GameState::InGame(state) = &game.current_state else {
         panic!("play ended");
     };
-    state.open_screen.as_deref()
+    state.open_screens.last().map(String::as_str)
 }
 
 /// In an instance that has just been made.
 fn playing() -> Runtime {
     let mut game = Runtime {
-        current_state: GameState::InstanceCreator,
+        current_state: menu(&[MAIN_MENU, INSTANCE_MANAGER, INSTANCE_CREATOR]),
         ..Runtime::new(Params::for_tests())
     };
     frame(&mut game, &pressing(Key::Space));
@@ -118,9 +131,9 @@ fn colours(pixels: &Pixels) -> HashSet<[u8; 4]> {
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn every_state_draws_on_the_whole_canvas() {
     let states = [
-        GameState::MainMenu,
-        GameState::InstanceManager,
-        GameState::InstanceCreator,
+        menu(&[MAIN_MENU]),
+        menu(&[MAIN_MENU, INSTANCE_MANAGER]),
+        menu(&[MAIN_MENU, INSTANCE_MANAGER, INSTANCE_CREATOR]),
         playing().current_state,
     ];
     for current_state in states {
@@ -145,7 +158,7 @@ fn every_state_draws_on_the_whole_canvas() {
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_prompts_are_red_and_near_the_top() {
     let mut game = Runtime {
-        current_state: GameState::InstanceManager,
+        current_state: menu(&[MAIN_MENU, INSTANCE_MANAGER]),
         ..Runtime::new(Params::for_tests())
     };
     let picture = frame(&mut game, &Inputs::default());
@@ -162,52 +175,30 @@ fn the_prompts_are_red_and_near_the_top() {
 fn each_prompt_and_tooltip_size_changes_a_picture() {
     type Change = fn(&mut Params);
     let (gpu, painter) = graphics();
-    let menu = |params: Params| {
-        let mut game = Runtime {
-            current_state: GameState::InstanceManager,
-            ..Runtime::new(params)
-        };
-        frame(&mut game, &Inputs::default())
-    };
     // Play with the inventory open, and the mouse on the axe in it.
     let play = |params: Params| {
         let mut game = Runtime::new(params);
         game.start(None);
+        open_inventory(&mut game);
         let inputs = Inputs {
             mouse_position: vec2(400.0, 210.0),
             ..Default::default()
         };
         let target = new_canvas(painter);
-        draw_screen(&mut game, painter, &target, "soulrend:inventory", &inputs);
+        draw_frame(&mut game, painter, &target, &inputs, 0.0);
         gpu.read(&target.texture)
     };
-    let usual = Params::for_tests();
-    let (usual_menu, usual_play) = (menu(usual.clone()), play(usual.clone()));
-    // (what, change, whether the instance manager and play look different)
-    let changes: [(&str, Change, (bool, bool)); 6] = [
-        ("size", |params| params.prompts.size = 48.0, (true, true)),
-        ("x", |params| params.prompts.x = 5.0, (true, false)),
-        (
-            "play_x",
-            |params| params.prompts.play_x = 5.0,
-            (false, true),
-        ),
-        ("y", |params| params.prompts.y = 70.0, (true, true)),
-        (
-            "line_height",
-            |p| p.prompts.line_height = 90.0,
-            (true, false),
-        ),
-        ("max_width", |p| p.tooltip.max_width = 100.0, (false, true)),
+    let usual = play(Params::for_tests());
+    let changes: [(&str, Change); 4] = [
+        ("size", |params| params.prompts.size = 48.0),
+        ("play_x", |params| params.prompts.play_x = 5.0),
+        ("y", |params| params.prompts.y = 70.0),
+        ("max_width", |params| params.tooltip.max_width = 100.0),
     ];
-    for (name, change, expected) in changes {
-        let mut params = usual.clone();
+    for (name, change) in changes {
+        let mut params = Params::for_tests();
         change(&mut params);
-        let differs = (
-            menu(params.clone()) != usual_menu,
-            play(params) != usual_play,
-        );
-        assert_eq!(differs, expected, "{name}");
+        assert!(play(params) != usual, "{name}");
     }
 }
 
@@ -238,26 +229,29 @@ fn the_play_button_follows_the_mouse_and_opens_the_manager() {
     assert!(first_y < top && bottom < last_y);
 
     frame(&mut game, &click(vec2(10.0, 10.0)));
-    assert!(matches!(game.current_state, GameState::MainMenu));
+    assert_eq!(menus(&game), [MAIN_MENU]);
     frame(&mut game, &click(PLAY_BUTTON));
-    assert!(matches!(game.current_state, GameState::InstanceManager));
+    assert_eq!(menus(&game), [MAIN_MENU, INSTANCE_MANAGER]);
 }
 
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn space_and_escape_move_one_state_at_a_time() {
     let mut game = Runtime {
-        current_state: GameState::InstanceManager,
+        current_state: menu(&[MAIN_MENU, INSTANCE_MANAGER]),
         ..Runtime::new(Params::for_tests())
     };
     frame(&mut game, &pressing(Key::Space));
-    assert!(matches!(game.current_state, GameState::InstanceCreator));
+    assert_eq!(
+        menus(&game),
+        [MAIN_MENU, INSTANCE_MANAGER, INSTANCE_CREATOR]
+    );
     frame(&mut game, &pressing(Key::Space));
     assert!(matches!(game.current_state, GameState::InGame(_)));
     frame(&mut game, &pressing(Key::Escape));
-    assert!(matches!(game.current_state, GameState::InstanceManager));
+    assert_eq!(menus(&game), [MAIN_MENU, INSTANCE_MANAGER]);
     frame(&mut game, &pressing(Key::Escape));
-    assert!(matches!(game.current_state, GameState::MainMenu));
+    assert_eq!(menus(&game), [MAIN_MENU]);
 }
 
 /// A tap on W belongs to the state whose frame it is in.
@@ -265,7 +259,7 @@ fn space_and_escape_move_one_state_at_a_time() {
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn a_press_in_a_menu_doesnt_reach_a_new_instance() {
     let mut game = Runtime {
-        current_state: GameState::InstanceCreator,
+        current_state: menu(&[MAIN_MENU, INSTANCE_MANAGER, INSTANCE_CREATOR]),
         ..Runtime::new(Params::for_tests())
     };
     let mut inputs = pressing(Key::Space);
@@ -298,7 +292,7 @@ fn a_test_scene_starts_in_play_and_escape_leaves_it() {
     });
     assert_eq!(wall, Some([1408, 200, 1535, 399]));
     frame(&mut game, &pressing(Key::Escape));
-    assert!(matches!(game.current_state, GameState::InstanceManager));
+    assert_eq!(menus(&game), [MAIN_MENU, INSTANCE_MANAGER]);
 }
 
 /// The keyboard's other keys do nothing, but this one is the game's.
@@ -314,7 +308,7 @@ fn escape_leaves_a_script() {
     };
     assert_eq!(state.instance.player.creature.movement.position.x, 4.0);
     frame(&mut game, &pressing(Key::Escape));
-    assert!(matches!(game.current_state, GameState::InstanceManager));
+    assert_eq!(menus(&game), [MAIN_MENU, INSTANCE_MANAGER]);
     assert!(!game.script_is_over());
 }
 
@@ -322,7 +316,7 @@ fn escape_leaves_a_script() {
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn escape_ends_a_recording() {
     let mut game = Runtime {
-        current_state: GameState::InstanceCreator,
+        current_state: menu(&[MAIN_MENU, INSTANCE_MANAGER, INSTANCE_CREATOR]),
         recording: true,
         ..Runtime::new(Params::for_tests())
     };
@@ -331,7 +325,7 @@ fn escape_ends_a_recording() {
     assert!(game.finished.is_none());
     // The frame of the Escape has a tick too.
     frame(&mut game, &pressing(Key::Escape));
-    assert!(matches!(game.current_state, GameState::InstanceManager));
+    assert_eq!(menus(&game), [MAIN_MENU, INSTANCE_MANAGER]);
     assert_eq!(game.finished.unwrap().ticks(), 2);
 }
 
@@ -435,7 +429,7 @@ fn comma_turns_the_overlay_on_and_off_in_play() {
         // The menus have no use for the key, and the next instance has the overlay.
         frame(&mut game, &pressing(Key::Escape));
         frame(&mut game, &pressing(Key::Comma));
-        assert!(matches!(game.current_state, GameState::InstanceManager));
+        assert_eq!(menus(&game), [MAIN_MENU, INSTANCE_MANAGER]);
         frame(&mut game, &pressing(Key::Space));
         frame(&mut game, &pressing(Key::Space));
         assert!(has_overlay(&mut game, &Inputs::default()));
@@ -512,15 +506,15 @@ fn a_frame_between_two_ticks_draws_the_player_between_them() {
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_inventory_draws_the_axe_and_its_tooltip() {
     let (gpu, painter) = graphics();
-    let mut game = playing();
-    let mut draw = |mouse_position: Vec2| {
+    let game = playing();
+    let draw = |mouse_position: Vec2| {
         let target = new_canvas(painter);
         let mut canvas = Canvas::new(painter, &target.texture, BLACK);
         let inputs = Inputs {
             mouse_position,
             ..Default::default()
         };
-        game.render_screen(&mut canvas, "soulrend:inventory".to_string(), &inputs);
+        game.draw_screen(&mut canvas, "soulrend:inventory", &inputs);
         canvas.finish();
         gpu.read(&target.texture)
     };
@@ -576,16 +570,16 @@ fn a_click_on_close_closes_the_inventory_and_play_goes_on() {
             panic!("play ended");
         };
         let instance = &state.instance;
-        (state.open_screen.clone(), instance.tick, instance.digest())
+        (state.open_screens.len(), instance.tick, instance.digest())
     };
     let play = picture(&mut game, &Inputs::default());
     let (_, tick, digest) = state(&game);
 
     open_inventory(&mut game);
     assert!(picture(&mut game, &click(vec2(10.0, 1070.0))) != play);
-    assert!(state(&game).0.is_some(), "a click beside it closed it");
+    assert!(state(&game).0 == 1, "a click beside it closed it");
     assert!(picture(&mut game, &click(CLOSE_BUTTON)) != play);
-    assert_eq!(state(&game), (None, tick, digest));
+    assert_eq!(state(&game), (0, tick, digest));
     assert!(picture(&mut game, &Inputs::default()) == play);
     // With nothing open, a click there does nothing.
     assert!(picture(&mut game, &click(CLOSE_BUTTON)) == play);
@@ -601,7 +595,7 @@ fn play_and_menus_are_timed_apart() {
     let (_, painter) = graphics();
     let target = new_canvas(painter);
     let parts =
-        |game: &mut Runtime| draw_frame(game, painter, &target, &Inputs::default(), 1.0 / 60.0);
+        |game: &mut Runtime| draw_frame(game, painter, &target, &Inputs::default(), 1.0 / 60.0).1;
     let menu = parts(&mut Runtime::new(Params::for_tests()));
     assert!(menu.ticks.is_zero() && menu.scene.is_zero(), "{menu:?}");
     assert!(!menu.screen.is_zero());
@@ -678,7 +672,7 @@ fn escape_closes_the_inventory_before_it_leaves() {
             frame(&mut game, &still_down);
             assert_eq!(open_screen(&game), None);
             frame(&mut game, &pressing(Key::Escape));
-            assert!(matches!(game.current_state, GameState::InstanceManager));
+            assert_eq!(menus(&game), [MAIN_MENU, INSTANCE_MANAGER]);
         }
     }
 }
@@ -706,13 +700,33 @@ fn comma_works_under_the_inventory() {
     assert!(open_screen(&game).is_some());
 }
 
-/// No screen has this action yet.
+/// So a click on Close and Escape in one frame close one screen, not two.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
-#[should_panic(expected = "OpenMenu")]
-fn an_action_that_cant_be_carried_out_is_named() {
-    let actions = [UiAction::OpenMenu("soulrend:inventory".to_string())];
-    playing().process_ui_action(&actions);
+fn escape_isnt_for_the_screen_below_the_one_that_a_click_closed() {
+    let mut game = playing();
+    for _ in 0..2 {
+        game.open_screen("soulrend:inventory");
+    }
+    let inputs = Inputs {
+        keys_pressed: HashSet::from([Key::Escape]),
+        ..click(CLOSE_BUTTON)
+    };
+    frame(&mut game, &inputs);
+    assert_eq!(game.screens().len(), 1);
+}
+
+/// Only the top one, or the play button would be under the text.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn the_screens_below_the_top_one_arent_drawn_or_clicked() {
+    let mut game = Runtime {
+        current_state: menu(&[MAIN_MENU, INSTANCE_MANAGER]),
+        ..Runtime::new(Params::for_tests())
+    };
+    let picture = frame(&mut game, &click(PLAY_BUTTON));
+    assert_eq!(picture.get(960, 840), BACKGROUND_BYTES);
+    assert_eq!(menus(&game), [MAIN_MENU, INSTANCE_MANAGER]);
 }
 
 /// The view is 15 blocks wide and a little over 8 high, and stays on the map.

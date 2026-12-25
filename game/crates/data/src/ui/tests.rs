@@ -37,7 +37,7 @@ fn a_screen_needs_an_instance_if_a_widget_uses_the_inventory() {
         (button("SwitchItemWithMouse(Mouse)"), true),
         (text("SwitchItemWithMouse(Mouse)"), true),
         (text("CloseCurrentMenu"), false),
-        (group(&button("EnterInstanceManager")), false),
+        (group(&button("StartInstance")), false),
         (button("OpenMenu(\"a:b\")"), false),
     ];
     for (kind, expected) in cases {

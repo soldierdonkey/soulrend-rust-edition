@@ -44,9 +44,7 @@
     ),
     prompts: (
         size: 64.0,
-        x: 0.0,
         play_x: 10.0,
         y: 72.0,
-        line_height: 80.0,
     ),
 )

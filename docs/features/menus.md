@@ -1,27 +1,28 @@
 # menus
 
-Data-driven screens, their widgets and actions, and the instance screens. Behaviour is in the spec: [menus](../spec/menus.md).
+Data-driven screens, their widgets and actions, and the stack that they open on. Behaviour is in the spec: [menus](../spec/menus.md).
 
 ## Files
 
 - `game/crates/data/src/ui.rs`: the types a screen's data file parses into, `UiAction` and `SlotBinding`
 - `game/crates/data/src/ui/tests.rs`: tests of which screens need an instance
 - `game/crates/game/src/menu.rs`: the module list
-- `game/crates/game/src/menu/screen.rs`: `render_screen` and carrying out actions
+- `game/crates/game/src/menu/screen.rs`: `update_screen`, a frame of the screen on top, and carrying out actions
 - `game/crates/game/src/menu/layout.rs`, `game/crates/game/src/menu/layout/tests.rs`: `layout`, where everything on a screen goes, and its tests
 - `game/crates/game/src/menu/interact.rs`, `game/crates/game/src/menu/interact/tests.rs`: `interact`, what the mouse is on and what a click does, and its tests
 - `game/crates/game/src/menu/widget.rs`: drawing what is on a screen
-- `game/crates/game/src/menu/prompt.rs`: `draw_prompt`, the red lines of the instance screens and of play
-- `game/crates/game/src/menu/main_menu.rs`, `game/crates/game/src/menu/instance_manager.rs`, `game/crates/game/src/menu/instance_creator.rs`: the three menu states
+- `game/crates/game/src/menu/prompt.rs`: `draw_prompt`, the red line of play
 - `game/assets/soulrend/gui/`, `game/assets/menu/`: screens and button textures
 
 ## How it works
 
-A frame of a screen starts with two steps that need no graphics device. `layout` flattens the screen's data into a list of `Placed`, in drawing order, each with its final `Rect`. `interact` finds the hovered widget in that list, and the actions. Where a press began is in `Inputs`, so a screen has nothing to remember between frames. `draw_widgets` draws the list, with the inventory passed in for the slots, and the tooltip last. `Runtime::process_ui_action` carries out the actions, and needs no `Canvas`.
+A frame of a screen starts with two steps that need no graphics device. `layout` flattens the screen's data into a list of `Placed`, in drawing order, each with its final `Rect`. `interact` finds the hovered widget in that list, and the actions. Where a press began is in `Inputs`, so a screen has nothing to remember between frames. `draw_widgets` draws the list, with the inventory passed in for the slots, and the tooltip last. `Runtime::process_ui_action` carries out an action, and needs no `Canvas`. It names every `UiAction`, so a new one doesn't compile until it has an arm.
 
-`render_screen`, which does all four, is on `Runtime` because an action may change the game state.
+`Runtime::draw_screen` is the first three steps, and `Runtime::update_screen` calls it for the screen on top, then carries out the click, the keys and Escape. It compares `place`, whether the game is in play and how many screens are open, to know whether one of them has left the screen: an action that leaves a screen has to change one of the two.
 
-`InGameState::open_screen` holds the screen that is open over play ([main-loop](main-loop.md)). `InGameState::read_inputs`, in `in_game.rs`, sets and clears it for E, and gives the ticks an empty `Actions` while it is set. That is before a tick is recorded, so a [replay](debug-tools.md#replays) needs to know nothing of screens. `draw_state` in `frame.rs` draws it and picks the prompt. `CloseCurrentMenu` clears it, and so does `Runtime::escape`, which is told whether a screen was open before the frame's click. `process_ui_action` names every `UiAction`, so a new one doesn't compile until it has an arm.
+The stack is in `GameState::Menu` outside play, and in `InGameState::open_screens` in play ([main-loop](main-loop.md)). `Runtime::screens` gives whichever there is, so `open_screen`, `close_screen` and `escape` are the same code for both. `InGameState::read_inputs`, in `in_game.rs`, changes it for E, and gives the ticks an empty `Actions` while a screen is open. That is before a tick is recorded, so a [replay](debug-tools.md#replays) needs to know nothing of screens. `draw_state` in `frame.rs` picks the prompt.
+
+A new screen is a data file, and an `OpenMenu` in another one that opens it. The code names only the main menu, the instance manager and the inventory.
 
 ## Config / tunables
 
@@ -29,16 +30,15 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 | Key | File | Effect |
 | --- | --- | --- |
-| `prompts.size` | `game/assets/config/params.ron` | The red lines on the instance screens and in play |
-| `prompts.x`, `prompts.play_x` | `game/assets/config/params.ron` | Where they start, on the instance screens and in play |
-| `prompts.y` | `game/assets/config/params.ron` | The first line's baseline |
-| `prompts.line_height` | `game/assets/config/params.ron` | From there to the next |
+| `prompts.size` | `game/assets/config/params.ron` | The red line in play |
+| `prompts.play_x` | `game/assets/config/params.ron` | Where it starts |
+| `prompts.y` | `game/assets/config/params.ron` | Its baseline |
 
 ## Tests
 
-[main-loop](main-loop.md#tests)'s `frame/tests.rs` draws the three menu states with no window. It tests that the main menu's background reaches the corners, where the play button is drawn, its looks under the mouse, its click, and how high the instance manager's prompts are. `each_prompt_and_tooltip_size_changes_a_picture` changes each value of `prompts` and `tooltip`. It tests a screen open over play too: E shows and hides the inventory, with another prompt while it is open; a click on Close closes it and leaves the instance as it was; Escape closes it before it leaves, alone and in the frame of a click, in play and in a script; and Comma works under it. And it tests that `OpenMenu`, which nothing carries out, is named by the panic. No end-to-end test covers the message a headless run makes of that, since no screen has the action.
+[main-loop](main-loop.md#tests)'s `frame/tests.rs` draws the three menus outside play with no window. It tests that the main menu's background reaches the corners, where the play button is drawn, its looks under the mouse, its click, how high the instance manager's text is, that the screens below the top one aren't drawn or clicked, and that a click on Close and Escape in one frame close one screen. `each_prompt_and_tooltip_size_changes_a_picture` changes each value of `prompts` and `tooltip`. It tests a screen open over play too: E shows and hides the inventory, with another prompt while it is open; a click on Close closes it and leaves the instance as it was; Escape closes it before it leaves, alone and in the frame of a click, in play and in a script; and Comma works under it.
 
-With no graphics device, `in_game/tests.rs` tests that E toggles once for each press, that each key for the player is ignored from the first tick of E's frame, that a waiting press is dropped, that a held key counts again, that the player falls and stops, that a script ends the same with E pressed in it, and that a recording made with the inventory open, slot swaps included, plays back to the same digest. `runtime/tests.rs` tests `Runtime::escape`.
+With no graphics device, `in_game/tests.rs` tests that E toggles once for each press, that each key for the player is ignored from the first tick of E's frame, that a waiting press is dropped, that a held key counts again, that the player falls and stops, that a script ends the same with E pressed in it, and that a recording made with the inventory open, slot swaps included, plays back to the same digest. It tests that E closes only the screen on top too. `runtime/tests.rs` tests the stack: going back by Escape and by Close, in play and outside it, a screen that needs an instance and one that isn't there, and that `StartInstance` in play ends a recording.
 
 With no graphics device, `layout/tests.rs` tests where windows, groups and widgets go and in what order, and `interact/tests.rs` what is hovered and clicked: overlapping widgets, the held item, a widget in a group, and presses that are dragged included.
 
@@ -48,7 +48,8 @@ To look at a screen without the game, save it with `--screen` ([headless-render]
 
 ## Changes
 
-- 2026-12-25: the instance manager and creator are screen files too, `soulrend:instance_manager` and `soulrend:instance_creator`, with the new `Label` widget, `keys` and `StartInstance`. Only a headless run draws them yet. Their pictures are the same to the byte as those of the two states.
+- 2026-12-25: menus are a stack of screens, in play and outside it. `GameState::Menu` takes the place of the three menu states, `OpenMenu` works, `keys` are carried out, and `EnterInstanceManager` is gone. The instance manager and creator are drawn from their files. The same pictures are the same to the byte, and the play button's click prints `OpenMenu`. Space and Escape in one frame on an instance screen now do only what Space does. The window wasn't opened.
+- 2026-12-25: the instance manager and creator are screen files too, `soulrend:instance_manager` and `soulrend:instance_creator`, with the new `Label` widget, `keys` and `StartInstance`. Their pictures are the same to the byte as those of the two states.
 - 2026-12-25: the inventory's file is RON, with a `SlotGrid` each for the armour and the hotbar in place of 13 slots written out, and `Center` on a widget centres it on its window or group. The same pictures and printed actions are the same to the byte.
 - 2026-12-25: `UiAction::Tooltip` is gone: the tooltip is drawn for the hovered slot, and a click has at most one action. The same pictures are the same to the byte, and a click on an item no longer prints it.
 - 2026-12-25: a click needs its press on the same widget, where letting go on one was enough, and a button that a press is dragged onto doesn't look pressed. The same pictures and printed actions are the same to the byte: `--click` and `--press` don't move the mouse.

@@ -121,21 +121,19 @@ pub enum WidgetKind {
 /// All possible actions a UI button can execute
 #[derive(Debug, Serialize, Deserialize, Clone, PartialEq)]
 pub enum UiAction {
+    /// Goes back to the screen below. It does nothing on the main menu.
     CloseCurrentMenu,
-    EnterInstanceManager,
     /// Starts play in a new instance.
     StartInstance,
     SwitchItemWithMouse(SlotBinding),
+    /// Puts the screen with this key on top.
     OpenMenu(String),
 }
 impl UiAction {
     fn needs_instance(&self) -> bool {
         match self {
             Self::SwitchItemWithMouse(_) => true,
-            Self::CloseCurrentMenu
-            | Self::EnterInstanceManager
-            | Self::StartInstance
-            | Self::OpenMenu(_) => false,
+            Self::CloseCurrentMenu | Self::StartInstance | Self::OpenMenu(_) => false,
         }
     }
 }

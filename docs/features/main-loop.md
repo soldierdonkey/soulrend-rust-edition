@@ -7,7 +7,7 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 - `game/crates/game/src/main.rs`: start-up, by the command line ([headless-render](headless-render.md)), and the exit code
 - `game/crates/game/src/app.rs`: the window, through winit: when to draw a frame, its events, closing
 - `game/crates/game/src/app/tests.rs`: tests of the frame time and of what the window starts in
-- `game/crates/game/src/frame.rs`: `new_painter` and `new_canvas`, what a frame needs; `draw_frame`, one frame of any state on the canvas; `draw_screen`, a menu screen on it, for a headless run; and `draw_canvas_on_window`
+- `game/crates/game/src/frame.rs`: `new_painter` and `new_canvas`, what a frame needs; `draw_frame`, one frame of any state on the canvas; and `draw_canvas_on_window`
 - `game/crates/game/src/frame/tests.rs`: tests that draw real states of the game
 - `game/crates/game/src/input_state.rs`: `InputState`, winit's keyboard and mouse events into an `Inputs` for each frame
 - `game/crates/game/src/input_state/tests.rs`: its tests
@@ -37,7 +37,7 @@ When the loop ends, `exiting` saves a recording, drops `OpenGame`, and the surfa
 
 winit reports keys and the mouse as events. `InputState` collects them, and makes one `Inputs` for each frame, which is handed down as `&Inputs`. A test can build an `Inputs` by hand, or give `InputState` keys and positions.
 
-`draw_frame` matches on `GameState`. Each menu's function updates and draws in one call and may replace the state. Play is `InGameState::read_inputs`, `advance` and `draw`, in that order, then the prompt, the open screen and Escape (`Runtime::escape`). `read_inputs` also handles E, and gives the ticks nothing from the keyboard while a screen is open ([menus](menus.md#how-it-works)). `advance` asks `TickClock` how many ticks are due and has the only call to `sim::step` in play, except that a script's ticks go through `Playback::step` ([debug-tools](debug-tools.md#replays)). Before each tick it keeps a copy of the player's creature in `previous`, and `draw` shows the creature between that one and the current one. It needs a `Painter` but no window, so tests and headless runs can call it and read the canvas back with `Gpu::read`.
+`draw_frame` first runs play, if that is the state: `InGameState::read_inputs`, `advance` and `draw`, in that order, then the prompt. Then `Runtime::update_screen` draws the screen on top, if there is one, and carries out clicks, keys and Escape, in every state ([menus](menus.md#how-it-works)). Every change of state goes through `Runtime::enter`, which finishes a recording. `read_inputs` also handles E, and gives the ticks nothing from the keyboard while a screen is open ([menus](menus.md#how-it-works)). `advance` asks `TickClock` how many ticks are due and has the only call to `sim::step` in play, except that a script's ticks go through `Playback::step` ([debug-tools](debug-tools.md#replays)). Before each tick it keeps a copy of the player's creature in `previous`, and `draw` shows the creature between that one and the current one. It needs a `Painter` but no window, so tests and headless runs can call it and read the canvas back with `Gpu::read`.
 
 ## Config / tunables
 
@@ -48,7 +48,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Tests
 
-- `runtime/tests.rs`: window positions on the canvas, with and without black bars; and that Escape closes a screen before it leaves an instance.
+- `runtime/tests.rs`: window positions on the canvas, with and without black bars; and the stack of screens ([menus](menus.md#tests)).
 - `controls/tests.rs`: which keys give which `Actions`, and that a press stays until a tick has had it.
 - `tick_clock/tests.rs`: 60 ticks a second at any frame rate, a stall cut short, and how far it is to the next tick.
 - `in_game/tests.rs`, with no graphics device: the same keys give equal states at five frame times, a stall of 100 ms doesn't pass the player through a tile, a dash waits for a tick and counts once, a tap on W between two ticks jumps once, a held W jumps as it did without the press, a script in play ends as it does headless, what is shown between two ticks, and the keys while a screen is open ([menus](menus.md#tests)).
@@ -60,6 +60,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-25: `GameState::Menu` holds a stack of screens, in place of `MainMenu`, `InstanceManager` and `InstanceCreator` ([menus](menus.md)). `draw_frame` returns the actions carried out too, so `draw_screen` in `frame.rs` is gone.
 - 2026-12-25: `Key` is in `data`, so that a screen's file can name one. `key_from_code` in `runtime.rs` has their places on the keyboard.
 - 2026-12-25: `Inputs::mouse_down` and `mouse_released` hold where the press began, for the [menus](menus.md).
 - 2026-12-24: added `Key::E` and `Runtime::escape`. `read_inputs` ignores the keys for the player while a screen is open ([menus](menus.md)).

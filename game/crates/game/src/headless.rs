@@ -7,7 +7,6 @@ mod tests;
 use std::fmt::Display;
 use std::fs;
 use std::io::{self, Write};
-use std::mem;
 use std::num::NonZeroU32;
 use std::panic::{self, AssertUnwindSafe};
 use std::path::Path;
@@ -27,10 +26,10 @@ use sim::instance::Instance;
 use sim::item::Item;
 
 use crate::args::Args;
-use crate::frame::{draw_frame, draw_screen, new_canvas, new_painter};
+use crate::frame::{draw_frame, new_canvas, new_painter};
 use crate::input_state::InputState;
 use crate::replay::{Playback, digest};
-use crate::runtime::{Inputs, Runtime};
+use crate::runtime::{Inputs, MAIN_MENU, Runtime};
 use crate::state::{GameState, InGameState};
 
 /// How many ticks a run has without `--ticks`: a second.
@@ -108,7 +107,7 @@ fn save_screen(screen: &str, args: &Args, params: Params, path: &Path) -> Result
     let canvas = new_canvas(&drawing.painter);
     // A key in the screen's file that names nothing is a panic, and whoever has
     // just edited the file needs its message, not a backtrace.
-    let clicked = quietly(|| show_screen(&mut game, &drawing.painter, &canvas, screen, args))
+    let clicked = quietly(|| show_screen(&mut game, &drawing.painter, &canvas, args))
         .map_err(|error| format!("Screen Error: Could not draw '{screen}': {error}"))?;
     if let Some(actions) = clicked {
         write_actions(&actions, &mut io::stdout().lock())
@@ -117,8 +116,8 @@ fn save_screen(screen: &str, args: &Args, params: Params, path: &Path) -> Result
     save(&drawing.gpu.read(&canvas.texture), path)
 }
 
-/// What a screen is drawn over: a new instance if it needs one, with these items
-/// in its slots.
+/// A game with this screen on top: over a new instance if it needs one, with these
+/// items in its slots, and over the main menu if not.
 fn game_for(
     screen: &str,
     items: &[(SlotBinding, String)],
@@ -133,16 +132,18 @@ fn game_for(
         }
         game.current_state = GameState::InGame(InGameState::new(instance));
     }
+    if screen != MAIN_MENU {
+        game.open_screen(screen);
+    }
     Ok(game)
 }
 
-/// Draws the screen on `canvas` with the mouse as the command line says. With a
+/// Draws `game` on `canvas` with the mouse as the command line says. With a
 /// click, it draws the frame after that one, and returns what the click did.
 fn show_screen(
     game: &mut Runtime,
     painter: &Painter,
     canvas: &Sprite,
-    screen: &str,
     args: &Args,
 ) -> Option<Vec<UiAction>> {
     // In a window of the canvas's size, its pixels are the canvas's.
@@ -151,24 +152,15 @@ fn show_screen(
     input.mouse_moved(args.mouse.unwrap_or_default());
     input.mouse_button(args.press || args.click);
     if !args.click {
-        draw_screen(game, painter, canvas, screen, &input.frame(window));
+        draw_frame(game, painter, canvas, &input.frame(window), 0.0);
         return None;
     }
 
     input.mouse_button(false);
-    let state = mem::discriminant(&game.current_state);
     // Actions are carried out after everything is drawn, so this frame shows the
     // screen as it was before them.
-    let actions = draw_screen(game, painter, canvas, screen, &input.frame(window));
-    let after = input.frame(window);
-    let in_play = matches!(game.current_state, GameState::InGame(_));
-    if in_play || mem::discriminant(&game.current_state) != state {
-        // Play draws the screen if it is still open. If not, or in another state,
-        // the click left it.
-        draw_frame(game, painter, canvas, &after, 0.0);
-    } else {
-        draw_screen(game, painter, canvas, screen, &after);
-    }
+    let (actions, _) = draw_frame(game, painter, canvas, &input.frame(window), 0.0);
+    draw_frame(game, painter, canvas, &input.frame(window), 0.0);
     Some(actions)
 }
 

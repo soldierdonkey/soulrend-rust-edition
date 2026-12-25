@@ -77,14 +77,12 @@
         // Longer lines wrap.
         max_width: 960.0,
     ),
-    // The red lines of the instance screens and in play.
+    // The red line in play.
     prompts: (
         // A multiple of 8, as `text`'s.
         size: 64.0,
-        x: 0.0,
         play_x: 10.0,
-        // The first line's baseline, and from there to the next.
+        // Its baseline.
         y: 72.0,
-        line_height: 80.0,
     ),
 )

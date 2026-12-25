@@ -455,7 +455,10 @@ fn a_click_that_leaves_the_screen_shows_what_comes_next() {
     let path = folder("click_play").join("a.png");
     let args = ["--mouse", "960,840", "--click"];
     let (printed, picture) = screen("soulrend:background/main_menu", &args, &path);
-    assert_eq!(actions(&printed), [UiAction::EnterInstanceManager]);
+    let manager = "soulrend:instance_manager";
+    assert_eq!(actions(&printed), [UiAction::OpenMenu(manager.to_string())]);
+    // As it is drawn by itself.
+    assert!(screen(manager, &[], &path).1 == picture);
     let pixels = picture.bytes.as_chunks::<4>().0;
     let colours: HashSet<[u8; 4]> = pixels.iter().copied().collect();
     assert_eq!(colours, HashSet::from([BACKGROUND, [229, 40, 56, 255]]));

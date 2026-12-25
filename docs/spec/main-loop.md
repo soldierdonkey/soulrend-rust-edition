@@ -13,8 +13,8 @@ The main loop reads input, updates and draws the current game state on the canva
 ## Model
 
 - **`Runtime`** (`game`): `current_state: GameState`; `overlay`, whether play is drawn with the [debug overlay](debug-tools.md#the-overlay); and two for [`--record`](debug-tools.md#recording-one): `recording`, true if instances are recorded, and `finished`, the replay of one that has ended, until it is saved.
-- **`GameState`** (`game`): `MainMenu`, `InstanceManager`, `InstanceCreator` or `InGame(InGameState)`.
-- **`InGameState`** (`game`): `instance: Instance`, the simulation's whole state ([world](world.md#model)); `actions: Actions`, what the next tick is given; `clock: TickClock`; and two that are only for drawing: `previous: Creature`, the player's creature one tick ago, and `camera`, a point to look at in place of the player, which only a headless run sets. `open_screen` is the key of the [screen open over play](menus.md#a-screen-over-play), or none. `tape: Tape` says whether the ticks are given the keyboard's `Actions` or a [script](debug-tools.md#replays)'s, and whether they are recorded.
+- **`GameState`** (`game`): `Menu`, with the [stack of screens](menus.md#the-stack) that are open, or `InGame(InGameState)`.
+- **`InGameState`** (`game`): `instance: Instance`, the simulation's whole state ([world](world.md#model)); `actions: Actions`, what the next tick is given; `clock: TickClock`; and two that are only for drawing: `previous: Creature`, the player's creature one tick ago, and `camera`, a point to look at in place of the player, which only a headless run sets. `open_screens` are the keys of the [screens open over play](menus.md#a-screen-over-play). `tape: Tape` says whether the ticks are given the keyboard's `Actions` or a [script](debug-tools.md#replays)'s, and whether they are recorded.
 - **`TickClock`** (`game`): the time since the last tick, from which each frame's ticks are counted.
 - **`Inputs`** (`game`): one frame's keyboard and mouse. `mouse_position` is in canvas pixels, `mouse_down` is set while the left button is held, and `mouse_released` if it was let go since the last frame. Each is where that press began, in canvas pixels. `keys_down` and `keys_pressed` are the `Key`s held and just pressed.
 - **`Key`** (`data`): a key the game uses, named by its place on a US keyboard.
@@ -36,7 +36,7 @@ If the window or the graphics device can't be opened, the game prints why on std
 
 The frame time is from the start of the last frame to the start of this one. The first frame counts as a 60th of a second. While the window is hidden, step 3 is left out and the game goes on: a timer starts a frame a 60th of a second after the last one ended.
 
-In game, step 2 is three calls on `InGameState`. `read_inputs` opens or closes the inventory if E was pressed, and turns the `Inputs` into `Actions`, unless a script plays. With a [screen open](menus.md#a-screen-over-play) the `Actions` ask for nothing. `advance` runs the [ticks](#the-tick) that are due, and needs no graphics device. `draw` draws the scene centred on the player, or on `camera` if it is set, then the player, then the debug overlay if it is on, and changes nothing. The prompt and then the [open screen](menus.md#a-screen-over-play), if there is one, are drawn over that, and Escape is carried out last: it closes the open screen, or leaves the instance if there was none.
+In game, step 2 is three calls on `InGameState`. `read_inputs` opens the inventory or closes a screen if E was pressed, and turns the `Inputs` into `Actions`, unless a script plays. With a [screen open](menus.md#a-screen-over-play) the `Actions` ask for nothing. `advance` runs the [ticks](#the-tick) that are due, and needs no graphics device. `draw` draws the scene centred on the player, or on `camera` if it is set, then the player, then the debug overlay if it is on, and changes nothing. The prompt and then the [open screen](menus.md#a-screen-over-play), if there is one, are drawn over that, and Escape is carried out last: it closes the top screen, or leaves the instance if there was none.
 
 ### Game states
 
@@ -44,13 +44,17 @@ In game, step 2 is three calls on `InGameState`. `read_inputs` opens or closes t
 stateDiagram-v2
     [*] --> MainMenu
     [*] --> InGame: --test-scene or --script
-    MainMenu --> InstanceManager: play button
-    InstanceManager --> InstanceCreator: Space
-    InstanceManager --> MainMenu: Escape
+    state Menu {
+        MainMenu --> InstanceManager: play button
+        InstanceManager --> InstanceCreator: Space
+        InstanceManager --> MainMenu: Escape
+        InstanceCreator --> InstanceManager: Escape
+    }
     InstanceCreator --> InGame: Space
-    InstanceCreator --> InstanceManager: Escape
     InGame --> InstanceManager: Escape, with no screen open
 ```
+
+What is inside `Menu` are screens, not states: which leads where is in their files ([menus](menus.md#the-stack)).
 
 At the end of a script, or of `--seconds`, the game closes.
 
@@ -79,7 +83,7 @@ When the window loses focus, every key and the mouse button are let go, and that
 ## Interfaces
 
 - **Reads:** the keyboard and mouse, through winit's events, in `game/crates/game/src/app.rs` only.
-- **`new_painter`**, once in a run, from a `Gpu` opened with or without a window. Then **`draw_frame`**, on a canvas from `new_canvas`: one frame of any state, with no window. It returns how long its parts took (`Parts`), for the [frame log](debug-tools.md#the-frame-log). **`draw_screen`** opens a [screen](menus.md) over play and draws both, or by itself in any other state, for a headless run.
+- **`new_painter`**, once in a run, from a `Gpu` opened with or without a window. Then **`draw_frame`**, on a canvas from `new_canvas`: one frame of any state, with no window. It returns the actions that the [screen](menus.md) on top carried out, for a headless click, and how long its parts took (`Parts`), for the [frame log](debug-tools.md#the-frame-log).
 - **Calls:** `sim::step`, in `InGameState::advance` in play (through `Playback::step` for a script), and `render` to draw.
 - **Writes:** `data::debug::set_debug_frame`, once per frame.
 

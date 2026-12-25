@@ -10,9 +10,9 @@ use crate::tick_clock::TickClock;
 // One exists at a time, so the size difference costs nothing.
 #[allow(clippy::large_enum_variant)]
 pub enum GameState {
-    MainMenu,
-    InstanceManager,
-    InstanceCreator,
+    /// The keys of the screens that are open, the one on top last. Only that one
+    /// is drawn. The first is the main menu, which never closes.
+    Menu(Vec<String>),
     InGame(InGameState), // This variant holds the actual game data
 }
 
@@ -27,9 +27,10 @@ pub struct InGameState {
     pub tape: Tape,
     /// The middle of the view, in blocks. `None` follows the player.
     pub camera: Option<Vec2>,
-    /// The key of the screen that is open over play. It isn't part of the
-    /// instance, since the simulation doesn't know about screens.
-    pub open_screen: Option<String>,
+    /// The keys of the screens that are open over play, the one on top last. They
+    /// aren't part of the instance, since the simulation doesn't know about
+    /// screens.
+    pub open_screens: Vec<String>,
 }
 
 impl InGameState {
@@ -41,7 +42,7 @@ impl InGameState {
             actions: Actions::new(),
             tape: Tape::Off,
             camera: None,
-            open_screen: None,
+            open_screens: Vec::new(),
         }
     }
 }

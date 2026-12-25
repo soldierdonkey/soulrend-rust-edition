@@ -296,13 +296,24 @@ fn e_opens_and_closes_the_inventory_once_for_each_press() {
         keyboard.key(KeyCode::KeyE, true, false);
         for _ in 0..5 {
             frame(&mut state, &keyboard.frame(window), 1.0 / 60.0);
-            assert_eq!(state.open_screen.as_deref(), expected);
+            assert_eq!(state.open_screens.last().map(String::as_str), expected);
             keyboard.key(KeyCode::KeyE, true, true);
         }
         keyboard.key(KeyCode::KeyE, false, false);
         frame(&mut state, &keyboard.frame(window), 1.0 / 60.0);
-        assert_eq!(state.open_screen.as_deref(), expected);
+        assert_eq!(state.open_screens.last().map(String::as_str), expected);
     }
+}
+
+/// It doesn't open the inventory over them.
+#[test]
+fn e_closes_only_the_screen_on_top() {
+    let mut state = new_game();
+    state.open_screens = ["a:below", "a:above"].map(str::to_string).into();
+    state.read_inputs(&pressing(Key::E));
+    assert_eq!(state.open_screens, ["a:below"]);
+    state.read_inputs(&pressing(Key::E));
+    assert!(state.open_screens.is_empty());
 }
 
 /// Every key that asks the player for something.
@@ -328,7 +339,7 @@ fn the_keys_for_the_player_are_ignored_under_a_screen() {
         assert_eq!(state.instance.player.actions, Actions::new(), "{key:?}");
         // It closes with the key let go: the press isn't kept.
         frame(&mut state, &pressing(Key::E), 1.0 / 60.0);
-        assert_eq!(state.open_screen, None);
+        assert!(state.open_screens.is_empty());
         assert_eq!(state.instance.player.actions, Actions::new(), "{key:?}");
     }
 }
@@ -344,7 +355,7 @@ fn a_press_that_no_tick_has_had_is_dropped_when_a_screen_opens() {
         assert_ne!(state.actions, Actions::new());
         frame(&mut state, &pressing(Key::E), QUARTER);
         frame(&mut state, &pressing(Key::E), QUARTER);
-        assert_eq!(state.open_screen, None);
+        assert!(state.open_screens.is_empty());
         // No tick came while it was open.
         assert_eq!(state.instance.tick, 1);
         frame(&mut state, &Inputs::default(), 1.0 / 60.0);
@@ -402,7 +413,7 @@ fn e_opens_the_inventory_in_a_script_and_changes_nothing_in_it() {
             };
             frame(&mut state, &inputs, 1.0 / 60.0);
             let open = e && ((5..30).contains(&number) || number >= 45);
-            assert_eq!(state.open_screen.is_some(), open);
+            assert_eq!(!state.open_screens.is_empty(), open);
         }
         assert!(state.script_is_over());
         replay::digest(&state.instance)
@@ -518,7 +529,7 @@ fn a_recording_with_the_inventory_open_plays_back_to_the_same_state() {
             _ => {}
         }
         frame(state, &inputs, times[number % 4]);
-        assert_eq!(state.open_screen.is_some(), (20..60).contains(&number));
+        assert_eq!(!state.open_screens.is_empty(), (20..60).contains(&number));
     }
     assert!(state.instance.player.inventory.hotbar[3].is_some());
     let end = replay::digest(&state.instance);

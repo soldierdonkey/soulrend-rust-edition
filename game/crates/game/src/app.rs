@@ -150,7 +150,7 @@ impl OpenGame {
         let inputs = self
             .input
             .frame(vec2(size.width as f32, size.height as f32));
-        let parts = draw_frame(
+        let (_, parts) = draw_frame(
             &mut self.runtime,
             &self.painter,
             &self.canvas,

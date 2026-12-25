@@ -6,7 +6,7 @@
                 position: Coordinates(0, 300),
                 size: (960, 240),
                 kind: SpriteButton(
-                    action: EnterInstanceManager,
+                    action: OpenMenu("soulrend:instance_manager"),
                     sprite: "soulrend:gui/main_menu/play",
                 ),
             ),

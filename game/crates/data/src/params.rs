@@ -97,10 +97,8 @@ pub struct TooltipParams {
 #[serde(deny_unknown_fields)]
 pub struct PromptParams {
     pub size: f32,
-    pub x: f32,
     pub play_x: f32,
     pub y: f32,
-    pub line_height: f32,
 }
 
 impl Params {
@@ -186,10 +184,8 @@ impl Params {
             prompts:
                 PromptParams {
                     size: prompt_size,
-                    x,
                     play_x,
                     y,
-                    line_height: prompt_line_height,
                 },
         } = *self;
 
@@ -221,10 +217,8 @@ impl Params {
             ("text.underline_offset", underline_offset),
             ("tooltip.max_width", max_width),
             ("prompts.size", prompt_size),
-            ("prompts.x", x),
             ("prompts.play_x", play_x),
             ("prompts.y", y),
-            ("prompts.line_height", prompt_line_height),
         ];
         for (field, number) in numbers {
             if !number.is_finite() {

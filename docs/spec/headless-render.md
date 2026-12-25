@@ -96,7 +96,7 @@ The same command gives the same picture on the same machine. Another GPU can dif
 
 `--screen KEY` draws a [screen](menus.md) and saves it at `--out`, in place of a run: no tick runs, and no state is dumped. stdout is empty, except for what [a click](#a-click) did. The picture is of the canvas, as [a frame](#the-frame) is, and needs a graphics driver too. The game's own code draws the screen, so it looks as it would in the window.
 
-- **What it is over.** A screen that uses the inventory ([`needs_instance`](menus.md#screens-today)) is drawn over a new instance, at tick 0, with the prompt of play. Any other is drawn by itself.
+- **What it is over.** A screen that uses the inventory ([`needs_instance`](menus.md#screens-today)) is drawn over a new instance, at tick 0, with the prompt of play. Any other is drawn by itself, opened from the main menu, which is where going back from it leads.
 - **The mouse** is at `--mouse X,Y`, in canvas pixels, and at 0,0 without it. What is under it looks hovered, and an item there shows its tooltip. A point off the canvas is an error.
 - **`--press`** holds the left button down at `--mouse`, which it needs, so a button there has its pressed look. Nothing is clicked. A slot has no pressed look.
 - **`--click`** clicks at `--mouse`, which it needs ([below](#a-click)). It can't go with `--press`: a click lets go of the button, and a press holds it.
@@ -118,7 +118,7 @@ $ cargo run -q -- --headless --screen soulrend:inventory --mouse 400,210 --click
 
 - **The line** is a RON list of the [`UiAction`s](menus.md#model) that the frame of the click carried out, in order, and `[]` if there were none. A click does at most one thing, so today there is never more than one.
 - **If the click leaves the screen,** the picture is of what comes next. The main menu's play button gives the instance manager, and the inventory's Close button gives play with no screen open.
-- **An action that the menus don't handle yet** ([menus](menus.md#widgets)), which no screen has today, is a message that names it and exit code 1. Nothing goes to stdout, and no picture is saved.
+- **An action that can't be carried out**, such as `OpenMenu` with a screen that isn't there or that needs an instance, is a message that names it and exit code 1. No screen of today's has one. Nothing goes to stdout, and no picture is saved.
 
 ### Determinism
 
