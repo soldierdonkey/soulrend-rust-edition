@@ -27,39 +27,81 @@ pub(crate) fn parts(creature: &Creature) -> Vec<Part<'_>> {
     let torso = assets::torso::get(key).unwrap_or_else(|| data::global_panic!(data torso key));
     let centre = torso_centre(torso, hitbox);
     let size = vec2(torso.width, torso.height) * hitbox;
+    let carriage = Carriage::of(creature, centre + vec2(0.0, size.y / 2.0));
     let mut parts = vec![Part {
         sprite: &torso.sprite,
-        centre,
+        centre: carriage.carry(centre),
         size,
-        angle: 0.0,
+        angle: carriage.lean,
     }];
 
     if let Some(key) = &body.head {
         let head = assets::head::get(key).unwrap_or_else(|| data::global_panic!(data head key));
         parts.push(Part {
             sprite: &head.sprite,
-            centre: centre - vec2(0.0, (size.y + head.height) / 2.0),
+            centre: carriage.carry(centre - vec2(0.0, (size.y + head.height) / 2.0)),
             size: vec2(head.width, head.height),
-            angle: 0.0,
+            angle: carriage.lean,
         });
     }
 
     for leg in &kinematics.leg_set.legs {
-        parts.extend(limb_parts(leg, hitbox));
+        // A hip only goes down: the lean is about the middle of the hips.
+        parts.extend(limb_parts(leg, joins_at(leg, hitbox) + carriage.drop));
     }
+    let from_torso = |limb| limb_parts(limb, carriage.carry(joins_at(limb, hitbox)));
     for pair in &kinematics.arm_pairs {
-        let arms = [&pair.arms.0, &pair.arms.1];
-        let (front, back) = match front_and_back(arms, creature.facing) {
-            (Some(0), _) => (arms[0], arms[1]),
-            _ => (arms[1], arms[0]),
-        };
-        parts.extend(limb_parts(back, hitbox));
-        parts.extend(limb_parts(front, hitbox));
+        let (front, back) = pair.front_and_back(creature.facing);
+        parts.extend(from_torso(back));
+        parts.extend(from_torso(front));
     }
     for limb in &kinematics.other_limbs {
-        parts.extend(limb_parts(limb, hitbox));
+        parts.extend(from_torso(limb));
     }
     parts
+}
+
+/// How a pose moves all that isn't a leg: about the middle of the hips, and down
+/// with them.
+struct Carriage {
+    pivot: Vec2,
+    lean: f32, // As the creature faces, not as if it faced right
+    drop: Vec2,
+}
+
+impl Carriage {
+    /// `without_legs` is the pivot of a body that has none.
+    fn of(creature: &Creature, without_legs: Vec2) -> Self {
+        let pose = creature.kinematics.held();
+        let legs = &creature.kinematics.leg_set.legs;
+        let hips: Vec2 = legs
+            .iter()
+            .map(|leg| joins_at(leg, creature.movement.size))
+            .sum();
+        Self {
+            pivot: if legs.is_empty() {
+                without_legs
+            } else {
+                hips / legs.len() as f32
+            },
+            lean: pose.lean * creature.facing.sign(),
+            drop: vec2(0.0, pose.hips),
+        }
+    }
+
+    fn carry(&self, point: Vec2) -> Vec2 {
+        // Exactly where it is without a pose, with no rounding.
+        if self.lean == 0.0 && self.drop.y == 0.0 {
+            return point;
+        }
+        let turned = Vec2::from_angle(self.lean).rotate(point - self.pivot);
+        turned + self.pivot + self.drop
+    }
+}
+
+/// A limb's hip or shoulder, with no pose.
+fn joins_at(limb: &Limb, hitbox: Vec2) -> Vec2 {
+    Vec2::from(limb.blueprint().connection_point) * hitbox
 }
 
 /// From the hitbox's top-left corner, in blocks.
@@ -67,9 +109,8 @@ fn torso_centre(torso: &TorsoRegistryData, hitbox: Vec2) -> Vec2 {
     vec2(0.5, 0.5 - torso.vertical_offset) * hitbox
 }
 
-/// The segments, then the joints over them.
-fn limb_parts(limb: &Limb, hitbox: Vec2) -> [Part<'_>; 4] {
-    let start = Vec2::from(limb.blueprint().connection_point) * hitbox;
+/// The segments, then the joints over them. `start` is its hip or shoulder.
+fn limb_parts(limb: &Limb, start: Vec2) -> [Part<'_>; 4] {
     let middle = limb.upper.end(start);
     let end = limb.lower.end(middle);
     [

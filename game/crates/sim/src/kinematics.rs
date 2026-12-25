@@ -11,7 +11,9 @@ use serde::Deserialize;
 use crate::helper::approach::approach;
 
 mod parts;
+mod pose;
 pub use self::parts::*;
+pub use self::pose::*;
 
 //====================================================================================================================
 //
@@ -25,7 +27,7 @@ pub use self::parts::*;
 
 // Each part keeps the key of its registry entry in `registry_data`, and looks its
 // sizes up there. No part has a position: it follows from the angles, the
-// connection points and the registry data.
+// pose, the connection points and the registry data (`Creature::parts`).
 //
 // An angle is in radians, clockwise on screen, and 0 is hanging straight down. It
 // is measured from the world, not from the part above
@@ -37,6 +39,7 @@ pub struct KinematicsData {
     pub leg_set: LegSet,
     pub arm_pairs: Vec<ArmPair>,
     pub other_limbs: Vec<Limb>,
+    pub pose: PoseBlend,
 }
 
 impl KinematicsData {
@@ -48,6 +51,7 @@ impl KinematicsData {
             leg_set: LegSet::new(&body.leg_set),
             arm_pairs: body.arm_pairs.iter().map(|key| ArmPair::new(key)).collect(),
             other_limbs: body.other_limbs.iter().map(|key| Limb::new(key)).collect(),
+            pose: PoseBlend::new(),
         }
     }
 
@@ -64,22 +68,32 @@ impl KinematicsData {
             .chain(&self.other_limbs)
     }
 
-    /// Steps the legs, and hangs the arms and other limbs straight down.
-    /// `velocity` is along the ground, and 0 in the air.
+    /// How the body is held now. Whatever needs the lean, the hips or an end
+    /// reads it here.
+    pub fn held(&self) -> Pose {
+        self.pose.now
+    }
+
+    /// Steps the legs, and puts the arms and other limbs where the pose has them.
+    /// It doesn't step the pose. `velocity` is along the ground, and 0 in the air.
     pub fn update(&mut self, velocity: f32, hitbox_height: f32, facing: Facing, dt: f32) {
-        self.leg_set.update(velocity, hitbox_height, facing, dt);
-        let arms = self
-            .arm_pairs
-            .iter_mut()
-            .flat_map(|pair| [&mut pair.arms.0, &mut pair.arms.1]);
-        for limb in arms.chain(&mut self.other_limbs) {
-            limb.hang(facing.elbow());
+        let pose = self.held();
+        self.leg_set
+            .update(velocity, hitbox_height, facing, &pose, dt);
+        for (i, pair) in self.arm_pairs.iter_mut().enumerate() {
+            pair.hold(&pose_of_pair(&pose, i), facing);
+        }
+        let down = Vec2::from_angle(pose.lean * facing.sign());
+        for limb in &mut self.other_limbs {
+            let end = down.rotate(vec2(0.0, limb.length()));
+            limb.pose(end, facing.elbow());
         }
     }
 
-    /// Puts every hand and foot `t` of the way here from where `previous`, the
-    /// same body one tick ago, has it.
+    /// Puts the lean, the hips, and every hand and foot `t` of the way here from
+    /// where `previous`, the same body one tick ago, has them.
     pub fn move_back(&mut self, previous: &KinematicsData, facing: Facing, t: f32) {
+        self.pose.now = previous.pose.now.mix(&self.pose.now, t);
         let legs = self.leg_set.legs.iter_mut().zip(&previous.leg_set.legs);
         for (leg, before) in legs {
             leg.move_back(before, facing.knee(), t);
@@ -116,8 +130,16 @@ impl LegSet {
         }
     }
 
-    /// One step of the walk (docs/spec/kinematics.md#the-walk).
-    pub fn update(&mut self, velocity: f32, hitbox_height: f32, facing: Facing, dt: f32) {
+    /// One step of the walk (docs/spec/kinematics.md#the-walk), with the hips and
+    /// feet as `pose` has them.
+    pub fn update(
+        &mut self,
+        velocity: f32,
+        hitbox_height: f32,
+        facing: Facing,
+        pose: &Pose,
+        dt: f32,
+    ) {
         let count = self.legs.len();
         if count == 0 {
             return;
@@ -142,6 +164,7 @@ impl LegSet {
 
         let cycle = count as f32 * walk_speed;
         let since_landing = walk_speed - self.time_until_next_leg;
+        let (front, back) = front_and_back(&self.legs, facing);
         for (i, leg) in self.legs.iter_mut().enumerate() {
             let landings_ago = (self.current_leg + count - i) % count;
             let age = since_landing + landings_ago as f32 * walk_speed;
@@ -149,7 +172,14 @@ impl LegSet {
             let friction = leg_set.friction.get(i).copied().unwrap_or(1.0);
             let rest = vec2(0.0, leg.standing_drop(hitbox_height));
             let offset = foot_offset(self.pace, friction, age, cycle, leg_set);
-            leg.pose(rest + offset, facing.knee());
+            let held = match Some(i) {
+                i if i == front => pose.feet.front,
+                i if i == back => pose.feet.back,
+                _ => End::FREE,
+            };
+            // From the hip, which goes down while the foot stays.
+            let end = rest + held.place(offset, facing) - vec2(0.0, pose.hips);
+            leg.pose(end, facing.knee());
         }
     }
 }
@@ -196,6 +226,41 @@ impl ArmPair {
             weapon: None,
         }
     }
+
+    /// Puts the hands where `pose` has them.
+    fn hold(&mut self, pose: &Pose, facing: Facing) {
+        let (front, back) = self.front_and_back_mut(facing);
+        for (arm, held) in [(front, pose.hands.front), (back, pose.hands.back)] {
+            let hanging = vec2(0.0, arm.length());
+            arm.pose(held.place(hanging, facing), facing.elbow());
+        }
+    }
+
+    fn front_is_first(&self, facing: Facing) -> bool {
+        let (front, _) = front_and_back([&self.arms.0, &self.arms.1], facing);
+        front == Some(0)
+    }
+
+    pub fn front_and_back(&self, facing: Facing) -> (&Limb, &Limb) {
+        if self.front_is_first(facing) {
+            (&self.arms.0, &self.arms.1)
+        } else {
+            (&self.arms.1, &self.arms.0)
+        }
+    }
+
+    fn front_and_back_mut(&mut self, facing: Facing) -> (&mut Limb, &mut Limb) {
+        if self.front_is_first(facing) {
+            (&mut self.arms.0, &mut self.arms.1)
+        } else {
+            (&mut self.arms.1, &mut self.arms.0)
+        }
+    }
+}
+
+/// A pose places the hands of the first pair. Any others hang.
+fn pose_of_pair(pose: &Pose, pair: usize) -> Pose {
+    if pair == 0 { *pose } else { Pose::NONE }
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -256,10 +321,9 @@ impl Limb {
         }
     }
 
-    /// Straight down.
-    fn hang(&mut self, bend: Bend) {
-        let length = self.upper.length() + self.lower.length();
-        self.pose(vec2(0.0, length), bend);
+    /// How far it reaches when it is straight.
+    fn length(&self) -> f32 {
+        self.upper.length() + self.lower.length()
     }
 
     /// How far below its hip a leg ends when it stands with its sole on the

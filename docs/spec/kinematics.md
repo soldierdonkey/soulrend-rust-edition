@@ -26,9 +26,10 @@ In `sim`, one creature's state: **`KinematicsData`**, `LegSet`, `ArmPair`, `Limb
 
 - keys: `LegSet`, `Limb`, `Segment` and `Joint` each have the key of their registry entry in `registry_data`. The body's own key is `Movement::kinematics_id`;
 - the `angle` of each segment and joint ([angles](#angles));
+- `pose`, a `PoseBlend`: the [pose](#poses) the creature is in or on its way to, as if it faced right. `now` is a `Pose`: the hips' drop, the lean, the weapon's angle, and how far each hand and foot is held. `to` is the key of the pose it goes to, and `from`, `tick` and `ticks` are the change under way;
 - [the walk](#the-walk), in `LegSet`: `current_leg` is the leg that landed last, `time_until_next_leg` is the seconds until the next leg lands, and `pace` is the walk the feet follow, in blocks per second, positive to the right.
 
-Positions aren't stored. They follow from the angles, the connection points and the registry data.
+Positions aren't stored. They follow from the angles, the pose, the connection points and the registry data.
 
 **`Bend`** (`Left` or `Right`) is the side a limb's knee or elbow goes ([bending a limb](#bending-a-limb)). It isn't part of the state.
 
@@ -56,7 +57,7 @@ The angle of a segment or joint is in radians, clockwise on screen, and measured
 
 A segment of length `l` that starts at `p` ends at `p + l * (-sin(angle), cos(angle))`, since y grows downward.
 
-A new creature hangs straight down until its first update, or until `Creature::stand` poses it standing, as it does for a new instance's player: every angle is 0, `current_leg` is 0, `time_until_next_leg` is the leg set's `walk_speed`, `pace` is 0, and its arms hold no weapon.
+A new creature hangs straight down until its first update, or until `Creature::stand` poses it standing, as it does for a new instance's player: every angle is 0, `current_leg` is 0, `time_until_next_leg` is the leg set's `walk_speed`, `pace` is 0, it is in no pose, and its arms hold no weapon.
 
 When a limb is posed, each joint's angle follows its `JointBalance`: `Flat` is 0, `Midpoint` is the mean of the angles of the limb's two segments, and `Controlled` is left as it was.
 
@@ -124,11 +125,11 @@ At the player's 7 blocks per second a foot crosses its `stride` in 0.171 s, less
 
 ### Arms and other limbs
 
-Arms and `other_limbs` hang straight down, and bend as elbows do.
+Without a [pose](#poses), arms and `other_limbs` hang straight down, and bend as elbows do.
 
 ### Poses
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 2). A pose says how a creature holds its body, on top of all the above. It is a RON file, written for a creature facing right:
+A pose says how a creature holds its body, on top of all the above. It is a RON file, written for a creature facing right:
 
 | What it sets | How it is measured |
 | --- | --- |
@@ -140,15 +141,16 @@ Arms and `other_limbs` hang straight down, and bend as elbows do.
 
 A part that a pose leaves out does what it does without one, so the legs go on [walking](#the-walk). Limbs are still [bent](#bending-a-limb) by `solve_limb`. A pose never moves or resizes the hitbox.
 
-- **The lean and the hips.** The shoulders, the head and `other_limbs` turn with the lean, and go down with the hips. The feet don't, so the knees bend.
-- **Front and back.** A pose names its hands and feet `front` and `back`, never left and right. Facing left is the exact mirror: the two arms and the two legs swap as well as the offsets, so a swing reaches as far both ways.
+- **The lean and the hips.** The torso, the head, the shoulders and `other_limbs` turn with the lean, about the middle of the hips, and go down with the hips. With no legs, they turn about the middle of the torso's bottom edge. The hips themselves only go down. The feet do neither, so the knees bend.
+- **Hands and feet** keep to the world's axes, as [angles](#angles) do: forward and up don't turn with the lean, and an arm that the pose leaves out hangs straight down from its shoulder.
+- **Front and back.** A pose names its hands and feet `front` and `back`, never left and right. The front one is the one whose `connection_point` is further forward. Other legs than those two go on walking, and any arm pair after the first hangs. Facing left is the exact mirror: the two arms and the two legs swap as well as the offsets, so a swing reaches as far both ways.
 - **Turning.** A creature stores its lean and its weapon's angle as if it faced right, and they are mirrored when they are used. So a turn mirrors a blend that is under way.
-- **Blending.** A pose is blended from the last one by the ends of the limbs, never by their angles, as [between two ticks](#between-two-ticks). The lean and the weapon's angle go the short way round.
+- **Blending.** A pose is blended from the last one by the ends of the limbs, never by their angles, as [between two ticks](#between-two-ticks). The lean and the weapon's angle go the short way round, and clockwise at exactly half a turn. A foot that goes from its walk to a place is part of the way between the two in every tick. A change that is cut short by another goes on from where the body is.
 - **How long a blend takes.** A pose has no time of its own. A [move](combat.md#moves) puts each of its key poses at a tick. Any other change, such as a duck or the end of a move, takes `poses.blend` ticks.
-- **The weapon** is `ArmPair::weapon` ([which one](items.md#the-weapon-in-hand)), and is drawn in the front hand. The joint of a hand that holds one is `Controlled`. With no pose for the hands, the arms hang and the weapon points straight ahead. From step 5 of the todo, a moveset can name a `stance` for that instead: a pose for standing with the weapon.
-- **Where the parts are** is worked out in `sim`, since [hits](combat.md#hits) need it, and drawing reads it from there.
+- **(planned)** ([todo](../todo/general-first-fight.md), step 2) **The weapon** is `ArmPair::weapon` ([which one](items.md#the-weapon-in-hand)), and is drawn in the front hand. The joint of a hand that holds one is `Controlled`. With no pose for the hands, the arms hang and the weapon points straight ahead. From step 5 of the todo, a moveset can name a `stance` for that instead: a pose for standing with the weapon.
+- **Where the parts are** is worked out in `sim`, by `Creature::parts`, since [hits](combat.md#hits) need it, and [drawing](#drawing) reads it from there.
 
-**The duck** is a pose while S is held (`Actions::vertical` at `Down`) on the ground. It lowers the hips, so a high swing passes over the body. The walk goes at `movement.duck_walk` of its speed. The hitbox stays as it is, so a creature that ducks doesn't fit under a lower roof. A move's poses take its place. The body's file names the pose, in `duck`. A body that leaves it out can't duck.
+**(planned)** ([todo](../todo/general-first-fight.md), step 2). **The duck** is a pose while S is held (`Actions::vertical` at `Down`) on the ground. It lowers the hips, so a high swing passes over the body. The walk goes at `movement.duck_walk` of its speed. The hitbox stays as it is, so a creature that ducks doesn't fit under a lower roof. A move's poses take its place. The body's file names the pose, in `duck`. A body that leaves it out can't duck.
 
 ### Drawing
 
@@ -156,12 +158,14 @@ A part that a pose leaves out does what it does without one, so the legs go on [
 
 | Part | Where its centre is | Size | Turned by |
 | --- | --- | --- | --- |
-| Torso | Middle of the hitbox, `vertical_offset` of the hitbox's height further up | `width` x `height` of the hitbox | 0 |
-| Head | Over the middle of the torso, with its bottom edge on the torso's top edge | `width` x `height` | 0 |
+| Torso | Middle of the hitbox, `vertical_offset` of the hitbox's height further up | `width` x `height` of the hitbox | The lean |
+| Head | Over the middle of the torso, with its bottom edge on the torso's top edge | `width` x `height` | The lean |
 | Upper segment | Halfway between the limb's `connection_point` and the segment's end | `width` across, `length` along | Its [angle](#angles) |
 | Lower segment | Halfway between the upper segment's end and its own | `width` across, `length` along | Its angle |
 | `bend` joint | The upper segment's end | `width` across, `length` along | Its angle |
 | `connection` joint | The lower segment's end | `width` across, `length` along | Its angle |
+
+The places are those with no pose. [A pose](#poses) moves them: the torso, the head and the `connection_point` of arms and other limbs with the lean and the hips, and that of legs with the hips.
 
 Since a joint is centred on the end of its segment, the sole of a foot [at rest](#the-walk) is on the bottom of the hitbox.
 
@@ -176,18 +180,20 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 `Creature::between(previous, current, t)` is how a creature looks `t` of the way from one [tick](main-loop.md#the-tick) to the next. It is only for drawing, and changes neither of them.
 
 - **The position** is averaged.
+- **[The pose](#poses)** is averaged as a blend is: the hips' drop, and the lean and the weapon's angle the short way round. On a turn, both are mirrored from the start.
 - **Each limb's end**, measured from its hip or shoulder, is averaged, and the limb is [bent](#bending-a-limb) again to reach it. The angles are never averaged: both can jump by 2π, and a leg that swaps its bend would straighten on the way and push its foot into the ground. A limb whose end hasn't moved keeps its exact angles.
 - **Facing** is the new one from the start, so a turn still swaps the bend at once.
-- **A planted foot** stays where it is, since the body and the foot's place move at opposite speeds.
+- **A planted foot** stays where it is, since the body and the foot's place move at opposite speeds. It does while the hips go down too.
 - **A `Controlled` joint** keeps the current tick's angle.
 
 ### What is used today
 
-`Movement::new` takes the body's size from `width` and `height`. `KinematicsData::new` reads the keys of the leg set, the arm pairs, the limbs and their parts, and `walk_speed`. `KinematicsData::update` reads the leg set's numbers, the legs' `connection_point`, the `length` of segments and feet, and `balance`. `Creature::parts` reads the torso and the head, every limb's `connection_point`, and every part's sizes and `sprite`. Nothing uses the weights yet.
+`Movement::new` takes the body's size from `width` and `height`. `KinematicsData::new` reads the keys of the leg set, the arm pairs, the limbs and their parts, and `walk_speed`. `PoseBlend` reads the pose that it goes to. `KinematicsData::update` reads the leg set's numbers, every `connection_point` but those of other limbs, the `length` of segments and feet, and `balance`. `Creature::parts` reads the torso and the head, every limb's `connection_point`, and every part's sizes and `sprite`. Nothing uses the weights yet.
 
 ## Interfaces
 
-- **Reads:** the registries ([data](data.md)), in `KinematicsData::new`, which `Creature::new` calls, and in `KinematicsData::update`.
+- **To change the pose:** `PoseBlend::aim`, with the pose's key and how many ticks the change takes, then `PoseBlend::step` once a tick, before `KinematicsData::update`. What needs the lean or the hips reads them from `KinematicsData::held`.
+- **Reads:** the registries ([data](data.md)), in `KinematicsData::new`, which `Creature::new` calls, in `KinematicsData::update`, and in `PoseBlend::aim` and `PoseBlend::step`.
 - **Each update:** `Creature::update` moves the creature, sets `facing`, then calls `KinematicsData::update` with the horizontal velocity (0 in the air), the hitbox's height, `facing` and the time step. Nothing here changes [movement](movement.md).
 - **Read by:** [movement](movement.md) for the size. `render::player::draw_player`, which [draws](#drawing) what `Creature::parts` gives and changes nothing.
 
@@ -213,7 +219,7 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 - **A `stride` longer than the leg reaches** leaves the leg straight towards the foot's place.
 - **A knee can go below the ground** if the leg is long for the height of its hip, and it is then drawn over the tiles. The player's can't: with a thigh straight down, the lowest corner of the knee's sprite is at most 83 canvas pixels below the hip, and the ground is 102 below it.
 - **A long step** can pass several landings in one update. Play never has one: its steps are all one [tick](main-loop.md#the-tick).
-- **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A torso or head that isn't registered makes `Creature::parts` panic, and a sprite `draw_player`, the first time the body is drawn.
+- **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A pose that isn't registered panics when a creature first goes to it. A torso or head that isn't registered makes `Creature::parts` panic, and a sprite `draw_player`, the first time the body is drawn.
 
 ## Deferred
 

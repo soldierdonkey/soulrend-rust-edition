@@ -1,6 +1,8 @@
 use data::params::Params;
 
 use super::*;
+use crate::kinematics::{ArmPair, Pose};
+use data::poses::PoseRegistryData;
 
 /// Standing, facing right, with its hitbox's corner at 0,0.
 fn standing() -> Creature {
@@ -46,6 +48,183 @@ fn with_no_pose_nothing_moves() {
         );
     }
     assert_eq!((parts[0].angle, parts[1].angle), (0.0, 0.0));
+}
+
+/// Standing in a pose that isn't in a file.
+fn posed(pose: &PoseRegistryData, facing: Facing) -> Creature {
+    let mut creature = standing();
+    creature.facing = facing;
+    creature.kinematics.pose.now = Pose::of(pose);
+    creature.stand();
+    creature
+}
+
+/// Sets everything, with nothing the same in front and at the back.
+fn whole_pose() -> PoseRegistryData {
+    PoseRegistryData {
+        hips: 0.15,
+        lean: 0.3,
+        front_hand: Some((0.4, 0.5)),
+        back_hand: Some((0.2, -0.3)),
+        weapon: Some(-2.6),
+        front_foot: Some((0.3, 0.0)),
+        back_foot: Some((-0.2, 0.1)),
+    }
+}
+
+/// The middles of the feet of legs 0 and 1.
+fn feet(creature: &Creature) -> [Vec2; 2] {
+    let parts = creature.parts();
+    [parts[5].centre, parts[9].centre]
+}
+
+#[test]
+fn a_pose_facing_left_is_the_mirror_of_one_facing_right() {
+    let width = standing().movement.size.x;
+    let [right, left] = [Facing::Right, Facing::Left].map(|facing| posed(&whole_pose(), facing));
+    let (right, mut left) = (right.parts(), left.parts());
+    // The legs are in the order of the file both ways, and the arms by facing.
+    let (first, second) = left[2..10].split_at_mut(4);
+    first.swap_with_slice(second);
+    for (i, (a, b)) in right.iter().zip(&left).enumerate() {
+        let mirrored = vec2(width - a.centre.x, a.centre.y);
+        assert!(mirrored.abs_diff_eq(b.centre, 1e-4), "{i}: {a:?}, {b:?}");
+        assert!((a.angle + b.angle).abs() < 1e-4, "{i}: {a:?}, {b:?}");
+        assert_eq!((a.sprite, a.size), (b.sprite, b.size));
+    }
+    assert_eq!(right.len(), 18);
+}
+
+#[test]
+fn a_poses_hands_and_feet_are_where_it_says() {
+    let creature = posed(&whole_pose(), Facing::Right);
+    let parts = creature.parts();
+    // The torso's middle goes to the right and down, so it leans forward.
+    let lean = Vec2::from_angle(0.3);
+    let shoulder = |x: f32| lean.rotate(vec2(x, 0.532) - vec2(0.5, 1.2)) + vec2(0.5, 1.35);
+    for (i, expected, what) in [
+        (
+            0,
+            lean.rotate(vec2(0.0, -0.309375)) + vec2(0.5, 1.35),
+            "torso",
+        ),
+        (
+            1,
+            lean.rotate(vec2(0.0, -0.91875)) + vec2(0.5, 1.35),
+            "head",
+        ),
+        // The left one is at the back. 1.875 is where a foot rests.
+        (5, vec2(0.256 - 0.2, 1.875 - 0.1), "back foot"),
+        (9, vec2(0.744 + 0.3, 1.875), "front foot"),
+        (13, shoulder(0.078) + vec2(0.2, 0.3), "back hand"),
+        (17, shoulder(0.922) + vec2(0.4, -0.5), "front hand"),
+    ] {
+        let found = parts[i].centre;
+        assert!(
+            found.abs_diff_eq(expected, 1e-4),
+            "{what}: {found}, not {expected}"
+        );
+    }
+    assert_eq!((parts[0].angle, parts[1].angle), (0.3, 0.3));
+}
+
+#[test]
+fn lowered_hips_leave_the_feet_where_they_were() {
+    let before = standing();
+    let mut after = before.clone();
+    after.kinematics.pose.aim(Some("soulrend:duck"), 6);
+    let knee = |creature: &Creature| creature.parts()[4].centre;
+    for tick in 1..=6 {
+        let last = after.clone();
+        after.kinematics.pose.step();
+        after.stand();
+        let between = Creature::between(&last, &after, 0.5);
+        for (creature, what) in [(&after, "at"), (&between, "before")] {
+            for (foot, rest) in feet(creature).into_iter().zip(feet(&before)) {
+                assert!(foot.abs_diff_eq(rest, 1e-4), "{what} tick {tick}: {foot}");
+            }
+        }
+        assert!(knee(&after).y > knee(&last).y, "the knees go down");
+        let halfway = (knee(&last).y + knee(&after).y) / 2.0;
+        assert!((knee(&between).y - halfway).abs() < 0.01);
+    }
+}
+
+/// Hips are the ends of the thighs that don't move.
+#[test]
+fn the_lean_turns_the_head_and_shoulders_about_the_hips() {
+    let lean = PoseRegistryData {
+        lean: 0.5,
+        ..Default::default()
+    };
+    let upright = standing();
+    for (facing, sign) in [(Facing::Right, 1.0), (Facing::Left, -1.0)] {
+        let leaning = posed(&lean, facing);
+        assert_eq!(
+            feet(&leaning).map(|foot| foot.y),
+            feet(&upright).map(|foot| foot.y)
+        );
+        let (parts, before) = (leaning.parts(), upright.parts());
+        let pivot = vec2(0.5, 1.2);
+        for (part, upright) in parts[..2].iter().zip(&before) {
+            let (now, was) = (part.centre - pivot, upright.centre - pivot);
+            let turned = Vec2::from_angle(0.5 * sign).rotate(was);
+            assert!(now.abs_diff_eq(turned, 1e-4), "{now}, not {turned}");
+            assert!(now.x * sign > 0.0, "forward");
+        }
+        // The arms still hang straight down, from shoulders that turned.
+        for arm in [&parts[10..14], &parts[14..18]] {
+            assert!((arm[0].centre.x - arm[3].centre.x).abs() < 1e-4);
+        }
+        assert!(
+            parts[14].centre.y > before[14].centre.y,
+            "the front one is lower"
+        );
+        assert!(
+            parts[10].centre.y < before[10].centre.y,
+            "the back one is higher"
+        );
+    }
+}
+
+#[test]
+fn other_limbs_hang_in_the_direction_of_the_body() {
+    let mut creature = standing();
+    creature.kinematics.other_limbs = vec![Limb::new("soulrend:test/arm_left")];
+    creature.kinematics.pose.now = Pose::of(&whole_pose());
+    creature.stand();
+    let parts = creature.parts();
+    let [.., upper, lower, _, _] = parts.as_slice() else {
+        panic!("{parts:?}");
+    };
+    assert!((upper.angle - 0.3).abs() < 1e-3 && (lower.angle - 0.3).abs() < 1e-3);
+}
+
+#[test]
+fn a_pose_places_only_the_first_pair_of_arms() {
+    let mut creature = standing();
+    creature
+        .kinematics
+        .arm_pairs
+        .push(ArmPair::new("soulrend:test"));
+    creature.kinematics.pose.now = Pose::of(&whole_pose());
+    creature.stand();
+    let straight = |pair: usize| {
+        let arms = &creature.kinematics.arm_pairs[pair].arms;
+        [&arms.0, &arms.1].map(|arm| arm.upper.angle == 0.0 && arm.lower.angle == 0.0)
+    };
+    assert_eq!((straight(0), straight(1)), ([false; 2], [true; 2]));
+}
+
+/// The middle of the hips is the middle of the torso's bottom edge then.
+#[test]
+fn a_body_with_no_legs_leans_about_the_bottom_of_its_torso() {
+    let mut creature = standing();
+    creature.kinematics.leg_set.legs.clear();
+    creature.kinematics.pose.now.lean = 0.5;
+    let torso = creature.parts()[0];
+    let bottom = torso.centre + Vec2::from_angle(0.5).rotate(vec2(0.0, torso.size.y / 2.0));
+    assert!(bottom.abs_diff_eq(vec2(0.5, 1.25), 1e-4), "{bottom}");
 }
 
 #[test]

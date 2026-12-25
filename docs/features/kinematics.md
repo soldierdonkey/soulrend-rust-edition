@@ -10,6 +10,8 @@ A creature's body as segments and joints. A creature's limbs are built from its 
 - `game/crates/data/src/poses/tests.rs`: its tests
 - `game/crates/sim/src/kinematics.rs`: the per-creature state, the limb solver and the walk
 - `game/crates/sim/src/kinematics/tests.rs`: their tests
+- `game/crates/sim/src/kinematics/pose.rs`: `Pose`, a pose or a blend of some, and `PoseBlend`, the change from one to another
+- `game/crates/sim/src/kinematics/pose/tests.rs`: its tests
 - `game/crates/sim/src/kinematics/parts.rs`: where every part of a body is, for `Creature::parts`
 - `game/crates/sim/src/kinematics/parts/tests.rs`: its tests
 - `game/crates/sim/src/creature.rs`: `Creature::update`, which sets `facing` and poses the limbs, `Creature::stand`, `Creature::parts`, and `Creature::between`
@@ -27,7 +29,9 @@ The drawing is in [rendering](rendering.md#files)'s `player.rs`.
 
 `solve_limb` works out the angles of a limb's two segments from where its end should be ([bending a limb](../spec/kinematics.md#bending-a-limb)). It is a pure function: its caller passes the lengths, and stores the angles.
 
-`Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms and other limbs go through `Limb::hang`.
+`Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms go through `ArmPair::hold`, which hangs those that the pose leaves out.
+
+`KinematicsData::pose` is a `PoseBlend`. `aim` starts a change to another pose, and `step` moves it on by a tick. `now` is a `Pose` made of plain numbers. For each hand and foot it has a `share`: 0 leaves it to the walk or lets it hang, 1 puts it where the pose says, and `End::place` mixes the two. So a blend of two poses, or of a blend and a pose, is the average of their numbers, and a foot can go on walking under it. The pose is stored as if the creature faced right, and mirrored with `Facing::sign` where it is used.
 
 `Creature::between` makes the creature to draw between two ticks ([between two ticks](../spec/kinematics.md#between-two-ticks)): a copy whose limbs `KinematicsData::move_back` puts part of the way back.
 
@@ -80,9 +84,18 @@ A whole creature in the `wall` [test scene](../spec/debug-tools.md#test-scenes),
 - `a_creature_faces_the_way_it_last_went`, in the air and against a wall too.
 - `a_creature_between_two_ticks_is_drawn_between_them`, `between_a_creature_and_itself_nothing_changes`, `a_gripping_foot_stays_put_between_ticks`, and `between_two_ticks_the_feet_stay_above_the_ground_and_the_knees_forward`, through walks, turns, jumps and landings. With `a_limb_that_passes_straight_above_doesnt_spin_between_ticks` (`game/crates/sim/src/kinematics/tests.rs`), they fail if angles are averaged.
 
-Where the parts are, in `game/crates/sim/src/kinematics/parts/tests.rs`:
+Poses, in `game/crates/sim/src/kinematics/pose/tests.rs`:
+
+- `a_mix_is_part_of_the_way_from_one_pose_to_another`, `a_pose_mixed_with_itself_is_itself`, `angles_go_the_short_way_round`.
+- `a_change_of_pose_takes_its_ticks_and_leaves_nothing_behind`, `a_change_cut_short_goes_on_from_where_the_body_was`, `a_change_of_no_ticks_is_done_at_once`, `a_pose_that_isnt_registered_panics`.
+- `a_foot_half_way_to_its_place_is_half_way_from_its_walk`: in each tick of a walk.
+
+Where the parts are, in `game/crates/sim/src/kinematics/parts/tests.rs`. The poses are made in the test and put in `PoseBlend::now`:
 
 - `with_no_pose_nothing_moves`: every part of a standing player, against places worked out by hand from its body's files, so it changes when they do.
+- `a_poses_hands_and_feet_are_where_it_says`, `a_pose_facing_left_is_the_mirror_of_one_facing_right`, `the_lean_turns_the_head_and_shoulders_about_the_hips`.
+- `lowered_hips_leave_the_feet_where_they_were`: in each tick of a change, and between two ticks.
+- `other_limbs_hang_in_the_direction_of_the_body`, `a_pose_places_only_the_first_pair_of_arms`, `a_body_with_no_legs_leans_about_the_bottom_of_its_torso`: with bodies changed by the test, since the player's has neither.
 - `the_arm_in_front_is_drawn_last_and_the_legs_keep_their_order`, `the_front_limb_is_the_one_that_joins_furthest_forward`.
 - `a_torsos_offset_moves_it_up`: with torsos made in the test, offset up, down and not at all, since the player's has only a small offset up.
 
@@ -102,6 +115,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-25: a body can be held in a [pose](../spec/kinematics.md#poses), and changes from one to another over some ticks. Nothing gives a creature a pose yet but the tests, so nothing is drawn differently: 20 headless pictures were the same to the byte, and so were the runs but for the digests, which cover the new `KinematicsData::pose`.
 - 2026-12-25: `Creature::parts` works out where the parts are, in `sim`, and `draw_player` only draws them. The back arm is drawn before the front one, so the order follows the facing. The arms never touch today, so no pixel changed.
 - 2026-12-25: added the format of a [pose](../spec/kinematics.md#poses), the player's duck, and `duck` in a body's file. Nothing reads them yet, so nothing a player sees changed.
 - 2026-12-23: play draws the player with `Creature::between`. How the legs look in motion hasn't been checked in the running game since.
