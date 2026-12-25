@@ -2,7 +2,7 @@ use data::params::{MovementParams, Params};
 use serde::Deserialize;
 
 use crate::helper::direction::Direction;
-use crate::kinematics::{Facing, KinematicsData};
+use crate::kinematics::{Facing, KinematicsData, Part, parts};
 use crate::movement::Movement;
 use crate::player::Actions;
 use crate::scene::SceneMap;
@@ -60,6 +60,12 @@ impl Creature {
         };
         self.kinematics
             .update(velocity, self.movement.size.y, self.facing, dt);
+    }
+
+    /// Every part of its body where it is now, from back to front. Drawing reads
+    /// it, and so will hits (docs/spec/kinematics.md#drawing).
+    pub fn parts(&self) -> Vec<Part<'_>> {
+        parts(self)
     }
 
     /// How it looks `t` of the way, from 0 to 1, from `previous` to `current`,

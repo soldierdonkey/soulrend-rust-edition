@@ -10,6 +10,9 @@ use serde::Deserialize;
 
 use crate::helper::approach::approach;
 
+mod parts;
+pub use self::parts::*;
+
 //====================================================================================================================
 //
 //  ##  ##     ##   ####  ######    ###    ##     ##   ####  #####  ####          ####      ###    ######    ###
@@ -48,8 +51,7 @@ impl KinematicsData {
         }
     }
 
-    /// Every limb, in the order they are drawn: the legs, then each pair of arms,
-    /// then the others.
+    /// Every limb: the legs, then each pair of arms, then the others.
     pub fn limbs(&self) -> impl Iterator<Item = &Limb> {
         let arms = self
             .arm_pairs
@@ -346,6 +348,14 @@ pub enum Facing {
 }
 
 impl Facing {
+    /// Which way forward is on the x axis: 1 to the right and -1 to the left.
+    pub fn sign(self) -> f32 {
+        match self {
+            Facing::Left => -1.0,
+            Facing::Right => 1.0,
+        }
+    }
+
     pub fn knee(self) -> Bend {
         match self {
             Facing::Left => Bend::Left,

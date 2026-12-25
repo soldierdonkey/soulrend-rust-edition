@@ -1,8 +1,10 @@
 use std::collections::HashMap;
 use std::f32::consts::FRAC_PI_2;
 
+use data::assets;
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use data::params::Params;
+use glam::vec2;
 use sim::kinematics::Facing;
 use sim::player::Player;
 
@@ -21,6 +23,7 @@ fn player(facing: Facing) -> Player {
     let mut player = Player::new(&Params::for_tests());
     let creature = &mut player.creature;
     creature.movement.position = vec2(8.0, 6.0);
+    creature.facing = facing;
     let height = creature.movement.size.y;
     creature.kinematics.update(0.0, height, facing, 1.0 / 60.0);
     player
@@ -137,20 +140,6 @@ fn a_player_between_pixels_is_drawn_at_the_nearest_whole_one() {
     assert!(draw(&player) == whole);
     player.creature.movement.position.x = 8.0 + 0.6 / TILE_SIZE;
     assert_eq!(bounds(&draw(&player)), [895, 416, 1049, 667]);
-}
-
-/// Offsets both ways and none: the player's torso has only a small one, up.
-#[test]
-fn a_torsos_offset_moves_it_up() {
-    for (vertical_offset, y) in [(0.5, 0.0), (0.0, 1.5), (-0.5, 3.0)] {
-        let torso = TorsoRegistryData {
-            width: 1.0,
-            height: 0.5,
-            vertical_offset,
-            sprite: String::new(),
-        };
-        assert_eq!(torso_centre(&torso, vec2(2.0, 3.0)), vec2(1.0, y));
-    }
 }
 
 #[test]

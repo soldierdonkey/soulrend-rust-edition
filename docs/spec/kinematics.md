@@ -152,7 +152,7 @@ A part that a pose leaves out does what it does without one, so the legs go on [
 
 ### Drawing
 
-`draw_player` takes a `Creature` and draws the body that its `kinematics_id` names, in [the camera's view](rendering.md#the-camera). A sprite is stretched over the whole of its part.
+`Creature::parts` works out where every part of a creature's body is, from back to front: its sprite, centre, size and angle, from the hitbox's top-left corner. The body is the one that its `kinematics_id` names. `draw_player` draws that list in [the camera's view](rendering.md#the-camera). A sprite is stretched over the whole of its part.
 
 | Part | Where its centre is | Size | Turned by |
 | --- | --- | --- | --- |
@@ -165,9 +165,9 @@ A part that a pose leaves out does what it does without one, so the legs go on [
 
 Since a joint is centred on the end of its segment, the sole of a foot [at rest](#the-walk) is on the bottom of the hitbox.
 
-**Order**, from back to front: the torso, the head, the legs in the order of `legs`, each arm pair, then `other_limbs`. A limb is its two segments, then its two joints, and all of it is over the limbs before it.
+**Order**, from back to front: the torso, the head, the legs in the order of `legs`, each arm pair, then `other_limbs`. In a pair, the back arm comes before the front one. The front limb is the one whose `connection_point` is further forward: facing right, the right arm. A limb is its two segments, then its two joints, and all of it is over the limbs before it.
 
-**Facing** changes neither the order nor any sprite. It shows only in which way the knees and elbows bend.
+**Facing** changes which arm is in front, and which way the knees and elbows bend. It changes no sprite. The legs keep the order of `legs` both ways, so which leg is on top where they cross isn't mirrored.
 
 **Rounding.** The hitbox's top-left corner is rounded to the nearest whole canvas pixel, once for the whole body, and the parts aren't rounded after that. Each tile is rounded by itself, so a planted foot can be a pixel off from the ground it stands on.
 
@@ -183,13 +183,13 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 
 ### What is used today
 
-`Movement::new` takes the body's size from `width` and `height`. `KinematicsData::new` reads the keys of the leg set, the arm pairs, the limbs and their parts, and `walk_speed`. `KinematicsData::update` reads the leg set's numbers, the legs' `connection_point`, the `length` of segments and feet, and `balance`. `draw_player` reads the torso and the head, every limb's `connection_point`, and every part's sizes and `sprite`. Nothing uses the weights yet.
+`Movement::new` takes the body's size from `width` and `height`. `KinematicsData::new` reads the keys of the leg set, the arm pairs, the limbs and their parts, and `walk_speed`. `KinematicsData::update` reads the leg set's numbers, the legs' `connection_point`, the `length` of segments and feet, and `balance`. `Creature::parts` reads the torso and the head, every limb's `connection_point`, and every part's sizes and `sprite`. Nothing uses the weights yet.
 
 ## Interfaces
 
 - **Reads:** the registries ([data](data.md)), in `KinematicsData::new`, which `Creature::new` calls, and in `KinematicsData::update`.
 - **Each update:** `Creature::update` moves the creature, sets `facing`, then calls `KinematicsData::update` with the horizontal velocity (0 in the air), the hitbox's height, `facing` and the time step. Nothing here changes [movement](movement.md).
-- **Read by:** [movement](movement.md) for the size. `render::player::draw_player`, which [draws](#drawing) the angles as they are and changes nothing.
+- **Read by:** [movement](movement.md) for the size. `render::player::draw_player`, which [draws](#drawing) what `Creature::parts` gives and changes nothing.
 
 ## Tunables
 
@@ -213,7 +213,7 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 - **A `stride` longer than the leg reaches** leaves the leg straight towards the foot's place.
 - **A knee can go below the ground** if the leg is long for the height of its hip, and it is then drawn over the tiles. The player's can't: with a thigh straight down, the lowest corner of the knee's sprite is at most 83 canvas pixels below the hip, and the ground is 102 below it.
 - **A long step** can pass several landings in one update. Play never has one: its steps are all one [tick](main-loop.md#the-tick).
-- **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A torso, head or sprite that isn't registered makes `draw_player` panic the first time the body is drawn.
+- **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A torso or head that isn't registered makes `Creature::parts` panic, and a sprite `draw_player`, the first time the body is drawn.
 
 ## Deferred
 

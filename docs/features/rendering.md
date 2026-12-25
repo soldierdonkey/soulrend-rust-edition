@@ -7,7 +7,7 @@ Textures, the font, and drawing scenes, windows and text. Behaviour is in the sp
 - `game/crates/render/src/sprites.rs`: textures from the PNGs, baked modular sprites
 - `game/crates/render/src/sprites/tests.rs`: its tests
 - `game/crates/render/src/scene.rs`: `draw_scene`: the tiles in view. `view_corner` and `to_canvas` turn a place on the map into a canvas pixel
-- `game/crates/render/src/player.rs`: `draw_player`: the player's body
+- `game/crates/render/src/player.rs`: `draw_player`: the player's body, from `Creature::parts` ([kinematics](kinematics.md#how-it-works))
 - `game/crates/render/src/player/tests.rs`: its tests
 - `game/crates/render/src/threepatch.rs`: `draw_3_patch_window`
 - `game/crates/render/src/threepatch/tests.rs`: its tests
@@ -76,6 +76,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Changes
 
+- 2026-12-25: `draw_player` draws the parts that `Creature::parts` gives ([kinematics](kinematics.md#changes)). No pixel changed.
 - 2026-12-24: a build with `--cfg no_graphics`, for CI, opens no graphics device ([agent-commands](agent-commands.md#how-it-works)). Nothing is drawn differently.
 - 2026-12-24: the sizes of rich text and of its rules and lines are in [the params file](../spec/data.md#the-params-file). `draw_rich_text` takes them as `TextParams`, and its corner as a `Vec2`. No pixel changed.
 - 2026-12-23: `Gpu::with_surface` takes `vsync`, for `--no-vsync` ([debug-tools](debug-tools.md#the-frame-log)). With it on, the window is shown as before. Without it, only the choice of the mode is tested: no window was opened.

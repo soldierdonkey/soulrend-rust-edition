@@ -10,7 +10,9 @@ A creature's body as segments and joints. A creature's limbs are built from its 
 - `game/crates/data/src/poses/tests.rs`: its tests
 - `game/crates/sim/src/kinematics.rs`: the per-creature state, the limb solver and the walk
 - `game/crates/sim/src/kinematics/tests.rs`: their tests
-- `game/crates/sim/src/creature.rs`: `Creature::update`, which sets `facing` and poses the limbs, `Creature::stand`, and `Creature::between`
+- `game/crates/sim/src/kinematics/parts.rs`: where every part of a body is, for `Creature::parts`
+- `game/crates/sim/src/kinematics/parts/tests.rs`: its tests
+- `game/crates/sim/src/creature.rs`: `Creature::update`, which sets `facing` and poses the limbs, `Creature::stand`, `Creature::parts`, and `Creature::between`
 - `game/crates/sim/src/creature/tests.rs`: its tests
 - `game/assets/soulrend/kinematics/`: the player's body, `soulrend:test`
 - `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/`: its parts
@@ -29,7 +31,7 @@ The drawing is in [rendering](rendering.md#files)'s `player.rs`.
 
 `Creature::between` makes the creature to draw between two ticks ([between two ticks](../spec/kinematics.md#between-two-ticks)): a copy whose limbs `KinematicsData::move_back` puts part of the way back.
 
-`draw_player` goes through `KinematicsData::limbs`, works out where each segment ends with `Segment::end`, and draws every part with one helper, `draw_part` ([drawing](../spec/kinematics.md#drawing)). Each part's `blueprint` is its registry entry.
+`Creature::parts` works out where each segment ends with `Segment::end`, and gives every part in the order it is drawn ([drawing](../spec/kinematics.md#drawing)). Each part's `blueprint` is its registry entry. `draw_player` draws that list with one helper, `draw_part`. Anything else that needs to know where a body is, such as a hit, should read the same list.
 
 ## Config / tunables
 
@@ -78,13 +80,18 @@ A whole creature in the `wall` [test scene](../spec/debug-tools.md#test-scenes),
 - `a_creature_faces_the_way_it_last_went`, in the air and against a wall too.
 - `a_creature_between_two_ticks_is_drawn_between_them`, `between_a_creature_and_itself_nothing_changes`, `a_gripping_foot_stays_put_between_ticks`, and `between_two_ticks_the_feet_stay_above_the_ground_and_the_knees_forward`, through walks, turns, jumps and landings. With `a_limb_that_passes_straight_above_doesnt_spin_between_ticks` (`game/crates/sim/src/kinematics/tests.rs`), they fail if angles are averaged.
 
+Where the parts are, in `game/crates/sim/src/kinematics/parts/tests.rs`:
+
+- `with_no_pose_nothing_moves`: every part of a standing player, against places worked out by hand from its body's files, so it changes when they do.
+- `the_arm_in_front_is_drawn_last_and_the_legs_keep_their_order`, `the_front_limb_is_the_one_that_joins_furthest_forward`.
+- `a_torsos_offset_moves_it_up`: with torsos made in the test, offset up, down and not at all, since the player's has only a small offset up.
+
 The drawing, in `game/crates/render/src/player/tests.rs`, needs a GPU or a software graphics driver. It uses the player's body, so its numbers change when the body's sizes or sprites do:
 
 - `a_standing_player_covers_the_right_pixels`, facing each way.
 - `every_part_is_in_its_place_and_order`: which texture is at chosen pixels. The body's three textures share no colour.
 - `a_limb_is_drawn_over_the_joints_of_the_one_before`: with one thigh lifted by the test, since the only joint under a later limb when standing is a knee behind a hand, and they share a texture. Only this test catches all the joints being drawn last.
 - `a_player_between_pixels_is_drawn_at_the_nearest_whole_one`.
-- `a_torsos_offset_moves_it_up`: with torsos made in the test, offset up, down and not at all, since the player's has only a small offset up.
 - `a_body_that_isnt_registered_panics`: the body drawn is the one in `kinematics_id`.
 
 `the_player_is_drawn_in_play` (`game/crates/game/src/frame/tests.rs`) covers the call from the game.
@@ -95,6 +102,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-25: `Creature::parts` works out where the parts are, in `sim`, and `draw_player` only draws them. The back arm is drawn before the front one, so the order follows the facing. The arms never touch today, so no pixel changed.
 - 2026-12-25: added the format of a [pose](../spec/kinematics.md#poses), the player's duck, and `duck` in a body's file. Nothing reads them yet, so nothing a player sees changed.
 - 2026-12-23: play draws the player with `Creature::between`. How the legs look in motion hasn't been checked in the running game since.
 - 2026-12-23: added `Creature::between`, for drawing between two ticks. The game doesn't call it yet. `draw_player` takes the player's `Creature`.
