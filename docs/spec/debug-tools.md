@@ -126,7 +126,7 @@ Draws what the simulation knows over what it looks like, since a picture alone d
 | The solid tiles near each creature | a cyan outline around each |
 | Each creature's hitbox | a green outline on the ground, and an orange one in the air |
 | The velocity | a yellow line from the middle of the hitbox. It ends where the body would be 0.2 s later at that speed, and isn't there at rest |
-| The [push](combat.md#push) | a blue line just under the velocity's, by the same 0.2 s. That is nearly all the time a push has on the ground, so it ends about where the push will carry the body: beside a wall, it shows what is coming |
+| The [push](combat.md#push) | a blue line just under the velocity's, by the same 0.2 s. On the ground a push carries the body as far in all as it would in `1 / ω` at full speed, which is 0.19 s for the player. So the line ends about where the push will carry the body: beside a wall, it shows what is coming |
 | The area a [strike](combat.md#hits) has swept | magenta lines: the weapon's edge at the end of each tick so far, and the way of its two ends between them |
 | Each part that a strike has hit | a red outline around it, turned with it |
 | The numbers | `tick`, `hp`, `position`, `velocity` and `push`, as in [a state dump](headless-render.md#the-state-dump) but to three decimals, or one for `hp`. Beside `push` is the [state of balance](combat.md#the-states), such as `Perturbed`, or `Stumbling 33` with the ticks that it lasts at least. And `move`: the phase and the tick of the [move](combat.md#moves) it is in, such as `Active 32`, or `none`. White on a dark panel at the top left. The player's come first. Every other creature's follow, with its `name` in place of the `tick` |
