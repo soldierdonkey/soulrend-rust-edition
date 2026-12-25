@@ -132,7 +132,7 @@ pub static TEST_SCENES: [TestScene; 8] = [
     },
     TestScene {
         name: "dummy",
-        question: "Does a dummy stand still while the player walks through it?",
+        question: "Does a swing hit a dummy, and does a walk pass through it?",
         start: vec2(6.0, 6.0),
         // 3 blocks from the player, with 9 blocks of ground behind it.
         dummy: Some(DummyStart {

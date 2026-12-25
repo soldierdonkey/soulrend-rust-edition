@@ -37,7 +37,7 @@ Small maps built for one question each. They are in `sim`, so that tests, headle
 | `ceiling` | Does a low roof cut a jump short? It is one block above the head | (9, 6), under it |
 | `corner` | Does pushing a wall slow a fall, or count as ground? | (5, 1), in the air, touching a wall on its left |
 | `edge` | What happens at the map's end? | (16, 6), 3 blocks from it |
-| `dummy` | Does a dummy stand still while the player walks through it? | (6, 6). The dummy is at (10, 6), so 3 blocks from it, and faces the player with an empty hand |
+| `dummy` | Does a swing hit a dummy, and does a walk pass through it? | (6, 6). The dummy is at (10, 6), so 3 blocks from it, and faces the player with an empty hand |
 
 The start is the top-left corner of the player's hitbox, in blocks. The maps are drawn in the code (`TEST_SCENES`): `#` is `test:grass`, which is solid, and `.` is `utility:air`. Apart from its scene, its start and its dummy, the instance is [a new one](world.md#a-new-instance), and the scene's name is its `scene_id`.
 

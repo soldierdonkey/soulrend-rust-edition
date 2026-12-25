@@ -138,6 +138,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 
 ## Changes
 
+- 2026-12-25: the test scene `dummy` asks about a swing too ([combat](combat.md#changes)). The scene is the same.
 - 2026-12-25: the overlay's numbers have the phase and the tick of the [move](combat.md#changes) that each creature is in. Looked at in headless pictures of a swing at a dummy. Not checked in the running game.
 - 2026-12-25: added the script `axe_overhead.ron`, a swing at the dummy ([combat](combat.md#how-it-works)).
 - 2026-12-25: added the test scene `dummy`, and `TestScene::dummy`, a dummy's start ([combat](combat.md#changes)). The other scenes have none, and 24 runs and 23 pictures were the same before and after.

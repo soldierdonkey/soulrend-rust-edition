@@ -22,6 +22,9 @@ pub struct Player {
     pub creature: Creature,
 }
 impl Player {
+    /// Nothing takes its `hp` below this: it can't die yet.
+    pub(crate) const LEAST_HP: f32 = 1.0;
+
     pub fn new(params: &Params) -> Self {
         let mut creature = Creature::new("Player", params.player.start.into(), params);
         creature.hp = params.player.stats.hp;

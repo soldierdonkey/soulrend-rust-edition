@@ -5,7 +5,7 @@ use data::params::Params;
 use glam::Vec2;
 use serde::Deserialize;
 
-use crate::combat::{CurrentMove, asked_for};
+use crate::combat::{CurrentMove, EdgePlace, asked_for};
 use crate::helper::direction::Direction;
 use crate::kinematics::{Drawn, Facing, KinematicsData, parts};
 use crate::movement::{Movement, Walk};
@@ -67,7 +67,7 @@ impl Creature {
 
     /// One step, by its `actions`: starts a move or goes on with one, moves the
     /// creature, turns it the way it is asked to go, takes it on towards its pose,
-    /// and puts its limbs there.
+    /// puts its limbs there, and notes where a strike has its weapon.
     pub fn update(&mut self, scene_map: &SceneMap, dt: f32, params: &Params) {
         self.next_move();
         let walk = match &self.current_move {
@@ -101,6 +101,40 @@ impl Creature {
         };
         self.kinematics
             .update(velocity, self.movement.size.y, self.facing, dt);
+        self.sweep();
+    }
+
+    /// Notes where its weapon's edge is, in a tick in which a strike needs it.
+    fn sweep(&mut self) {
+        let current = self.current_move.as_ref();
+        if !current.is_some_and(|current| current.schedule().sweeps(current.tick)) {
+            return;
+        }
+        let edge = self.edge();
+        if let Some(current) = &mut self.current_move {
+            current.swept.extend(edge);
+        }
+    }
+
+    /// Where the edge of the weapon in its hand is on the map.
+    fn edge(&self) -> Option<EdgePlace> {
+        self.parts().into_iter().find_map(|drawn| match drawn {
+            Drawn::Weapon(held) => {
+                let (start, end) = held.weapon.edge;
+                let length = held.weapon.length;
+                Some(EdgePlace {
+                    grip: self.movement.position + held.grip,
+                    angle: held.angle,
+                    stretch: (start * length, end * length),
+                })
+            }
+            Drawn::Part(_) => None,
+        })
+    }
+
+    /// Takes `hp`, but never below `least`. One that is lower already stays as it is.
+    pub(crate) fn lose_hp(&mut self, damage: f32, least: f32) {
+        self.hp = (self.hp - damage).max(least.min(self.hp));
     }
 
     /// Whether it is in a move that has ticks left. Such a move can't be cancelled.
@@ -167,8 +201,7 @@ impl Creature {
     }
 
     /// Every part of its body and its weapon where they are now, from back to
-    /// front. Drawing reads it, and so will hits
-    /// (docs/spec/kinematics.md#drawing).
+    /// front. Drawing and hits read it (docs/spec/kinematics.md#drawing).
     pub fn parts(&self) -> Vec<Drawn<'_>> {
         parts(self)
     }

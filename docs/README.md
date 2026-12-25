@@ -38,6 +38,7 @@ Use these words consistently in code, docs and commits.
 | moveset | What a creature can do with a weapon: its strikes, its parries and, if it has one, its stance ([combat](spec/combat.md#moves)) |
 | stance | The pose for holding a weapon ready, outside a move and a duck. A moveset names it ([kinematics](spec/kinematics.md#poses)) |
 | edge | The stretch of a weapon that hits (`WeaponType::edge`) ([combat](spec/combat.md#hits)). Where it is on the map is an `EdgePlace` |
+| hit | What a strike does to a creature that its weapon's edge goes through, at most once in a swing (`Hit`) ([combat](spec/combat.md#hits)) |
 | parry | A move that stops a strike, by rules ([combat](spec/combat.md#parries)) |
 | push | The speed that hits and swings have given a creature, in blocks per second, apart from its walk. It dies away ([combat](spec/combat.md#push)). A move's file gives it before it is divided by the creature's weight |
 | tick | One fixed step of the simulation, a 60th of a second (`sim::step`). A frame runs none, one or several ([main-loop](spec/main-loop.md#the-tick)) |

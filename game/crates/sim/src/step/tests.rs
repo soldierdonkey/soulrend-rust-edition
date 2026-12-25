@@ -1,12 +1,14 @@
 use data::assets;
-use data::items::HeldWeapon;
+use data::items::{HeldWeapon, ItemType};
+use data::moves::MoveKind;
 use data::params::{MovementParams, Params};
 use glam::{Vec2, vec2};
 
 use super::*;
+use crate::combat::{CurrentMove, EdgePlace, Strike};
 use crate::dummy::{Dummy, DummyStart};
 use crate::helper::direction::Direction;
-use crate::kinematics::Facing;
+use crate::kinematics::{BodyPart, Drawn, Facing};
 use crate::test_scenes;
 
 /// A new instance after 600 ticks of walking, jumping, turning and standing.
@@ -246,4 +248,263 @@ fn a_dummy_in_another_scene_stands_on_that_scenes_ground() {
         .map(|creature| creature.movement.position.y)
         .collect();
     assert_eq!(heights, [6.0, 11.0]);
+}
+
+/// Upright, from the grip to a block below it.
+fn edge(x: f32, y: f32) -> EdgePlace {
+    EdgePlace {
+        grip: vec2(x, y),
+        angle: 0.0,
+        stretch: (0.0, 1.0),
+    }
+}
+
+/// In one tick across all of `flat`, as high as the arms of whoever stands there.
+fn wide_strike(damage: f32) -> Option<Strike> {
+    Some(Strike {
+        from: edge(0.0, 6.4),
+        to: edge(20.0, 6.4),
+        damage,
+    })
+}
+
+/// In a move of its own, for its hits to go in. No tick of it is asked for, so it
+/// needn't be registered.
+fn in_a_move(creature: &mut Creature) {
+    creature.current_move = Some(CurrentMove::new("a:not registered", 1.0));
+}
+
+/// The end of a tick in which the creatures strike like this, in their order.
+fn hit_with(instance: &mut Instance, strikes: &[Option<Strike>]) {
+    let creatures: Vec<&Creature> = instance.creatures().collect();
+    let blows = find_blows(strikes, &creatures);
+    apply(instance, &blows);
+}
+
+fn hps(instance: &Instance) -> Vec<f32> {
+    instance.creatures().map(|creature| creature.hp).collect()
+}
+
+/// The places of the creatures that this one's move has hit.
+fn has_hit(creature: &Creature) -> Vec<usize> {
+    let hits = &creature.current_move.as_ref().unwrap().hits;
+    hits.iter().map(|hit| hit.creature).collect()
+}
+
+/// On each other, and both on a third.
+#[test]
+fn two_swings_in_one_tick_both_land() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+    let third = with_a_dummy(vec2(12.0, 6.0), &params).dummies.remove(0);
+    instance.dummies.push(third);
+    in_a_move(&mut instance.player.creature);
+    in_a_move(&mut instance.dummies[0].creature);
+    let strikes = [wide_strike(10.0), wide_strike(25.0), None];
+    hit_with(&mut instance, &strikes);
+    assert_eq!(hps(&instance), [75.0, 90.0, 65.0]);
+    assert_eq!(has_hit(&instance.player.creature), [1, 2]);
+    assert_eq!(has_hit(&instance.dummies[0].creature), [0, 2]);
+    // And not again.
+    hit_with(&mut instance, &strikes);
+    assert_eq!(hps(&instance), [75.0, 90.0, 65.0]);
+}
+
+/// The one with no `hp` left swung too.
+#[test]
+fn hp_stops_at_1_for_the_player_and_at_0_for_a_dummy() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+    let deadly = [wide_strike(500.0), wide_strike(500.0)];
+    hit_with(&mut instance, &deadly);
+    assert_eq!(hps(&instance), [1.0, 0.0]);
+    hit_with(&mut instance, &deadly);
+    assert_eq!(hps(&instance), [1.0, 0.0]);
+    instance.player.creature.hp = 0.5;
+    hit_with(&mut instance, &deadly);
+    assert_eq!(hps(&instance), [0.5, 0.0]);
+}
+
+/// Added up in another order, these three round to another sum.
+#[test]
+fn the_order_of_the_creatures_doesnt_matter() {
+    assert_ne!((0.1_f32 + 3.3) + 30.7, (30.7_f32 + 3.3) + 0.1);
+    assets::init();
+    let params = Params::for_tests();
+    let dummies = [("a", 7.0, 0.1), ("b", 10.0, 3.3), ("c", 13.0, 30.7)];
+    let orders = [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ];
+    let ends = orders.map(|order| {
+        let mut instance = Instance::starting_in(test_scenes::get("flat"), &params);
+        let mut strikes = vec![wide_strike(12.3)];
+        in_a_move(&mut instance.player.creature);
+        for (name, x, damage) in order.map(|i| dummies[i]) {
+            let mut dummy = with_a_dummy(vec2(x, 6.0), &params).dummies.remove(0);
+            dummy.creature.name = name.to_string();
+            in_a_move(&mut dummy.creature);
+            instance.dummies.push(dummy);
+            strikes.push(wide_strike(damage));
+        }
+        hit_with(&mut instance, &strikes);
+
+        // By name, since a place is another creature in each order.
+        let creatures: Vec<&Creature> = instance.creatures().collect();
+        let mut ends: Vec<(String, u32, Vec<String>)> = creatures
+            .iter()
+            .map(|creature| {
+                let hits = &creature.current_move.as_ref().unwrap().hits;
+                let hits = hits.iter();
+                let mut hits: Vec<String> = hits
+                    .map(|hit| format!("{} {:?}", creatures[hit.creature].name, hit.part))
+                    .collect();
+                hits.sort();
+                (creature.name.clone(), creature.hp.to_bits(), hits)
+            })
+            .collect();
+        ends.sort();
+        ends
+    });
+    for end in &ends {
+        assert_eq!(end, &ends[0]);
+        // Each hit the three others.
+        assert!(end.iter().all(|(_, _, hits)| hits.len() == 3), "{end:?}");
+    }
+}
+
+/// What a hit of the axe's strike takes, by the files.
+fn axes_damage() -> f32 {
+    let axe = &assets::items::get("test:iron_axe").unwrap().item_type;
+    let ItemType::Weapon(axe) = axe else {
+        panic!("the axe isn't a weapon");
+    };
+    let moveset = assets::movesets::get(axe.moveset.as_ref().unwrap()).unwrap();
+    match assets::moves::get(&moveset.strikes[0]).unwrap().kind {
+        MoveKind::Strike { damage } => damage * axe.weight_index,
+        MoveKind::Parry => panic!("the axe's strike is a parry"),
+    }
+}
+
+/// `flat`, with the player in the middle of it, facing this way with the axe in its
+/// stance.
+fn ready(facing: Facing, params: &Params) -> Instance {
+    let mut instance = Instance::starting_in(test_scenes::get("flat"), params);
+    let player = &mut instance.player.creature;
+    player.movement.position = vec2(9.0, 6.0);
+    player.facing = facing;
+    player.stand();
+    instance
+}
+
+/// Where a dummy's corner has to be for its torso to be in the way of the player's
+/// swing. It comes from a swing at nothing, so tuning the axe moves the dummy too.
+fn in_the_way(facing: Facing, params: &Params) -> Vec2 {
+    let mut instance = ready(facing, params);
+    let strike = Actions {
+        strike: true,
+        ..Actions::new()
+    };
+    step(&mut instance, &strike, params);
+    let mut swept = Vec::new();
+    while let Some(current) = &instance.player.creature.current_move {
+        swept = current.swept.clone();
+        step(&mut instance, &Actions::new(), params);
+    }
+    let dummy = with_a_dummy(vec2(0.0, 6.0), params).dummies.remove(0);
+    let torso = dummy
+        .creature
+        .parts()
+        .into_iter()
+        .find_map(|drawn| match drawn {
+            Drawn::Part(part) if part.which == BodyPart::Torso => Some(part.centre),
+            _ => None,
+        })
+        .unwrap();
+    let height = |point: &Vec2| (point.y - 6.0 - torso.y).abs();
+    let point = swept
+        .windows(2)
+        .flat_map(|places| places[0].way(&places[1]))
+        .flat_map(|place| {
+            let [near, far] = place.ends();
+            (0..=10).map(move |i| near.lerp(far, i as f32 / 10.0))
+        })
+        .min_by(|a, b| height(a).total_cmp(&height(b)))
+        .unwrap();
+    vec2(point.x - torso.x, 6.0)
+}
+
+/// One swing after another. Beside the dummy that is in the way there is one behind
+/// the player's back, and one in the same place in another scene.
+#[test]
+fn a_swing_hits_the_dummy_in_its_way_once() {
+    assets::init();
+    let params = Params::for_tests();
+    let damage = axes_damage();
+    for facing in [Facing::Right, Facing::Left] {
+        let place = in_the_way(facing, &params);
+        let mut instance = ready(facing, &params);
+        let other = test_scenes::get("flat").unwrap().scene();
+        instance.environment.worlds[0].scenes.push(other);
+        let behind = vec2(9.0 - 3.0 * facing.sign(), 6.0);
+        for (start, scene) in [(place, 0), (behind, 0), (place, 1)] {
+            let mut dummy = with_a_dummy(start, &params).dummies.remove(0);
+            dummy.creature.scene = scene;
+            // Enough for two hits, whatever the axe does.
+            dummy.creature.hp = 3.0 * damage;
+            instance.dummies.push(dummy);
+        }
+        let mut expected = 3.0 * damage;
+        for swing in 1..=2 {
+            let mut hits = 0;
+            let mut asked = Actions {
+                strike: true,
+                ..Actions::new()
+            };
+            loop {
+                step(&mut instance, &asked, &params);
+                asked.strike = false;
+                let Some(current) = &instance.player.creature.current_move else {
+                    break;
+                };
+                let new = current.hits.iter().filter(|hit| hit.tick == current.tick);
+                let new = new.count();
+                hits += new;
+                expected -= new as f32 * damage;
+                let hp = hps(&instance);
+                assert_eq!(hp[1], expected, "{facing:?}, swing {swing}");
+                assert_eq!((hp[2], hp[3]), (3.0 * damage, 3.0 * damage));
+            }
+            assert_eq!(hits, 1, "{facing:?}, swing {swing}");
+        }
+        assert_eq!(instance.player.creature.hp, 100.0);
+    }
+}
+
+/// The dummy stands where the player did, and the other way round.
+#[test]
+fn a_dummys_swing_hits_the_player() {
+    assets::init();
+    let params = Params::for_tests();
+    let place = in_the_way(Facing::Left, &params);
+    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+    instance.player.creature.movement.position = place;
+    let dummy = &mut instance.dummies[0].creature;
+    dummy.hold(Some(HeldWeapon::OneHand("test:iron_axe".to_string())));
+    dummy.stand();
+    dummy.actions.strike = true;
+    step(&mut instance, &Actions::new(), &params);
+    instance.dummies[0].creature.actions.strike = false;
+    while instance.dummies[0].creature.is_in_a_move() {
+        step(&mut instance, &Actions::new(), &params);
+    }
+    let left = (100.0 - axes_damage()).max(1.0);
+    assert_eq!(hps(&instance), [left, 100.0]);
+    assert_eq!(has_hit(&instance.dummies[0].creature), [0]);
 }

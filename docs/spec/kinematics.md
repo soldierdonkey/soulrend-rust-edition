@@ -198,7 +198,7 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 
 ### What is used today
 
-`Movement::new` takes the body's size from `width` and `height`. `KinematicsData::new` reads the keys of the leg set, the arm pairs, the limbs and their parts, and `walk_speed`. `PoseBlend` reads the pose that it goes to. `KinematicsData::update` reads the leg set's numbers, every `connection_point` but those of other limbs, the `length` of segments and feet, and `balance`. `Creature::parts` reads the torso and the head, every limb's `connection_point`, and every part's sizes and `sprite`, and the weapon's `WeaponType`. Nothing uses the weights yet.
+`Movement::new` takes the body's size from `width` and `height`. `KinematicsData::new` reads the keys of the leg set, the arm pairs, the limbs and their parts, and `walk_speed`. `PoseBlend` reads the pose that it goes to. `KinematicsData::update` reads the leg set's numbers, every `connection_point` but those of other limbs, the `length` of segments and feet, and `balance`. `Creature::parts` reads the torso and the head, every limb's `connection_point`, and every part's sizes and `sprite`, and the weapon's `WeaponType`. [Hits](combat.md#hits) and drawing read what it gives. Nothing uses the weights yet.
 
 ## Interfaces
 

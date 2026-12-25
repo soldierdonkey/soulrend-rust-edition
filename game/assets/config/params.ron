@@ -32,9 +32,10 @@
         // The hitbox's top-left corner in a new instance. It has to be clear of
         // the terrain, and on it to start standing.
         start: (4.0, 9.0),
-        // Nothing uses these yet.
         attributes: (
+            // Of every creature.
             max_hp: 100.0,
+            // Nothing uses these yet.
             max_mp: 100.0,
             max_stamina: 100.0,
             // Points per second.
@@ -43,6 +44,7 @@
         // What a new player has.
         stats: (
             hp: 100.0,
+            // Nothing uses these yet.
             mp: 100.0,
             stamina: 100.0,
         ),

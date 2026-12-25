@@ -5,10 +5,10 @@ use data::params::Params;
 use glam::vec2;
 
 use super::*;
-use crate::combat::CurrentMove;
+use crate::combat::{CurrentMove, EdgePlace, Hit};
 use crate::dummy::{Dummy, DummyStart};
 use crate::helper::direction::Direction;
-use crate::kinematics::Facing;
+use crate::kinematics::{BodyPart, Facing};
 use crate::player::Actions;
 use crate::step;
 
@@ -62,7 +62,7 @@ fn equal_runs_have_equal_digests() {
 #[test]
 fn any_change_to_the_state_changes_the_digest() {
     type Change = fn(&mut Instance);
-    let changes: [(&str, Change); 12] = [
+    let changes: [(&str, Change); 14] = [
         ("position", |i| {
             let x = &mut i.player.creature.movement.position.x;
             *x = x.next_up();
@@ -86,6 +86,24 @@ fn any_change_to_the_state_changes_the_digest() {
         ("a move's tick", |i| {
             let mut current = CurrentMove::new("a:x", 1.0);
             current.tick = 2;
+            i.player.creature.current_move = Some(current);
+        }),
+        ("where a strike has been", |i| {
+            let mut current = CurrentMove::new("a:x", 1.0);
+            current.swept.push(EdgePlace {
+                grip: vec2(1.0, 2.0),
+                angle: 0.5,
+                stretch: (0.2, 0.7),
+            });
+            i.player.creature.current_move = Some(current);
+        }),
+        ("what a strike has hit", |i| {
+            let mut current = CurrentMove::new("a:x", 1.0);
+            current.hits.push(Hit {
+                creature: 1,
+                part: BodyPart::Head,
+                tick: 3,
+            });
             i.player.creature.current_move = Some(current);
         }),
         ("a dummy's position", |i| {

@@ -75,7 +75,7 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 | `movement.friction` | same | How fast a walk stops, and changes during a move | blocks/s² |
 | `movement.skin` | same | The inset | blocks |
 | `movement.duck_walk` | same | How much of the walk speed is left in [a duck](kinematics.md#the-duck) | fraction |
-| `player.attributes`, `player.stats` | same | A new player's `hp`, its `Attributes` and `Stats`, and the `max_hp` of every creature. Nothing uses them yet | points, points/s |
+| `player.attributes`, `player.stats` | same | A new player's `hp`, its `Attributes` and `Stats`, and the `max_hp` of every creature. Only `hp` and `max_hp` are used yet ([combat](combat.md#hits)) | points, points/s |
 
 ## Edge cases
 

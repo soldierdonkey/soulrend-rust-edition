@@ -1,6 +1,8 @@
-use data::moves::MoveKind;
+use data::params::Params;
+use glam::vec2;
 
 use super::*;
+use crate::player::Player;
 
 /// A strike with these phases, and a key pose named after each of these ticks.
 fn strike(phases: [u32; 3], ticks: &[u32]) -> MoveRegistryData {
@@ -182,4 +184,136 @@ fn a_move_is_over_once_it_has_had_its_last_tick() {
 fn a_move_that_isnt_registered_panics() {
     assets::init();
     CurrentMove::new("a:missing", 1.0).schedule();
+}
+
+#[test]
+fn a_strike_sweeps_from_the_end_of_startup_to_the_end_of_active() {
+    let sweeping = |data: &MoveRegistryData, weight_index| -> Vec<u32> {
+        let schedule = Schedule::new(data, weight_index);
+        (1..10).filter(|&tick| schedule.sweeps(tick)).collect()
+    };
+    let hitting = |data: &MoveRegistryData, weight_index| -> Vec<u32> {
+        let schedule = Schedule::new(data, weight_index);
+        (1..10)
+            .filter(|&tick| schedule.damage(tick).is_some())
+            .collect()
+    };
+    let chop = strike([2, 3, 2], &[]);
+    assert_eq!(sweeping(&chop, 1.0), [2, 3, 4, 5]);
+    assert_eq!(hitting(&chop, 1.0), [3, 4, 5]);
+    // 3 and 7.5.
+    assert_eq!(sweeping(&chop, 1.5), [3, 4, 5, 6, 7, 8]);
+    // The check refuses one with no `startup`. It has no tick before the first.
+    let sudden = strike([0, 2, 2], &[]);
+    assert_eq!(sweeping(&sudden, 1.0), [1, 2]);
+    let parry = MoveRegistryData {
+        kind: MoveKind::Parry,
+        ..chop
+    };
+    assert_eq!(sweeping(&parry, 1.0), [0; 0]);
+}
+
+#[test]
+fn a_heavier_weapon_does_more_damage() {
+    let chop = strike([2, 3, 2], &[]);
+    for (weight_index, damage) in [(0.5, 5.0), (1.0, 10.0), (1.5, 15.0)] {
+        let schedule = Schedule::new(&chop, weight_index);
+        let last = schedule.ends[1];
+        assert_eq!(schedule.damage(last), Some(damage));
+    }
+}
+
+/// Upright, from the grip to a block below it.
+fn edge(x: f32, y: f32) -> EdgePlace {
+    EdgePlace {
+        grip: vec2(x, y),
+        angle: 0.0,
+        stretch: (0.0, 1.0),
+    }
+}
+
+/// With the axe's own move, whose schedule decides which ticks hit.
+#[test]
+fn a_tick_sweeps_from_the_last_place_to_this_one() {
+    assets::init();
+    let mut current = CurrentMove::new("soulrend:axe/overhead", 1.5);
+    let schedule = current.schedule();
+    let [startup, active, _] = schedule.ends;
+    let damage = schedule.damage(active).unwrap();
+    let places = [edge(0.0, 0.0), edge(1.0, 0.0), edge(3.0, 0.0)];
+    let found = |current: &CurrentMove| {
+        let strike = current.strike()?;
+        assert_eq!(strike.damage, damage);
+        Some((strike.from, strike.to))
+    };
+
+    current.tick = startup;
+    current.swept.push(places[0]);
+    assert_eq!(found(&current), None);
+    current.tick = active;
+    // As with no `startup`: only where it is.
+    assert_eq!(found(&current), Some((places[0], places[0])));
+    current.swept.push(places[1]);
+    assert_eq!(found(&current), Some((places[0], places[1])));
+    current.swept.push(places[2]);
+    assert_eq!(found(&current), Some((places[1], places[2])));
+    current.tick = active + 1;
+    assert_eq!(found(&current), None);
+}
+
+/// Standing, with its hitbox's corner at `x`,0.
+fn creature(x: f32) -> Creature {
+    assets::init();
+    let mut creature = Player::new(&Params::for_tests()).creature;
+    creature.movement.position = vec2(x, 0.0);
+    creature.stand();
+    creature
+}
+
+/// In one tick from 0 to 10, as high as the arms.
+fn wide_strike() -> Option<Strike> {
+    Some(Strike {
+        from: edge(0.0, 0.4),
+        to: edge(10.0, 0.4),
+        damage: 7.0,
+    })
+}
+
+/// Who hits whom, with a strike of the first creature only.
+fn hit_by_the_first(creatures: &[&Creature]) -> Vec<(usize, usize)> {
+    let mut strikes = vec![None; creatures.len()];
+    strikes[0] = wide_strike();
+    let blows = find_blows(&strikes, creatures);
+    assert!(blows.iter().all(|blow| blow.damage == 7.0));
+    blows.iter().map(|blow| (blow.by, blow.on)).collect()
+}
+
+#[test]
+fn a_strike_hits_every_other_creature_in_its_way() {
+    let [me, near, far, beyond] = [2.0, 4.0, 6.0, 12.0].map(creature);
+    let all = [&me, &near, &far, &beyond];
+    assert_eq!(hit_by_the_first(&all), [(0, 1), (0, 2)]);
+    assert_eq!(find_blows(&[None; 4], &all), []);
+}
+
+#[test]
+fn a_strike_hits_nothing_in_another_scene_or_world() {
+    let me = creature(2.0);
+    let [mut scene, mut world] = [4.0, 6.0].map(creature);
+    scene.scene = 1;
+    world.world = 1;
+    assert_eq!(hit_by_the_first(&[&me, &scene, &world]), []);
+}
+
+#[test]
+fn a_swing_hits_each_creature_once() {
+    let [mut me, near, far] = [2.0, 4.0, 6.0].map(creature);
+    let mut swing = CurrentMove::new("a:not registered", 1.0);
+    swing.hits.push(Hit {
+        creature: 1,
+        part: BodyPart::Head,
+        tick: 3,
+    });
+    me.current_move = Some(swing);
+    assert_eq!(hit_by_the_first(&[&me, &near, &far]), [(0, 2)]);
 }

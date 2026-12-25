@@ -791,6 +791,64 @@ fn a_strike_slows_the_walk_and_keeps_a_flight() {
     }
 }
 
+/// The place that a strike has its weapon's edge now, by the axe's file.
+fn edge_now(creature: &Creature) -> EdgePlace {
+    let held = weapon(creature);
+    let (start, end) = held.weapon.edge;
+    EdgePlace {
+        grip: creature.movement.position + held.grip,
+        angle: held.angle,
+        stretch: (start * held.weapon.length, end * held.weapon.length),
+    }
+}
+
+/// Out of a run, so that the places are on the map and not on the creature.
+#[test]
+fn a_strike_keeps_where_its_edge_has_been() {
+    for (facing, ahead) in [
+        (Facing::Right, Direction::Right),
+        (Facing::Left, Direction::Left),
+    ] {
+        let (mut creature, map) = armed_creature(facing);
+        let ahead = walk(ahead);
+        run(&mut creature, &map, &ahead, 5);
+        let mut expected = Vec::new();
+        for tick in 1..=strike_ticks() {
+            let asked = Actions {
+                strike: tick == 1,
+                ..ahead.clone()
+            };
+            run(&mut creature, &map, &asked, 1);
+            let current = creature.current_move.as_ref().unwrap();
+            let next = current.schedule().phase(tick + 1);
+            // The last tick of `startup` too.
+            if current.phase() == Phase::Active || next == Phase::Active {
+                expected.push(edge_now(&creature));
+            }
+            assert_eq!(current.swept, expected, "{tick}");
+        }
+        assert!(expected.len() > 1);
+        run(&mut creature, &map, &ahead, 1);
+        assert_eq!(creature.current_move, None);
+    }
+}
+
+#[test]
+fn hp_stops_at_the_least_and_never_rises_to_it() {
+    let (mut creature, _) = standing_creature();
+    let mut lose = |hp, damage, least| {
+        creature.hp = hp;
+        creature.lose_hp(damage, least);
+        creature.hp
+    };
+    assert_eq!(lose(100.0, 30.0, 1.0), 70.0);
+    assert_eq!(lose(30.0, 30.0, 1.0), 1.0);
+    assert_eq!(lose(30.0, 40.0, 0.0), 0.0);
+    // The params can start a player lower.
+    assert_eq!(lose(0.5, 30.0, 1.0), 0.5);
+    assert_eq!(lose(0.5, 0.0, 1.0), 0.5);
+}
+
 /// The blade is on the side that leads as the angle grows. From standing, a duck
 /// and a walk, and facing each way.
 #[test]

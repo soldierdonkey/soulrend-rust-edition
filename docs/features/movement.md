@@ -33,7 +33,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 | `movement.friction` | `game/assets/config/params.ron` | How fast a walk stops, and changes during a move |
 | `movement.skin` | `game/assets/config/params.ron` | The collision inset |
 | `movement.duck_walk` | `game/assets/config/params.ron` | How much of the walk speed is left while S is held |
-| `player.attributes`, `player.stats` | `game/assets/config/params.ron` | A new player's `hp`, its `Attributes` and `Stats`, and the `max_hp` of every creature. Nothing uses them yet |
+| `player.attributes`, `player.stats` | `game/assets/config/params.ron` | A new player's `hp`, its `Attributes` and `Stats`, and the `max_hp` of every creature. Only `hp` and `max_hp` are used yet |
 
 ## Tests
 
@@ -69,6 +69,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-25: a hit takes a creature's `hp` ([combat](combat.md#changes)). Nobody moves differently.
 - 2026-12-25: during a [move](combat.md#changes) the walk is slower and changes by `friction`, no jump starts, and the creature doesn't turn. With no move nothing moves differently: headless runs of every test scene were the same before and after, but for the digests.
 - 2026-12-25: `Movement::update` takes a `Walk` in place of a number, with `InMove` for [moves](combat.md). Nothing uses that yet, and nothing moves differently: headless runs of every test scene had the same digests before and after.
 - 2026-12-25: added `Actions::strike` and `Actions::parry`, the presses of the mouse buttons ([main-loop](main-loop.md#changes)). Movement is unchanged.

@@ -85,6 +85,12 @@ impl Instance {
         iter::once(&self.player.creature).chain(dummies)
     }
 
+    /// The same, in the same order, to change them.
+    pub(crate) fn creatures_mut(&mut self) -> impl Iterator<Item = &mut Creature> {
+        let dummies = self.dummies.iter_mut().map(|dummy| &mut dummy.creature);
+        iter::once(&mut self.player.creature).chain(dummies)
+    }
+
     /// The scene the player is in.
     pub fn scene(&self) -> &Scene {
         self.environment.scene_of(&self.player.creature)

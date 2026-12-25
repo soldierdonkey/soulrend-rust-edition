@@ -4,7 +4,7 @@
 
 Creatures fight with moves, which are data files. Where the weapon goes, the rules of a parry and one number for balance decide what comes of a move.
 
-So far there is a dummy to fight, and the axe's overhead swing, which hits nothing yet. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
+So far there is a dummy to fight, and the axe's overhead swing, which takes its `hp` and nothing more. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
 
 ## Decisions
 
@@ -36,21 +36,20 @@ In `sim`:
 
 | Belongs to | What |
 | --- | --- |
-| Every creature (`Creature`) | `hp` and `max_hp`, its maximum. Nothing changes them yet |
+| Every creature (`Creature`) | `hp` and `max_hp`, its maximum. A [hit](#hits) takes `hp` |
 | | What it is asked for this tick (`Actions`) |
 | | The weapon it holds |
 | | Its [pose](kinematics.md#poses) |
-| | The move it is in (`CurrentMove`): its key, its tick, and the `weight_index` of the weapon it began with. **(planned)** The creatures its strike has hit, and where the weapon's edge was |
+| | The move it is in (`CurrentMove`): its key, its tick, the `weight_index` of the weapon it began with, and what became of its strike: where the weapon's edge has been (`swept`), and each [hit](#hits) (`hits`): the creature, the part and the move's tick. **(planned)** Which rule of a parry failed |
 | | **(planned)** Its [`push`](#push), its [state of balance](#the-states), and what that state needs to know of its last pushes |
 | | **(planned)** The points of its body in a [fall](#falls) |
-| | **(planned)** What its last hit or parry came to, for the [state dump](headless-render.md#the-state-dump) |
 | The player only (`Player`) | The inventory and the picked slot |
-| | **(planned)** That `hp` stops at 1 |
+| | That `hp` stops at 1 |
 | The dummy only (`Dummy`) | **(planned)** The rule that makes its `Actions`, and that it gets up with full `hp` |
 
 An `Instance` holds its creatures in a fixed order, the player first: `player`, then `dummies`. `Instance::creatures` gives them all, and a place in that order stands for one creature. All of this is plain data in them, so `Instance`'s comparison, [the digest](headless-render.md#the-digest) and [replays](debug-tools.md#replays) cover it.
 
-**(planned)** Two creatures can hit each other only in the same world and scene, and none hits itself.
+Two creatures can hit each other only in the same world and scene, and none hits itself.
 
 ## Behaviour
 
@@ -60,15 +59,21 @@ An `Instance` holds its creatures in a fixed order, the player first: `player`, 
 
 ### A tick
 
-Each creature acts in turn, the player first: it takes its `Actions`, starts a move or goes on with one, moves by its walk and is posed.
+Each tick goes in this order:
 
-**(planned)** ([todo](../todo/general-first-fight.md), steps 6 to 8). Each tick goes in this order:
+1. Each creature in turn, the player first, takes its `Actions`, starts a move or goes on with one, moves by its walk, and is posed.
+2. Every strike in its `active` phase is swept against every other creature, all of them where step 1 left them. A strike that meets one is a [hit](#hits).
+3. All hits are applied together: they take `hp`.
 
-1. Each creature in turn, the player first, takes its `Actions`, starts a move or goes on with one, moves by its walk and its push, and is posed. One that meets a [wall](#push) too fast falls here.
-2. Every strike in its `active` phase is swept against every other creature, all of them where step 1 left them. A strike that meets one is a [hit](#hits), unless it is [parried](#parries).
-3. All hits, parries and misses are applied together: first `hp`, then `push`. Then each creature's [state](#the-states) is read once, from its `push` and from what pushed it.
+So two swings can land in the same tick, and the order of the creatures never matters. What several hits take from one creature is added up from the smallest to the largest, since sums in another order can round differently.
 
-So two swings can land in the same tick, and the order of the creatures never matters. A push given in one tick first moves the creature in the next.
+**(planned)** ([todo](../todo/general-first-fight.md), steps 7, 8 and 11). The same three parts will also have:
+
+1. Each creature moves by its push too. One that meets a [wall](#push) too fast falls here.
+2. A strike that meets a creature can be [parried](#parries).
+3. Parries and misses are applied with the hits: first `hp`, then `push`, whose sums are added up as damage is. Then each creature's [state](#the-states) is read once, from its `push` and from what pushed it.
+
+A push given in one tick first moves the creature in the next.
 
 ### Moves
 
@@ -98,7 +103,7 @@ How a move goes:
 
 - **The buttons.** The left mouse button asks for a strike and the right one for a parry. Each is a press in `Actions` ([keys](main-loop.md#the-tick)).
 - **Ticks** count from 1, the tick that got the press. A move with a `startup` of 10 and an `active` of 4 is active in ticks 11 to 14. Key poses and a parry's ticks count the same way.
-- **The weapon's `weight_index`** multiplies every tick number of the move. **(planned)** It multiplies its `damage`, `push` and `own_push` too. So a heavier weapon is slower and hits harder, and damage times speed stays the same ([items](items.md#model)). At 1 the move is as written.
+- **The weapon's `weight_index`** multiplies every tick number of the move, and its `damage`. **(planned)** It multiplies its `push` and `own_push` too. So a heavier weapon is slower and hits harder, and damage times speed stays the same ([items](items.md#model)). At 1 the move is as written.
 - **Rounding.** What is scaled and rounded, a half up, is the last tick of each phase, not the phase's length, so a key pose on that tick stays on it. A phase that isn't 0 lasts at least one tick, and a key pose stays in its phase. If two key poses come to one tick, the later one counts.
 - **From one key pose to the next** the body [blends](kinematics.md#poses) for the ticks between them, and from wherever it is to the first. After the last it holds that pose.
 - **Facing** is locked from the first tick to the last, so the body never flips in mid-swing. A held A or D still turns it in the first.
@@ -123,15 +128,15 @@ A move's poses take the place of a [duck](kinematics.md#the-duck), and its `walk
 
 ### Hits
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 6). In each tick of the `active` phase, the weapon's [edge](items.md#the-weapon-in-hand) sweeps the area between where it was in the last tick and where it is now. In the first active tick, that is from where it was at the end of `startup`.
+In each tick of the `active` phase, the weapon's [edge](items.md#model) sweeps the area between where it was in the last tick and where it is now. In the first active tick, that is from where it was at the end of `startup`. Between two ticks the grip goes straight and the weapon turns the short way round, much as it is [drawn](kinematics.md#between-two-ticks). The whole area counts, so a fast swing can't skip a thin part.
 
-- **What is hit.** A creature is hit if the area meets one of its parts as they are posed this tick: the torso, the head, a segment or a joint. The hitbox doesn't count. So ducking or leaning out of the way works because the body isn't there.
-- **Which part.** The one met earliest along the sweep. If several are met at once, it is the one drawn last.
+- **What is hit.** A creature is hit if the area meets one of its parts as they are posed this tick: the torso, the head, a segment or a joint. The hitbox doesn't count, and neither does the weapon in its hand. So ducking or leaning out of the way works because the body isn't there.
+- **Which part.** The one met earliest along the sweep. If several are met at once, it is the one drawn last. Parts met within a thousandth of a tick are met at once, so that rounding doesn't choose between a hand and the arm that it is flush with.
 - **Once.** A swing hits each creature at most once.
 - **Tiles** don't stop a weapon.
-- **What it does.** A hit takes `hp`, and adds to the target's [`push`](#push), the way the attacker faces.
-- **At 0 `hp`.** `hp` never goes below 0. The player's stops at 1. A dummy at 0 falls, however small the push, and has full `hp` when it gets up.
-- **A miss** is a strike whose `active` phase ends with nothing hit and nothing parried. Its `own_push` is then added to its owner's `push`: a positive one goes the way the owner faces.
+- **What it does.** A hit takes `hp`: the move's `damage` times the weapon's `weight_index`. **(planned)** ([todo](../todo/general-first-fight.md), step 7) It adds to the target's [`push`](#push), the way the attacker faces.
+- **At 0 `hp`.** `hp` never goes below 0. The player's stops at 1. A creature at 0 stands on, and can still be hit. **(planned)** A dummy at 0 falls, however small the push, and has full `hp` when it gets up.
+- **A miss** **(planned)** ([todo](../todo/general-first-fight.md), step 8) is a strike whose `active` phase ends with nothing hit and nothing parried. Its `own_push` is then added to its owner's `push`: a positive one goes the way the owner faces.
 
 ### Parries
 
@@ -231,24 +236,23 @@ It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played 
 ## Interfaces
 
 - **`CurrentMove`** (`Creature::current_move`): the move, its `phase` in this tick, and whether it `is_over`. It is there from its first tick until the tick after its last begins, so whatever comes after the creatures' own part of a tick still sees it in its last one. `Creature::is_in_a_move` says whether it has ticks left.
-- **`Schedule`**: when each phase and key pose of a move comes with a weapon's weight, and how much of the walk is left in a tick.
-
-The rest is **(planned)**.
-
+- **`Schedule`**: when each phase and key pose of a move comes with a weapon's weight, how much of the walk is left in a tick, and what a hit in it takes.
+- **`EdgePlace`**: where a weapon's edge is on the map, and `way`, the places it goes through to another.
 - **Reads:** the `Actions` of every creature; the registries of moves, movesets, items and bodies ([data](data.md)); `SceneMap`; [the params](data.md#the-params-file).
 - **Writes:** the instance's creatures only, inside [`sim::step`](main-loop.md#the-tick).
-- **Moves the hitbox** through [movement](movement.md#collision).
-- **Is given** where the posed parts are, by [kinematics](kinematics.md#poses), and where the weapon's edge is on it, by [items](items.md#the-weapon-in-hand).
-- **Shown by** [the overlay](debug-tools.md#the-overlay), which draws the swept area and the part that was hit, and [the state dump](headless-render.md#the-state-dump).
+- **Moves the hitbox** through [movement](movement.md#collision). **(planned)** By a push too.
+- **Is given** where the posed parts are, by [kinematics](kinematics.md#drawing), and which stretch of the weapon is its edge, by [items](items.md#model).
+- **Shown by** [the overlay](debug-tools.md#the-overlay) and [the state dump](headless-render.md#the-state-dump).
 - **Thread:** the main one, as everything else.
 
 ## Tunables
 
-All but a move's fields are **(planned)**. A value is chosen when the part that uses it is built.
+The `balance` and `fall` values are **(planned)**. A value is chosen when the part that uses it is built.
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
 | A move's fields | its file, in `game/assets/soulrend/moves/` | [Moves](#moves). `push`, `own_push` and `reach` are **(planned)** | ticks; points for `damage`; weight x blocks/s for `push` and `own_push`; fractions for `walk` and `reach` |
+| `weight_index`, `length`, `edge` | a weapon's file ([items](items.md#model)) | How slow and hard its moves are, and how far and with which stretch it hits | the last two in blocks and fractions |
 | `balance.leave` | [the params file](data.md#the-params-file) | How far inside a boundary a state gets better | fraction |
 | `balance.wall_speed` | same | The least push into a wall that makes a fall | blocks/s |
 | `balance.flinch` | same | How far the torso leans for each block per second of push | rad per block/s |

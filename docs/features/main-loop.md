@@ -60,6 +60,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-25: once every creature has acted, `sim::step` finds and applies the tick's hits ([combat](combat.md#changes)).
 - 2026-12-25: the left mouse button is `Actions::strike` and the right one `Actions::parry`, by the new `Inputs::mouse_pressed` and `right_pressed`. Nothing acts on them yet: headless pictures and runs were the same before and after, but for the digests, which cover the new fields. Not checked in the running game.
 - 2026-12-25: play draws every creature in the player's scene, the player last. `InGameState::previous` has them all ([combat](combat.md#changes)). With only the player no pixel changed. Not checked in the running game.
 - 2026-12-25: added `Key::Digit1` to `Key::Digit9`, winit's names for 1 to 9 above the letters. They pick a hotbar slot ([items](items.md#changes)). Not checked in the running game.

@@ -1,5 +1,5 @@
 //! Moves in play: when each phase and each key pose of one comes
-//! (docs/spec/combat.md#moves).
+//! (docs/spec/combat.md#moves), and what a strike hits (docs/spec/combat.md#hits).
 
 mod sweep;
 #[cfg(test)]
@@ -7,9 +7,11 @@ mod tests;
 pub use self::sweep::*;
 
 use data::assets;
-use data::moves::{KeyPose, MoveRegistryData, MovesetRegistryData, Phase};
-use serde::Deserialize;
+use data::moves::{KeyPose, MoveKind, MoveRegistryData, MovesetRegistryData, Phase};
+use serde::{Deserialize, Serialize};
 
+use crate::creature::Creature;
+use crate::kinematics::BodyPart;
 use crate::player::Actions;
 
 /// The move a creature is in. It stays through the move's last tick, and goes as
@@ -19,6 +21,19 @@ pub struct CurrentMove {
     pub key: String,       //MoveRegistryData
     pub tick: u32,         // Counted from 1, the tick that got the press
     pub weight_index: f32, // Of the weapon it began with
+    /// Where a strike's weapon has been: at the end of `startup`, and at the end of
+    /// each active tick so far.
+    pub swept: Vec<EdgePlace>,
+    /// What a strike has hit so far, in the order of the ticks.
+    pub hits: Vec<Hit>,
+}
+
+/// One creature that a strike has hit.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Hit {
+    pub creature: usize, // Its place in `Instance::creatures`
+    pub part: BodyPart,
+    pub tick: u32, // Of the move
 }
 
 impl CurrentMove {
@@ -28,6 +43,8 @@ impl CurrentMove {
             key: key.to_string(),
             tick: 1,
             weight_index,
+            swept: Vec::new(),
+            hits: Vec::new(),
         }
     }
 
@@ -45,6 +62,65 @@ impl CurrentMove {
     pub fn is_over(&self) -> bool {
         self.tick >= self.schedule().end()
     }
+
+    /// What it sweeps in this tick, if it is a strike in its `active` phase.
+    pub(crate) fn strike(&self) -> Option<Strike> {
+        let damage = self.schedule().damage(self.tick)?;
+        let (to, before) = self.swept.split_last()?;
+        Some(Strike {
+            // With no `startup` there is no place before the first.
+            from: *before.last().unwrap_or(to),
+            to: *to,
+            damage,
+        })
+    }
+}
+
+/// What a strike does in one tick.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Strike {
+    pub from: EdgePlace,
+    pub to: EdgePlace,
+    pub damage: f32,
+}
+
+/// A hit that was found in this tick. The creatures are places in
+/// `Instance::creatures`.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Blow {
+    pub by: usize,
+    pub on: usize,
+    pub part: BodyPart,
+    pub damage: f32,
+}
+
+/// Every hit of a tick, with all creatures where they are after their own part of
+/// it. It changes nothing, so the order of the creatures doesn't matter. `strikes`
+/// are theirs, in the same order.
+pub(crate) fn find_blows(strikes: &[Option<Strike>], creatures: &[&Creature]) -> Vec<Blow> {
+    let mut blows = Vec::new();
+    for (by, (strike, attacker)) in strikes.iter().zip(creatures).enumerate() {
+        let Some(strike) = strike else {
+            continue;
+        };
+        let swing = attacker.current_move.as_ref();
+        let was_hit =
+            |on| swing.is_some_and(|swing| swing.hits.iter().any(|hit| hit.creature == on));
+        for (on, target) in creatures.iter().enumerate() {
+            if on == by || !attacker.shares_scene(target) || was_hit(on) {
+                continue;
+            }
+            if let Some(part) = first_part(&strike.from, &strike.to, target) {
+                blows.push(Blow {
+                    by,
+                    on,
+                    part,
+                    damage: strike.damage,
+                });
+            }
+        }
+    }
+    blows
 }
 
 /// When each part of a move comes, in ticks of play: those in its file, times the
@@ -90,6 +166,22 @@ impl<'a> Schedule<'a> {
             Phase::Active
         } else {
             Phase::Recovery
+        }
+    }
+
+    /// Whether the weapon's edge counts in this tick: in the active ones of a strike,
+    /// and in the one before them, where the first sweep starts.
+    pub(crate) fn sweeps(&self, tick: u32) -> bool {
+        self.damage(tick).is_some() || self.damage(tick + 1).is_some()
+    }
+
+    /// The `hp` that a hit in this tick takes. `None` if the move can't hit then.
+    pub(crate) fn damage(&self, tick: u32) -> Option<f32> {
+        match self.data.kind {
+            MoveKind::Strike { damage } if self.phase(tick) == Phase::Active => {
+                Some(damage * self.weight_index)
+            }
+            _ => None,
         }
     }
 
