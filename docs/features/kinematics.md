@@ -104,6 +104,7 @@ Where the parts are, in `game/crates/sim/src/kinematics/parts/tests.rs`. The pos
 - `lowered_hips_leave_the_feet_where_they_were`: in each tick of a change, and between two ticks.
 - `the_weapon_is_in_the_front_hand_and_under_that_arm`, `a_hand_with_a_weapon_turns_with_it`, `a_hand_turns_as_soon_as_it_takes_a_weapon`, `a_held_weapon_that_isnt_registered_panics`.
 - `other_limbs_hang_in_the_direction_of_the_body`, facing each way, `a_pose_places_only_the_first_pair_of_arms`, `a_body_with_no_legs_leans_about_the_bottom_of_its_torso`: with bodies changed by the test, since the player's has neither.
+- `every_part_has_its_own_name_whichever_way_the_body_faces`, with and without a weapon, and `a_named_hand_is_where_that_limbs_hand_is`.
 - `the_arm_in_front_is_drawn_last_and_the_legs_keep_their_order`, `the_front_limb_is_the_one_that_joins_furthest_forward`.
 - `a_torsos_offset_moves_it_up`: with torsos made in the test, offset up, down and not at all, since the player's has only a small offset up.
 
@@ -133,6 +134,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-25: each part that `Creature::parts` gives has a name, `Part::which`, so that a hit can say which one it met. Nothing is drawn differently.
 - 2026-12-25: a creature with an axe stands in its [stance](combat.md#changes), and `Creature::stand` puts it there at once. With an empty hand nothing is drawn differently.
 - 2026-12-25: a [move](combat.md#changes) takes the body through its key poses, by the new `PoseBlend::start`. Added the poses of the axe's swing. With no move nothing is drawn differently.
 - 2026-12-25: `Creature::hold` puts a weapon in the front hand, or empties it ([items](items.md#changes)).

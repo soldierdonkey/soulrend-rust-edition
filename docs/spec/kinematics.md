@@ -164,7 +164,7 @@ The duck is a pose while S is held (`Actions::vertical` at `Down`) on the ground
 
 ### Drawing
 
-`Creature::parts` works out where every part of a creature's body is, from back to front: its sprite, centre, size and angle, from the hitbox's top-left corner. The weapon is in the list too, with the place of its grip and its angle. The body is the one that its `kinematics_id` names. `draw_creature` draws that list in [the camera's view](rendering.md#the-camera). A sprite is stretched over the whole of its part.
+`Creature::parts` works out where every part of a creature's body is, from back to front: its name, sprite, centre, size and angle, from the hitbox's top-left corner. The weapon is in the list too, with the place of its grip and its angle. The body is the one that its `kinematics_id` names. A part's name, `Part::which`, is `Torso`, `Head`, or `Limb(3, Connection)`: the limb's place among the legs, each pair of arms and the other limbs, from 0, and `Upper`, `Lower`, `Bend` or `Connection`. It stays the same whichever way the creature faces and whatever it holds, which a place in the list doesn't. `draw_creature` draws that list in [the camera's view](rendering.md#the-camera). A sprite is stretched over the whole of its part.
 
 | Part | Where its centre is | Size | Turned by |
 | --- | --- | --- | --- |

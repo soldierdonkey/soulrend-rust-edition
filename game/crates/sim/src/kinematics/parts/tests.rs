@@ -170,6 +170,65 @@ fn lowered_hips_leave_the_feet_where_they_were() {
     }
 }
 
+/// A limb has one name both ways, though the arms change places in the order. The
+/// right arm and the left are `limbs` 3 and 2.
+#[test]
+fn every_part_has_its_own_name_whichever_way_the_body_faces() {
+    use LimbPart::{Bend, Connection, Lower, Upper};
+    let limb = |i| [Upper, Lower, Bend, Connection].map(|part| BodyPart::Limb(i, part));
+    let body = [BodyPart::Torso, BodyPart::Head];
+    for (facing, arms) in [(Facing::Right, [2, 3]), (Facing::Left, [3, 2])] {
+        let expected: Vec<BodyPart> = body
+            .into_iter()
+            .chain([0, 1, arms[0], arms[1], 4].into_iter().flat_map(limb))
+            .collect();
+        for weapon in [None, axe()] {
+            let mut creature = posed(&whole_pose(), facing);
+            creature.kinematics.arm_pairs[0].weapon = weapon;
+            creature.kinematics.other_limbs = vec![Limb::new("soulrend:test/arm_left")];
+            settle(&mut creature);
+            let parts = boxes(&creature);
+            let names: Vec<BodyPart> = parts.iter().map(|part| part.which).collect();
+            assert_eq!(names, expected, "{facing:?}");
+
+            // The name says which of `limbs` it is.
+            for (i, limb) in creature.kinematics.limbs().enumerate() {
+                let named = |part| {
+                    let which = BodyPart::Limb(i, part);
+                    parts.iter().find(|part| part.which == which).unwrap()
+                };
+                assert_eq!(named(Upper).angle, limb.upper.angle, "{i}");
+                assert_eq!(named(Lower).angle, limb.lower.angle, "{i}");
+                let sprite = &limb.connection.blueprint().sprite;
+                assert_eq!(named(Connection).sprite, sprite, "{i}");
+            }
+        }
+    }
+}
+
+/// The front hand facing right, and the back one facing left.
+#[test]
+fn a_named_hand_is_where_that_limbs_hand_is() {
+    for (facing, hand) in [
+        (Facing::Right, vec2(0.4, -0.5)),
+        (Facing::Left, vec2(-0.2, 0.3)),
+    ] {
+        let creature = posed(&whole_pose(), facing);
+        let named = |which| {
+            let parts = boxes(&creature);
+            *parts.iter().find(|part| part.which == which).unwrap()
+        };
+        let right = named(BodyPart::Limb(3, LimbPart::Connection));
+        let lean = Vec2::from_angle(0.3 * facing.sign());
+        let shoulder = lean.rotate(vec2(0.922, 0.532) - vec2(0.5, 1.2)) + vec2(0.5, 1.35);
+        let expected = shoulder + hand;
+        assert!(
+            right.centre.abs_diff_eq(expected, 1e-4),
+            "{facing:?}: {right:?}, not {expected}"
+        );
+    }
+}
+
 /// Hips are the ends of the thighs that don't move.
 #[test]
 fn the_lean_turns_the_head_and_shoulders_about_the_hips() {
