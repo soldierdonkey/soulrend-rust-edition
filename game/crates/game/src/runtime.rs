@@ -154,6 +154,11 @@ pub struct Inputs {
     /// The left button was let go since the last frame, and this is where that
     /// press began. It can be down again by now, somewhere else.
     pub mouse_released: Option<Vec2>,
+    /// The left button went down since the last frame. It can be up again by now,
+    /// and then `mouse_down` says nothing of it.
+    pub mouse_pressed: bool,
+    /// The same for the right button.
+    pub right_pressed: bool,
     pub keys_down: HashSet<Key>,
     /// Went down since the last frame. Holding a key doesn't repeat it.
     pub keys_pressed: HashSet<Key>,

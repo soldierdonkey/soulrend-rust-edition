@@ -41,6 +41,8 @@ pub fn update_controls(actions: &mut Actions, inputs: &Inputs) {
     }
     actions.jump |= inputs.is_pressed(Key::W);
     actions.dash |= inputs.is_pressed(Key::R);
+    actions.strike |= inputs.mouse_pressed;
+    actions.parry |= inputs.right_pressed;
     // Of two in one frame, the lower number: which came last isn't known.
     let picked = PICKS.iter().position(|&key| inputs.is_pressed(key));
     actions.pick = picked.or(actions.pick);

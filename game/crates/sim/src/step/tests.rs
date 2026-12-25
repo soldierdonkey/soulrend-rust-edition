@@ -27,6 +27,8 @@ fn after_600_ticks() -> Instance {
             vertical,
             jump: false,
             dash,
+            strike: false,
+            parry: false,
             pick: None,
         };
         for _ in 0..ticks {

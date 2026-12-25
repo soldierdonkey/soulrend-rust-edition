@@ -21,6 +21,12 @@ pub struct Actions {
     pub jump: bool,
     #[serde(skip_serializing_if = "Not::not")]
     pub dash: bool,
+    /// Asks for the first strike of the weapon in hand, and `parry` for its first
+    /// parry (docs/spec/combat.md#moves).
+    #[serde(skip_serializing_if = "Not::not")]
+    pub strike: bool,
+    #[serde(skip_serializing_if = "Not::not")]
+    pub parry: bool,
     /// The hotbar slot to pick, which only the player has, counted from 0 as `SlotBinding::Hotbar` is.
     #[serde(skip_serializing_if = "Option::is_none")]
     pub pick: Option<usize>,
@@ -36,6 +42,8 @@ impl Actions {
     pub fn clear_presses(&mut self) {
         self.jump = false;
         self.dash = false;
+        self.strike = false;
+        self.parry = false;
         self.pick = None;
     }
 }

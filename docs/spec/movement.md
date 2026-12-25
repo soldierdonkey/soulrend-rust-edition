@@ -12,7 +12,7 @@ Movement turns a creature's actions into velocity and position each step, and st
 ## Model
 
 - **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `kinematics_id`.
-- **`Actions`** (`sim`): what a creature is asked for in one [tick](main-loop.md#the-tick): `direction` and `vertical` (`Up` jumps, `Down` [ducks](kinematics.md#the-duck)), which are held, and `jump`, `dash` and `pick`, which are presses and count for one tick. `pick` is a hotbar slot, counted from 0, and does something only for the player ([items](items.md#the-weapon-in-hand)). A [replay](debug-tools.md#replays) stores them by these names.
+- **`Actions`** (`sim`): what a creature is asked for in one [tick](main-loop.md#the-tick): `direction` and `vertical` (`Up` jumps, `Down` [ducks](kinematics.md#the-duck)), which are held, and `jump`, `dash`, `strike`, `parry` and `pick`, which are presses and count for one tick. `strike` and `parry` ask for a [move](combat.md#moves), and nothing starts one yet. `pick` is a hotbar slot, counted from 0, and does something only for the player ([items](items.md#the-weapon-in-hand)). A [replay](debug-tools.md#replays) stores them by these names.
 - **`Creature`** (`sim`): what every creature has: its `name`, the `actions` it is asked for this tick, `hp` and `max_hp`, a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), and which `world` and `scene` it is in. **`Player`** holds one, with what only the player has: `Inventory`, `Attributes` and `Stats`.
 - **`Rect`** (`sim`): an axis-aligned box. Touching edges count as overlapping. A point on the left or top edge is inside; one on the right or bottom edge isn't.
 

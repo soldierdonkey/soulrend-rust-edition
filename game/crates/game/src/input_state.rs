@@ -48,9 +48,15 @@ impl InputState {
     pub fn mouse_button(&mut self, down: bool) {
         if down {
             self.pressed = Some(self.cursor);
+            self.inputs.mouse_pressed = true;
         } else if let Some(began) = self.pressed.take() {
             self.released = Some(began);
         }
+    }
+
+    /// The right button went down. Nothing asks whether it is held.
+    pub fn right_button_pressed(&mut self) {
+        self.inputs.right_pressed = true;
     }
 
     /// The window lost focus, and won't hear of keys let go from now on. It
@@ -72,6 +78,8 @@ impl InputState {
         }
         let inputs = self.inputs.clone();
         self.inputs.mouse_released = None;
+        self.inputs.mouse_pressed = false;
+        self.inputs.right_pressed = false;
         self.inputs.keys_pressed.clear();
         inputs
     }

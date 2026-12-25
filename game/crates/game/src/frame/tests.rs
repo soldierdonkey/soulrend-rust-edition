@@ -16,7 +16,7 @@ use render::scene::draw_scene;
 use sim::dummy::{Dummy, DummyStart};
 use sim::instance::Instance;
 use sim::kinematics::Facing;
-use sim::player::Inventory;
+use sim::player::{Actions, Inventory};
 use sim::scene::{Scene, SceneMap};
 use sim::test_scenes;
 use sim::tile::Tile;
@@ -301,7 +301,7 @@ fn the_instance_screens_buttons_do_what_their_keys_do() {
     }
 }
 
-/// A tap on W belongs to the state whose frame it is in.
+/// A tap on W, or a click, belongs to the state whose frame it is in.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn a_press_in_a_menu_doesnt_reach_a_new_instance() {
@@ -311,6 +311,8 @@ fn a_press_in_a_menu_doesnt_reach_a_new_instance() {
     };
     let mut inputs = pressing(Key::Space);
     inputs.keys_pressed.insert(Key::W);
+    inputs.mouse_pressed = true;
+    inputs.right_pressed = true;
     frame(&mut game, &inputs);
     // The first tick puts the player on the ground, and the rest could jump.
     for _ in 0..5 {
@@ -318,7 +320,7 @@ fn a_press_in_a_menu_doesnt_reach_a_new_instance() {
         let GameState::InGame(state) = &game.current_state else {
             panic!("play hasn't started");
         };
-        assert!(!state.instance.player.creature.actions.jump);
+        assert_eq!(state.instance.player.creature.actions, Actions::new());
         assert!(state.instance.player.creature.movement.velocity.y >= 0.0);
     }
 }
@@ -813,6 +815,37 @@ fn a_click_on_close_closes_the_inventory_and_play_goes_on() {
     assert!(picture(&mut game, &click(CLOSE_BUTTON)) == play);
     frame(&mut game, &Inputs::default());
     assert_eq!(state(&game).1, tick + 1);
+}
+
+/// Pressed in one frame and let go in the next, or both in one.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn a_click_on_close_is_never_a_strike() {
+    let press = Inputs {
+        mouse_position: CLOSE_BUTTON,
+        mouse_down: Some(CLOSE_BUTTON),
+        mouse_pressed: true,
+        ..Default::default()
+    };
+    let quick = Inputs {
+        mouse_pressed: true,
+        ..click(CLOSE_BUTTON)
+    };
+    for frames in [&[press, click(CLOSE_BUTTON)][..], &[quick]] {
+        let mut game = playing();
+        open_inventory(&mut game);
+        for inputs in frames {
+            assert!(open_screen(&game).is_some());
+            frame(&mut game, inputs);
+        }
+        assert_eq!(open_screen(&game), None);
+        frame(&mut game, &Inputs::default());
+        let GameState::InGame(state) = &game.current_state else {
+            panic!("play ended");
+        };
+        assert_eq!(state.instance.tick, frames.len() as u64 + 1);
+        assert_eq!(state.instance.player.creature.actions, Actions::new());
+    }
 }
 
 /// For the frame log. How long they take depends on the machine, so only what has

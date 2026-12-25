@@ -25,6 +25,7 @@ impl InGameState {
     /// is dropped. A script takes the place of the keys for the player, and of no
     /// others.
     pub fn read_inputs(&mut self, inputs: &Inputs) {
+        let had_screen = !self.open_screens.is_empty();
         // First, so that the ticks of this frame go by what it leaves open.
         if inputs.is_pressed(Key::E) {
             let closed = self.open_screens.pop();
@@ -39,6 +40,11 @@ impl InGameState {
             self.actions = Actions::new();
         } else {
             update_controls(&mut self.actions, inputs);
+            // What was clicked is the last picture, which had the screen in it.
+            if had_screen {
+                self.actions.strike = false;
+                self.actions.parry = false;
+            }
         }
     }
 

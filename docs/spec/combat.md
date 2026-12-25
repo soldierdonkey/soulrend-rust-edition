@@ -95,7 +95,7 @@ The weapon turns the short way round from one key pose to the next, so two in a 
 
 **(planned)** ([todo](../todo/general-first-fight.md), step 5). How a move goes:
 
-- **The buttons.** The left mouse button strikes and the right one parries. Each is a press in `Actions`.
+- **The buttons.** The left mouse button asks for a strike and the right one for a parry. Each is a press in `Actions` ([keys](main-loop.md#the-tick)).
 - **Ticks** count from 1, the tick that got the press. A move with a `startup` of 10 and an `active` of 4 is active in ticks 11 to 14. Key poses and a parry's ticks count the same way.
 - **The weapon's `weight_index`** multiplies every tick number of the move, and its `damage`, `push` and `own_push`. So a heavier weapon is slower and hits harder, and damage times speed stays the same ([items](items.md#model)). At 1 the move is as written.
 - **Rounding.** What is scaled and rounded is the last tick of each phase, not the phase's length, so a key pose on that tick stays on it. A phase that isn't 0 lasts at least one tick.
@@ -254,7 +254,8 @@ All but a move's fields are **(planned)**. A value is chosen when the part that 
 - **The file that names the get-up pose** is unspecified.
 - **A limb that crosses the place the edge has just left,** in the tick it moves, could be missed. A walk alone is too slow for that: it moves the player 0.12 blocks in a tick, and the player's thinnest part is 0.19 blocks thick. With a push on top, or a limb that swings, it can happen.
 - **A fallen body past the map's end** falls for ever, as a standing one does.
-- **A click on a screen open over play** is the screen's and never a strike, even if it closes the screen.
+- **A click on a screen open over play** is the screen's and never a strike, even if it closes the screen. So is one in the frame in which E closes the screen.
+- **A mouse button pressed in play and let go on a screen** that was opened meanwhile is both a strike and a click there.
 - **The digest leaves out the tick,** so two instances with a swinging dummy can have the same digest and swing at different times.
 
 ## Deferred

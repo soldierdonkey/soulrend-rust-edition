@@ -45,6 +45,36 @@ fn a_tap_between_two_frames_counts_once() {
 }
 
 #[test]
+fn each_mouse_button_is_pressed_for_one_frame() {
+    let presses = |inputs: &Inputs| (inputs.mouse_pressed, inputs.right_pressed);
+    let mut state = InputState::default();
+    // Held through two frames, and let go.
+    state.mouse_button(true);
+    assert_eq!(presses(&state.frame(WINDOW)), (true, false));
+    assert_eq!(presses(&state.frame(WINDOW)), (false, false));
+    state.mouse_button(false);
+    assert_eq!(presses(&state.frame(WINDOW)), (false, false));
+    // Down and up again within one frame.
+    state.mouse_button(true);
+    state.mouse_button(false);
+    assert_eq!(presses(&state.frame(WINDOW)), (true, false));
+
+    state.right_button_pressed();
+    let inputs = state.frame(WINDOW);
+    assert_eq!(presses(&inputs), (false, true));
+    // It isn't a click on a screen.
+    assert!(inputs.mouse_down.is_none() && inputs.mouse_released.is_none());
+    assert_eq!(presses(&state.frame(WINDOW)), (false, false));
+
+    // Pressed before the window lost focus, as a key is.
+    state.mouse_button(true);
+    state.right_button_pressed();
+    state.let_go();
+    assert_eq!(presses(&state.frame(WINDOW)), (true, true));
+    assert_eq!(presses(&state.frame(WINDOW)), (false, false));
+}
+
+#[test]
 fn losing_focus_lets_go_of_everything_and_is_not_a_click() {
     let mut state = InputState::default();
     state.key(KeyCode::KeyA, true, false);

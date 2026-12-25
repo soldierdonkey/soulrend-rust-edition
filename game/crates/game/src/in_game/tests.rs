@@ -400,6 +400,60 @@ fn a_press_that_no_tick_has_had_is_dropped_when_a_screen_opens() {
     }
 }
 
+/// In the frame in which the mouse button goes down.
+fn clicking(right: bool) -> Inputs {
+    Inputs {
+        mouse_pressed: !right,
+        right_pressed: right,
+        ..Default::default()
+    }
+}
+
+#[test]
+fn a_mouse_button_between_two_ticks_counts_once() {
+    const HALF: f32 = 1.0 / 120.0;
+    for right in [false, true] {
+        let mut state = standing();
+        frame(&mut state, &clicking(right), HALF);
+        assert_eq!(state.instance.tick, 1);
+        frame(&mut state, &Inputs::default(), HALF);
+        assert_eq!(state.instance.tick, 2);
+        let asked = Actions {
+            strike: !right,
+            parry: right,
+            ..Actions::new()
+        };
+        assert_eq!(state.instance.player.creature.actions, asked);
+        frame(&mut state, &Inputs::default(), 1.0 / 60.0);
+        assert_eq!(state.instance.player.creature.actions, Actions::new());
+    }
+}
+
+/// Not even in the frame in which E opens or closes it: the click is on the last
+/// picture, or under the next.
+#[test]
+fn a_mouse_button_under_a_screen_is_the_screens() {
+    for right in [false, true] {
+        let click = clicking(right);
+        let with_e = Inputs {
+            keys_pressed: [Key::E].into(),
+            ..click.clone()
+        };
+        let mut state = standing();
+        for (inputs, open) in [(&with_e, true), (&click, true), (&with_e, false)] {
+            frame(&mut state, inputs, 1.0 / 60.0);
+            assert_eq!(!state.open_screens.is_empty(), open);
+            assert_eq!(state.instance.player.creature.actions, Actions::new());
+        }
+        assert_eq!(state.instance.tick, 4);
+        // It isn't kept either, and the next one counts.
+        frame(&mut state, &Inputs::default(), 1.0 / 60.0);
+        assert_eq!(state.instance.player.creature.actions, Actions::new());
+        frame(&mut state, &click, 1.0 / 60.0);
+        assert_ne!(state.instance.player.creature.actions, Actions::new());
+    }
+}
+
 /// From the first tick of the frame that closes it.
 #[test]
 fn a_held_key_counts_again_when_the_screen_closes() {
@@ -522,6 +576,13 @@ fn play_by_hand(runtime: &mut Runtime) -> String {
         if number == 50 {
             inputs.keys_pressed.insert(Key::Digit4);
         }
+        // Each in a frame with no tick.
+        if number == 80 {
+            inputs.mouse_pressed = true;
+        }
+        if number == 86 {
+            inputs.right_pressed = true;
+        }
         if number == 121 {
             inputs.keys_pressed.insert(Key::W);
         }
@@ -563,6 +624,8 @@ fn a_recording_plays_back_to_the_same_state() {
         assert_eq!(text.matches("dash: true").count(), 3, "{text}");
         assert!(text.matches("jump: true").count() >= 2, "{text}");
         assert_eq!(text.matches("pick: 3").count(), 1, "{text}");
+        assert_eq!(text.matches("strike: true").count(), 1, "{text}");
+        assert_eq!(text.matches("parry: true").count(), 1, "{text}");
         assert_eq!(text.matches("after: ").count(), 3, "{text}");
         assert!(text.contains(&end));
 

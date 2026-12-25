@@ -47,6 +47,46 @@ fn r_dashes_once_for_each_press() {
 }
 
 #[test]
+fn each_mouse_button_asks_for_its_move_once_for_each_press() {
+    let left = Inputs {
+        mouse_pressed: true,
+        mouse_down: Some(glam::Vec2::ZERO),
+        ..Default::default()
+    };
+    let right = Inputs {
+        right_pressed: true,
+        ..Default::default()
+    };
+    let asked = |strike, parry| Actions {
+        strike,
+        parry,
+        ..Actions::new()
+    };
+    for (press, expected) in [(&left, asked(true, false)), (&right, asked(false, true))] {
+        let mut actions = Actions::new();
+        update_controls(&mut actions, press);
+        // Another frame before the tick, with the button let go.
+        update_controls(&mut actions, &inputs(&[], &[]));
+        assert_eq!(actions, expected);
+        actions.clear_presses();
+        assert_eq!(actions, Actions::new());
+    }
+    // Holding it isn't another press, and neither is letting go.
+    let mut actions = Actions::new();
+    let held = Inputs {
+        mouse_pressed: false,
+        ..left
+    };
+    update_controls(&mut actions, &held);
+    let let_go = Inputs {
+        mouse_released: Some(glam::Vec2::ZERO),
+        ..Default::default()
+    };
+    update_controls(&mut actions, &let_go);
+    assert_eq!(actions, Actions::new());
+}
+
+#[test]
 fn a_tap_on_w_jumps_once_and_isnt_held() {
     let mut actions = Actions::new();
     // Down and up again between two frames.

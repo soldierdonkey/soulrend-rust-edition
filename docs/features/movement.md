@@ -68,6 +68,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-25: added `Actions::strike` and `Actions::parry`, the presses of the mouse buttons ([main-loop](main-loop.md#changes)). Movement is unchanged.
 - 2026-12-25: `name`, `actions`, `hp` and `max_hp` moved from `Player`, `Stats` and `Attributes` to `Creature`, for creatures that aren't the player ([combat](combat.md)). `Creature::update` reads its own `actions`, and `Player::move_player` is gone. Nothing moves differently: 24 headless runs differ only in their digests, which a new field always changes.
 - 2026-12-25: added `Actions::pick`, the press of a number key ([items](items.md#changes)). Movement is unchanged.
 - 2026-12-25: S on the ground slows the walk to `movement.duck_walk`, for [the duck](kinematics.md#changes). `Movement::update` takes how much of the walk is left. Without S nothing moves differently: 17 headless runs with a line for each tick were the same before and after. Not checked in the running game.
