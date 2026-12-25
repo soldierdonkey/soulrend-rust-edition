@@ -4,7 +4,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 - **Feature:** `general` (movement, kinematics, items, debug-tools, and a new feature, `combat`)
 - **Added:** 2026-12-25
-- **Progress:** 8/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 9/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, steps or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
 
 ## Decisions
@@ -46,7 +46,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 - [x] 6. Hits: the sweep, one hit per swing, and `hp`. The overlay draws the swept area and the part that was hit. Tests: a fast swing can't skip a thin part, a high thrust, made in the test, misses a duck, two swings in one tick both land, and the creatures' order doesn't matter.
 - [x] 7. Balance: `push`, moving the hitbox by it, the states, the flinch, the catching step and the stumble. Tests for each state, that a push carries a creature off a ledge, that a wall stops a slow one and a fast one makes a fall, and that walking, turning, jumping and landing never leave `Steady`.
 - [x] 8. Missed swings cost balance, by `own_push`. A test that the axe's miss recovers, and that a hit during a stumble makes a fall.
-- [ ] 9. **The owner's check: does hitting the dummy feel right?** Tune the numbers with `--data` and the move's file. If it doesn't feel right, stop here and change the plan before building more.
+- [x] 9. **The owner's check: does hitting the dummy feel right?** Tune the numbers with `--data` and the move's file. If it doesn't feel right, stop here and change the plan before building more.
 - [ ] 10. The dummy that swings, and being hit by it.
 - [ ] 11. Parries, by [the rules](../spec/combat.md#parries), with a parry for the axe. Tests: the same parry makes a light attacker stumble and a heavy one only step, each rule failing alone, and the first and last working ticks and the ones just outside them.
 - [ ] 12. Falls and get-ups. Tests: a body comes to rest on flat ground, on a step and after a ledge, never ends inside a tile, and gets up, after a crawl if it lies in a gap one block high. A hit on a fallen body delays its getting up. The same run twice gives the same digest.
