@@ -67,6 +67,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-24: the snap to a tile's far side (`movement-snap-to-far-side`) is closed. The owner checked ledges and low roofs in the running game with the fix for up and down. The sideways fix came after, and was checked by the comparison below only.
 - 2026-12-24: a body drifting sideways off a tile no longer snaps to the tile's far side. The x pass of `SceneMap::handle_collisions` uses `before` as the y pass does. Play didn't reach the fault with the game's values: 74 headless runs with a line for each tick, 2 scripts and 11 pictures were the same before and after. No movement value changed.
 - 2026-12-24: the movement values, and a new player's `Attributes` and `Stats`, are in [the params file](../spec/data.md#the-params-file), and are handed down as `Params`. `jump_force` is `movement.jump_speed` there. No value changed: 74 headless runs with a line for each tick had the same digests before and after.
 - 2026-12-24: removed `Movement::acceleration`, which nothing read. The digests of a run are other numbers for that alone: in 74 headless runs with a line for each tick, everything but the digest was the same before and after.
