@@ -640,18 +640,25 @@ fn a_script_picks_a_slot_and_the_picture_shows_it() {
     };
     let (first, second) = (run(0), run(1));
     let changed = |columns, rows| differences(&first, &second, columns, rows);
-    // The player's hitbox is from 512,568 to 640,824, and the axe is in front.
-    let (axe, slots) = (changed(600..760, 700..824), changed(480..684, 972..1068));
+    // The player's hitbox is from 512,568 to 640,824. The axe is in front of it, and
+    // with an empty hand the body leaves its stance.
+    let axe = changed(660..760, 640..760);
+    let (player, slots) = (changed(440..760, 560..824), changed(480..684, 972..1068));
     assert!(axe > 0 && slots > 0, "{axe}, {slots}");
-    assert_eq!(changed(0..1920, 0..1080), axe + slots);
+    assert_eq!(changed(0..1920, 0..1080), player + slots);
 }
 
 /// Not between the last two, as in the window. A tick of walking is 15 pixels.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_picture_is_of_the_last_tick_itself() {
-    let path = folder("last_tick").join("walk.png");
-    let (state, picture) = picture(&["--ticks", "20", "--hold", "right"], &path);
+    let folder = folder("last_tick");
+    let script = folder.join("walk.ron");
+    // With an empty hand it is upright by then.
+    let text = "(version: 1, ticks: 20, inputs: [(tick: 1, actions: (direction: Right, pick: 1))])";
+    fs::write(&script, text).unwrap();
+    let args = ["--script", script.to_str().unwrap()];
+    let (state, picture) = picture(&args, &folder.join("walk.png"));
     // The view is still at the map's left edge. The head's sprite is 32 pixels
     // into the hitbox, and nothing else near it is on this row.
     let hitbox = (state.creatures[0].position.x * 128.0).round() as u32;

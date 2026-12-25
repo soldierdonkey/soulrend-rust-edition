@@ -57,7 +57,7 @@ The angle of a segment or joint is in radians, clockwise on screen, and measured
 
 A segment of length `l` that starts at `p` ends at `p + l * (-sin(angle), cos(angle))`, since y grows downward.
 
-A new creature hangs straight down until its first update, or until `Creature::stand` poses it standing, as it does for a new instance's player: every angle is 0, `current_leg` is 0, `time_until_next_leg` is the leg set's `walk_speed`, `pace` is 0, it is in no pose, and its arms hold no weapon.
+A new creature hangs straight down until its first update, or until `Creature::stand` poses it standing, in the [stance](#poses) of its weapon if that has one, as it does for a new instance's player. Until then every angle is 0, `current_leg` is 0, `time_until_next_leg` is the leg set's `walk_speed`, `pace` is 0, it is in no pose, and its arms hold no weapon.
 
 When a limb is posed, each joint's angle follows its `JointBalance`: `Flat` is 0, `Midpoint` is the mean of the angles of the limb's two segments, and `Controlled` is the angle of the weapon that the hand holds, or 0 if it holds none. Only a hand of an arm pair can hold one: any other `Controlled` joint is left as it was.
 
@@ -147,12 +147,13 @@ A part that a pose leaves out does what it does without one, so the legs go on [
 - **Turning.** A creature stores its lean and its weapon's angle as if it faced right, and they are mirrored when they are used. So a turn mirrors a blend that is under way.
 - **Blending.** A pose is blended from the last one by the ends of the limbs, never by their angles, as [between two ticks](#between-two-ticks). The lean and the weapon's angle go the short way round, and clockwise at exactly half a turn. A foot that goes from its walk to a place is part of the way between the two in every tick. A change that is cut short by another goes on from where the body is.
 - **How long a blend takes.** A pose has no time of its own. A [move](combat.md#moves) puts each of its key poses at a tick. Any other change, such as [a duck](#the-duck) or the end of a move, takes `poses.blend` ticks.
-- **The weapon** is `ArmPair::weapon`, and is [drawn](items.md#a-weapons-sprite) in the front hand. The player's is what is in [the picked hotbar slot](items.md#the-weapon-in-hand). A hand that holds one turns with it, if its joint is `Controlled`. With no pose for the hands, the arms hang and the weapon points straight ahead. **(planned)** ([todo](../todo/general-first-fight.md), step 5): a moveset can name a `stance` for that instead, a pose for standing with the weapon.
+- **The weapon** is `ArmPair::weapon`, and is [drawn](items.md#a-weapons-sprite) in the front hand. The player's is what is in [the picked hotbar slot](items.md#the-weapon-in-hand). A hand that holds one turns with it, if its joint is `Controlled`. With no pose for the hands, the arms hang and the weapon points straight ahead.
+- **The stance.** A weapon's [moveset](combat.md#model) can name a `stance`, a pose for holding it ready. A creature with that weapon is in it whenever it is in no move and no duck: standing, walking and in the air. Taking the weapon or putting it down changes the pose in `poses.blend` ticks, but a new instance's player and a new dummy are in it from the start. The axe has one, `soulrend:axe/ready`.
 - **Where the parts are** is worked out in `sim`, by `Creature::parts`, since [hits](combat.md#hits) need it, and [drawing](#drawing) reads it from there.
 
 ### The duck
 
-The duck is a pose while S is held (`Actions::vertical` at `Down`) on the ground. The body goes down into it in `poses.blend` ticks, and comes up again in as many. The body's file names the pose, in `duck`. A body that leaves it out can't duck.
+The duck is a pose while S is held (`Actions::vertical` at `Down`) on the ground. The body goes down into it in `poses.blend` ticks, and comes up again in as many, to the [stance](#poses) of its weapon if that has one. The body's file names the pose, in `duck`. A body that leaves it out can't duck.
 
 - **What it does.** It lowers the hips, so a high swing passes over the body. No part of the player's duck is as high as the middle of its standing head.
 - **The hitbox** stays as it is, so a creature that ducks doesn't fit under a lower roof, and it collides as without the duck.
@@ -203,7 +204,7 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 
 - **To change the pose:** `PoseBlend::aim`, with the pose's key and how many ticks the change takes. It does nothing if the body already goes there, so it can be asked for in every tick. `PoseBlend::start` always begins a change from where the body is, as a move's key pose does. Then comes `PoseBlend::step` once a tick, before `KinematicsData::update`. What needs the lean or the hips reads them from `KinematicsData::held`.
 - **Reads:** the registries ([data](data.md)), in `KinematicsData::new`, which `Creature::new` calls, in `KinematicsData::update`, and in `PoseBlend::aim`, `PoseBlend::start` and `PoseBlend::step`.
-- **Each update:** `Creature::update` moves the creature, sets `facing`, moves the pose on towards a move's next key pose, the duck or neither, then calls `KinematicsData::update` with the horizontal velocity (0 in the air), the hitbox's height, `facing` and the time step. The duck and a move slow the walk, and nothing else here changes [movement](movement.md).
+- **Each update:** `Creature::update` moves the creature, sets `facing`, moves the pose on towards a move's next key pose, the duck, the weapon's stance or no pose, then calls `KinematicsData::update` with the horizontal velocity (0 in the air), the hitbox's height, `facing` and the time step. The duck and a move slow the walk, and nothing else here changes [movement](movement.md).
 - **Read by:** [movement](movement.md) for the size. `render::creature::draw_creature`, which [draws](#drawing) what `Creature::parts` gives and changes nothing.
 
 ## Tunables

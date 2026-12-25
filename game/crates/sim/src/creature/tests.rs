@@ -831,3 +831,64 @@ fn the_axe_swings_forward_and_stays_out_of_the_ground() {
         }
     }
 }
+
+/// The pose that the axe's moveset names for standing with it.
+fn stance() -> (&'static str, Pose) {
+    assets::init();
+    let moveset = assets::movesets::get("soulrend:axe").unwrap();
+    let key = moveset.stance.as_deref().expect("a stance");
+    (key, Pose::of(assets::pose::get(key).unwrap()))
+}
+
+/// Outside a duck, on the ground and in the air.
+#[test]
+fn a_creature_with_an_axe_stands_in_its_stance() {
+    let (key, stance) = stance();
+    let blend = Params::for_tests().poses.blend as usize;
+    let (mut creature, map) = standing_creature();
+    let empty = creature.clone();
+    let axe = Some(HeldWeapon::OneHand("test:iron_axe".to_string()));
+
+    // Taken in play, it goes there as to any pose, and back when it is put down.
+    creature.hold(axe);
+    run(&mut creature, &map, &Actions::new(), blend - 1);
+    assert_eq!(creature.kinematics.pose.to.as_deref(), Some(key));
+    assert_ne!(creature.kinematics.pose.now, stance);
+    run(&mut creature, &map, &Actions::new(), 1);
+    assert_eq!(creature.kinematics.pose.now, stance);
+    let armed = creature.clone();
+    creature.hold(None);
+    run(&mut creature, &map, &Actions::new(), blend);
+    assert!(creature == empty);
+
+    // The duck goes before it, and it comes back after.
+    let mut creature = armed.clone();
+    let down = actions(Direction::None, Direction::Down);
+    run(&mut creature, &map, &down, blend);
+    let duck = Pose::of(assets::pose::get("soulrend:duck").unwrap());
+    assert_eq!(creature.kinematics.pose.now, duck);
+    run(&mut creature, &map, &Actions::new(), blend);
+    assert!(creature == armed);
+
+    // A walk and a jump leave it as it is.
+    for held in [
+        walk(Direction::Right),
+        actions(Direction::None, Direction::Up),
+    ] {
+        run(&mut creature, &map, &held, 10);
+        assert_eq!(creature.kinematics.pose.now, stance);
+    }
+    assert!(!creature.movement.is_grounded);
+}
+
+/// So that a new creature is drawn in it before its first tick.
+#[test]
+fn standing_with_an_axe_is_in_its_stance_at_once() {
+    let (_, stance) = stance();
+    let (mut creature, _) = standing_creature();
+    creature.stand();
+    assert_eq!(creature.kinematics.pose.now, Pose::NONE);
+    creature.hold(Some(HeldWeapon::OneHand("test:iron_axe".to_string())));
+    creature.stand();
+    assert_eq!(creature.kinematics.pose.now, stance);
+}

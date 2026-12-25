@@ -16,6 +16,13 @@ fn standing() -> Creature {
     creature
 }
 
+/// Puts its limbs where `pose.now` has them, whatever it holds: `stand` would go to
+/// the stance of its weapon.
+fn settle(creature: &mut Creature) {
+    let (height, facing) = (creature.movement.size.y, creature.facing);
+    creature.kinematics.update(0.0, height, facing, 0.0);
+}
+
 /// Every part but the weapons.
 fn boxes(creature: &Creature) -> Vec<Part<'_>> {
     let body = |drawn| match drawn {
@@ -68,7 +75,7 @@ fn posed(pose: &PoseRegistryData, facing: Facing) -> Creature {
     let mut creature = standing();
     creature.facing = facing;
     creature.kinematics.pose.now = Pose::of(pose);
-    creature.stand();
+    settle(&mut creature);
     creature
 }
 
@@ -150,7 +157,7 @@ fn lowered_hips_leave_the_feet_where_they_were() {
     for tick in 1..=6 {
         let last = after.clone();
         after.kinematics.pose.step();
-        after.stand();
+        settle(&mut after);
         let between = Creature::between(&last, &after, 0.5);
         for (creature, what) in [(&after, "at"), (&between, "before")] {
             for (foot, rest) in feet(creature).into_iter().zip(feet(&before)) {
@@ -240,24 +247,24 @@ fn a_hand_with_a_weapon_turns_with_it() {
     };
     assert_eq!(hands(&creature), [0.0, 0.0]);
     creature.kinematics.arm_pairs[0].weapon = axe();
-    creature.stand();
+    settle(&mut creature);
     assert_eq!(hands(&creature), [0.0, -2.6]);
     // The other hand is the front one then.
     creature.facing = Facing::Left;
-    creature.stand();
+    settle(&mut creature);
     assert_eq!(hands(&creature), [2.6, 0.0]);
 
     // Between two ticks it is with the weapon too.
     let previous = creature.clone();
     creature.kinematics.pose.now.weapon = -2.0;
-    creature.stand();
+    settle(&mut creature);
     let between = Creature::between(&previous, &creature, 0.5);
     let angle = weapon(&between).1.angle;
     assert!((angle - 2.3).abs() < 1e-5, "{angle}");
     assert_eq!(hands(&between), [angle, 0.0]);
 
     creature.kinematics.arm_pairs[0].weapon = None;
-    creature.stand();
+    settle(&mut creature);
     assert_eq!(hands(&creature), [0.0, 0.0]);
 }
 
@@ -269,7 +276,7 @@ fn a_hand_turns_as_soon_as_it_takes_a_weapon() {
         let mut taken = empty.clone();
         taken.hold(axe());
         let mut stepped = taken.clone();
-        stepped.stand();
+        settle(&mut stepped);
         assert!(taken == stepped && taken != empty, "{facing:?}");
         taken.hold(None);
         assert!(taken == empty, "{facing:?}");
@@ -295,7 +302,7 @@ fn other_limbs_hang_in_the_direction_of_the_body() {
     creature.kinematics.pose.now = Pose::of(&whole_pose());
     for facing in [Facing::Right, Facing::Left] {
         creature.facing = facing;
-        creature.stand();
+        settle(&mut creature);
         let parts = boxes(&creature);
         let [.., upper, lower, _, _] = parts.as_slice() else {
             panic!("{parts:?}");
@@ -315,7 +322,7 @@ fn a_pose_places_only_the_first_pair_of_arms() {
         .arm_pairs
         .push(ArmPair::new("soulrend:test"));
     creature.kinematics.pose.now = Pose::of(&whole_pose());
-    creature.stand();
+    settle(&mut creature);
     let straight = |pair: usize| {
         let arms = &creature.kinematics.arm_pairs[pair].arms;
         [&arms.0, &arms.1].map(|arm| arm.upper.angle == 0.0 && arm.lower.angle == 0.0)
@@ -353,7 +360,7 @@ fn the_arm_in_front_is_drawn_last_and_the_legs_keep_their_order() {
     };
     near(joined_at(&creature), [0.256, 0.744, 0.078, 0.922]);
     creature.facing = Facing::Left;
-    creature.stand();
+    settle(&mut creature);
     near(joined_at(&creature), [0.256, 0.744, 0.922, 0.078]);
 }
 

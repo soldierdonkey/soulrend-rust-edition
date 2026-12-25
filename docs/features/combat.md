@@ -34,6 +34,8 @@ Code that is about every creature goes over `Instance::creatures`, and `sim::ste
 
 A creature's move is `Creature::current_move`. `Creature::update` starts with `next_move`, which counts its tick up, or drops one that is over and starts the one that the `Actions` ask for, from the moveset of the weapon in hand. Then the `Schedule` gives what the tick needs: `walk` for `Movement::update`, as a `Walk::InMove`, and `next_pose` for `PoseBlend::start`. A `Schedule` takes the move's data itself, so a test can give it a move that no file has. While the move has ticks left, `Player::take_in_hand` and `hold_picked` return at once, which keeps its weapon.
 
+Outside a move, `rest_pose` gives the duck or the `stance` of the moveset, which `PoseBlend::aim` is asked for in every tick, so a change of weapon changes the pose by itself. To see an axe without one, take the line out of `game/assets/soulrend/movesets/axe.ron`.
+
 To see the axe's swing, at its 32nd tick:
 
 ```
@@ -59,6 +61,7 @@ The values are in the files, and only there. The planned ones are in [the spec](
 | `startup`, `active`, `recovery` | a move's own file, such as `game/assets/soulrend/moves/axe/overhead.ron` | How long each phase is, in ticks |
 | `walk` | the same | How much of the walk speed is left in each phase |
 | `poses` | the same | Which pose the body is in at which tick |
+| `stance` | a moveset's own file, such as `game/assets/soulrend/movesets/axe.ron` | The pose for holding the weapon outside a move |
 
 ## Tests
 
@@ -79,6 +82,7 @@ The values are in the files, and only there. The planned ones are in [the spec](
 
 ## Changes
 
+- 2026-12-25: the axe has a stance: the player holds it up in front, standing, walking and in the air, and swings from there. Looked at in headless pictures facing each way. Nobody moves differently: headless runs differ only in their digests. Not checked in the running game.
 - 2026-12-25: a click swings the axe overhead, and the walk, the facing, jumps and the picked slot are held to the move until it ends. Looked at in headless pictures: the swing standing, out of a run, in the air and off a ledge, facing each way. The tip goes where the poses were planned to put it, and the blade leads and stays 0.17 blocks above the ground. The feet are free from the pose `sunk` on: planted there, both slid a quarter of a block with a key held. Not checked in the running game.
 - 2026-12-25: moves and movesets are data files, and the axe has one strike, an overhead swing. Nothing plays it yet, so nothing a player sees changed.
 - 2026-12-25: added the test scene `dummy`, where a dummy stands across from the player. Looked at in headless pictures: the player standing, ducking, jumping, walking through the dummy, where it is in front, and past it. Not checked in the running game.

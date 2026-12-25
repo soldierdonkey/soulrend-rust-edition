@@ -4,7 +4,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 - **Feature:** `general` (movement, kinematics, items, debug-tools, and a new feature, `combat`)
 - **Added:** 2026-12-25
-- **Progress:** 4/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 5/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, stumbles or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
 
 ## Decisions
@@ -42,7 +42,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 - [x] 2. Poses: the type, its registry, blending, mirroring, the lean, the lowered hips, the drawn weapon, and the duck. Look at pictures of one pose facing each way, and of a duck. With no pose set and nothing in hand, every picture is the same to the byte as before.
 - [x] 3. The weapon in hand: picking a hotbar slot with 1 to 9, the new player's axe in the first, and the hotbar in play. Look at a picture with each of two slots picked.
 - [x] 4. More than one creature in an `Instance`, covered by the digest, the state dump, drawing and the overlay. A test scene with a standing dummy.
-- [ ] 5. Moves: the file format, the phases, the locked facing, the slowed walk, the input, and the axe's overhead swing. `--check assets` finds a moveset, a move or a pose that doesn't exist, and phases or key poses that don't fit.
+- [x] 5. Moves: the file format, the phases, the locked facing, the slowed walk, the input, and the axe's overhead swing. `--check assets` finds a moveset, a move or a pose that doesn't exist, and phases or key poses that don't fit.
 - [ ] 6. Hits: the sweep, one hit per swing, and `hp`. The overlay draws the swept area and the part that was hit. Tests: a fast swing can't skip a thin part, a high thrust, made in the test, misses a duck, two swings in one tick both land, and the creatures' order doesn't matter.
 - [ ] 7. Balance: `push`, moving the hitbox by it, the states, the flinch, the catching step and the stumble. Tests for each state, that a push carries a creature off a ledge, that a wall stops a slow one and a fast one makes a fall, and that walking, turning, jumping and landing never leave `Steady`.
 - [ ] 8. Missed swings cost balance, by `own_push`. A test that the axe's miss recovers, and that a hit during a stumble makes a fall.
@@ -179,3 +179,24 @@ Changed:
   - Inferred: a dump lists every creature of the instance, the player first, and gets a new field in the step that first changes it (mirrors `docs/spec/headless-render.md`)
   - Inferred: the overlay's numbers are for every creature, on one panel (mirrors the dump)
   - Inferred: how many slots there are is in `game/crates/data/src/consts.rs` (mirrors `TILE_SIZE` there)
+- 2026-12-25: step 5 built moves and the axe's overhead swing. How later steps use it:
+  - A creature strikes in a tick if its `current_move` is there and the `phase` is `Active`. The move is still there in its last tick, after `Creature::update`, and goes at the start of the next. What a strike has hit, and where the edge was, are new fields of `CurrentMove`.
+  - Each step adds the fields of a move's file that it is the first to read. What only a strike or a parry has goes in its variant of `MoveKind`. With the first of those fields, put `#[serde(deny_unknown_fields)]` on the enum.
+  - The axe's `edge` should start near 0.3 of the way to the tip. From 0.6, a body less than 0.3 blocks away is missed, and creatures walk through each other, so they are often that close.
+  - A stumble ends a move by setting `current_move` to `None`. What was left of it is `schedule().end() - tick`. `reach` is read by phase, as `walk` is, and a stumble is one more `Walk`.
+  - The swinging dummy asks for a strike by its `actions`, and needs nothing else. `Player` clears nothing in them, so the rule has to take the press back in the next tick.
+  - A parry goes in `parries` in `game/assets/soulrend/movesets/axe.ron`. The first tick in which it works is `scaled(first - 1) + 1`: `scaled(first)` can be a tick after its phase's start.
+- 2026-12-25: what step 5 left to infer, to review:
+  - Inferred: what only a strike or a parry has is in `kind`, an enum (mirrors `ItemType` in `game/crates/data/src/items.rs`)
+  - Inferred: a weapon's `moveset` can be left out (mirrors `duck` in `game/crates/data/src/kinematics.rs`)
+  - Inferred: a key pose stays in its phase when a weapon's weight scales it (follows from "a key pose on that tick stays on it" in the spec)
+  - Inferred: a held A or D turns the creature in a move's first tick, and then the facing is locked (mirrors `Creature::update` in `game/crates/sim/src/creature.rs`, which turns in the tick of the key)
+  - Inferred: a parry press with no parry in the moveset does nothing, and a strike in the same tick then starts (follows from "nothing starts" in the spec)
+  - Inferred: a move begun on the ground keeps its speed if it leaves it, and one begun in the air slows from the tick after it lands (follows from Q2's answer, and mirrors the duck, which reads the ground at the start of a tick)
+  - Inferred: a move is kept until the tick after its last, so that the dump and the later parts of a tick see it (mirrors `Creature::actions`, which stay after the tick)
+  - Inferred: a click in the frame in which E closes a screen is the screen's (follows from "never a strike, even if it closes the screen" in the spec)
+  - Inferred: a replay's version stays 1, and `--hold` takes neither press (mirrors `Actions::pick`)
+  - Inferred: the axe has a stance (follows from `stance` in the spec: with none, the arms hang and it points straight ahead)
+  - Inferred: the dump has `facing`, `weapon` and `move`, and the overlay the phase and the tick (mirrors `CreatureDump` in `game/crates/game/src/headless.rs`)
+  - Inferred: the swing's numbers are first values, to tune at step 9 (mirrors `game/assets/soulrend/poses/duck.ron`)
+  - Inferred: the pose `sunk` leaves the feet free, where the plan planted them. In `recovery` the body moves on with a key held, and both feet slid a quarter of a block with it (follows from the walk, where a gripping foot never slides)

@@ -1,5 +1,6 @@
 use data::assets;
-use data::items::HeldWeapon;
+use data::items::{HeldWeapon, WeaponType};
+use data::moves::MovesetRegistryData;
 use data::params::Params;
 use glam::Vec2;
 use serde::Deserialize;
@@ -49,9 +50,11 @@ impl Creature {
         }
     }
 
-    /// Poses it standing. A new creature's limbs hang straight down until its
-    /// first step, and it can be drawn before that.
+    /// Poses it standing, with the weapon in its hand. A new creature's limbs hang
+    /// straight down until its first step, and it can be drawn before that.
     pub fn stand(&mut self) {
+        let pose = self.rest_pose();
+        self.kinematics.pose.aim(pose, 0);
         self.kinematics
             .update(0.0, self.movement.size.y, self.facing, 0.0);
     }
@@ -85,7 +88,7 @@ impl Creature {
             None => {
                 self.turn();
                 // Asked again, since the step can leave the ground or land.
-                let pose = duck_of(&self.movement, &self.actions);
+                let pose = self.rest_pose();
                 self.kinematics.pose.aim(pose, params.poses.blend);
             }
         }
@@ -125,12 +128,27 @@ impl Creature {
     /// The first tick of the move that its `actions` ask for, if the weapon in its
     /// hand has one.
     fn new_move(&self) -> Option<CurrentMove> {
+        let (weapon, moveset) = self.weapon_and_moveset()?;
+        let key = asked_for(moveset, &self.actions)?;
+        Some(CurrentMove::new(key, weapon.weight_index))
+    }
+
+    /// The weapon in its hand, if that has a moveset.
+    fn weapon_and_moveset(&self) -> Option<(&WeaponType, &'static MovesetRegistryData)> {
         let weapon = self.kinematics.arm_pairs.first()?.weapon_type()?;
         let key = weapon.moveset.as_ref()?;
         let moveset =
             assets::movesets::get(key).unwrap_or_else(|| data::global_panic!(data movesets key));
-        let key = asked_for(moveset, &self.actions)?;
-        Some(CurrentMove::new(key, weapon.weight_index))
+        Some((weapon, moveset))
+    }
+
+    /// The pose for when it is in no move: the duck, or the stance of the weapon in
+    /// its hand. `None` lets the arms hang.
+    fn rest_pose(&self) -> Option<&'static str> {
+        duck_of(&self.movement, &self.actions).or_else(|| {
+            let (_, moveset) = self.weapon_and_moveset()?;
+            moveset.stance.as_deref()
+        })
     }
 
     /// Faces the way it is asked to go.
@@ -174,7 +192,7 @@ impl Creature {
 /// The pose to duck in, if the creature is asked to duck and can: it is on the
 /// ground, and its body has one. The hitbox stays as it is
 /// (docs/spec/kinematics.md#the-duck).
-fn duck_of<'a>(movement: &'a Movement, actions: &Actions) -> Option<&'a str> {
+fn duck_of(movement: &Movement, actions: &Actions) -> Option<&'static str> {
     if !movement.is_grounded || actions.vertical != Direction::Down {
         return None;
     }

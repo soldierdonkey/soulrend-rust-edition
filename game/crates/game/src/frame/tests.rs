@@ -8,6 +8,7 @@ use crate::state::InGameState;
 use data::assets;
 use data::consts::TILE_SIZE;
 use data::params::Params;
+use data::ui::SlotBinding;
 use glam::{Vec2, vec2};
 use render::color::{BLACK, RED, WHITE};
 use render::gpu::GpuError;
@@ -655,6 +656,14 @@ fn the_overlay_moves_with_the_drawn_player() {
 fn a_frame_between_two_ticks_draws_the_player_between_them() {
     let (gpu, painter) = graphics();
     let mut game = playing();
+    let GameState::InGame(state) = &mut game.current_state else {
+        panic!("not in play");
+    };
+    // With an empty hand it stands upright.
+    let player = &mut state.instance.player;
+    player.set_slot(&SlotBinding::Hotbar(0), None);
+    player.creature.stand();
+    state.previous = vec![player.creature.clone()];
     let inputs = pressing(Key::D);
     let mut head = |frame_time: f32| {
         let target = new_canvas(painter);

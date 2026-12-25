@@ -29,7 +29,7 @@ The drawing is in [rendering](rendering.md#files)'s `creature.rs`.
 
 `solve_limb` works out the angles of a limb's two segments from where its end should be ([bending a limb](../spec/kinematics.md#bending-a-limb)). It is a pure function: its caller passes the lengths, and stores the angles.
 
-`Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. Before that it asks `duck_of` which pose to duck in, if any, and gives it to `PoseBlend::aim`. It asks once before the step too, since a duck slows the walk. During a [move](combat.md#how-it-works) the key poses come from its `Schedule` instead. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms go through `ArmPair::hold`, which hangs those that the pose leaves out.
+`Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. Before that it asks `rest_pose` for the duck, by `duck_of`, or the stance of the weapon in hand, and gives it to `PoseBlend::aim`. It asks `duck_of` once before the step too, since a duck slows the walk. During a [move](combat.md#how-it-works) the key poses come from its `Schedule` instead. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms go through `ArmPair::hold`, which hangs those that the pose leaves out.
 
 `KinematicsData::pose` is a `PoseBlend`. `aim` starts a change to another pose, and `step` moves it on by a tick. `now` is a `Pose` made of plain numbers. For each hand and foot it has a `share`: 0 leaves it to the walk or lets it hang, 1 puts it where the pose says, and `End::place` mixes the two. So a blend of two poses, or of a blend and a pose, is the average of their numbers, and a foot can go on walking under it. The pose is stored as if the creature faced right, and mirrored with `Facing::sign` where it is used.
 
@@ -110,6 +110,7 @@ Where the parts are, in `game/crates/sim/src/kinematics/parts/tests.rs`. The pos
 The duck, in `game/crates/sim/src/creature/tests.rs`:
 
 - `a_creature_ducks_while_down_is_held`, `a_duck_takes_as_long_as_the_params_say`, `a_duck_slows_the_walk_on_the_ground_and_not_in_the_air`, `a_ducking_creature_still_jumps`, `ducking_leaves_the_hitbox_alone`.
+- With an axe: `a_creature_with_an_axe_stands_in_its_stance`, `standing_with_an_axe_is_in_its_stance_at_once`.
 - `the_head_is_lower_in_a_duck`: no part of the player's duck is higher than the middle of its standing head, or in the ground while it stands still. It changes with `duck.ron`.
 - `the_player_stands_up_when_a_screen_opens` (`game/crates/game/src/in_game/tests.rs`).
 
@@ -132,6 +133,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-25: a creature with an axe stands in its [stance](combat.md#changes), and `Creature::stand` puts it there at once. With an empty hand nothing is drawn differently.
 - 2026-12-25: a [move](combat.md#changes) takes the body through its key poses, by the new `PoseBlend::start`. Added the poses of the axe's swing. With no move nothing is drawn differently.
 - 2026-12-25: `Creature::hold` puts a weapon in the front hand, or empties it ([items](items.md#changes)).
 - 2026-12-25: said in the spec which ticks a duck slows, and tested that `other_limbs` lean the right way facing left too. Nothing in play changed.

@@ -105,7 +105,7 @@ How a move goes:
 - **It can't be cancelled.** A press during a move is dropped, and so is picking another hotbar slot. **(planned)** In a stumble or a fall every press is dropped too. A key still held counts again once the move is over: a held W then jumps.
 - **Several presses in one tick:** picking a slot comes first. Then a parry goes before a strike, and either goes before a jump. A press that starts nothing stops nothing: a parry with a weapon that has none lets a strike start, and a jump.
 - **The weapon** stays the one the move began with, even if the inventory changes under it.
-- **It ends** with its last tick. In the next one another can start. If none does, the body goes to the pose it would have without a move, in `poses.blend` ticks. **(planned)** A stumble or a fall ends it too.
+- **It ends** with its last tick. In the next one another can start. If none does, the body goes to the pose it has without a move, in `poses.blend` ticks: [the duck](kinematics.md#the-duck) if S is held, or [the stance](kinematics.md#poses) of its weapon. The axe's last key pose is its stance, so nothing moves then. **(planned)** A stumble or a fall ends it too.
 - **With no weapon,** or a weapon with no moveset, nothing starts.
 - **A moveset's** `strikes` and `parries` are lists, so that there can be more later. For now the first of each is used.
 
