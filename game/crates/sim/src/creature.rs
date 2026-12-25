@@ -151,14 +151,17 @@ impl Creature {
         legs.follow_push(body.map_or(0.0, |body| body.carries(push)));
     }
 
-    /// The end of a tick: takes its pushes, as a move's file gives them and positive to
-    /// the right, and keeps its balance or loses it.
-    pub(crate) fn settle(&mut self, pushes: &[f32], out_of_hp: bool, params: &Params) {
-        if pushes.is_empty() && !out_of_hp && self.balance == Balance::default() {
+    /// The end of a tick: takes its pushes, those of `hits` and its `own`, and keeps its
+    /// balance or loses it. Both are as a move's file gives them, and positive to the
+    /// right.
+    pub(crate) fn settle(&mut self, hits: &[f32], own: &[f32], out_of_hp: bool, params: &Params) {
+        let is_pushed = !hits.is_empty() || !own.is_empty();
+        if !is_pushed && !out_of_hp && self.balance == Balance::default() {
             return;
         }
         let body = Stability::of(self, params.movement.gravity);
-        let hits: Vec<f32> = pushes.iter().map(|push| push / body.weight).collect();
+        let by_weight =
+            |pushes: &[f32]| -> Vec<f32> { pushes.iter().map(|push| push / body.weight).collect() };
         let (reach, move_left) = match &self.current_move {
             Some(current) => {
                 let schedule = current.schedule();
@@ -175,7 +178,7 @@ impl Creature {
             out_of_hp,
             params,
         };
-        let is_judged = self.balance.settle(&hits, &[], &now);
+        let is_judged = self.balance.settle(&by_weight(hits), &by_weight(own), &now);
 
         let legs = &mut self.kinematics.leg_set;
         let ticks = params.balance.step;

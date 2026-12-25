@@ -1,11 +1,11 @@
 use data::assets;
 use data::items::{HeldWeapon, ItemType};
-use data::moves::MoveKind;
+use data::moves::{MoveKind, Phase};
 use data::params::{MovementParams, Params};
 use glam::{Vec2, vec2};
 
 use super::*;
-use crate::balance::{Balance, Stability};
+use crate::balance::{Balance, BalanceState, Stability};
 use crate::combat::{CurrentMove, EdgePlace, Strike};
 use crate::dummy::{Dummy, DummyStart};
 use crate::helper::direction::Direction;
@@ -272,6 +272,18 @@ fn pushing_strike(damage: f32, push: f32) -> Option<Strike> {
         to: edge(20.0, 6.4),
         damage,
         push,
+        own_push: None,
+    })
+}
+
+/// The last active tick of a strike that goes over everyone's head.
+fn missing_strike(own_push: f32) -> Option<Strike> {
+    Some(Strike {
+        from: edge(0.0, -5.0),
+        to: edge(20.0, -5.0),
+        damage: 1.0,
+        push: 65.0,
+        own_push: Some(own_push),
     })
 }
 
@@ -282,9 +294,7 @@ fn in_a_move(creature: &mut Creature) {
 
 /// The end of a tick in which the creatures strike like this, in their order.
 fn hit_with(instance: &mut Instance, strikes: &[Option<Strike>]) {
-    let creatures: Vec<&Creature> = instance.creatures().collect();
-    let blows = find_blows(strikes, &creatures);
-    apply(instance, &blows, &Params::for_tests());
+    land(instance, strikes, &Params::for_tests());
 }
 
 fn hps(instance: &Instance) -> Vec<f32> {
@@ -369,6 +379,149 @@ fn a_hit_pushes_the_way_the_attacker_faces() {
             assert!(moved * facing.sign() > 0.0, "{moved}");
         }
     }
+}
+
+/// By its own weight, from the next tick on, and nobody else.
+#[test]
+fn a_miss_pushes_its_owner_the_way_it_faces() {
+    assets::init();
+    let params = Params::for_tests();
+    for facing in [Facing::Right, Facing::Left] {
+        let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+        let bystander = with_a_dummy(vec2(12.0, 6.0), &params).dummies.remove(0);
+        instance.dummies.push(bystander);
+        let lighter = &mut instance.dummies[0].creature;
+        lighter.kinematics.arm_pairs.clear();
+        lighter.facing = facing;
+        instance.player.creature.facing = facing;
+        step(&mut instance, &Actions::new(), &params);
+        let before: Vec<Creature> = instance.creatures().cloned().collect();
+        let strikes = [missing_strike(65.0), missing_strike(65.0), None];
+        hit_with(&mut instance, &strikes);
+        let weights: Vec<f32> = instance.creatures().map(weight).collect();
+        assert!(weights[1] < weights[0]);
+        for (i, now) in instance.creatures().enumerate() {
+            let own_push = [65.0, 65.0, 0.0][i];
+            let expected = own_push / weights[i] * facing.sign();
+            assert!((now.balance.push - expected).abs() < 1e-5, "{i}");
+            assert!(!now.balance.was_hit);
+            assert_eq!(now.movement, before[i].movement);
+            assert_eq!(now.hp, before[i].hp);
+        }
+        step(&mut instance, &Actions::new(), &params);
+        for (i, now) in instance.creatures().enumerate() {
+            let moved = now.movement.position.x - before[i].movement.position.x;
+            let has_missed = i < 2;
+            assert_eq!(moved * facing.sign() > 0.0, has_missed, "{i}: {moved}");
+        }
+    }
+}
+
+/// Now, or earlier in the same move.
+#[test]
+fn a_swing_that_hits_costs_nothing() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+    step(&mut instance, &Actions::new(), &params);
+    let last = Some(Strike {
+        own_push: Some(1000.0),
+        ..wide_strike(1.0).unwrap()
+    });
+    for strikes in [&[last][..], &[wide_strike(1.0), missing_strike(1000.0)]] {
+        in_a_move(&mut instance.player.creature);
+        for strike in strikes {
+            hit_with(&mut instance, &[*strike, None]);
+        }
+        assert_eq!(has_hit(&instance.player.creature), [1]);
+        assert_eq!(instance.player.creature.balance, Balance::default());
+    }
+    // The next swing is another one.
+    in_a_move(&mut instance.player.creature);
+    hit_with(&mut instance, &[missing_strike(1000.0), None]);
+    assert_ne!(instance.player.creature.balance, Balance::default());
+}
+
+/// An `own_push` that carries its owner further than a whole step, so that it stumbles
+/// whatever the `reach` of its move is.
+fn heavy_miss(creature: &Creature, params: &Params) -> f32 {
+    let body = Stability::of(creature, params.movement.gravity);
+    1.1 * body.most_caught() * body.weight
+}
+
+/// However small the hit, and from the front or from behind.
+#[test]
+fn a_hit_during_the_stumble_of_a_miss_makes_a_fall() {
+    assets::init();
+    let params = Params::for_tests();
+    let everything = Actions {
+        direction: Direction::Left,
+        vertical: Direction::Up,
+        jump: true,
+        dash: true,
+        strike: true,
+        parry: true,
+        pick: Some(3),
+    };
+    for facing in [Facing::Right, Facing::Left] {
+        for from in [Facing::Right, Facing::Left] {
+            let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+            instance.dummies[0].creature.facing = from;
+            instance.player.creature.facing = facing;
+            step(&mut instance, &Actions::new(), &params);
+            in_a_move(&mut instance.player.creature);
+            in_a_move(&mut instance.dummies[0].creature);
+            let steady = instance.player.creature.clone();
+            let own_push = heavy_miss(&instance.player.creature, &params);
+            hit_with(&mut instance, &[missing_strike(own_push), None]);
+            let stumble = instance.player.creature.balance.state;
+            let BalanceState::Stumbling { left } = stumble else {
+                panic!("{stumble:?}");
+            };
+            assert!(left > 10);
+            for _ in 0..10 {
+                step(&mut instance, &everything, &params);
+                assert_eq!(instance.player.creature.current_move, None);
+            }
+            let left = left - 10;
+            let player = &instance.player.creature;
+            assert_eq!(player.balance.state, BalanceState::Stumbling { left });
+            assert_eq!(player.facing, facing);
+
+            let hit = [None, pushing_strike(1.0, 0.1)];
+            hit_with(&mut instance, &hit);
+            let left = params.fall.wait;
+            let fallen = BalanceState::Falling { left };
+            assert_eq!(instance.player.creature.balance.state, fallen);
+            // It is the stumble that makes it one.
+            instance.player.creature = steady;
+            in_a_move(&mut instance.dummies[0].creature);
+            hit_with(&mut instance, &hit);
+            let state = instance.player.creature.balance.state;
+            assert_eq!(has_hit(&instance.dummies[0].creature), [0]);
+            assert_eq!(state, BalanceState::Steady);
+        }
+    }
+}
+
+/// The two pushes nearly cancel, which would leave the player standing.
+#[test]
+fn a_hit_in_the_tick_of_a_heavy_miss_makes_a_fall() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+    step(&mut instance, &Actions::new(), &params);
+    let own_push = heavy_miss(&instance.player.creature, &params);
+    let strikes = [
+        missing_strike(own_push),
+        // The dummy faces the player.
+        pushing_strike(1.0, own_push * 0.98),
+    ];
+    hit_with(&mut instance, &strikes);
+    let balance = &instance.player.creature.balance;
+    let body = Stability::of(&instance.player.creature, params.movement.gravity);
+    assert!(body.carries(balance.push).abs() < body.feet);
+    assert!(balance.is_falling());
 }
 
 /// In `brink`: the first steps it to the edge, and the second carries it over, down
@@ -462,7 +615,7 @@ fn a_dummy_that_falls_with_hp_left_keeps_what_it_has() {
 /// In every scene with a wall, a ledge or a roof, both ways, with an axe to swing at
 /// nothing.
 #[test]
-fn moving_about_never_costs_balance() {
+fn only_a_missed_swing_costs_balance() {
     assets::init();
     let params = Params::for_tests();
     let actions = |direction, vertical| Actions {
@@ -491,7 +644,12 @@ fn moving_about_never_costs_balance() {
                         ..held.clone()
                     };
                     step(&mut instance, &asked, &params);
-                    let player = &instance.player.creature;
+                    let player = &mut instance.player.creature;
+                    if is_at_the_end_of_active(player) {
+                        // It hit nothing. That is all it can cost, so go on as if it hadn't.
+                        player.balance = Balance::default();
+                        player.kinematics.leg_set.footing = None;
+                    }
                     assert_eq!(player.balance, Balance::default(), "{}", scene.name);
                     assert_eq!(player.kinematics.flinch, 0.0);
                     assert_eq!(player.kinematics.leg_set.footing, None);
@@ -499,6 +657,14 @@ fn moving_about_never_costs_balance() {
             }
         }
     }
+}
+
+/// The tick in which a strike that has hit nothing is a miss.
+fn is_at_the_end_of_active(creature: &Creature) -> bool {
+    creature.current_move.as_ref().is_some_and(|current| {
+        let phase = |tick| current.schedule().phase(tick);
+        phase(current.tick) == Phase::Active && phase(current.tick + 1) != Phase::Active
+    })
 }
 
 /// Added up in another order, these three round to another sum, of `hp` and of push.
@@ -557,13 +723,20 @@ fn the_order_of_the_creatures_doesnt_matter() {
 
 /// What a hit of the axe's strike takes, by the files.
 fn axes_damage() -> f32 {
+    axes_strike().0
+}
+
+/// The `damage` and the `own_push` of the axe's strike, times its weight.
+fn axes_strike() -> (f32, f32) {
     let axe = &assets::items::get("test:iron_axe").unwrap().item_type;
     let ItemType::Weapon(axe) = axe else {
         panic!("the axe isn't a weapon");
     };
     let moveset = assets::movesets::get(axe.moveset.as_ref().unwrap()).unwrap();
     match assets::moves::get(&moveset.strikes[0]).unwrap().kind {
-        MoveKind::Strike { damage, .. } => damage * axe.weight_index,
+        MoveKind::Strike { damage, own_push } => {
+            (damage * axe.weight_index, own_push * axe.weight_index)
+        }
         MoveKind::Parry => panic!("the axe's strike is a parry"),
     }
 }
@@ -688,4 +861,77 @@ fn a_dummys_swing_hits_the_player() {
     let left = (100.0 - axes_damage()).max(1.0);
     assert_eq!(hps(&instance), [left, 100.0]);
     assert_eq!(has_hit(&instance.dummies[0].creature), [0]);
+}
+
+/// Whatever the files say it costs: a step, or a stumble if the owner tunes it to be one.
+/// It is never a fall.
+#[test]
+fn the_axes_miss_recovers() {
+    assets::init();
+    let params = Params::for_tests();
+    let strike = Actions {
+        strike: true,
+        ..Actions::new()
+    };
+    for facing in [Facing::Right, Facing::Left] {
+        let mut instance = ready(facing, &params);
+        let start = instance.player.creature.movement.position.x;
+        let body = Stability::of(&instance.player.creature, params.movement.gravity);
+        let expected = axes_strike().1 / body.weight * facing.sign();
+        step(&mut instance, &strike, &params);
+        let end = instance.player.creature.current_move.as_ref();
+        let end = end.unwrap().schedule().end();
+        let mut has_missed = false;
+        for _ in 0..end + 200 {
+            let player = &instance.player.creature;
+            if !has_missed {
+                assert_eq!(player.movement.position.x, start);
+                has_missed = is_at_the_end_of_active(player);
+                let push = if has_missed { expected } else { 0.0 };
+                assert!((player.balance.push - push).abs() < 1e-5);
+            }
+            assert!(!player.balance.is_falling());
+            step(&mut instance, &Actions::new(), &params);
+        }
+        assert!(has_missed);
+        let player = &instance.player.creature;
+        assert_eq!(player.balance, Balance::default());
+        assert_eq!(player.kinematics.leg_set.footing, None);
+        assert!(player.can_act());
+        let moved = player.movement.position.x - start;
+        assert!((moved - body.carries(expected)).abs() < 1e-3, "{moved}");
+        step(&mut instance, &strike, &params);
+        assert!(instance.player.creature.is_in_a_move());
+    }
+}
+
+/// It ends the move before the strikes are looked at. A miss would add its push.
+#[test]
+fn a_fall_at_a_wall_in_the_last_active_tick_isnt_a_miss() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = ready(Facing::Right, &params);
+    let mut wall = test_scenes::get("wall").unwrap().scene();
+    std::mem::swap(&mut instance.environment.worlds[0].scenes[0], &mut wall);
+    // Its face is at 12.
+    instance.player.creature.movement.position.x = 11.0;
+    let mut asked = Actions {
+        strike: true,
+        ..Actions::new()
+    };
+    loop {
+        let before = instance.player.creature.clone();
+        step(&mut instance, &asked, &params);
+        asked.strike = false;
+        if is_at_the_end_of_active(&instance.player.creature) {
+            // That tick again, with a push.
+            instance.player.creature = before;
+            break;
+        }
+    }
+    instance.player.creature.balance.push = 10.0;
+    step(&mut instance, &Actions::new(), &params);
+    let player = &instance.player.creature;
+    assert!(player.balance.is_falling());
+    assert_eq!((player.balance.push, &player.current_move), (0.0, &None));
 }

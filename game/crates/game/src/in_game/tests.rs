@@ -449,7 +449,12 @@ fn a_click_swings_the_axe_once() {
     frame(&mut state, &click, HALF);
     assert_eq!(move_tick(&state), Some(1));
     let mut last = 1;
-    while state.instance.player.creature.is_in_a_move() {
+    // It hits nothing, and a miss that makes a stumble would end it sooner.
+    let swings_on = |state: &InGameState| {
+        let player = &state.instance.player.creature;
+        player.is_in_a_move() && player.balance.can_act()
+    };
+    while swings_on(&state) {
         frame(&mut state, &click, 1.0 / 60.0);
         last += 1;
         assert!(last < 1000);

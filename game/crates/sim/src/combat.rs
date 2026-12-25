@@ -73,6 +73,7 @@ impl CurrentMove {
             to: *to,
             damage,
             push: self.schedule().push(),
+            own_push: self.schedule().own_push(self.tick),
         })
     }
 }
@@ -84,6 +85,9 @@ pub(crate) struct Strike {
     pub to: EdgePlace,
     pub damage: f32,
     pub push: f32, // The way its owner faces
+    /// What it does to its owner if it has hit nothing by the end of this tick, the way
+    /// that faces. Only the last active tick of a strike has it.
+    pub own_push: Option<f32>,
 }
 
 /// A hit that was found in this tick. The creatures are places in
@@ -126,6 +130,30 @@ pub(crate) fn find_blows(strikes: &[Option<Strike>], creatures: &[&Creature]) ->
         }
     }
     blows
+}
+
+/// The push that each creature gives itself by a strike that ends in this tick with
+/// nothing hit: to the right, before its weight divides it. `strikes` are theirs, in the
+/// same order, and `blows` are all the hits of the tick.
+pub(crate) fn find_misses(
+    strikes: &[Option<Strike>],
+    creatures: &[&Creature],
+    blows: &[Blow],
+) -> Vec<Option<f32>> {
+    let miss = |(by, (strike, owner)): (usize, (&Option<Strike>, &&Creature))| {
+        let own_push = strike.as_ref()?.own_push?;
+        let swing = owner.current_move.as_ref();
+        let has_hit = swing.is_some_and(|swing| !swing.hits.is_empty())
+            || blows.iter().any(|blow| blow.by == by);
+        // One of 0 is no push, and would have an older one judged again.
+        (!has_hit && own_push != 0.0).then(|| own_push * owner.facing.sign())
+    };
+    strikes
+        .iter()
+        .zip(creatures)
+        .enumerate()
+        .map(miss)
+        .collect()
 }
 
 /// When each part of a move comes, in ticks of play: those in its file, times the
@@ -193,6 +221,17 @@ impl<'a> Schedule<'a> {
     /// How hard it pushes, before the weight of whoever takes it.
     pub fn push(&self) -> f32 {
         self.data.push * self.weight_index
+    }
+
+    /// What a miss does to its owner, before the weight of that. `None` but in the last
+    /// active tick of a strike, in which it is counted.
+    pub(crate) fn own_push(&self, tick: u32) -> Option<f32> {
+        match self.data.kind {
+            MoveKind::Strike { own_push, .. } if tick == self.ends[1] => {
+                Some(own_push * self.weight_index)
+            }
+            _ => None,
+        }
     }
 
     /// How much of the walk speed is left in this tick.

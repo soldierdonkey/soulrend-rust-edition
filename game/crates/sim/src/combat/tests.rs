@@ -230,6 +230,28 @@ fn a_heavier_weapon_does_more_damage_and_pushes_harder() {
     }
 }
 
+/// The ticks that have one, with what it is.
+#[test]
+fn a_strike_has_its_own_push_in_its_last_active_tick_only() {
+    let own = |data: &MoveRegistryData, weight_index| -> Vec<(u32, f32)> {
+        let schedule = Schedule::new(data, weight_index);
+        (0..12)
+            .filter_map(|tick| Some((tick, schedule.own_push(tick)?)))
+            .collect()
+    };
+    let chop = strike([2, 3, 2], &[]);
+    // 2.5 and 7.5 go up.
+    assert_eq!(own(&chop, 0.5), [(3, 40.0)]);
+    assert_eq!(own(&chop, 1.0), [(5, 80.0)]);
+    assert_eq!(own(&chop, 1.5), [(8, 120.0)]);
+    assert_eq!(own(&strike([2, 1, 2], &[]), 1.0), [(3, 80.0)]);
+    let parry = MoveRegistryData {
+        kind: MoveKind::Parry,
+        ..chop
+    };
+    assert_eq!(own(&parry, 1.0), []);
+}
+
 #[test]
 fn each_phase_has_its_own_walk_and_reach() {
     let chop = strike([2, 3, 2], &[]);
@@ -276,6 +298,14 @@ fn a_tick_sweeps_from_the_last_place_to_this_one() {
     assert_eq!(found(&current), Some((places[0], places[1])));
     current.swept.push(places[2]);
     assert_eq!(found(&current), Some((places[1], places[2])));
+    assert_eq!(
+        current.strike().unwrap().own_push,
+        schedule.own_push(active)
+    );
+    assert!(schedule.own_push(active).is_some());
+    // The one before it is `startup`'s last if only one is active.
+    current.tick = active - 1;
+    assert_eq!(current.strike().and_then(|strike| strike.own_push), None);
     current.tick = active + 1;
     assert_eq!(found(&current), None);
 }
@@ -296,6 +326,15 @@ fn wide_strike() -> Option<Strike> {
         to: edge(10.0, 0.4),
         damage: 7.0,
         push: 3.0,
+        own_push: None,
+    })
+}
+
+/// The same, as the last tick of a strike.
+fn last_strike(own_push: f32) -> Option<Strike> {
+    Some(Strike {
+        own_push: Some(own_push),
+        ..wide_strike().unwrap()
     })
 }
 
@@ -343,4 +382,53 @@ fn a_swing_hits_each_creature_once() {
     });
     me.current_move = Some(swing);
     assert_eq!(hit_by_the_first(&[&me, &near, &far]), [(0, 2)]);
+}
+
+/// Each creature's own push, with these strikes.
+fn missed(strikes: &[Option<Strike>], creatures: &[&Creature]) -> Vec<Option<f32>> {
+    let blows = find_blows(strikes, creatures);
+    find_misses(strikes, creatures, &blows)
+}
+
+/// The two are in scenes of their own, so neither meets the other.
+#[test]
+fn a_miss_pushes_its_owner_the_way_it_faces_or_back() {
+    let mut right = creature(2.0);
+    let mut left = creature(4.0);
+    left.scene = 1;
+    left.facing = Facing::Left;
+    right.current_move = Some(CurrentMove::new("a:not registered", 1.0));
+    let both = [&right, &left];
+    let found = missed(&[last_strike(9.0), last_strike(5.0)], &both);
+    assert_eq!(found, [Some(9.0), Some(-5.0)]);
+    let found = missed(&[last_strike(-9.0), last_strike(-5.0)], &both);
+    assert_eq!(found, [Some(-9.0), Some(5.0)]);
+    // Before its last active tick a strike can still hit.
+    assert_eq!(missed(&[wide_strike(), None], &both), [None, None]);
+    // Not even a push of 0, which would have older ones judged again.
+    assert_eq!(missed(&[last_strike(0.0), None], &both), [None, None]);
+}
+
+/// Now or earlier in its move, and whatever the others do.
+#[test]
+fn a_strike_that_has_hit_anything_is_no_miss() {
+    let [mut me, near] = [2.0, 4.0].map(creature);
+    let mut away = creature(6.0);
+    away.scene = 1;
+    let strikes = [last_strike(9.0), None, last_strike(5.0)];
+    assert_eq!(
+        missed(&strikes, &[&me, &near, &away]),
+        [None, None, Some(5.0)]
+    );
+    // One that it has hit isn't hit again, and nobody else is there.
+    let mut swing = CurrentMove::new("a:not registered", 1.0);
+    swing.hits.push(Hit {
+        creature: 1,
+        part: BodyPart::Head,
+        tick: 3,
+    });
+    me.current_move = Some(swing);
+    let creatures = [&me, &near, &away];
+    assert_eq!(find_blows(&strikes, &creatures), []);
+    assert_eq!(missed(&strikes, &creatures), [None, None, Some(5.0)]);
 }

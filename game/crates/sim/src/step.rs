@@ -2,7 +2,7 @@ use std::iter;
 
 use data::params::Params;
 
-use crate::combat::{Blow, Hit, find_blows};
+use crate::combat::{Blow, Hit, Strike, find_blows, find_misses};
 use crate::creature::Creature;
 use crate::helper::sum::sum_in_order;
 use crate::instance::Instance;
@@ -15,7 +15,7 @@ mod tests;
 pub const TICK_TIME: f32 = 1.0 / 60.0;
 
 /// One tick, in which each creature acts in turn, the player first, then every strike
-/// hits what it met, and each creature keeps its balance or loses it
+/// hits what it met or misses, and each creature keeps its balance or loses it
 /// (docs/spec/combat.md#a-tick). `actions` are the player's.
 /// It reads no clock and nothing random, so the same instance and actions always
 /// give the same result, with the same params.
@@ -38,20 +38,28 @@ pub fn step(instance: &mut Instance, actions: &Actions, params: &Params) {
     hit(instance, params);
 }
 
-/// All that the strikes of this tick meet is found before any of it is applied. So
-/// two creatures can hit each other, and their order doesn't matter.
+/// What each creature's strike does in this tick.
 fn hit(instance: &mut Instance, params: &Params) {
     let creatures: Vec<&Creature> = instance.creatures().collect();
     let strikes: Vec<_> = creatures
         .iter()
         .map(|creature| creature.current_move.as_ref()?.strike())
         .collect();
-    let blows = find_blows(&strikes, &creatures);
-    apply(instance, &blows, params);
+    land(instance, &strikes, params);
 }
 
-/// The end of a tick. `blows` are all of its hits.
-fn apply(instance: &mut Instance, blows: &[Blow], params: &Params) {
+/// All that the strikes meet or miss is found before any of it is applied. So two
+/// creatures can hit each other, and their order doesn't matter.
+fn land(instance: &mut Instance, strikes: &[Option<Strike>], params: &Params) {
+    let creatures: Vec<&Creature> = instance.creatures().collect();
+    let blows = find_blows(strikes, &creatures);
+    let misses = find_misses(strikes, &creatures, &blows);
+    apply(instance, &blows, &misses, params);
+}
+
+/// The end of a tick. `blows` are all of its hits, and `misses` what each creature does
+/// to itself.
+fn apply(instance: &mut Instance, blows: &[Blow], misses: &[Option<f32>], params: &Params) {
     for (i, creature) in instance.creatures_mut().enumerate() {
         let on_it = || blows.iter().filter(|blow| blow.on == i);
         let is_player = i == 0;
@@ -60,7 +68,7 @@ fn apply(instance: &mut Instance, blows: &[Blow], params: &Params) {
         let pushes: Vec<f32> = on_it().map(|blow| blow.push).collect();
         // The player's `hp` never ends, so it falls by its pushes alone.
         let out_of_hp = !is_player && creature.hp <= 0.0;
-        creature.settle(&pushes, out_of_hp, params);
+        creature.settle(&pushes, misses[i].as_slice(), out_of_hp, params);
 
         if let Some(current) = &mut creature.current_move {
             let tick = current.tick;

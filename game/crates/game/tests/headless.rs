@@ -236,7 +236,8 @@ const JUMP_THE_GAP: &str = concat!(
 
 /// It walks up to the dummy for 10 ticks, and swings in the next. How long the
 /// swing is comes from the move's and the axe's own files, which the owner tunes.
-/// So the swing may miss, and the dummy's `hp` is only compared with what it hits.
+/// So the swing may miss, and the dummy's `hp` is only compared with what it hits. A miss
+/// pushes the player, and can end the swing: what comes after one isn't looked at.
 #[test]
 fn a_script_swings_the_axe_at_the_dummy() {
     data::assets::init();
@@ -274,6 +275,7 @@ fn a_script_swings_the_axe_at_the_dummy() {
     let mut last_hits = Vec::new();
     let mut was_out = false;
     let mut moved_by = 0.0;
+    let mut has_missed = false;
     for line in text(&output.stdout).lines() {
         let state: State = ron::from_str(line).unwrap();
         let [mut player, dummy]: [Creature; 2] = state.creatures.try_into().unwrap();
@@ -286,6 +288,11 @@ fn a_script_swings_the_axe_at_the_dummy() {
             assert!(new == 0 || player.r#move.as_ref().unwrap().phase == Phase::Active);
             assert!(hits.iter().all(|hit| hit.creature == 1));
             last_hits = hits;
+        }
+        let tick = (state.tick as u32).saturating_sub(10);
+        has_missed = last_hits.is_empty() && tick >= active;
+        if has_missed {
+            break;
         }
         // A hit pushes the way the player faces, and moves from the next tick on.
         assert_eq!((player.push, &player.balance), (0.0, &Balance::Steady));
@@ -313,7 +320,6 @@ fn a_script_swings_the_axe_at_the_dummy() {
         assert_eq!((&dummy.weapon, &dummy.r#move), (&None, &None));
         assert_eq!(dummy.facing, Facing::Left);
 
-        let tick = (state.tick as u32).saturating_sub(10);
         let expected = (1..=end).contains(&tick).then(|| Move {
             key: key.to_string(),
             tick,
@@ -329,7 +335,7 @@ fn a_script_swings_the_axe_at_the_dummy() {
         swung += u32::from(expected.is_some());
         assert_eq!(player.r#move, expected, "tick {}", state.tick);
     }
-    assert_eq!(swung, end);
+    assert!(has_missed || swung == end, "{swung}");
 }
 
 /// The example in docs/spec/debug-tools.md#replays.

@@ -6,7 +6,6 @@ use data::params::Params;
 use glam::{Vec2, vec2};
 
 use super::*;
-use crate::balance::Flight;
 use crate::helper::approach::approach;
 use crate::kinematics::{Drawn, Limb, Part, Pose, WeaponInHand};
 use crate::player::Player;
@@ -959,7 +958,7 @@ fn pushed_tick(creature: &mut Creature, map: &SceneMap, actions: &Actions, pushe
     let weight = Stability::of(creature, 1.0).weight;
     let pushes: Vec<f32> = pushes.iter().map(|push| push * weight).collect();
     run(creature, map, actions, 1);
-    creature.settle(&pushes, false, &params);
+    creature.settle(&pushes, &[], false, &params);
 }
 
 /// The push that carries a creature this far, to the right if it is more than 0.
@@ -1391,18 +1390,18 @@ fn a_step_under_way_goes_on_to_the_new_place() {
     let first = push_for(&creature, a_step(&creature)) * weight;
     let second = push_for(&creature, -0.3) * weight;
     creature.update(&map, DT, &params);
-    creature.settle(&[first], false, &params);
+    creature.settle(&[first], &[], false, &params);
     while creature.balance.state != BalanceState::Steady {
         creature.update(&map, DT, &params);
-        creature.settle(&[], false, &params);
+        creature.settle(&[], &[], false, &params);
     }
     assert!(creature.kinematics.leg_set.footing.is_some());
-    creature.settle(&[second], false, &params);
+    creature.settle(&[second], &[], false, &params);
     assert_eq!(creature.balance.state, BalanceState::Steady);
     for _ in 0..90 {
         let before = creature.clone();
         creature.update(&map, DT, &params);
-        creature.settle(&[], false, &params);
+        creature.settle(&[], &[], false, &params);
         assert!(furthest_step(&before, &creature) < 0.15);
     }
     assert_eq!(creature.kinematics.leg_set.footing, None);
@@ -1410,7 +1409,7 @@ fn a_step_under_way_goes_on_to_the_new_place() {
 }
 
 /// In each tick of the axe's strike, by the `reach` its file gives and the ticks it has
-/// left. Landing with a push of its own shows the ticks.
+/// left, which a stumble by a push of its own shows.
 #[test]
 fn a_move_leaves_less_of_a_step_to_catch_its_owner() {
     let params = Params::for_tests();
@@ -1422,19 +1421,17 @@ fn a_move_leaves_less_of_a_step_to_catch_its_owner() {
         let limit = (body.feet + body.step * schedule.reach(tick)) * body.omega;
         for (push, falls) in [(limit - 0.01, false), (limit + 0.01, true)] {
             let mut hit = creature.clone();
-            hit.settle(&[push * body.weight], false, &params);
+            hit.settle(&[push * body.weight], &[], false, &params);
             assert_eq!(hit.balance.is_falling(), falls, "{tick}: {push}");
             // Nothing has ended its move yet.
             assert_eq!(move_tick(&hit), Some(tick));
         }
-        let mut landing = creature.clone();
-        let push = limit + 0.01;
-        landing.balance.push = push;
-        landing.balance.flight = Flight::Pushed { without_hits: push };
-        landing.settle(&[], false, &params);
+        let mut unsteady = creature.clone();
+        let own = (limit + 0.01) * body.weight;
+        unsteady.settle(&[], &[own], false, &params);
         let left = strike_ticks() - tick;
         let stumbling = BalanceState::Stumbling { left };
-        assert_eq!(landing.balance.state, stumbling, "{tick}");
+        assert_eq!(unsteady.balance.state, stumbling, "{tick}");
         run(&mut creature, &map, &Actions::new(), 1);
     }
 }
