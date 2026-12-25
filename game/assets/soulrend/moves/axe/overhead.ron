@@ -3,7 +3,8 @@
 // half as much again.
 (
     // What a miss does to its owner: the axe pulls it a step forward. The weight_index
-    // makes it half as hard again. From 139 it would stumble.
+    // makes it half as hard again. Much more would make it stumble: how much depends
+    // on `reach` and on its body.
     kind: Strike(damage: 20.0, own_push: 100.0),
     startup: 20,
     active: 4,
