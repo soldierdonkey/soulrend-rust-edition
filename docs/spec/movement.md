@@ -12,7 +12,7 @@ Movement turns the player's actions into velocity and position each step, and st
 ## Model
 
 - **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `kinematics_id`.
-- **`Actions`** (`sim`): what the player asks for in one [tick](main-loop.md#the-tick): `direction` and `vertical`, which are held, and `jump` and `dash`, which are presses and count for one tick. A [replay](debug-tools.md#replays) stores them by these names.
+- **`Actions`** (`sim`): what the player asks for in one [tick](main-loop.md#the-tick): `direction` and `vertical` (`Up` jumps, `Down` [ducks](kinematics.md#the-duck)), which are held, and `jump` and `dash`, which are presses and count for one tick. A [replay](debug-tools.md#replays) stores them by these names.
 - **`Creature`** (`sim`): a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), and which `world` and `scene` it is in. **`Player`** holds one.
 - **`Rect`** (`sim`): an axis-aligned box. Touching edges count as overlapping. A point on the left or top edge is inside; one on the right or bottom edge isn't.
 
@@ -20,9 +20,9 @@ Movement turns the player's actions into velocity and position each step, and st
 
 ### A step
 
-`Movement::update(actions, scene_map, dt, params)`, where `dt` is always `TICK_TIME` in play, and `params` is the `movement` group of [the params](data.md#the-params-file):
+`Movement::update(actions, scene_map, dt, params, walk)`, where `dt` is always `TICK_TIME` in play, `params` is the `movement` group of [the params](data.md#the-params-file), and `walk` is how much of the walk speed is left: `duck_walk` in [a duck](kinematics.md#the-duck), and otherwise 1.
 
-1. Left or right sets the horizontal velocity to `walk_speed` at once. With neither, `friction` brings it to zero.
+1. Left or right sets the horizontal velocity to `walk_speed` times `walk` at once. With neither, `friction` brings it to zero.
 2. Up or `jump` jumps, if grounded: the vertical velocity is set to `jump_speed`.
 3. `gravity` adds to the vertical velocity.
 4. Move on x and resolve collisions, then move on y and resolve them.
@@ -70,6 +70,7 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 | `movement.jump_speed` | same | Vertical speed at a jump, negative | blocks/s |
 | `movement.friction` | same | How fast a walk stops | blocks/s² |
 | `movement.skin` | same | The inset | blocks |
+| `movement.duck_walk` | same | How much of the walk speed is left in [a duck](kinematics.md#the-duck) | fraction |
 | `player.attributes`, `player.stats` | same | What a new player's `Attributes` and `Stats` hold. Nothing uses them yet | points, points/s |
 
 ## Edge cases

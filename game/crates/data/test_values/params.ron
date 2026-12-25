@@ -7,6 +7,10 @@
         jump_speed: -11.0,
         friction: 25.0,
         skin: 0.02,
+        duck_walk: 0.4,
+    ),
+    poses: (
+        blend: 6,
     ),
     player: (
         start: (4.0, 9.0),

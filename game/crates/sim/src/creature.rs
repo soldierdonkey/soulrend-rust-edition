@@ -1,4 +1,5 @@
-use data::params::{MovementParams, Params};
+use data::assets;
+use data::params::Params;
 use serde::Deserialize;
 
 use crate::helper::direction::Direction;
@@ -37,21 +38,24 @@ impl Creature {
             .update(0.0, self.movement.size.y, self.facing, 0.0);
     }
 
-    /// One step: moves the creature, turns it the way it is asked to go, and
-    /// poses its limbs.
-    pub fn update(
-        &mut self,
-        actions: &Actions,
-        scene_map: &SceneMap,
-        dt: f32,
-        params: &MovementParams,
-    ) {
-        self.movement.update(actions, scene_map, dt, params);
+    /// One step: moves the creature, turns it the way it is asked to go, takes
+    /// it on towards its pose, and puts its limbs there.
+    pub fn update(&mut self, actions: &Actions, scene_map: &SceneMap, dt: f32, params: &Params) {
+        let walk = match duck_of(&self.movement, actions) {
+            Some(_) => params.movement.duck_walk,
+            None => 1.0,
+        };
+        self.movement
+            .update(actions, scene_map, dt, &params.movement, walk);
         match actions.direction {
             Direction::Left => self.facing = Facing::Left,
             Direction::Right => self.facing = Facing::Right,
             _ => {}
         }
+        // Asked again, since the move can leave the ground or land.
+        let pose = duck_of(&self.movement, actions);
+        self.kinematics.pose.aim(pose, params.poses.blend);
+        self.kinematics.pose.step();
         // In the air there is no ground to walk along.
         let velocity = if self.movement.is_grounded {
             self.movement.velocity.x
@@ -83,6 +87,19 @@ impl Creature {
             .move_back(&previous.kinematics, current.facing, t);
         shown
     }
+}
+
+/// The pose to duck in, if the creature is asked to duck and can: it is on the
+/// ground, and its body has one. The hitbox stays as it is
+/// (docs/spec/kinematics.md#the-duck).
+fn duck_of<'a>(movement: &'a Movement, actions: &Actions) -> Option<&'a str> {
+    if !movement.is_grounded || actions.vertical != Direction::Down {
+        return None;
+    }
+    let key = &movement.kinematics_id;
+    let body =
+        assets::kinematics::get(key).unwrap_or_else(|| data::global_panic!(data kinematics key));
+    body.duck.as_deref()
 }
 
 #[cfg(test)]

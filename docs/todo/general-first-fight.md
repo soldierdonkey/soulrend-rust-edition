@@ -4,7 +4,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 - **Feature:** `general` (movement, kinematics, items, debug-tools, and a new feature, `combat`)
 - **Added:** 2026-12-25
-- **Progress:** 1/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 2/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, stumbles or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
 
 ## Decisions
@@ -24,7 +24,6 @@ Each step takes the mark off what it builds, and updates what else its change ma
 
 | Step | Docs it has to change |
 | --- | --- |
-| 2 | [kinematics](../spec/kinematics.md): Model (positions still aren't stored, but the lean, the hips' drop and the weapon's angle are), Drawing, Between two ticks, What is used today. [rendering](../spec/rendering.md): a mirrored sprite. `docs/features/kinematics.md`, and the map's rows for the poses |
 | 3 | [items](../spec/items.md), and [menus](../spec/menus.md) for how the hotbar is drawn. [world](../spec/world.md#a-new-instance): the axe is in the head slot. [main-loop](../spec/main-loop.md#the-tick): Keys. [movement](../spec/movement.md#model): `Actions`. [debug-tools](../spec/debug-tools.md#the-format): the format's fields. [headless-render](../spec/headless-render.md#a-menu-screen) and rule 7 of `AGENTS.md`: the example of the inventory with the mouse at 400,210. The keys in `README.md`, and `CHANGELOG.md` |
 | 4 | [world](../spec/world.md#model): `Instance`. [main-loop](../spec/main-loop.md#model): `InGameState::previous`. [headless-render](../spec/headless-render.md#the-state-dump): the dump and the digest. [debug-tools](../spec/debug-tools.md#test-scenes): the scenes and the overlay |
 | 5 | [data](../spec/data.md): the types, the check, and the line about `moveset` in Deferred. [items](../spec/items.md): the weapon moves that nothing uses. [main-loop](../spec/main-loop.md#the-tick): the mouse buttons. [movement](../spec/movement.md): `Actions` and A step. The keys in `README.md`, and `CHANGELOG.md` |
@@ -39,7 +38,7 @@ Each step takes the mark off what it builds, and updates what else its change ma
 Each step ends with `./scripts/check.sh` and the headless command for its kind of change ([AGENTS.md](../../AGENTS.md#rules), rule 7).
 
 - [x] 1. Docs first: rows in `docs/decisions.md`, `docs/features/combat.md` and `docs/spec/combat.md`, with what isn't built marked **(planned)**, and `combat` in the feature index and the map. Add move, pose, parry and push to the terms.
-- [ ] 2. Poses: the type, its registry, blending, mirroring, the lean, the lowered hips, the drawn weapon, and the duck. Look at pictures of one pose facing each way, and of a duck. With no pose set and nothing in hand, every picture is the same to the byte as before.
+- [x] 2. Poses: the type, its registry, blending, mirroring, the lean, the lowered hips, the drawn weapon, and the duck. Look at pictures of one pose facing each way, and of a duck. With no pose set and nothing in hand, every picture is the same to the byte as before.
 - [ ] 3. The weapon in hand: picking a hotbar slot with 1 to 9, the new player's axe in the first, and the hotbar in play. Look at a picture with each of two slots picked.
 - [ ] 4. More than one creature in an `Instance`, covered by the digest, the state dump, drawing and the overlay. A test scene with a standing dummy.
 - [ ] 5. Moves: the file format, the phases, the locked facing, the slowed walk, the input, and the axe's overhead swing. `--check assets` finds a moveset, a move or a pose that doesn't exist, and phases or key poses that don't fit.
@@ -69,12 +68,20 @@ Until one is answered, build the recommended option, so that it is cheap to chan
 - A: nothing. The horizontal speed stays as it was when the move began, until the creature lands or the move ends, and `friction` doesn't slow it. **Recommended:** it is what the words say, and it makes a swing a commitment.
 - B: they steer at the full walk speed, as without a move.
 
+**Q3. How deep is the duck?** Blocks nothing: it is two numbers in `game/assets/soulrend/poses/duck.ron`. In the walk, the trailing knee goes into the ground, further the deeper the duck is. Standing still, nothing does.
+
+- A: hips lowered by 0.3 blocks, with a lean of 0.5. The top of the head goes down by 0.32 blocks, and the knee up to 18 canvas pixels into the ground. **Recommended**, and built: a thrust at the middle of a standing head passes over, and the fault is small and only while walking.
+- B: hips by 0.2, the same lean. The head goes down by about 0.22, and the knee about 6 pixels into the ground. A high thrust has to be higher to miss.
+- C: hips by 0.45, with a lean of 0.4. The head goes down by about 0.45, and the knee about 37 pixels into the ground.
+- D: as A or C, with a rule that keeps knees above the ground. It is more code, and a foot would no longer stay where it is planted.
+
 ## Files
 
 New:
 
 - `docs/features/combat.md`, `docs/spec/combat.md` (step 1)
 - `game/crates/data/src/moves.rs`, `game/crates/data/src/poses.rs`
+- `game/crates/sim/src/kinematics/pose.rs`, `game/crates/sim/src/kinematics/parts.rs`
 - `game/crates/sim/src/combat.rs`, `game/crates/sim/src/balance.rs`, `game/crates/sim/src/fall.rs`
 - `game/assets/soulrend/movesets/`, `game/assets/soulrend/moves/`, `game/assets/soulrend/poses/`
 - Scripts in `game/crates/game/tests/scripts/`
@@ -137,3 +144,17 @@ Changed:
   - Inferred: the body's file names the duck, and a moveset can name a `stance` (mirrors `game/assets/soulrend/kinematics/test.ron`, which names a body's parts by key)
   - Inferred: a change of pose outside a move takes `poses.blend` ticks (mirrors `game/assets/config/params.ron`)
   - Inferred: `sim` works out where the posed parts are, and `render` reads it (mirrors `Segment::end`, which `game/crates/render/src/player.rs` reads)
+- 2026-12-25: step 2 built poses. How later steps use them:
+  - A move aims at each key pose with `PoseBlend::aim`, and at its end at the duck, the stance or no pose. Key poses should be less than half a turn apart, since angles go the short way round.
+  - Hits read `Creature::parts`, the list that is drawn.
+  - The flinch and the catching foot are added in `KinematicsData::held`, which everything that needs the lean, the hips or an end reads.
+- 2026-12-25: what step 2 left to infer, to review:
+  - Inferred: the registry is `pose` and its folder `poses/`, and a misspelt field in a pose is an error (mirrors `limb` in `game/crates/data/src/assets.rs`, and `game/crates/data/src/params.rs`)
+  - Inferred: the pose's state is in `KinematicsData` (mirrors `LegSet::pace` in `game/crates/sim/src/kinematics.rs`)
+  - Inferred: the front limb is the one whose `connection_point` is further forward, and a pose places the first arm pair only (follows from "front" and "back" in the spec)
+  - Inferred: in a lean, a hand's offset and an unposed arm keep to the world's axes, and `other_limbs` turn with the body (mirrors the angles in `docs/spec/kinematics.md`)
+  - Inferred: the arms are drawn back to front by facing, with the weapon between them, and the legs keep the file's order, since swapping them would change today's pictures (follows from "the same to the byte")
+  - Inferred: a weapon's sprite has its striking side on the left of the line from grip to tip, and is mirrored facing right (mirrors `game/assets/test/items/iron_axe.png`)
+  - Inferred: `edge` waits for step 6, which is the first to use it (follows from the steps: hits are built there)
+  - Inferred: a duck slows the walk at once, and neither ducks nor slows in the air (mirrors `game/crates/sim/src/movement.rs`, where a walk starts and turns at once)
+  - Inferred: `movement.duck_walk` 0.4, `poses.blend` 6 and the axe's `length` 0.7 are first values, to tune at step 9 (follows from the walk, where one foot is always down at 3 blocks per second or less)

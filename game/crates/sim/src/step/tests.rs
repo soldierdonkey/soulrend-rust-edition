@@ -71,9 +71,7 @@ fn a_step_moves_the_player_by_one_tick() {
     let mut moved = Instance::new(&params);
     moved.player.actions = right;
     let scene = moved.environment.scene_of(&moved.player.creature);
-    moved
-        .player
-        .move_player(&scene.tiles, 1.0 / 60.0, &params.movement);
+    moved.player.move_player(&scene.tiles, 1.0 / 60.0, &params);
     assert!(stepped.player == moved.player);
     assert_eq!((stepped.tick, moved.tick), (1, 0));
 }

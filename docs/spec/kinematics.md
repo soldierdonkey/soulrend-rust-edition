@@ -146,11 +146,20 @@ A part that a pose leaves out does what it does without one, so the legs go on [
 - **Front and back.** A pose names its hands and feet `front` and `back`, never left and right. The front one is the one whose `connection_point` is further forward. Other legs than those two go on walking, and any arm pair after the first hangs. Facing left is the exact mirror: the two arms and the two legs swap as well as the offsets, so a swing reaches as far both ways.
 - **Turning.** A creature stores its lean and its weapon's angle as if it faced right, and they are mirrored when they are used. So a turn mirrors a blend that is under way.
 - **Blending.** A pose is blended from the last one by the ends of the limbs, never by their angles, as [between two ticks](#between-two-ticks). The lean and the weapon's angle go the short way round, and clockwise at exactly half a turn. A foot that goes from its walk to a place is part of the way between the two in every tick. A change that is cut short by another goes on from where the body is.
-- **How long a blend takes.** A pose has no time of its own. A [move](combat.md#moves) puts each of its key poses at a tick. Any other change, such as a duck or the end of a move, takes `poses.blend` ticks.
-- **The weapon** is `ArmPair::weapon`, and is [drawn](items.md#a-weapons-sprite) in the front hand. Nothing gives a creature one in play yet ([planned](items.md#the-weapon-in-hand)). A hand that holds one turns with it, if its joint is `Controlled`. With no pose for the hands, the arms hang and the weapon points straight ahead. From step 5 of the todo, a moveset can name a `stance` for that instead: a pose for standing with the weapon.
+- **How long a blend takes.** A pose has no time of its own. A [move](combat.md#moves) puts each of its key poses at a tick. Any other change, such as [a duck](#the-duck) or the end of a move, takes `poses.blend` ticks.
+- **The weapon** is `ArmPair::weapon`, and is [drawn](items.md#a-weapons-sprite) in the front hand. Nothing gives a creature one in play yet ([planned](items.md#the-weapon-in-hand)). A hand that holds one turns with it, if its joint is `Controlled`. With no pose for the hands, the arms hang and the weapon points straight ahead. **(planned)** ([todo](../todo/general-first-fight.md), step 5): a moveset can name a `stance` for that instead, a pose for standing with the weapon.
 - **Where the parts are** is worked out in `sim`, by `Creature::parts`, since [hits](combat.md#hits) need it, and [drawing](#drawing) reads it from there.
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 2). **The duck** is a pose while S is held (`Actions::vertical` at `Down`) on the ground. It lowers the hips, so a high swing passes over the body. The walk goes at `movement.duck_walk` of its speed. The hitbox stays as it is, so a creature that ducks doesn't fit under a lower roof. A move's poses take its place. The body's file names the pose, in `duck`. A body that leaves it out can't duck.
+### The duck
+
+The duck is a pose while S is held (`Actions::vertical` at `Down`) on the ground. The body goes down into it in `poses.blend` ticks, and comes up again in as many. The body's file names the pose, in `duck`. A body that leaves it out can't duck.
+
+- **What it does.** It lowers the hips, so a high swing passes over the body. No part of the player's duck is as high as the middle of its standing head.
+- **The hitbox** stays as it is, so a creature that ducks doesn't fit under a lower roof, and it collides as without the duck.
+- **The walk** goes at `movement.duck_walk` of its speed, from the first tick of the duck to the last tick S is held ([a step](movement.md#a-step)).
+- **In the air** there is no duck, and the walk isn't slowed. S held through a jump ducks on landing.
+- **A jump** goes before it: W held with S is `Up`, and a tap on W while S is held jumps too.
+- **A move's** poses will take its place ([planned](combat.md#moves)).
 
 ### Drawing
 
@@ -194,7 +203,7 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 
 - **To change the pose:** `PoseBlend::aim`, with the pose's key and how many ticks the change takes, then `PoseBlend::step` once a tick, before `KinematicsData::update`. What needs the lean or the hips reads them from `KinematicsData::held`.
 - **Reads:** the registries ([data](data.md)), in `KinematicsData::new`, which `Creature::new` calls, in `KinematicsData::update`, and in `PoseBlend::aim` and `PoseBlend::step`.
-- **Each update:** `Creature::update` moves the creature, sets `facing`, then calls `KinematicsData::update` with the horizontal velocity (0 in the air), the hitbox's height, `facing` and the time step. Nothing here changes [movement](movement.md).
+- **Each update:** `Creature::update` moves the creature, sets `facing`, moves the pose on towards the duck or away from it, then calls `KinematicsData::update` with the horizontal velocity (0 in the air), the hitbox's height, `facing` and the time step. The duck slows the walk, and nothing else here changes [movement](movement.md).
 - **Read by:** [movement](movement.md) for the size. `render::player::draw_player`, which [draws](#drawing) what `Creature::parts` gives and changes nothing.
 
 ## Tunables
@@ -206,10 +215,9 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 | `stride` | the leg set | The most ground a foot covers in one step | blocks |
 | `step_height` | the leg set | How high a foot lifts in a full stride | blocks |
 | `pace_change` | the leg set | How fast the feet take up a new speed | blocks/s² |
-| `poses.blend` **(planned)** | [the params file](data.md#the-params-file) | How long a change of [pose](#poses) takes outside a move | ticks |
-| `movement.duck_walk` **(planned)** | same | How much of the walk speed is left in a duck | fraction |
+| `poses.blend` | [the params file](data.md#the-params-file) | How long a change of [pose](#poses) takes outside a move | ticks |
 
-The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes are in the files beside it ([the files](#the-files)).
+The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes are in the files beside it ([the files](#the-files)), and how deep its duck is in `game/assets/soulrend/poses/duck.ron`. How fast a duck walks is in [movement](movement.md#tunables).
 
 ## Edge cases
 
@@ -217,7 +225,7 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 - **`friction` shorter than `legs`:** the legs left out grip, as at 1. Extra values are ignored.
 - **`walk_speed`, `stride` and `pace_change` must be more than 0.** At a `walk_speed` of 0 the update would never end. The game doesn't check; a test does, for every leg set in `game/assets/`.
 - **A `stride` longer than the leg reaches** leaves the leg straight towards the foot's place.
-- **A knee can go below the ground** if the leg is long for the height of its hip, and it is then drawn over the tiles. The player's can't: with a thigh straight down, the lowest corner of the knee's sprite is at most 83 canvas pixels below the hip, and the ground is 102 below it.
+- **A knee can go below the ground** if the leg is long for the height of its hip, and it is then drawn over the tiles. Without a pose, the player's can't: with a thigh straight down, the lowest corner of the knee's sprite is at most 83 canvas pixels below the hip, and the ground is 102 below it. In a duck the hips are lower: standing still, nothing goes into the ground, but in the walk the trailing knee does for most of each step, by up to 18 canvas pixels.
 - **A long step** can pass several landings in one update. Play never has one: its steps are all one [tick](main-loop.md#the-tick).
 - **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A pose that isn't registered panics when a creature first goes to it. A torso or head that isn't registered makes `Creature::parts` panic, and a sprite `draw_player`, the first time the body is drawn.
 
@@ -239,7 +247,7 @@ The player is twice its first size. Longer legs suit its speed.
 
 ### The version before the rework
 
-It was deleted once the player was drawn, since nothing used it. It had three things that today's version doesn't:
+It was deleted once the player was drawn, since nothing used it. It had three things that the rework began without. The first is [back](#poses):
 
 - blending between poses (`transition_to`), with a standing, a walking and a prone pose;
 - knockback on the head, the torso or a single limb (`apply_impulse_force`);

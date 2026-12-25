@@ -17,7 +17,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 ## How it works
 
-`sim::step` ([main-loop](main-loop.md)) puts the tick's `Actions` in `Player::actions`, then calls `Player::move_player`, which calls `Creature::update`. Each hands down the `movement` group of the params. That calls `Movement::update`, then poses the limbs ([kinematics](kinematics.md#how-it-works)).
+`sim::step` ([main-loop](main-loop.md)) puts the tick's `Actions` in `Player::actions`, then calls `Player::move_player`, which calls `Creature::update`. Each hands down the params. That calls `Movement::update`, with a slower walk in a duck, then poses the limbs ([kinematics](kinematics.md#how-it-works)).
 
 `Movement::update` moves its `hitbox` on one axis at a time, and gives it to `SceneMap::handle_collisions` after each, with the box `before` that move. That compares it with the tiles from `solid_tiles_near`, one after the other, by row. In each pass, `before` with the other pass's `inset` tells which side of a tile the body came from: a tile that the other pass let it past is clear of that box ([collision](../spec/movement.md#collision)).
 
@@ -32,6 +32,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 | `movement.jump_speed` | `game/assets/config/params.ron` | Jump speed. Negative is up |
 | `movement.friction` | `game/assets/config/params.ron` | How fast a walk stops |
 | `movement.skin` | `game/assets/config/params.ron` | The collision inset |
+| `movement.duck_walk` | `game/assets/config/params.ron` | How much of the walk speed is left while S is held |
 | `player.attributes`, `player.stats` | `game/assets/config/params.ron` | What a new player's `Attributes` and `Stats` hold. Nothing uses them yet |
 
 ## Tests
@@ -61,12 +62,13 @@ The other tests:
 - `a_new_player_starts_on_the_ground_and_not_in_it`: in the instance creator's scene, with no key, D and A. It uses the game's own params on purpose: `player.start` has to fit `terrain`. If it fails after tuning, move the start.
 - `a_new_player_has_what_the_params_say`: each number of `player`, and `friction`.
 - `step/tests.rs` ([main-loop](main-loop.md#tests)): `each_movement_value_changes_a_run`, so that no number is left in the code.
-- `moving_the_player_moves_only_as_movement_does`: `Player::move_player` moves exactly as `Movement::update` does alone, so posing the limbs changes nothing here.
+- `moving_the_player_moves_only_as_movement_does`: `Player::move_player` moves exactly as `Movement::update` does alone, so posing the limbs changes nothing here. The duck, which slows the walk, is tested in [kinematics](kinematics.md#tests)'s `creature/tests.rs`.
 - `scene/tests.rs`: which tiles each pass looks at, beside the ground, a little into the next column, and at and past the map's edges.
 - `rect/tests.rs`: which edges and corners `Rect::contains` counts as inside, and that boxes that only touch overlap.
 
 ## Changes
 
+- 2026-12-25: S on the ground slows the walk to `movement.duck_walk`, for [the duck](kinematics.md#changes). `Movement::update` takes how much of the walk is left. Without S nothing moves differently: 17 headless runs with a line for each tick were the same before and after. Not checked in the running game.
 - 2026-12-24: the snap to a tile's far side (`movement-snap-to-far-side`) is closed. The owner checked ledges and low roofs in the running game with the fix for up and down. The sideways fix came after, and was checked by the comparison below only.
 - 2026-12-24: a body drifting sideways off a tile no longer snaps to the tile's far side. The x pass of `SceneMap::handle_collisions` uses `before` as the y pass does. Play didn't reach the fault with the game's values: 74 headless runs with a line for each tick, 2 scripts and 11 pictures were the same before and after. No movement value changed.
 - 2026-12-24: the movement values, and a new player's `Attributes` and `Stats`, are in [the params file](../spec/data.md#the-params-file), and are handed down as `Params`. `jump_force` is `movement.jump_speed` there. No value changed: 74 headless runs with a line for each tick had the same digests before and after.

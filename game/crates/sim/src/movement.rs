@@ -37,17 +37,21 @@ impl Movement {
         }
     }
 
+    /// `walk` is how much of the walk speed is left, such as in a duck. 1 is all
+    /// of it.
     pub fn update(
         &mut self,
         actions: &Actions,
         scene_map: &SceneMap,
         dt: f32,
         params: &MovementParams,
+        walk: f32,
     ) {
+        let walk_speed = params.walk_speed * walk;
         // --- Horizontal Input Handling ---
         match actions.direction {
-            Direction::Left => self.velocity.x = -params.walk_speed,
-            Direction::Right => self.velocity.x = params.walk_speed,
+            Direction::Left => self.velocity.x = -walk_speed,
+            Direction::Right => self.velocity.x = walk_speed,
             Direction::None => {
                 self.velocity.x = approach(self.velocity.x, 0.0, self.friction * dt);
             }

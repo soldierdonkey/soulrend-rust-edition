@@ -34,6 +34,7 @@ When the game closes, it prints how long its frames took ([the frame log](docs/s
 | Space, Escape | Go forward and back through the instance screens; Escape leaves an instance, or closes the inventory if it is open |
 | A, D | Walk |
 | W | Jump |
+| S | Duck, while on the ground. The walk is slower |
 | E | Open or close the inventory. The world keeps running, and the player ignores the keys |
 | Comma | Show or hide the debug overlay: hitboxes, the solid tiles near the player, its velocity and its position |
 | Period | Print this frame's debug output |

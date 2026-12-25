@@ -102,7 +102,7 @@ No jump can start until the move ends.
 
 A move begun in the air keeps its flight: `walk` counts for nothing there, and the horizontal speed stays as it was, whatever is held. That the keys do nothing is waiting on Q2 ([deferred](#deferred)).
 
-A move's poses take the place of a [duck](kinematics.md#poses), and its `walk` the place of the duck's slower walk.
+A move's poses take the place of a [duck](kinematics.md#the-duck), and its `walk` the place of the duck's slower walk.
 
 ### Hits
 

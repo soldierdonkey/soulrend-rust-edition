@@ -3,7 +3,7 @@ use data::params::Params;
 use glam::{Vec2, vec2};
 
 use super::*;
-use crate::kinematics::Limb;
+use crate::kinematics::{Drawn, Limb, Part};
 use crate::test_scenes;
 
 const DT: f32 = 1.0 / 60.0;
@@ -24,7 +24,7 @@ fn walk(direction: Direction) -> Actions {
 fn run(creature: &mut Creature, map: &SceneMap, actions: &Actions, ticks: usize) {
     let params = Params::for_tests();
     for _ in 0..ticks {
-        creature.update(actions, map, DT, &params.movement);
+        creature.update(actions, map, DT, &params);
     }
 }
 
@@ -332,6 +332,165 @@ fn a_gripping_foot_stays_put_between_ticks() {
         for t in PARTS {
             let now = in_the_world(&Creature::between(&previous, &creature, t));
             assert!(now.abs_diff_eq(landed, 1e-3), "{landed} to {now}");
+        }
+    }
+}
+
+fn duck_key(creature: &Creature) -> Option<&str> {
+    creature.kinematics.pose.to.as_deref()
+}
+
+/// Down on `Down`, and up again after it, each in `poses.blend` ticks.
+#[test]
+fn a_creature_ducks_while_down_is_held() {
+    let (mut creature, map) = standing_creature();
+    let blend = Params::for_tests().poses.blend as usize;
+    let duck = assets::pose::get("soulrend:duck").unwrap();
+    let down = actions(Direction::None, Direction::Down);
+    let standing = creature.clone();
+
+    run(&mut creature, &map, &down, blend - 1);
+    let hips = creature.kinematics.held().hips;
+    assert!(hips > 0.0 && hips < duck.hips, "{hips}");
+    run(&mut creature, &map, &down, 1);
+    assert_eq!(creature.kinematics.held().hips, duck.hips);
+    assert_eq!(creature.kinematics.held().lean, duck.lean);
+    run(&mut creature, &map, &down, 10);
+    assert_eq!(creature.kinematics.held().hips, duck.hips);
+
+    run(&mut creature, &map, &Actions::new(), blend - 1);
+    assert!(creature.kinematics.held().hips > 0.0);
+    run(&mut creature, &map, &Actions::new(), 1);
+    // As if it had never ducked.
+    assert!(creature == standing);
+}
+
+#[test]
+fn a_duck_takes_as_long_as_the_params_say() {
+    let (mut creature, map) = standing_creature();
+    let mut params = Params::for_tests();
+    params.poses.blend = 2;
+    let down = actions(Direction::None, Direction::Down);
+    for expected in [(1, 2), (0, 0)] {
+        creature.update(&down, &map, DT, &params);
+        let pose = &creature.kinematics.pose;
+        assert_eq!((pose.tick, pose.ticks), expected);
+    }
+    let duck = assets::pose::get("soulrend:duck").unwrap();
+    assert_eq!(creature.kinematics.held().hips, duck.hips);
+}
+
+#[test]
+fn a_duck_slows_the_walk_on_the_ground_and_not_in_the_air() {
+    let (mut creature, map) = standing_creature();
+    let mut params = Params::for_tests();
+    params.movement.walk_speed = 5.0;
+    params.movement.duck_walk = 0.5;
+    let ducking = actions(Direction::Right, Direction::Down);
+    creature.update(&ducking, &map, DT, &params);
+    assert_eq!(creature.movement.velocity.x, 2.5);
+    creature.update(&walk(Direction::Right), &map, DT, &params);
+    assert_eq!(creature.movement.velocity.x, 5.0);
+
+    creature.movement.position.y -= 1.0;
+    creature.movement.is_grounded = false;
+    creature.update(&ducking, &map, DT, &params);
+    assert!(!creature.movement.is_grounded);
+    assert_eq!(creature.movement.velocity.x, 5.0);
+    assert_eq!(duck_key(&creature), None);
+    // It ducks once it lands.
+    for _ in 0..60 {
+        creature.update(&ducking, &map, DT, &params);
+        assert_eq!(duck_key(&creature).is_some(), creature.movement.is_grounded);
+    }
+    assert!(creature.movement.is_grounded);
+}
+
+/// W held with S is `Up`. W tapped while S is held is a `jump` with `Down`.
+#[test]
+fn a_ducking_creature_still_jumps() {
+    let (mut creature, map) = standing_creature();
+    run(
+        &mut creature,
+        &map,
+        &actions(Direction::None, Direction::Down),
+        10,
+    );
+    let mut tapped = actions(Direction::None, Direction::Down);
+    tapped.jump = true;
+    for actions in [tapped, actions(Direction::None, Direction::Up)] {
+        let mut creature = creature.clone();
+        run(&mut creature, &map, &actions, 1);
+        assert!(creature.movement.velocity.y < 0.0 && !creature.movement.is_grounded);
+        assert_eq!(duck_key(&creature), None);
+    }
+}
+
+/// Every collision is as without the duck.
+#[test]
+fn ducking_leaves_the_hitbox_alone() {
+    let (mut standing, map) = standing_creature();
+    let mut ducking = standing.clone();
+    for _ in 0..30 {
+        run(&mut standing, &map, &Actions::new(), 1);
+        run(
+            &mut ducking,
+            &map,
+            &actions(Direction::None, Direction::Down),
+            1,
+        );
+        assert!(standing.movement == ducking.movement);
+    }
+    assert!(standing.kinematics != ducking.kinematics);
+    // Against the wall too.
+    for _ in 0..240 {
+        run(
+            &mut ducking,
+            &map,
+            &actions(Direction::Right, Direction::Down),
+            1,
+        );
+    }
+    assert_eq!(ducking.movement.position.x, 12.0 - ducking.movement.size.x);
+}
+
+/// How far a part reaches up and down, from the hitbox's top.
+fn top_and_bottom(part: &Part) -> (f32, f32) {
+    let half = part.size / 2.0;
+    let reach = half.x * part.angle.sin().abs() + half.y * part.angle.cos().abs();
+    (part.centre.y - reach, part.centre.y + reach)
+}
+
+fn boxes(creature: &Creature) -> Vec<Part<'_>> {
+    let body = |drawn| match drawn {
+        Drawn::Part(part) => Some(part),
+        Drawn::Weapon(_) => None,
+    };
+    creature.parts().into_iter().filter_map(body).collect()
+}
+
+/// A thrust at the height of a standing head has to pass over a duck.
+#[test]
+fn the_head_is_lower_in_a_duck() {
+    let (mut creature, map) = standing_creature();
+    let middle_of_the_head = boxes(&creature)[1].centre.y;
+    for direction in [Direction::Right, Direction::Left] {
+        let duck = actions(direction, Direction::Down);
+        run(&mut creature, &map, &duck, 20);
+        run(
+            &mut creature,
+            &map,
+            &actions(Direction::None, Direction::Down),
+            60,
+        );
+        let parts = boxes(&creature);
+        for part in &parts {
+            let (top, bottom) = top_and_bottom(part);
+            assert!(top > middle_of_the_head, "{top}: {part:?}");
+            assert!(
+                bottom < creature.movement.size.y + 1e-3,
+                "{bottom}: {part:?}"
+            );
         }
     }
 }

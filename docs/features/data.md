@@ -43,7 +43,7 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 | `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `game/crates/data/src/consts.rs` | 1920, 1080 | The canvas |
 | `TILE_SIZE` | `game/crates/data/src/consts.rs` | 128 | Canvas pixels per block |
 
-These two aren't free to change ([why](../spec/data.md#tunables)). What can be tuned is in `game/assets/config/params.ron`, and each of its values is in the table of the feature that owns it: [movement](movement.md#config--tunables), [world](world.md#config--tunables), [rendering](rendering.md#config--tunables), [menus](menus.md#config--tunables) and [items](items.md#config--tunables).
+These two aren't free to change ([why](../spec/data.md#tunables)). What can be tuned is in `game/assets/config/params.ron`, and each of its values is in the table of the feature that owns it: [movement](movement.md#config--tunables), [kinematics](kinematics.md#config--tunables), [world](world.md#config--tunables), [rendering](rendering.md#config--tunables), [menus](menus.md#config--tunables) and [items](items.md#config--tunables).
 
 ## Tests
 

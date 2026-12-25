@@ -53,7 +53,7 @@ fn walk(direction: Direction) -> Actions {
 
 fn run(body: &mut Movement, map: &SceneMap, actions: &Actions, ticks: usize) {
     for _ in 0..ticks {
-        body.update(actions, map, DT, &PARAMS);
+        body.update(actions, map, DT, &PARAMS, 1.0);
     }
 }
 
@@ -595,7 +595,7 @@ fn skin_is_how_far_a_body_can_reach_over_a_ledge_and_fall() {
         let mut body = body_at(9.03, 4.0);
         body.size = Vec2::new(1.0, 2.0);
         for _ in 0..60 {
-            body.update(&Actions::new(), &map, DT, &params);
+            body.update(&Actions::new(), &map, DT, &params, 1.0);
         }
         assert!(body.is_grounded);
         assert_eq!(body.position, Vec2::new(9.03, lands_at), "{skin}");

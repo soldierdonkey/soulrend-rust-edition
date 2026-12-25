@@ -29,7 +29,7 @@ The drawing is in [rendering](rendering.md#files)'s `player.rs`.
 
 `solve_limb` works out the angles of a limb's two segments from where its end should be ([bending a limb](../spec/kinematics.md#bending-a-limb)). It is a pure function: its caller passes the lengths, and stores the angles.
 
-`Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms go through `ArmPair::hold`, which hangs those that the pose leaves out.
+`Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. Before that it asks `duck_of` which pose to duck in, if any, and gives it to `PoseBlend::aim`. It asks once before the move too, since a duck slows the walk. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms go through `ArmPair::hold`, which hangs those that the pose leaves out.
 
 `KinematicsData::pose` is a `PoseBlend`. `aim` starts a change to another pose, and `step` moves it on by a tick. `now` is a `Pose` made of plain numbers. For each hand and foot it has a `share`: 0 leaves it to the walk or lets it hang, 1 puts it where the pose says, and `End::place` mixes the two. So a blend of two poses, or of a blend and a pose, is the average of their numbers, and a foot can go on walking under it. The pose is stored as if the creature faced right, and mirrored with `Facing::sign` where it is used.
 
@@ -53,6 +53,10 @@ The player's body, in `game/assets/soulrend/`. Weights have no effect yet, and h
 | `pace_change` | `legs/test.ron` | 70 blocks/s² | How fast the feet take up a new speed |
 | `connection_point` | `limbs/test/*.ron` | per limb, of the hitbox | Shoulders and hips |
 | `length`, `width`, `weight` | `segments/test/*.ron`, `joints/test/*.ron` | per part, blocks | Half limbs, and the joints over them |
+| `hips`, `lean` | `poses/duck.ron` | 0.3 blocks, 0.5 radians | How deep the duck is. Deeper, a knee goes further into the ground in the walk |
+| `front_hand`, `back_hand` | `poses/duck.ron` | (0.35, -0.4), (0.2, -0.6) blocks | Where its hands are, forward and up from the shoulders. Left to hang, the front one would be in the ground |
+
+`poses.blend`, in `game/assets/config/params.ron`, is how many ticks a change of pose takes, such as into the duck. `movement.duck_walk` is in [movement](movement.md#config--tunables).
 
 ## Tests
 
@@ -100,6 +104,14 @@ Where the parts are, in `game/crates/sim/src/kinematics/parts/tests.rs`. The pos
 - `the_arm_in_front_is_drawn_last_and_the_legs_keep_their_order`, `the_front_limb_is_the_one_that_joins_furthest_forward`.
 - `a_torsos_offset_moves_it_up`: with torsos made in the test, offset up, down and not at all, since the player's has only a small offset up.
 
+The duck, in `game/crates/sim/src/creature/tests.rs`:
+
+- `a_creature_ducks_while_down_is_held`, `a_duck_takes_as_long_as_the_params_say`, `a_duck_slows_the_walk_on_the_ground_and_not_in_the_air`, `a_ducking_creature_still_jumps`, `ducking_leaves_the_hitbox_alone`.
+- `the_head_is_lower_in_a_duck`: no part of the player's duck is higher than the middle of its standing head, or in the ground while it stands still. It changes with `duck.ron`.
+- `the_player_stands_up_when_a_screen_opens` (`game/crates/game/src/in_game/tests.rs`).
+
+That a body with no `duck` can't duck isn't tested: every body in the assets has one, and a test can't add another.
+
 The drawing, in `game/crates/render/src/player/tests.rs`, needs a GPU or a software graphics driver. It uses the player's body, so its numbers change when the body's sizes or sprites do:
 
 - `a_standing_player_covers_the_right_pixels`, facing each way.
@@ -117,6 +129,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-25: the player ducks while S is held on the ground: the hips go down, the body leans forward and the walk slows. Looked at in headless pictures: ducking facing each way, half way down, and in the walk, where a knee goes up to 18 pixels into the ground. With no S, 18 headless pictures and their runs were the same to the byte. Not checked in the running game.
 - 2026-12-25: the weapon in `ArmPair::weapon` is drawn in the front hand, and that hand turns with it ([items](items.md#changes)).
 - 2026-12-25: a body can be held in a [pose](../spec/kinematics.md#poses), and changes from one to another over some ticks. Nothing gives a creature a pose yet but the tests, so nothing is drawn differently: 20 headless pictures were the same to the byte, and so were the runs but for the digests, which cover the new `KinematicsData::pose`.
 - 2026-12-25: `Creature::parts` works out where the parts are, in `sim`, and `draw_player` only draws them. The back arm is drawn before the front one, so the order follows the facing. The arms never touch today, so no pixel changed.

@@ -14,7 +14,7 @@ Every file under `game/assets/` is embedded in the binary and parsed at start in
 - **`Registry<T>`** (`data`): a map from key to `T`, set once.
 - **`AssetError`** (`data`): the key, path and message of a data file that didn't parse. Files of different types can share a key, so the path says which one.
 - **`AssetProblem`** (`data`): one thing wrong with one file: its key, path, the problem, and the closest keys to a missing one.
-- **`Params`** (`data`): the numbers in [the params file](#the-params-file), in groups: `movement`, `player`, `terrain`, `text`, `tooltip` and `prompts`.
+- **`Params`** (`data`): the numbers in [the params file](#the-params-file), in groups: `movement`, `poses`, `player`, `terrain`, `text`, `tooltip` and `prompts`.
 - One type per asset kind, all in `data`: `TileRegistryData`, `ItemRegistryData`, `UiScreenRegistryData`, `ThreePatchRegistryData`, `Palette`, `HexColor`, `ModularSprite`, `ModularSpriteLayer`, `SoundRegistryData`, `MovesetRegistryData`, and the kinematics types, `PoseRegistryData` among them ([kinematics](kinematics.md#model)).
 
 ## Behaviour
@@ -130,7 +130,7 @@ It doesn't decode PNGs or the font: one that is broken still stops the game at s
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
-| `movement`, `player`, `terrain`, `text`, `tooltip`, `prompts` | [the params file](#the-params-file) | How the game plays and how its text is laid out. Each is in its own system's table | in the file |
+| `movement`, `poses`, `player`, `terrain`, `text`, `tooltip`, `prompts` | [the params file](#the-params-file) | How the game plays and how its text is laid out. Each is in its own system's table | in the file |
 | `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `game/crates/data/src/consts.rs` | The canvas | canvas pixels |
 | `TILE_SIZE` | same | One block on the canvas | canvas pixels |
 

@@ -1,4 +1,4 @@
-use data::params::{MovementParams, Params};
+use data::params::Params;
 use serde::Deserialize;
 
 use crate::creature::Creature;
@@ -34,7 +34,7 @@ impl Player {
         }
     }
 
-    pub fn move_player(&mut self, scene: &SceneMap, delta_time: f32, params: &MovementParams) {
+    pub fn move_player(&mut self, scene: &SceneMap, delta_time: f32, params: &Params) {
         self.creature
             .update(&self.actions, scene, delta_time, params);
     }

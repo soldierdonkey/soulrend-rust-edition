@@ -22,6 +22,7 @@ const FILE_NAME: &str = "params.ron";
 #[serde(deny_unknown_fields)]
 pub struct Params {
     pub movement: MovementParams,
+    pub poses: PoseParams,
     pub player: PlayerParams,
     pub terrain: TerrainParams,
     pub text: TextParams,
@@ -37,6 +38,13 @@ pub struct MovementParams {
     pub jump_speed: f32,
     pub friction: f32,
     pub skin: f32,
+    pub duck_walk: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct PoseParams {
+    pub blend: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -148,7 +156,10 @@ impl Params {
                     jump_speed,
                     friction,
                     skin,
+                    duck_walk,
                 },
+            // Any number of ticks works, 0 too.
+            poses: PoseParams { blend: _ },
             player:
                 PlayerParams {
                     start: (start_x, start_y),
@@ -196,6 +207,7 @@ impl Params {
             ("movement.jump_speed", jump_speed),
             ("movement.friction", friction),
             ("movement.skin", skin),
+            ("movement.duck_walk", duck_walk),
             ("player.start", start_x),
             ("player.start", start_y),
             ("player.attributes.max_hp", max_hp),

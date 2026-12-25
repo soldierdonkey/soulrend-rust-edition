@@ -29,7 +29,7 @@ fn a_new_player_starts_on_the_ground_and_not_in_it() {
         let start = player.creature.movement.position;
         let walks = !matches!(direction, Direction::None);
         player.actions.direction = direction;
-        player.move_player(&map, DT, &params.movement);
+        player.move_player(&map, DT, &params);
         let movement = &player.creature.movement;
         assert!(movement.is_grounded, "`player.start` isn't on the ground");
         assert_eq!(movement.velocity.x != 0.0, walks);
@@ -65,8 +65,8 @@ fn moving_the_player_moves_only_as_movement_does() {
         player.actions.direction = direction;
         player.actions.vertical = vertical;
         for _ in 0..steps {
-            player.move_player(&map, 1.0 / 60.0, &params.movement);
-            movement.update(&player.actions, &map, 1.0 / 60.0, &params.movement);
+            player.move_player(&map, 1.0 / 60.0, &params);
+            movement.update(&player.actions, &map, 1.0 / 60.0, &params.movement, 1.0);
             let moved = &player.creature.movement;
             assert_eq!(moved.position, movement.position);
             assert_eq!(moved.velocity, movement.velocity);

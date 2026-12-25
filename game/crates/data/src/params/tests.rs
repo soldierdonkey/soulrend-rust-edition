@@ -67,6 +67,7 @@ fn a_value_that_cant_work_is_named() {
             "walk_speed: 1e99",
             "`movement.walk_speed`",
         ),
+        ("duck_walk: 0.4", "duck_walk: inf", "`movement.duck_walk`"),
         ("(4.0, 9.0)", "(4.0, NaN)", "`player.start`"),
         ("frequency: 0.09", "frequency: inf", "`terrain.frequency`"),
         ("jump_speed: -11.0", "jump_speed: 11.0", "not 11"),

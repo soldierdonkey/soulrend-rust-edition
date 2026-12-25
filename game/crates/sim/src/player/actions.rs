@@ -12,7 +12,8 @@ use crate::helper::direction::Direction;
 pub struct Actions {
     #[serde(skip_serializing_if = "Direction::is_none")]
     pub direction: Direction,
-    /// `Up` jumps for as long as it is held, again on each landing.
+    /// `Up` jumps for as long as it is held, again on each landing. `Down` ducks
+    /// on the ground.
     #[serde(skip_serializing_if = "Direction::is_none")]
     pub vertical: Direction,
     /// The jump key went down. It jumps even if the key is up again by now.

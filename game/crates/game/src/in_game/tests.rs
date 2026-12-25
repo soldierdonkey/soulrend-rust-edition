@@ -94,7 +94,7 @@ fn a_stall_doesnt_pass_the_player_through_a_tile() {
         &Actions::new(),
         &state.instance.scene().tiles,
         STALL,
-        &params.movement,
+        &params,
     );
     assert!(in_one_step.movement.position.y > 21.0);
 
@@ -376,6 +376,27 @@ fn a_held_key_counts_again_when_the_screen_closes() {
     assert_eq!((movement.position.x, movement.velocity.x), (4.0, 0.0));
     frame(&mut state, &with_e, 1.0 / 60.0);
     assert!(state.instance.player.creature.movement.velocity.x > 0.0);
+}
+
+#[test]
+fn the_player_stands_up_when_a_screen_opens() {
+    let mut state = standing();
+    let hips = |state: &InGameState| state.instance.player.creature.kinematics.held().hips;
+    let ducking = holding(&[Key::S]);
+    for _ in 0..10 {
+        frame(&mut state, &ducking, 1.0 / 60.0);
+    }
+    assert!(hips(&state) > 0.0);
+    let mut opening = ducking.clone();
+    opening.keys_pressed.insert(Key::E);
+    frame(&mut state, &opening, 1.0 / 60.0);
+    for _ in 0..10 {
+        frame(&mut state, &ducking, 1.0 / 60.0);
+    }
+    assert_eq!(hips(&state), 0.0);
+    // S is still held when it closes.
+    frame(&mut state, &opening, 1.0 / 60.0);
+    assert!(hips(&state) > 0.0);
 }
 
 /// Opened in the middle of a jump to the right, with the keys still held.
