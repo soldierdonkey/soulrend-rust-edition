@@ -23,6 +23,8 @@ const FILE_NAME: &str = "params.ron";
 pub struct Params {
     pub movement: MovementParams,
     pub poses: PoseParams,
+    pub balance: BalanceParams,
+    pub fall: FallParams,
     pub player: PlayerParams,
     pub terrain: TerrainParams,
     pub text: TextParams,
@@ -45,6 +47,21 @@ pub struct MovementParams {
 #[serde(deny_unknown_fields)]
 pub struct PoseParams {
     pub blend: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BalanceParams {
+    pub leave: f32,
+    pub wall_speed: f32,
+    pub flinch: f32,
+    pub step: u32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct FallParams {
+    pub wait: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -160,6 +177,14 @@ impl Params {
                 },
             // Any number of ticks works, 0 too.
             poses: PoseParams { blend: _ },
+            balance:
+                BalanceParams {
+                    leave,
+                    wall_speed,
+                    flinch,
+                    step: _,
+                },
+            fall: FallParams { wait: _ },
             player:
                 PlayerParams {
                     start: (start_x, start_y),
@@ -208,6 +233,9 @@ impl Params {
             ("movement.friction", friction),
             ("movement.skin", skin),
             ("movement.duck_walk", duck_walk),
+            ("balance.leave", leave),
+            ("balance.wall_speed", wall_speed),
+            ("balance.flinch", flinch),
             ("player.start", start_x),
             ("player.start", start_y),
             ("player.attributes.max_hp", max_hp),
@@ -259,6 +287,13 @@ impl Params {
         if !(0.0..0.5).contains(&skin) {
             return Err(format!(
                 "`movement.skin` must be from 0 to less than 0.5, not {skin}"
+            ));
+        }
+        // At 0 only a creature at rest would be steady again, and past 1 it would be
+        // before it had lost its balance.
+        if leave <= 0.0 || leave > 1.0 {
+            return Err(format!(
+                "`balance.leave` must be more than 0 and at most 1, not {leave}"
             ));
         }
         if columns == 0 || rows == 0 {

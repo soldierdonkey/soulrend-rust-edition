@@ -13,8 +13,8 @@ Moves, hits, parries, balance and falls. Only the dummy to fight, moves and hits
 - `game/crates/sim/src/combat/sweep.rs`: `EdgePlace`, where a weapon's edge is, and `first_part`, the part of a body that it meets first on its way
 - `game/crates/sim/src/combat/sweep/tests.rs`: their tests
 - `game/crates/game/tests/scripts/axe_overhead.ron`: a script that walks up to the dummy and swings
-- `game/crates/sim/src/balance.rs` **(planned)**: `push` and the states of balance
-- `game/crates/sim/src/balance/tests.rs` **(planned)**: their tests
+- `game/crates/sim/src/balance.rs`: `Balance`, a creature's `push` and its state of balance, and `Stability`, what its body's files say about them
+- `game/crates/sim/src/balance/tests.rs`: their tests
 - `game/crates/sim/src/fall.rs` **(planned)**: the fallen body and getting up
 - `game/crates/sim/src/fall/tests.rs` **(planned)**: their tests
 - `game/assets/soulrend/movesets/`: the movesets
@@ -51,6 +51,8 @@ In a strike's active ticks, and in the one before them, `Creature::update` ends 
 
 `first_part` finds what an edge meets on its way from one `EdgePlace` to another. `EdgePlace::way` cuts a turn into pieces small enough for the edge's ends to go straight in each. In a piece, two shapes that meet do so with a corner of one on the other, so `touch` solves for three things: when an end of the edge enters the box (`entry`), when the edge passes over a corner of it (`pass`), and whether they touch at the start. It takes no samples, so how thin a part is and how fast the weapon goes don't matter. The times of all parts are compared, and of those within `AT_ONCE` of the first the last in `Creature::parts` is the one hit. Nothing there knows a facing: what it is given is already mirrored.
 
+`Balance` is what a creature remembers of its pushes: the `push` itself, the state, whether one of the last pushes was a hit, and, in the air, what has pushed it since it left the ground (`Flight`). It knows no creature and no map. `slide` is the push's part of a move and lets it die away, `stop_at_wall` ends it, and `settle` adds the pushes of a tick and reads the state once. What the body adds is handed in as a `Stability`, plain numbers that a test can make up, so a light and a heavy creature need no two bodies. `Stability::of` works them out from the body's files. Nothing calls these yet.
+
 To add a move:
 
 1. Write its key poses in `game/assets/soulrend/poses/<moveset>/`, for a creature that faces right.
@@ -70,6 +72,11 @@ The values are in the files, and only there. The planned ones are in [the spec](
 | `reach` | the same | How much of a step can catch its owner in each phase |
 | `poses` | the same | Which pose the body is in at which tick |
 | `damage` | the same | The `hp` a hit takes, before the weapon's weight |
+| `balance.leave` | `game/assets/config/params.ron` | How well within its feet a creature has to be to be steady again |
+| `balance.wall_speed` | the same | The least push into a wall that makes a fall |
+| `balance.flinch` | the same | How far a body leans for a push |
+| `balance.step` | the same | How many ticks each foot takes to step out and catch the body |
+| `fall.wait` | the same | How many ticks a fallen creature lies |
 | `edge` | a weapon's own file ([items](items.md#config--tunables)) | Which stretch of it hits |
 | `stance` | a moveset's own file, such as `game/assets/soulrend/movesets/axe.ron` | The pose for holding the weapon outside a move |
 
@@ -79,6 +86,7 @@ The values are in the files, and only there. The planned ones are in [the spec](
 - `game/crates/data/src/check/tests.rs`: each thing that [the check](../spec/data.md#the-check) finds in a weapon, a moveset and a move.
 - `combat/tests.rs`: how a weapon's weight scales phases, key poses, damage and push, on moves made in the test; which phase a tick is in, and the `walk` and `reach` it has; in which tick each key pose is started; in which ticks a strike sweeps, and from where; and whom a strike made in the test hits: not its owner, not one in another scene or world, and not one that it has hit already.
 - `combat/sweep/tests.rs`: when an edge touches a box, against numbers worked out by hand; 10,000 random fast swings, each past a box a thousandth of a block thick; random swings against points along the edge; touches at the end of a tick, and corners at the very end of the edge; which part of a standing body is met first from each side, and of several at once; a high thrust that hits a standing head and misses a duck; and that the target's weapon and the place on the map don't matter. The sweeps and the poses are made in the test.
+- `balance/tests.rs`: on numbers made in the test: how far a push carries on the ground and in the air; each state from the others, at its boundary and past it, by a hit and by an own push; that any hit on a stumbling creature makes it fall, and one in the tick a stumble would begin; how long a step, a stumble and a fall last; what waits for a landing; walls, slow and fast; no `hp`; that the order of the pushes doesn't matter; and values that could give a NaN. And that `Stability::of` the player's body comes from its files.
 - `game/crates/sim/src/creature/tests.rs`: the axe's strike, facing each way: its ticks and phases, that the body is in each key pose at its tick, that the two facings mirror each other, the locked facing, keys held through it, presses during it, what goes first, the slowed walk and the flight, that the axe swings forward and stays out of the ground, that `swept` is where the axe was on the map in each tick, and that nothing is left over after it. That `hp` stops at the least it is given. They read the ticks from the move's file, so tuning it breaks none of them. The two tests of the stance need the axe to have one.
 - `game/crates/sim/src/player/tests.rs`: a move keeps its weapon and drops picks, and a pick goes before a strike.
 - `game/crates/game/src/in_game/tests.rs`: a click swings once, and a recording with a swing plays back the same.
@@ -93,6 +101,7 @@ The values are in the files, and only there. The planned ones are in [the spec](
 
 ## Changes
 
+- 2026-12-25: added `Balance`, the rules of a push and of the states it makes, and the `balance` and `fall` values. Nothing uses them yet: headless runs and pictures were the same before and after.
 - 2026-12-25: a move has a `push` and a `reach`. The axe's strike pushes with 170, which its weight makes 255. Nothing reads them yet: headless runs and pictures were the same before and after.
 - 2026-12-25: a swing takes `hp` from each creature that the axe's edge goes through, once. The axe's 30 brings a dummy to 0 in four hits, where it stands on. Nobody moves or is drawn differently: headless pictures were the same before and after, and digests differ only during a strike and after a hit. Not checked in the running game.
 - 2026-12-25: added `first_part`, which finds the part of a body that a moving edge meets first. Nothing called it yet.

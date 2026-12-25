@@ -13,7 +13,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 - `game/crates/sim/src/creature/tests.rs`: its tests, which are about [kinematics](kinematics.md#tests) and [combat](combat.md#tests)
 - `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/actions.rs`, `game/crates/sim/src/player/attributes.rs`, `game/crates/sim/src/player/stats.rs`: `Player`, its `Actions`, `Attributes` and `Stats`
 - `game/crates/sim/src/player/tests.rs`: its tests
-- `game/crates/sim/src/helper.rs`, `game/crates/sim/src/helper/approach.rs`, `game/crates/sim/src/helper/direction.rs`: `Vec2` for serde, `approach`, `Direction`
+- `game/crates/sim/src/helper.rs`, `game/crates/sim/src/helper/approach.rs`, `game/crates/sim/src/helper/direction.rs`, `game/crates/sim/src/helper/sum.rs`: `Vec2` for serde, `approach`, `Direction`, and `sum_in_order`
 
 ## How it works
 

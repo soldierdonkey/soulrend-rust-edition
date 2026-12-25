@@ -12,6 +12,15 @@
     poses: (
         blend: 6,
     ),
+    balance: (
+        leave: 0.8,
+        wall_speed: 2.0,
+        flinch: 0.08,
+        step: 6,
+    ),
+    fall: (
+        wait: 60,
+    ),
     player: (
         start: (4.0, 9.0),
         attributes: (

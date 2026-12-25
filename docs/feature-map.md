@@ -65,7 +65,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | movement | `game/crates/sim/src/creature.rs` | `Creature`, what every creature has: name, `Actions`, `hp`, movement, kinematics, facing, move and place |
 | movement | `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/actions.rs`, `game/crates/sim/src/player/attributes.rs`, `game/crates/sim/src/player/stats.rs` | `Player`, its `Actions`, `Attributes` and `Stats` |
 | movement | `game/crates/sim/src/player/tests.rs` | Its tests |
-| movement | `game/crates/sim/src/helper.rs`, `game/crates/sim/src/helper/approach.rs`, `game/crates/sim/src/helper/direction.rs` | `Vec2` for serde, `approach`, `Direction` |
+| movement | `game/crates/sim/src/helper.rs`, `game/crates/sim/src/helper/approach.rs`, `game/crates/sim/src/helper/direction.rs`, `game/crates/sim/src/helper/sum.rs` | `Vec2` for serde, `approach`, `Direction`, and `sum_in_order`, a sum that the order of its numbers doesn't change |
 | world | `game/crates/sim/src/instance.rs`, `game/crates/sim/src/instance/tests.rs` | `Instance`, the simulation's whole state, what a new one holds, and its tests |
 | world | `game/crates/sim/src/environment.rs`, `game/crates/sim/src/world.rs` | `Environment` and `World` |
 | world | `game/crates/sim/src/scene.rs` | `Scene` and `SceneMap`, with collision for any box |
@@ -87,7 +87,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | combat | `game/crates/data/src/moves.rs`, `game/crates/data/src/moves/tests.rs` | The types of a move's and a moveset's file, and their tests |
 | combat | `game/crates/sim/src/combat.rs`, `game/crates/sim/src/combat/tests.rs` | Moves in play, what a strike hits, and their tests. **(planned)** Parries |
 | combat | `game/crates/sim/src/combat/sweep.rs`, `game/crates/sim/src/combat/sweep/tests.rs` | Which part of a body a moving edge meets first, and its tests |
-| combat | `game/crates/sim/src/balance.rs` **(planned)**, `game/crates/sim/src/balance/tests.rs` **(planned)** | `push` and the states of balance, and their tests |
+| combat | `game/crates/sim/src/balance.rs`, `game/crates/sim/src/balance/tests.rs` | `push` and the states of balance, and their tests |
 | combat | `game/crates/sim/src/fall.rs` **(planned)**, `game/crates/sim/src/fall/tests.rs` **(planned)** | The fallen body and getting up, and their tests |
 | combat | `game/assets/soulrend/movesets/`, `game/assets/soulrend/moves/` | Movesets and moves |
 | items | `game/crates/data/src/items.rs` | `ItemRegistryData` and `ItemType` |

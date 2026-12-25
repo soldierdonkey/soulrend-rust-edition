@@ -4,6 +4,7 @@ use data::params::Params;
 
 use crate::combat::{Blow, Hit, find_blows};
 use crate::creature::Creature;
+use crate::helper::sum::sum_in_order;
 use crate::instance::Instance;
 use crate::player::{Actions, Player};
 
@@ -52,12 +53,10 @@ fn hit(instance: &mut Instance) {
 fn apply(instance: &mut Instance, blows: &[Blow]) {
     for (i, creature) in instance.creatures_mut().enumerate() {
         let on_it = blows.iter().filter(|blow| blow.on == i);
-        let mut damage: Vec<f32> = on_it.map(|blow| blow.damage).collect();
-        // Adding in another order can round to another sum.
-        damage.sort_by(f32::total_cmp);
+        let damage = sum_in_order(on_it.map(|blow| blow.damage));
         let is_player = i == 0;
         let least = if is_player { Player::LEAST_HP } else { 0.0 };
-        creature.lose_hp(damage.iter().sum(), least);
+        creature.lose_hp(damage, least);
 
         if let Some(current) = &mut creature.current_move {
             let tick = current.tick;

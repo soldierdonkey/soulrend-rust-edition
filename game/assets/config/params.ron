@@ -28,6 +28,24 @@
         // down into a duck and coming up again. At 0 it is done at once.
         blend: 6,
     ),
+    // How well a creature stands up to a push, such as that of a hit. What it is
+    // compared with, its feet and a step, comes from its body's files.
+    balance: (
+        // It is steady again once the push would carry it less far than this much of
+        // its feet: more than 0, and 1 is all of them.
+        leave: 0.8,
+        // The least push into a wall that makes it fall, in blocks per second.
+        wall_speed: 2.0,
+        // How far it leans for each block per second of push, in radians.
+        flinch: 0.08,
+        // How many ticks each foot takes to step out and catch it.
+        step: 6,
+    ),
+    fall: (
+        // How many ticks a fallen creature lies before it gets up. An axe can hit
+        // again after 69, so one that waits longer can be held down by one attacker.
+        wait: 60,
+    ),
     player: (
         // The hitbox's top-left corner in a new instance. It has to be clear of
         // the terrain, and on it to start standing.

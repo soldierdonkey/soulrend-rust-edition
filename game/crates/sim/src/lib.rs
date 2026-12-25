@@ -2,6 +2,7 @@
 //! the player and its inventory, other creatures, and fights. Nothing here draws, so it needs no window.
 //! Positions are in blocks; y grows downward.
 
+pub mod balance;
 pub mod combat;
 pub mod creature;
 pub mod digest;

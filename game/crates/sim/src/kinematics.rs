@@ -143,6 +143,11 @@ impl LegSet {
         }
     }
 
+    pub fn blueprint(&self) -> &'static LegSetRegistryData {
+        let key = &self.registry_data;
+        assets::legset::get(key).unwrap_or_else(|| data::global_panic!(data legset key))
+    }
+
     /// One step of the walk (docs/spec/kinematics.md#the-walk), with the hips and
     /// feet as `pose` has them.
     pub fn update(
@@ -157,9 +162,7 @@ impl LegSet {
         if count == 0 {
             return;
         }
-        let key = &self.registry_data;
-        let leg_set =
-            assets::legset::get(key).unwrap_or_else(|| data::global_panic!(data legset key));
+        let leg_set = self.blueprint();
         let walk_speed = leg_set.walk_speed;
 
         self.pace = approach(self.pace, velocity, leg_set.pace_change * dt);
@@ -323,6 +326,13 @@ impl Limb {
     pub fn blueprint(&self) -> &LimbRegistryData {
         let key = &self.registry_data;
         assets::limb::get(key).unwrap_or_else(|| data::global_panic!(data limb key))
+    }
+
+    /// Of its segments and joints together.
+    pub fn weight(&self) -> f32 {
+        let segments = [&self.upper, &self.lower].map(|segment| segment.blueprint().weight);
+        let joints = [&self.connection, &self.bend].map(|joint| joint.blueprint().weight);
+        segments.iter().chain(&joints).sum()
     }
 
     /// Puts the hand or foot at `end`, measured from the shoulder or hip.

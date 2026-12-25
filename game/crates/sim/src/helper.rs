@@ -1,5 +1,6 @@
 pub mod approach;
 pub mod direction;
+pub mod sum;
 
 use serde::{Deserialize, Serialize};
 

@@ -247,7 +247,7 @@ It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played 
 
 ## Tunables
 
-The `balance` and `fall` values are **(planned)**. A value is chosen when the part that uses it is built.
+The `balance` and `fall` values are **(planned)**: those in the file aren't used yet. `fall.crawl_speed` is chosen when the part that uses it is built.
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
@@ -255,6 +255,7 @@ The `balance` and `fall` values are **(planned)**. A value is chosen when the pa
 | `weight_index`, `length`, `edge` | a weapon's file ([items](items.md#model)) | How slow and hard its moves are, and how far and with which stretch it hits | the last two in blocks and fractions |
 | `balance.leave` | [the params file](data.md#the-params-file) | How far inside a boundary a state gets better | fraction |
 | `balance.wall_speed` | same | The least push into a wall that makes a fall | blocks/s |
+| `balance.step` | same | How long each foot takes to step out and catch the creature | ticks |
 | `balance.flinch` | same | How far the torso leans for each block per second of push | rad per block/s |
 | `fall.wait` | same | How long a body lies still before it gets up | ticks |
 | `fall.crawl_speed` | same | How fast a fallen creature crawls | blocks/s |

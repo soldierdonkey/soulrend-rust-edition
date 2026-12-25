@@ -40,6 +40,7 @@ Use these words consistently in code, docs and commits.
 | edge | The stretch of a weapon that hits (`WeaponType::edge`) ([combat](spec/combat.md#hits)). Where it is on the map is an `EdgePlace` |
 | hit | What a strike does to a creature that its weapon's edge goes through, at most once in a swing (`Hit`) ([combat](spec/combat.md#hits)) |
 | parry | A move that stops a strike, by rules ([combat](spec/combat.md#parries)) |
+| balance | How well a creature stands up to its pushes: it is steady, perturbed, stumbling or falling (`Balance`) ([combat](spec/combat.md#the-states)). A joint's `JointBalance` is something else |
 | push | The speed that hits and swings have given a creature, in blocks per second, apart from its walk. It dies away ([combat](spec/combat.md#push)). A move's file gives it before it is divided by the creature's weight |
 | tick | One fixed step of the simulation, a 60th of a second (`sim::step`). A frame runs none, one or several ([main-loop](spec/main-loop.md#the-tick)) |
 | replay | A file with the `Actions` of a run, to play back. A script is a replay written by hand ([debug-tools](spec/debug-tools.md#replays)) |
@@ -58,7 +59,7 @@ One row per feature. Name = doc filename = CHANGELOG and commit prefix. Paths an
 | movement | [features/movement.md](features/movement.md) | `game/crates/sim/src/movement.rs` |
 | world | [features/world.md](features/world.md) | `game/crates/sim/src/scene.rs`, `game/crates/sim/src/terrain/` |
 | kinematics | [features/kinematics.md](features/kinematics.md) | `game/crates/sim/src/kinematics.rs`, `game/crates/data/src/kinematics.rs` |
-| combat | [features/combat.md](features/combat.md) | `game/crates/sim/src/dummy.rs`, `game/crates/sim/src/combat.rs`, `game/crates/data/src/moves.rs` |
+| combat | [features/combat.md](features/combat.md) | `game/crates/sim/src/dummy.rs`, `game/crates/sim/src/combat.rs`, `game/crates/sim/src/balance.rs`, `game/crates/data/src/moves.rs` |
 | items | [features/items.md](features/items.md) | `game/crates/data/src/items/`, `game/crates/sim/src/player/inventory.rs` |
 | menus | [features/menus.md](features/menus.md) | `game/crates/game/src/menu/`, `game/crates/data/src/ui.rs` |
 | rendering | [features/rendering.md](features/rendering.md) | `game/crates/render/` |
