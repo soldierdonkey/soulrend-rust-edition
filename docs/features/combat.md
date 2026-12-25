@@ -68,7 +68,7 @@ The values are in the files, and only there. The planned ones are in [the spec](
 - `game/crates/data/src/moves/tests.rs`: a move and a moveset from text, what is an error in one, where each phase ends, and that all that the axe names is registered.
 - `game/crates/data/src/check/tests.rs`: each thing that [the check](../spec/data.md#the-check) finds in a weapon, a moveset and a move.
 - `combat/tests.rs`: how a weapon's weight scales phases and key poses, on moves made in the test; which phase a tick is in; and in which tick each key pose is started.
-- `game/crates/sim/src/creature/tests.rs`: the axe's strike, facing each way: its ticks and phases, that the body is in each key pose at its tick, that the two facings mirror each other, the locked facing, keys held through it, presses during it, what goes first, the slowed walk and the flight, that the axe swings forward and stays out of the ground, and that nothing is left over after it. They read the ticks from the move's file, so tuning it breaks none of them.
+- `game/crates/sim/src/creature/tests.rs`: the axe's strike, facing each way: its ticks and phases, that the body is in each key pose at its tick, that the two facings mirror each other, the locked facing, keys held through it, presses during it, what goes first, the slowed walk and the flight, that the axe swings forward and stays out of the ground, and that nothing is left over after it. They read the ticks from the move's file, so tuning it breaks none of them. The two tests of the stance need the axe to have one.
 - `game/crates/sim/src/player/tests.rs`: a move keeps its weapon and drops picks, and a pick goes before a strike.
 - `game/crates/game/src/in_game/tests.rs`: a click swings once, and a recording with a swing plays back the same.
 - `game/crates/game/tests/headless.rs`: the program plays `axe_overhead.ron`, and dumps the move at each tick.
@@ -82,6 +82,7 @@ The values are in the files, and only there. The planned ones are in [the spec](
 
 ## Changes
 
+- 2026-12-25: a test of the strike's walk and flight no longer breaks when the swing is made shorter or lets the player walk faster. Tried with both.
 - 2026-12-25: the axe has a stance: the player holds it up in front, standing, walking and in the air, and swings from there. Looked at in headless pictures facing each way. Nobody moves differently: headless runs differ only in their digests. Not checked in the running game.
 - 2026-12-25: a click swings the axe overhead, and the walk, the facing, jumps and the picked slot are held to the move until it ends. Looked at in headless pictures: the swing standing, out of a run, in the air and off a ledge, facing each way. The tip goes where the poses were planned to put it, and the blade leads and stays 0.17 blocks above the ground. The feet are free from the pose `sunk` on: planted there, both slid a quarter of a block with a key held. Not checked in the running game.
 - 2026-12-25: moves and movesets are data files, and the axe has one strike, an overhead swing. Nothing plays it yet, so nothing a player sees changed.
