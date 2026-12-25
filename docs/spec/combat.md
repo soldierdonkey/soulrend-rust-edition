@@ -78,8 +78,9 @@ A move is a RON file. Every field is needed:
 
 | Field | What it is |
 | --- | --- |
-| `kind` | `Strike(damage: 20.0)` or `Parry`. What only one of the two has is in it, so a parry can't have `damage` |
+| `kind` | `Strike(damage: 20.0, own_push: 100.0)` or `Parry`. What only one of the two has is in it, so a parry can't have `damage` |
 | `damage` | The `hp` that a [hit](#hits) takes, for a `weight_index` of 1. At 0 it takes none |
+| `own_push` | What a [miss](#hits) does to its owner's balance, for a `weight_index` of 1. A positive one pushes the way it faces, a negative one back |
 | `startup`, `active`, `recovery` | How long each phase is, in ticks. `active` is never 0, nor is a strike's `startup`: in its first tick a move can still turn the creature, and the weapon would sweep from the other side of its body |
 | `walk` | How much of the walk speed is left in each phase, from 0 to 1, such as `(0.4, 0.0, 0.2)` ([moving during a move](#moving-during-a-move)) |
 | `push` | How hard it pushes, for a `weight_index` of 1: a strike, the creature it hits; a parry, the attacker ([push](#push)) |
@@ -88,11 +89,10 @@ A move is a RON file. Every field is needed:
 
 The weapon turns the short way round from one key pose to the next, so two in a row are less than half a turn apart. [The check](data.md#the-check) finds what doesn't fit.
 
-**(planned)** ([todo](../todo/general-first-fight.md)). Each step adds the fields that it is the first to read. In the end a `kind` is such as `Strike(damage: 20.0, own_push: 130.0, line: High)` and `Parry(ticks: (3, 8), lines: [High, Mid])`:
+**(planned)** ([todo](../todo/general-first-fight.md)). Each step adds the fields that it is the first to read. In the end a `kind` is such as `Strike(damage: 20.0, own_push: 100.0, line: High)` and `Parry(ticks: (3, 8), lines: [High, Mid])`:
 
 | Field | In | Step | What it is |
 | --- | --- | --- | --- |
-| `own_push` | `Strike` | 8 | What the swing does to its owner's balance if it [misses](#hits) |
 | `line` | `Strike` | 11 | `High`, `Mid` or `Low`: where it comes in |
 | `ticks`, `lines` | `Parry` | 11 | The first and the last tick in which it works, and the lines it covers |
 

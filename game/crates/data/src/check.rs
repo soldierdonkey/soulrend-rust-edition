@@ -592,8 +592,8 @@ impl<'a> Checker<'a> {
                 let message = "`active` is 0, so the move never does anything".to_string();
                 self.report(&from, message, Vec::new());
             }
-            if let MoveKind::Strike { damage } = data.kind {
-                self.strike(&from, data, damage);
+            if let MoveKind::Strike { damage, own_push } = data.kind {
+                self.strike(&from, data, damage, own_push);
             }
             self.not_below_0(&from, "push", data.push);
             for (field, (startup, active, recovery)) in [("walk", data.walk), ("reach", data.reach)]
@@ -620,8 +620,12 @@ impl<'a> Checker<'a> {
 
     /// The first tick of a move can still turn the creature, and its weapon with it.
     /// An active one would sweep from the other side of the body.
-    fn strike(&mut self, from: &CheckedFile, data: &MoveRegistryData, damage: f32) {
+    fn strike(&mut self, from: &CheckedFile, data: &MoveRegistryData, damage: f32, own_push: f32) {
         self.not_below_0(from, "damage", damage);
+        if !own_push.is_finite() {
+            let message = format!("`own_push` must be a finite number, not {own_push}");
+            self.report(from, message, Vec::new());
+        }
         if data.startup == 0 {
             let message = "`startup` is 0, and a strike needs a tick for its weapon to start from"
                 .to_string();

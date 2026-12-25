@@ -2,7 +2,9 @@
 // of 1: the iron axe's 1.5 makes each of them half as long again, and the damage
 // half as much again.
 (
-    kind: Strike(damage: 20.0),
+    // What a miss does to its owner: the axe pulls it a step forward. The weight_index
+    // makes it half as hard again. From 139 it would stumble.
+    kind: Strike(damage: 20.0, own_push: 100.0),
     startup: 20,
     active: 4,
     recovery: 22,

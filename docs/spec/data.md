@@ -116,7 +116,7 @@ $ cargo run -q -- --headless --test-scene flat --hold right --data target/tuning
 - A pose with a number that isn't finite.
 - A parry in a moveset's `strikes`, or a strike in its `parries`.
 - A [move](combat.md#moves) with an `active` of 0, a `push` below 0 or not finite, a `walk` or a `reach` that isn't from 0 to 1, or no key poses.
-- A strike with a `startup` of 0, or a `damage` below 0 or not finite.
+- A strike with a `startup` of 0, a `damage` below 0 or not finite, or an `own_push` that isn't finite.
 - A move's key pose at tick 0, not after the one before it, past the move's end, or with the weapon half a turn or more from the one before it. A pose that leaves the weapon out has it straight ahead.
 - A palette with no `thresholds`, or a modular sprite with no `layers`.
 - A `SlotGrid` with no slots, or whose size leaves no room for them, and Escape or E in a screen's `keys` ([menus](menus.md#keys)).

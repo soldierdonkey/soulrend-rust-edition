@@ -475,7 +475,7 @@ fn a_poses_numbers_have_to_be_finite() {
 
 /// A strike and a parry with no problem, and the poses they name.
 const CHOP: &str = r#"(
-    kind: Strike(damage: 5), startup: 10, active: 4, recovery: 6, walk: (0.4, 0, 1),
+    kind: Strike(damage: 5, own_push: 80), startup: 10, active: 4, recovery: 6, walk: (0.4, 0, 1),
     push: 100, reach: (0.9, 0.5, 0),
     poses: [(tick: 9, pose: "a:up"), (tick: 14, pose: "a:down"), (tick: 20, pose: "a:rest")],
 )"#;
@@ -605,6 +605,17 @@ fn a_strikes_damage_and_startup_are_checked() {
     let sudden = CHOP.replace("startup: 10, active: 4", "startup: 0, active: 14");
     let message = "`startup` is 0, and a strike needs a tick for its weapon to start from";
     assert_eq!(move_problems(&sudden), [message]);
+}
+
+/// One below 0 pushes its owner back.
+#[test]
+fn a_strikes_own_push_can_be_any_number() {
+    for (own_push, sound) in [("0", true), ("-50", true), ("inf", false), ("NaN", false)] {
+        let chop = CHOP.replace("own_push: 80", &format!("own_push: {own_push}"));
+        let message = format!("`own_push` must be a finite number, not {own_push}");
+        let expected = if sound { vec![] } else { vec![message] };
+        assert_eq!(move_problems(&chop), expected);
+    }
 }
 
 /// `BLOCK`, a parry, has a push of 0 and is sound.

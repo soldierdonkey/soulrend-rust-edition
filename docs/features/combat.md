@@ -77,6 +77,7 @@ The values are in the files, and only there. The planned ones are in [the spec](
 | `walk` | the same | How much of the walk speed is left in each phase |
 | `push` | the same | How hard it pushes, before the weapon's weight and that of the creature that takes it |
 | `reach` | the same | How much of a step can catch its owner in each phase |
+| `own_push` | the same | What a miss does to its owner's balance, before the weapon's weight and its owner's |
 | `poses` | the same | Which pose the body is in at which tick |
 | `damage` | the same | The `hp` a hit takes, before the weapon's weight |
 | `balance.leave` | `game/assets/config/params.ron` | How well within its feet a creature has to be to be steady again |
@@ -109,6 +110,7 @@ The values are in the files, and only there. The planned ones are in [the spec](
 
 ## Changes
 
+- 2026-12-25: a strike has an `own_push`, what a miss does to its owner. The axe's is 100, which its weight makes 150. Nothing reads it yet: headless runs and pictures were the same before and after.
 - 2026-12-25: tests say what a stumble does in the air: its ticks count there, and a slow wall doesn't undo a hit on it. The game is the same.
 - 2026-12-25: a test of the strike's walk no longer fails when a longer swing leaves more of the walk, which took its player to a wall. Tried with a `recovery` of 40 and a `walk` of (0.8, 0.6, 0.6).
 - 2026-12-25: a hit pushes its target off its balance. The axe's hit on a standing dummy moves it 0.75 blocks back: it leans away, one foot steps out to catch it and the other follows, and it is steady after 11 ticks. It falls, for now into a deep hunch for 60 ticks, if a wall stops it early, if it is hit in the blow of its own swing or after it, and at 0 `hp`, after which it has all of it again. No hit makes a stumble. Looked at in headless pictures: a hit from each side, and four in a row with the fall and the getting up. Runs and pictures without a hit differ only in their digests. Not checked in the running game.

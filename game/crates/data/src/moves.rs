@@ -23,6 +23,9 @@ pub struct MoveRegistryData {
 pub enum MoveKind {
     Strike {
         damage: f32, // The `hp` that a hit takes, for a `weight_index` of 1
+        /// What a miss does to its owner's balance, for a `weight_index` of 1 and before
+        /// its weight. A positive one pushes the way it faces.
+        own_push: f32,
     },
     Parry,
 }

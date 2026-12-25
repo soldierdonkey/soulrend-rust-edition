@@ -11,8 +11,8 @@ fn parse_moveset(text: &str) -> Result<MovesetRegistryData, String> {
 }
 
 const CHOP: &str = r#"(
-    kind: Strike(damage: 20), startup: 20, active: 4, recovery: 22, walk: (0.4, 0, 1),
-    push: 170, reach: (0.8, 0.4, 0),
+    kind: Strike(damage: 20, own_push: 80), startup: 20, active: 4, recovery: 22,
+    walk: (0.4, 0, 1), push: 170, reach: (0.8, 0.4, 0),
     poses: [(tick: 11, pose: "a:up"), (tick: 24, pose: "a:down")],
 )"#;
 
@@ -23,7 +23,10 @@ fn a_move_has_a_kind_three_phases_and_key_poses() {
         pose: pose.to_string(),
     };
     let chop = MoveRegistryData {
-        kind: MoveKind::Strike { damage: 20.0 },
+        kind: MoveKind::Strike {
+            damage: 20.0,
+            own_push: 80.0,
+        },
         startup: 20,
         active: 4,
         recovery: 22,
@@ -33,7 +36,7 @@ fn a_move_has_a_kind_three_phases_and_key_poses() {
         poses: vec![key_pose(11, "a:up"), key_pose(24, "a:down")],
     };
     assert_eq!(parse(CHOP), Ok(chop));
-    let parry = parse(&CHOP.replace("Strike(damage: 20)", "Parry")).unwrap();
+    let parry = parse(&CHOP.replace("Strike(damage: 20, own_push: 80)", "Parry")).unwrap();
     assert_eq!(parry.kind, MoveKind::Parry);
 }
 
@@ -43,18 +46,24 @@ fn what_a_move_doesnt_have_is_an_error() {
         ("startup", "start", "start"),
         ("pose:", "key:", "key"),
         ("Strike", "Dodge", "Dodge"),
-        ("damage: 20", "", "damage"),
+        ("damage: 20, ", "", "damage"),
+        (", own_push: 80", "", "own_push"),
         // It is a field of the move, not of its kind.
         ("damage: 20", "damage: 20, push: 1", "push"),
         ("active: 4,", "", "active"),
-        ("push: 170,", "", "push"),
+        (" push: 170,", "", "push"),
         ("reach: (0.8, 0.4, 0),", "", "reach"),
     ] {
         let error = parse(&CHOP.replace(from, to)).unwrap_err();
         assert!(error.contains(&format!("`{named}`")), "{error}");
     }
-    let hurting = CHOP.replace("Strike", "Parry");
-    assert!(parse(&hurting).is_err(), "a parry has no `damage`");
+    for strikes_own in ["damage: 20", "own_push: 80"] {
+        let parry = CHOP.replace(
+            "Strike(damage: 20, own_push: 80)",
+            &format!("Parry({strikes_own})"),
+        );
+        assert!(parse(&parry).is_err(), "a parry has no `{strikes_own}`");
+    }
 }
 
 #[test]

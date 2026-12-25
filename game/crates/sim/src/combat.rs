@@ -183,7 +183,7 @@ impl<'a> Schedule<'a> {
     /// The `hp` that a hit in this tick takes. `None` if the move can't hit then.
     pub(crate) fn damage(&self, tick: u32) -> Option<f32> {
         match self.data.kind {
-            MoveKind::Strike { damage } if self.phase(tick) == Phase::Active => {
+            MoveKind::Strike { damage, .. } if self.phase(tick) == Phase::Active => {
                 Some(damage * self.weight_index)
             }
             _ => None,

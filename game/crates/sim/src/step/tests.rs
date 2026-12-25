@@ -563,7 +563,7 @@ fn axes_damage() -> f32 {
     };
     let moveset = assets::movesets::get(axe.moveset.as_ref().unwrap()).unwrap();
     match assets::moves::get(&moveset.strikes[0]).unwrap().kind {
-        MoveKind::Strike { damage } => damage * axe.weight_index,
+        MoveKind::Strike { damage, .. } => damage * axe.weight_index,
         MoveKind::Parry => panic!("the axe's strike is a parry"),
     }
 }
