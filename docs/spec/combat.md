@@ -100,7 +100,7 @@ So two swings can land in the same tick, and the order of the creatures never ma
 
 No jump can start until the move ends.
 
-A move begun in the air keeps its flight: `walk` counts for nothing there, and the horizontal speed stays as it was, whatever is held. That the keys do nothing is waiting on Q2 ([deferred](#deferred)).
+A move begun in the air keeps its flight: `walk` counts for nothing there, and the horizontal speed stays as it was, whatever is held.
 
 A move's poses take the place of a [duck](kinematics.md#the-duck), and its `walk` the place of the duck's slower walk.
 
@@ -180,7 +180,7 @@ The state follows from how far the push would still carry the creature on the gr
 - **What pushed it** is every push of that tick. If one of them was a hit, they count as a hit.
 - **A hit on a `Stumbling` creature** makes it fall, however small it is and from whichever side. So a missed heavy swing is a real opening. By the sum alone, a hit from the front would cancel the push of the missed swing and steady the creature.
 - **A hit in the tick a stumble would begin** makes it fall too: if its own swing or a parry would have made it stumble without the hit, the hit doesn't cancel that.
-- **A stumble ends,** in a tick with no hit, once `d` is below `balance.leave` times the feet, but not before the move it ended would have been over. The second half is waiting on Q1 ([deferred](#deferred)).
+- **A stumble ends,** in a tick with no hit, once `d` is below `balance.leave` times the feet, but not before the move it ended would have been over.
 - **In the air** there are no feet to stand on: a push is added, and the state stays as it is. It is read on landing, and every push since the creature left the ground counts as that tick's. If there was none, what pushed it is every push of the last tick that had one. A wall and a dummy's `hp` at 0 don't wait for the landing.
 - **Walking, turning, jumping and landing** add no push, so they never leave `Steady`.
 
@@ -244,8 +244,6 @@ All **(planned)**. A value is chosen when the part that uses it is built.
 
 ## Deferred
 
-- [Q1](../todo/general-first-fight.md#open-questions): how long a stumble lasts. The end of a stumble in [the states](#the-states) waits on it, and has the recommended answer until then.
-- [Q2](../todo/general-first-fight.md#open-questions): what A and D do in the air during a move. The air in [moving during a move](#moving-during-a-move) waits on it, in the same way.
 - What the first fight leaves out, such as picking between parries, dodges and stamina costs, is in [the todo's notes](../todo/general-first-fight.md#notes).
 
 ## Rationale

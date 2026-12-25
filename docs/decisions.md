@@ -55,7 +55,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | At 0 `hp` | The dummy falls, and gets up with full `hp`. The player's `hp` stops at 1, until the roguelite loop brings death (2026-12-25) ([combat](spec/combat.md#hits)) |
 | Swinging dummy | It starts a swing every 120 ticks, a constant beside its test scene (2026-12-25) ([combat](spec/combat.md#the-dummy)) |
 | Weapon in hand | The item in the hotbar slot picked with 1 to 9. A new player has `test:iron_axe` in the first. Play shows the nine slots, with the picked one marked (2026-12-25) ([items](spec/items.md#the-weapon-in-hand)) |
-| Duck | A pose while S is held. It lowers the body, not the hitbox, and slows the walk (2026-12-25) ([kinematics](spec/kinematics.md#the-duck)) |
+| Duck | A pose while S is held. It lowers the body, not the hitbox, far enough that a thrust at head height passes over, and slows the walk (2026-12-25) ([kinematics](spec/kinematics.md#the-duck)) |
 
 ## Open questions
 

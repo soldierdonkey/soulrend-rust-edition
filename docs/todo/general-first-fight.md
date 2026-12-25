@@ -15,6 +15,8 @@ An answer given while this todo is worked on goes in this table first. It moves 
 
 | Topic | Decision |
 | --- | --- |
+| How long a stumble lasts | Until the creature has caught itself, and at least until the move it ended would have been over ([the states](../spec/combat.md#the-states)) |
+| A and D in the air during a move | They do nothing: the horizontal speed stays as it was until the creature lands or the move ends, and `friction` doesn't slow it ([moving during a move](../spec/combat.md#moving-during-a-move)) |
 
 ## Design
 
@@ -55,25 +57,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 
 ## Open questions
 
-Until one is answered, build the recommended option, so that it is cheap to change: each is one condition. The Q-numbers in the [notes](#notes) are of earlier questions, now settled.
-
-**Q1. How long does a stumble last?** Blocks steps 7 and 8. By balance alone, a push just beyond a step makes a stumble of about 14 ticks, one of 6 makes 16 and one of 10 makes 21, with `balance.leave` around 0.8. That is a small opening. It can also be shorter than the `recovery` it cuts off, so a worse miss could free the attacker sooner.
-
-- A: until the creature has caught itself, and at least until the move it ended would have been over. No new number. **Recommended:** a heavy miss never frees the attacker sooner, and the move's file sets the opening.
-- B: as A, and never shorter than a least time in the params file.
-- C: by balance alone.
-
-**Q2. What do A and D do in the air during a move?** A move begun in the air "keeps its flight". Blocks a part of step 5.
-
-- A: nothing. The horizontal speed stays as it was when the move began, until the creature lands or the move ends, and `friction` doesn't slow it. **Recommended:** it is what the words say, and it makes a swing a commitment.
-- B: they steer at the full walk speed, as without a move.
-
-**Q3. How deep is the duck?** Blocks nothing: it is two numbers in `game/assets/soulrend/poses/duck.ron`. In the walk, the trailing knee goes into the ground, further the deeper the duck is. Standing still, nothing does.
-
-- A: hips lowered by 0.3 blocks, with a lean of 0.5. The top of the head goes down by 0.32 blocks, and the knee up to 18 canvas pixels into the ground. **Recommended**, and built: a thrust at the middle of a standing head passes over, and the fault is small and only while walking.
-- B: hips by 0.2, the same lean. The head goes down by about 0.22, and the knee about 6 pixels into the ground. A high thrust has to be higher to miss.
-- C: hips by 0.45, with a lean of 0.4. The head goes down by about 0.45, and the knee about 37 pixels into the ground.
-- D: as A or C, with a rule that keeps knees above the ground. It is more code, and a foot would no longer stay where it is planted.
+None. Q1 to Q3 were settled on 2026-12-25. Give a new question the next free number, Q4: the Q-numbers in the older [notes](#notes) are of earlier questions.
 
 ## Files
 
@@ -158,3 +142,6 @@ Changed:
   - Inferred: `edge` waits for step 6, which is the first to use it (follows from the steps: hits are built there)
   - Inferred: a duck slows the walk at once, and neither ducks nor slows in the air (mirrors `game/crates/sim/src/movement.rs`, where a walk starts and turns at once)
   - Inferred: `movement.duck_walk` 0.4, `poses.blend` 6 and the axe's `length` 0.7 are first values, to tune at step 9 (follows from the walk, where one foot is always down at 3 blocks per second or less)
+- 2026-12-25: how long a stumble lasts (Q1). Considered at least as long as the move it ended, that with a least time in the params file, and balance alone. The owner chose the first: a heavy miss never frees the attacker sooner, and the move's file sets the opening. By balance alone a stumble is about 14 to 21 ticks.
+- 2026-12-25: A and D in the air during a move (Q2). Considered that they do nothing, and that they steer as usual. The owner chose nothing: it makes a swing a commitment.
+- 2026-12-25: how deep the duck is (Q3). Considered hips lowered by 0.2, 0.3 and 0.45 blocks, and a rule that keeps knees above the ground. The owner chose 0.3 with a lean of 0.5, as built: a thrust at the middle of a standing head passes over, and the knee goes into the ground only a little and only while walking. The rule would make a planted foot slide.
