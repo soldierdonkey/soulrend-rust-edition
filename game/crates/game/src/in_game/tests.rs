@@ -712,4 +712,10 @@ fn each_creature_shown_is_part_of_the_way_from_the_last_tick() {
         let half = from[index].lerp(to[index], 0.5);
         assert!(shown.abs_diff_eq(half, 1e-4), "{index}: {shown}");
     }
+
+    // The next tick starts from the last one, and not from the start of play.
+    let before: Vec<Creature> = state.instance.creatures().cloned().collect();
+    frame(&mut state, &holding(&[Key::D]), 1.0 / 60.0);
+    assert_eq!(state.instance.tick, 2);
+    assert!(state.previous == before);
 }

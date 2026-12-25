@@ -512,6 +512,33 @@ fn a_dummy_in_another_scene_or_world_isnt_drawn() {
     assert!(still(with) == still(without));
 }
 
+/// The map is 20 blocks wide and the view 15, so it has room to follow either.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn the_view_follows_the_player_and_not_a_dummy() {
+    graphics();
+    let params = Params::for_tests();
+    let instance = || Instance::starting_in(test_scenes::get("dummy"), &params);
+    let picture = |camera: Option<Vec2>| {
+        let mut state = InGameState::new(instance());
+        state.camera = camera;
+        still(Runtime {
+            current_state: GameState::InGame(state),
+            ..Runtime::new(params.clone())
+        })
+    };
+    let middles: Vec<Vec2> = instance()
+        .creatures()
+        .map(|creature| creature.movement.position + creature.movement.size / 2.0)
+        .collect();
+    let [player, dummy] = middles[..] else {
+        panic!("not two creatures: {middles:?}");
+    };
+    let followed = picture(None);
+    assert!(followed == picture(Some(player)));
+    assert!(followed != picture(Some(dummy)));
+}
+
 /// Walking, jumping and dashing for a second, at a frame a tick and at more than
 /// two. Behind a `&` the overlay can't change the instance, and this shows it.
 #[test]
