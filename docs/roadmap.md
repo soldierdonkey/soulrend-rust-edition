@@ -23,7 +23,7 @@ They let an agent run the game, see it and check it without a person at the keyb
 9. [debug-tools-frame-log](todo/debug-tools-frame-log.md): measure the frame time.
 10. [general-headless-workflow](todo/general-headless-workflow.md): the rules, skills and CI use the tools.
 
-`data-params-file`: the numbers to tune are in one file, and `--data` tries others without a rebuild ([data](features/data.md)). Done. It came after [movement-snap-to-far-side](todo/movement-snap-to-far-side.md), a fault that tuning the jump could have brought into play. `menus-close-crash`: Close in the inventory closes it ([menus](features/menus.md)). Done. Moving content [from JSON to RON](spec/data.md#from-json-to-ron) runs alongside everything, a file at a time.
+`data-params-file`: the numbers to tune are in one file, and `--data` tries others without a rebuild ([data](features/data.md)). Done. It came after [movement-snap-to-far-side](todo/movement-snap-to-far-side.md), a fault that tuning the jump could have brought into play. `menus-close-crash`: Close in the inventory closes it ([menus](features/menus.md)). Done. [menus-inventory-key](todo/menus-inventory-key.md): E opens the inventory in play. Moving content [from JSON to RON](spec/data.md#from-json-to-ron) runs alongside everything, a file at a time.
 
 ## Later
 
