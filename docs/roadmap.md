@@ -27,11 +27,13 @@ They let an agent run the game, see it and check it without a person at the keyb
 
 `menus-gui-rework`: how screens are laid out, clicked and drawn is reworked ([menus](features/menus.md)). Done. It comes before the revised inventory, which builds on it.
 
+`menus-inventory-grid`: the 18 main slots are on the inventory screen ([todo](todo/menus-inventory-grid.md)).
+
 ## Later
 
 With no todo yet. All but the first are from the old readme:
 
-- A revised inventory. Its 18 main slots aren't on the screen yet ([menus](spec/menus.md#screens-today)).
+- A revised inventory, beyond the grid above.
 - Items defined by data alone, with conditionals in the data for special behaviour.
 - A structure-based world generator in place of noise.
 - Static fluids.
