@@ -57,7 +57,7 @@ Q1 to Q4 were settled on 2026-12-25. Give a new question the next free number, Q
 **Q5. Should a hit alone be able to make a stumble?** "Done when" says that the dummy "flinches, stumbles or falls by how hard it was hit". By [the states](../spec/combat.md#the-states), a hit makes a flinch, a step or a fall, and never a stumble. It blocks nothing: A is built. It is best judged at step 9, with the dummy in front of the owner.
 
 - **A. No.** A stumble is what a creature does to itself, by a miss or by being parried, and any hit then makes it fall. The "stumbles" in "Done when" is the step. **Recommended:** a stumble then always means "strike now", which is easy to read.
-- **B. Yes.** A hit a little beyond a step makes a stumble, and one well beyond it a fall. It needs one more number, and changes the table of the states.
+- **B. Yes.** A hit a little beyond a step makes a stumble, and one well beyond it a fall. It gives a third result by force alone, which is what "Done when" says word for word, and a hard hit then opens the way for a second one, which makes a fall. It needs one more number, and changes the table of the states.
 
 ## Files
 
