@@ -27,7 +27,7 @@ They let an agent run the game, see it and check it without a person at the keyb
 
 `menus-gui-rework`: how screens are laid out, clicked and drawn is reworked ([menus](features/menus.md)). Done. It comes before the revised inventory, which builds on it.
 
-`menus-inventory-grid`: the 18 main slots are on the inventory screen ([todo](todo/menus-inventory-grid.md)). Built; the owner's check in the running game is left.
+`menus-inventory-grid`: the 18 main slots are on the inventory screen ([menus](features/menus.md)). Done.
 
 ## Then: the first fight
 

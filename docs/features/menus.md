@@ -48,6 +48,7 @@ To look at a screen without the game, save it with `--screen` ([headless-render]
 
 ## Changes
 
+- 2026-12-25: the inventory grid (`menus-inventory-grid`) is finished. The owner checked it in the running game.
 - 2026-12-25: the inventory screen has the 18 inventory slots, as a `SlotGrid` of 6 columns in its data file alone. Pictures were looked at: empty, with items in the first and last slot, and with a tooltip. Outside the grid they are the same as before. The window wasn't opened.
 - 2026-12-25: the GUI rework (`menus-gui-rework`) is finished. The owner checked the instance screens' buttons in the running game too.
 - 2026-12-25: the instance manager has the buttons "New instance" and "Back", and the creator "Create" and "Back", in their data files alone. The text and the keys are as they were. Before that, the owner checked the rework in the running game: buttons, drags, the inventory, tooltips and keys.
