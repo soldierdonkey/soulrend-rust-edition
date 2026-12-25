@@ -389,6 +389,47 @@ fn a_pose_places_only_the_first_pair_of_arms() {
     assert_eq!((straight(0), straight(1)), ([false; 2], [true; 2]));
 }
 
+/// On top of the lean of a pose, which is forward: to the right by both, and to the
+/// left by the one less the other.
+#[test]
+fn a_flinch_leans_the_body_the_way_of_the_push() {
+    for (facing, lean) in [(Facing::Right, 0.3 + 0.2), (Facing::Left, 0.3 - 0.2)] {
+        let add_an_arm = |creature: &mut Creature| {
+            let arm = Limb::new("soulrend:test/arm_left");
+            creature.kinematics.other_limbs = vec![arm];
+        };
+        let mut flinching = posed(&whole_pose(), facing);
+        add_an_arm(&mut flinching);
+        flinching.kinematics.flinch = 0.2;
+        settle(&mut flinching);
+        let mut leaning = posed(
+            &PoseRegistryData {
+                lean,
+                ..whole_pose()
+            },
+            facing,
+        );
+        add_an_arm(&mut leaning);
+        settle(&mut leaning);
+        for (a, b) in boxes(&flinching).iter().zip(&boxes(&leaning)) {
+            assert!(a.centre.abs_diff_eq(b.centre, 1e-4), "{a:?}, {b:?}");
+            assert!((a.angle - b.angle).abs() < 1e-4, "{a:?}, {b:?}");
+        }
+    }
+}
+
+/// So that it doesn't jump while the body is drawn from one tick to the next.
+#[test]
+fn between_two_ticks_a_flinch_is_between_them() {
+    let previous = standing();
+    let mut current = previous.clone();
+    current.kinematics.flinch = -0.4;
+    let shown = Creature::between(&previous, &current, 0.25);
+    assert!((boxes(&shown)[0].angle + 0.1).abs() < 1e-5);
+    let after = Creature::between(&current, &previous, 0.25);
+    assert!((boxes(&after)[0].angle + 0.3).abs() < 1e-5);
+}
+
 /// The middle of the hips is the middle of the torso's bottom edge then.
 #[test]
 fn a_body_with_no_legs_leans_about_the_bottom_of_its_torso() {

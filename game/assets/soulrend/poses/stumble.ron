@@ -1,0 +1,8 @@
+// Off balance: both arms out, and the weapon hanging. The feet step by themselves.
+(
+    hips: 0.12,
+    lean: 0.1,
+    front_hand: (0.62, -0.12),
+    back_hand: (-0.6, -0.2),
+    weapon: -0.35,
+)

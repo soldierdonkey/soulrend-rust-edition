@@ -8,4 +8,6 @@
     arm_pairs: ["soulrend:test"],
     other_limbs: [],
     duck: "soulrend:duck",
+    stumble: "soulrend:stumble",
+    get_up: "soulrend:get_up",
 )

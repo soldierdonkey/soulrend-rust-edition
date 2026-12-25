@@ -78,6 +78,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | kinematics | `game/crates/data/src/poses.rs`, `game/crates/data/src/poses/tests.rs` | `PoseRegistryData`, the format of a pose, and its tests |
 | kinematics | `game/crates/sim/src/kinematics.rs`, `game/crates/sim/src/kinematics/tests.rs` | The per-creature state, the limb solver, the walk, and their tests |
 | kinematics | `game/crates/sim/src/kinematics/pose.rs`, `game/crates/sim/src/kinematics/pose/tests.rs` | A creature's pose, the blend from one to another, and their tests |
+| kinematics | `game/crates/sim/src/kinematics/footing.rs`, `game/crates/sim/src/kinematics/footing/tests.rs` | The steps that catch a push, and their tests |
 | kinematics | `game/crates/sim/src/kinematics/parts.rs`, `game/crates/sim/src/kinematics/parts/tests.rs` | Where every part of a body and its weapon is, for drawing, and its tests |
 | kinematics | `game/crates/sim/src/creature/tests.rs` | A whole creature's walk, facing, arms and moves |
 | kinematics | `game/assets/soulrend/kinematics/`, `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/` | The player's body and its parts |

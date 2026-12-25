@@ -471,8 +471,14 @@ impl<'a> Checker<'a> {
             for limb in &body.other_limbs {
                 self.needs(&from, "other_limbs", &["limb"], limb);
             }
-            if let Some(duck) = &body.duck {
-                self.needs(&from, "duck", &["pose"], duck);
+            for (field, pose) in [
+                ("duck", &body.duck),
+                ("stumble", &body.stumble),
+                ("get_up", &body.get_up),
+            ] {
+                if let Some(pose) = pose {
+                    self.needs(&from, field, &["pose"], pose);
+                }
             }
         }
         for (key, legs) in &loaded.legset {

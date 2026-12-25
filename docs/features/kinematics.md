@@ -12,13 +12,15 @@ A creature's body as segments and joints. A creature's limbs are built from its 
 - `game/crates/sim/src/kinematics/tests.rs`: their tests
 - `game/crates/sim/src/kinematics/pose.rs`: `Pose`, a pose or a blend of some, and `PoseBlend`, the change from one to another
 - `game/crates/sim/src/kinematics/pose/tests.rs`: its tests
+- `game/crates/sim/src/kinematics/footing.rs`: `Footing`, the steps that catch a push
+- `game/crates/sim/src/kinematics/footing/tests.rs`: its tests
 - `game/crates/sim/src/kinematics/parts.rs`: where every part of a body is, for `Creature::parts`
 - `game/crates/sim/src/kinematics/parts/tests.rs`: its tests
 - `game/crates/sim/src/creature.rs`: `Creature::update`, which sets `facing` and poses the limbs, `Creature::stand`, `Creature::parts`, and `Creature::between`
 - `game/crates/sim/src/creature/tests.rs`: its tests
 - `game/assets/soulrend/kinematics/`: the player's body, `soulrend:test`
 - `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/`: its parts
-- `game/assets/soulrend/poses/`: poses. `soulrend:duck` is the player's duck
+- `game/assets/soulrend/poses/`: poses. `soulrend:duck`, `soulrend:stumble` and `soulrend:get_up` are those of the player's body
 - `game/assets/test/limbs/`: limb textures
 
 The drawing is in [rendering](rendering.md#files)'s `creature.rs`.
@@ -32,6 +34,8 @@ The drawing is in [rendering](rendering.md#files)'s `creature.rs`.
 `Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. Before that it asks `rest_pose` for the duck, by `duck_of`, or the stance of the weapon in hand, and gives it to `PoseBlend::aim`. It asks `duck_of` once before the step too, since a duck slows the walk. During a [move](combat.md#how-it-works) the key poses come from its `Schedule` instead. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms go through `ArmPair::hold`, which hangs those that the pose leaves out.
 
 `KinematicsData::pose` is a `PoseBlend`. `aim` starts a change to another pose, and `step` moves it on by a tick. `now` is a `Pose` made of plain numbers. For each hand and foot it has a `share`: 0 leaves it to the walk or lets it hang, 1 puts it where the pose says, and `End::place` mixes the two. So a blend of two poses, or of a blend and a pose, is the average of their numbers, and a foot can go on walking under it. The pose is stored as if the creature faced right, and mirrored with `Facing::sign` where it is used.
+
+Under a [push](../spec/kinematics.md#under-a-push), `KinematicsData::flinch` is added to the pose's lean by `KinematicsData::lean`, which everything that leans reads. `LegSet::footing` is where the feet stand while they catch it. Its places are measured from where each foot would be without the push, and the body moves over them: `Footing::follow` takes what the body has moved from them in each tick, so a foot that has landed stays put on the map. `LegSet::update` adds the place to what the walk and the pose give. When the push is over the place is 0, and the `Footing` goes. Nothing sets either yet.
 
 `Creature::hold` puts a weapon in the front hand and turns the hand with it, between two updates too.
 
@@ -57,6 +61,7 @@ The player's body, in `game/assets/soulrend/`. Weights have no effect yet, and h
 | `length`, `width`, `weight` | `segments/test/*.ron`, `joints/test/*.ron` | per part, blocks | Half limbs, and the joints over them |
 | `hips`, `lean` | `poses/duck.ron` | 0.3 blocks, 0.5 radians | How deep the duck is. Deeper, a knee goes further into the ground in the walk |
 | `front_hand`, `back_hand` | `poses/duck.ron` | (0.35, -0.4), (0.2, -0.6) blocks | Where its hands are, forward and up from the shoulders. Left to hang, the front one would be in the ground |
+| all of it | `poses/stumble.ron`, `poses/get_up.ron` | In the files | How a creature looks that has lost its balance, and one that has fallen. No feet, so that they step |
 | `poses.blend` | `game/assets/config/params.ron` | In the file | How many ticks a change of pose takes, such as into the duck |
 
 `movement.duck_walk` is in [movement](movement.md#config--tunables).
@@ -81,7 +86,7 @@ The player's body, in `game/assets/soulrend/`. Weights have no effect yet, and h
 
 In `game/crates/data/src/poses/tests.rs`:
 
-- `every_field_of_a_pose_can_be_given_or_left_out`, `a_misspelt_field_of_a_pose_is_an_error`, `the_players_duck_is_registered`. A wrong number or key is tested in [data](data.md#tests)'s `check/tests.rs`.
+- `every_field_of_a_pose_can_be_given_or_left_out`, `a_misspelt_field_of_a_pose_is_an_error`, `the_poses_of_the_players_body_are_registered`. A wrong number or key is tested in [data](data.md#tests)'s `check/tests.rs`.
 
 A whole creature in the `wall` [test scene](../spec/debug-tools.md#test-scenes), in `game/crates/sim/src/creature/tests.rs`:
 
@@ -97,6 +102,11 @@ Poses, in `game/crates/sim/src/kinematics/pose/tests.rs`:
 - `a_change_of_pose_takes_its_ticks_and_leaves_nothing_behind`, `a_change_cut_short_goes_on_from_where_the_body_was`, `a_change_of_no_ticks_is_done_at_once`, `a_start_towards_the_same_pose_takes_its_own_ticks`, `a_pose_that_isnt_registered_panics`.
 - `a_foot_half_way_to_its_place_is_half_way_from_its_walk`: in each tick of a walk.
 
+The steps under a push, in `game/crates/sim/src/kinematics/footing/tests.rs`:
+
+- `each_foot_steps_once_and_stays_where_it_lands` on the map, `a_step_is_as_high_as_it_is_long`, `a_step_starts_and_lands_gently`, `no_foot_jumps_or_goes_below_the_ground`, `steps_of_no_ticks_are_done_at_once`, and `a_new_push_goes_on_from_where_the_feet_are`, at each tick of the steps.
+- With the player's legs: `the_foot_on_the_side_of_the_push_goes_first`, facing each way, `all_other_legs_follow_the_first_together`, and `a_step_that_is_called_off_goes_home`.
+
 Where the parts are, in `game/crates/sim/src/kinematics/parts/tests.rs`. The poses are made in the test and put in `PoseBlend::now`:
 
 - `with_no_pose_nothing_moves`: every part of a standing player, against places worked out by hand from its body's files, so it changes when they do.
@@ -104,6 +114,7 @@ Where the parts are, in `game/crates/sim/src/kinematics/parts/tests.rs`. The pos
 - `lowered_hips_leave_the_feet_where_they_were`: in each tick of a change, and between two ticks.
 - `the_weapon_is_in_the_front_hand_and_under_that_arm`, `a_hand_with_a_weapon_turns_with_it`, `a_hand_turns_as_soon_as_it_takes_a_weapon`, `a_held_weapon_that_isnt_registered_panics`.
 - `other_limbs_hang_in_the_direction_of_the_body`, facing each way, `a_pose_places_only_the_first_pair_of_arms`, `a_body_with_no_legs_leans_about_the_bottom_of_its_torso`: with bodies changed by the test, since the player's has neither.
+- `a_flinch_leans_the_body_the_way_of_the_push`, facing each way and on top of a pose, and `between_two_ticks_a_flinch_is_between_them`.
 - `every_part_has_its_own_name_whichever_way_the_body_faces`, with and without a weapon, and `a_named_hand_is_where_that_limbs_hand_is`.
 - `the_arm_in_front_is_drawn_last_and_the_legs_keep_their_order`, `the_front_limb_is_the_one_that_joins_furthest_forward`.
 - `a_torsos_offset_moves_it_up`: with torsos made in the test, offset up, down and not at all, since the player's has only a small offset up.
@@ -134,6 +145,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-25: a body can lean and step under a [push](combat.md), and has the poses `soulrend:stumble` and `soulrend:get_up`. Nothing pushes one yet: headless pictures were the same before and after, and runs differ only in their digests.
 - 2026-12-25: the torso has a `weight`, the old body's 20, so the player weighs 65. Nothing uses a weight yet: headless runs and pictures were the same before and after.
 - 2026-12-25: each part that `Creature::parts` gives has a name, `Part::which`, so that a hit can say which one it met. Nothing is drawn differently.
 - 2026-12-25: a creature with an axe stands in its [stance](combat.md#changes), and `Creature::stand` puts it there at once. With an empty hand nothing is drawn differently.

@@ -336,7 +336,7 @@ fn a_grid_with_no_room_for_its_slots_is_reported() {
 fn a_bodys_missing_references_are_reported() {
     let body = r#"(
         width: 1, height: 2, torso: "a:t", head: "a:h", leg_set: "a:l", arm_pairs: ["a:a"],
-        other_limbs: ["a:o"], duck: "a:d",
+        other_limbs: ["a:o"], duck: "a:d", stumble: "a:st", get_up: "a:g",
     )"#;
     let legs = r#"(
         legs: ["a:leg"], walk_speed: 1, friction: [1], stride: 1, step_height: 1, pace_change: 1,
@@ -378,9 +378,11 @@ fn a_bodys_missing_references_are_reported() {
             "sprite needs a:s sprites",
             "arm_pairs needs a:a armpair",
             "duck needs a:d pose",
+            "get_up needs a:g pose",
             "head needs a:h head",
             "leg_set needs a:l legset",
             "other_limbs needs a:o limb",
+            "stumble needs a:st pose",
             "torso needs a:t torso",
             "legs needs a:leg limb",
             "bend needs a:b joint",

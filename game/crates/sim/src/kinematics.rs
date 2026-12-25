@@ -10,8 +10,10 @@ use serde::{Deserialize, Serialize};
 
 use crate::helper::approach::approach;
 
+mod footing;
 mod parts;
 mod pose;
+pub use self::footing::*;
 pub use self::parts::*;
 pub use self::pose::*;
 
@@ -40,6 +42,9 @@ pub struct KinematicsData {
     pub arm_pairs: Vec<ArmPair>,
     pub other_limbs: Vec<Limb>,
     pub pose: PoseBlend,
+    /// How far a push leans the body, on top of any pose: in radians, and more than 0
+    /// to the right, whichever way it faces.
+    pub flinch: f32,
 }
 
 impl KinematicsData {
@@ -52,6 +57,7 @@ impl KinematicsData {
             arm_pairs: body.arm_pairs.iter().map(|key| ArmPair::new(key)).collect(),
             other_limbs: body.other_limbs.iter().map(|key| Limb::new(key)).collect(),
             pose: PoseBlend::new(),
+            flinch: 0.0,
         }
     }
 
@@ -68,10 +74,15 @@ impl KinematicsData {
             .chain(&self.other_limbs)
     }
 
-    /// How the body is held now. Whatever needs the lean, the hips or an end
-    /// reads it here.
+    /// How the body holds itself now, as if it faced right. Whatever needs the hips or
+    /// an end reads it here. What needs the lean reads `lean`.
     pub fn held(&self) -> Pose {
         self.pose.now
+    }
+
+    /// How far the body leans, clockwise: by its pose and by its flinch.
+    pub fn lean(&self, facing: Facing) -> f32 {
+        self.held().lean * facing.sign() + self.flinch
     }
 
     /// Puts a weapon in the front hand of the first pair, and turns that hand with
@@ -93,7 +104,7 @@ impl KinematicsData {
         for (i, pair) in self.arm_pairs.iter_mut().enumerate() {
             pair.hold(&pose_of_pair(&pose, i), facing);
         }
-        let down = Vec2::from_angle(pose.lean * facing.sign());
+        let down = Vec2::from_angle(self.lean(facing));
         for limb in &mut self.other_limbs {
             let end = down.rotate(vec2(0.0, limb.length()));
             limb.pose(end, facing.elbow());
@@ -104,6 +115,9 @@ impl KinematicsData {
     /// where `previous`, the same body one tick ago, has them.
     pub fn move_back(&mut self, previous: &KinematicsData, facing: Facing, t: f32) {
         self.pose.now = previous.pose.now.mix(&self.pose.now, t);
+        if previous.flinch != self.flinch {
+            self.flinch = previous.flinch + (self.flinch - previous.flinch) * t;
+        }
         let legs = self.leg_set.legs.iter_mut().zip(&previous.leg_set.legs);
         for (leg, before) in legs {
             leg.move_back(before, facing.knee(), t);
@@ -128,6 +142,7 @@ pub struct LegSet {
     pub current_leg: usize,       // The leg that landed last
     pub time_until_next_leg: f32, // In seconds
     pub pace: f32, // The walk the feet follow, in blocks per second, positive to the right
+    pub footing: Option<Footing>, // The steps that catch a push, on top of the walk
 }
 
 impl LegSet {
@@ -140,6 +155,42 @@ impl LegSet {
             current_leg: 0,
             time_until_next_leg: leg_set.walk_speed,
             pace: 0.0,
+            footing: None,
+        }
+    }
+
+    /// Steps out to stand below the hips once a push has carried the body `distance`
+    /// blocks, positive to the right. It takes `ticks` ticks for the first foot and as
+    /// many for the others.
+    pub fn catch(&mut self, distance: f32, ticks: u32) {
+        let towards = if distance < 0.0 {
+            Facing::Left
+        } else {
+            Facing::Right
+        };
+        match &mut self.footing {
+            Some(footing) => footing.go(distance, towards, ticks),
+            None => self.footing = Some(Footing::new(distance, towards, ticks)),
+        }
+    }
+
+    /// Steps home, if the feet are out to catch a push.
+    pub fn stop_catching(&mut self, ticks: u32) {
+        if let Some(footing) = &mut self.footing
+            && footing.to != 0.0
+        {
+            footing.go(0.0, footing.towards, ticks);
+        }
+    }
+
+    /// One tick of those steps, before `update`. `left` is how far the push still
+    /// carries the body.
+    pub fn follow_push(&mut self, left: f32) {
+        if let Some(footing) = &mut self.footing {
+            footing.follow(left);
+            if footing.is_over() {
+                self.footing = None;
+            }
         }
     }
 
@@ -181,6 +232,10 @@ impl LegSet {
         let cycle = count as f32 * walk_speed;
         let since_landing = walk_speed - self.time_until_next_leg;
         let (front, back) = front_and_back(&self.legs, facing);
+        let footing = self.footing.map(|footing| {
+            let (first, _) = front_and_back(&self.legs, footing.towards);
+            (footing, first)
+        });
         for (i, leg) in self.legs.iter_mut().enumerate() {
             let landings_ago = (self.current_leg + count - i) % count;
             let age = since_landing + landings_ago as f32 * walk_speed;
@@ -193,8 +248,12 @@ impl LegSet {
                 i if i == back => pose.feet.back,
                 _ => End::FREE,
             };
+            let mut place = held.place(offset, facing);
+            if let Some((footing, first)) = footing {
+                place += footing.place(first == Some(i), leg_set);
+            }
             // From the hip, which goes down while the foot stays.
-            let end = rest + held.place(offset, facing) - vec2(0.0, pose.hips);
+            let end = rest + place - vec2(0.0, pose.hips);
             leg.pose(end, facing.knee());
         }
     }
@@ -214,17 +273,23 @@ fn foot_offset(
     // At a `back` of 0 the division is infinite, and `min` drops it.
     let contact = (cycle / 2.0).min(leg_set.stride / back);
     let half = back * contact / 2.0;
-    let (forward, lift) = if age < contact {
-        (half - back * age, 0.0)
+    let place = if age < contact {
+        vec2(half - back * age, 0.0)
     } else {
         let s = (age - contact) / (cycle - contact);
         let height = leg_set.step_height * (2.0 * half / leg_set.stride);
-        (
-            -half + 2.0 * half * s * s * (3.0 - 2.0 * s),
-            height * (PI * s).sin(),
-        )
+        swing(-half, half, height, s)
     };
-    vec2(forward * pace.signum(), -lift)
+    vec2(place.x * pace.signum(), place.y)
+}
+
+/// Where a foot is that goes from one place on the ground to another, `s` of the way
+/// from 0 to 1. `height` is how high it lifts.
+fn swing(from: f32, to: f32, height: f32, s: f32) -> Vec2 {
+    vec2(
+        from + (to - from) * s * s * (3.0 - 2.0 * s),
+        -height * (PI * s).sin(),
+    )
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]

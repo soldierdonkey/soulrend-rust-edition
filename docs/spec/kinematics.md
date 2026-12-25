@@ -16,7 +16,7 @@ Kinematics describe a creature's body as segments and joints, so it can be posed
 
 In `data`, what a body is made of. Each refers to the next by key:
 
-- **`KinematicsRegistryData`**: `width` and `height` of the hitbox, `torso`, an optional `head`, `leg_set`, `arm_pairs`, `other_limbs`, and an optional `duck`, a [pose](#poses).
+- **`KinematicsRegistryData`**: `width` and `height` of the hitbox, `torso`, an optional `head`, `leg_set`, `arm_pairs`, `other_limbs`, and an optional `duck`, `stumble` and `get_up`, each a [pose](#poses).
 - **`TorsoRegistryData`** (`width`, `height`, `vertical_offset`, `weight`, `sprite`), **`HeadRegistryData`** (`width`, `height`, `weight`, `sprite`), **`LegSetRegistryData`** (`legs`, and the numbers of [the walk](#the-walk): `walk_speed`, `friction`, `stride`, `step_height`, `pace_change`), **`ArmPairRegistryData`**.
 - **`LimbRegistryData`**: an `upper` and a `lower` segment, a `bend` joint (elbow or knee) and a `connection` joint (hand or foot). A limb's joints are drawn over its segments ([drawing](#drawing)).
 - **`SegmentRegistryData`**, **`JointRegistryData`** with `JointBalance`: `Flat` as a foot, `Midpoint` between its segments, or `Controlled` for a hand locked to a weapon.
@@ -27,6 +27,8 @@ In `sim`, one creature's state: **`KinematicsData`**, `LegSet`, `ArmPair`, `Limb
 - keys: `LegSet`, `Limb`, `Segment` and `Joint` each have the key of their registry entry in `registry_data`. The body's own key is `Movement::kinematics_id`;
 - the `angle` of each segment and joint ([angles](#angles));
 - `pose`, a `PoseBlend`: the [pose](#poses) the creature is in or on its way to, as if it faced right. `now` is a `Pose`: the hips' drop, the lean, the weapon's angle, and how far each hand and foot is held. `to` is the key of the pose it goes to, and `from`, `tick` and `ticks` are the change under way;
+- `flinch`, how far a [push](#under-a-push) leans the body, in radians and positive to the right, whichever way it faces;
+- `LegSet::footing`, a `Footing`: the [steps](#under-a-push) that catch a push, if any are under way;
 - [the walk](#the-walk), in `LegSet`: `current_leg` is the leg that landed last, `time_until_next_leg` is the seconds until the next leg lands, and `pace` is the walk the feet follow, in blocks per second, positive to the right.
 
 Positions aren't stored. They follow from the angles, the pose, the connection points and the registry data.
@@ -41,7 +43,7 @@ Positions aren't stored. They follow from the angles, the pose, the connection p
 
 Each registry type in the [model](#model) is its own file, in its own type folder (`kinematics/`, `torso/`, `limbs/` and so on; the accepted spellings are in `declare_registries!`). A file names the parts it uses by key, so creatures can share parts. A part can't be written inline in another's file. New files are RON ([data](data.md#from-json-to-ron)).
 
-A creature with no head leaves `head` out of its body, and one that can't duck leaves out `duck`.
+A creature with no head leaves `head` out of its body, and one that can't duck leaves out `duck`. One that leaves out `stumble` or `get_up` keeps its [stance](#poses) while it [stumbles or lies](combat.md#the-states).
 
 A pose is a file too, in `poses/`. All its fields can be left out, so one with a wrong name is an error.
 
@@ -49,7 +51,7 @@ Sizes and lengths are in blocks, except those the types give as a fraction of th
 
 What each arm pair holds is the creature's own state, not in its body's files, so creatures can share a body and carry different weapons.
 
-The player's body is `soulrend:test`. Its hitbox is 1 block wide and 2 tall, so the player doesn't fit under a ceiling one block high. Its torso, head, leg set and arm pair have the same key, each in its own type folder. Its duck is `soulrend:duck`. Its limbs, segments and joints are under `soulrend:test/`, such as `soulrend:test/arm_left`; both arms share their segments and joints, and so do both legs.
+The player's body is `soulrend:test`. Its hitbox is 1 block wide and 2 tall, so the player doesn't fit under a ceiling one block high. Its torso, head, leg set and arm pair have the same key, each in its own type folder. Its poses are `soulrend:duck`, `soulrend:stumble` and `soulrend:get_up`. Its limbs, segments and joints are under `soulrend:test/`, such as `soulrend:test/arm_left`; both arms share their segments and joints, and so do both legs.
 
 ### Angles
 
@@ -162,13 +164,34 @@ The duck is a pose while S is held (`Actions::vertical` at `Down`) on the ground
 - **A jump** goes before it: W held with S is `Up`, and a tap on W while S is held jumps too.
 - **A move's** poses take its place, and its `walk` the place of the slower walk ([combat](combat.md#moving-during-a-move)). S held through the end of a move ducks then.
 
+### Under a push
+
+**(planned)** ([todo](../todo/general-first-fight.md), step 7). Nothing pushes a body yet.
+
+A [push](combat.md#push) shows in two ways, on top of the pose and the walk.
+
+**The flinch.** The body leans the way of the push, as a pose's [lean](#poses) does: the torso, the head, the shoulders and `other_limbs`. So one that is hit from the front leans back, and from behind forward, whichever way it faces. It leans by `balance.flinch` for each block per second of the push, but no further than for the largest push that a whole [step](combat.md#the-states) can catch. It is there in the tick after the hit, and goes as the push does. [Hits](combat.md#hits) meet the body where it leans.
+
+**The feet** go by the [state](combat.md#the-states):
+
+| State | Feet |
+| --- | --- |
+| `Steady` | They go along with the body, which slides over the ground a little. Steps that are under way go on, to the new place |
+| `Perturbed` | The foot on the side it is pushed to steps out, to where it will be below its hip once the push is over. Then the others follow. Each takes `balance.step` ticks, and stays where it lands while the body comes to rest over it |
+| `Stumbling`, `Falling` | [The walk's](#the-walk) own cycle, at the walk's velocity and the push together, so they take as many steps as it needs |
+
+- **The foot on that side** is the one whose `connection_point` is furthest that way. So the legs don't cross, and a creature hit from the front steps back with its back leg.
+- **A catching step** has the curve of the walk's, and lifts as high as one of the walk that goes as far. It is added to the foot's place in the walk or in a pose, so a creature can walk on, or go on with its move, while it catches itself.
+- **It is called off** when a wall ends the push, in the air, and when the creature stumbles or falls. The feet then step back below the hips.
+- **A new push** starts the steps again, from where the feet are.
+
 ### Drawing
 
 `Creature::parts` works out where every part of a creature's body is, from back to front: its name, sprite, centre, size and angle, from the hitbox's top-left corner. The weapon is in the list too, with the place of its grip and its angle. The body is the one that its `kinematics_id` names. A part's name, `Part::which`, is `Torso`, `Head`, or `Limb(3, Connection)`: the limb's place among the legs, each pair of arms and the other limbs, from 0, and `Upper`, `Lower`, `Bend` or `Connection`. It stays the same whichever way the creature faces and whatever it holds, which a place in the list doesn't. `draw_creature` draws that list in [the camera's view](rendering.md#the-camera). A sprite is stretched over the whole of its part.
 
 | Part | Where its centre is | Size | Turned by |
 | --- | --- | --- | --- |
-| Torso | Middle of the hitbox, `vertical_offset` of the hitbox's height further up | `width` x `height` of the hitbox | The lean |
+| Torso | Middle of the hitbox, `vertical_offset` of the hitbox's height further up | `width` x `height` of the hitbox | The lean, of the pose and the [flinch](#under-a-push) together |
 | Head | Over the middle of the torso, with its bottom edge on the torso's top edge | `width` x `height` | The lean |
 | Upper segment | Halfway between the limb's `connection_point` and the segment's end | `width` across, `length` along | Its [angle](#angles) |
 | Lower segment | Halfway between the upper segment's end and its own | `width` across, `length` along | Its angle |
@@ -191,6 +214,7 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 
 - **The position** is averaged.
 - **[The pose](#poses)** is averaged as a blend is: the hips' drop, and the lean and the weapon's angle the short way round. On a turn, both are mirrored from the start.
+- **[The flinch](#under-a-push)** is averaged.
 - **Each limb's end**, measured from its hip or shoulder, is averaged, and the limb is [bent](#bending-a-limb) again to reach it. The angles are never averaged: both can jump by 2π, and a leg that swaps its bend would straighten on the way and push its foot into the ground. A limb whose end hasn't moved keeps its exact angles.
 - **Facing** is the new one from the start, so a turn still swaps the bend at once.
 - **A planted foot** stays where it is, since the body and the foot's place move at opposite speeds. It does while the hips go down too.
@@ -202,7 +226,8 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 
 ## Interfaces
 
-- **To change the pose:** `PoseBlend::aim`, with the pose's key and how many ticks the change takes. It does nothing if the body already goes there, so it can be asked for in every tick. `PoseBlend::start` always begins a change from where the body is, as a move's key pose does. Then comes `PoseBlend::step` once a tick, before `KinematicsData::update`. What needs the lean or the hips reads them from `KinematicsData::held`.
+- **To change the pose:** `PoseBlend::aim`, with the pose's key and how many ticks the change takes. It does nothing if the body already goes there, so it can be asked for in every tick. `PoseBlend::start` always begins a change from where the body is, as a move's key pose does. Then comes `PoseBlend::step` once a tick, before `KinematicsData::update`. What needs the hips or an end reads it from `KinematicsData::held`, and what needs the lean from `KinematicsData::lean`, which adds the flinch.
+- **To show a push:** `KinematicsData::flinch`, and `LegSet::catch`, `stop_catching` and `follow_push`, before `KinematicsData::update`.
 - **Reads:** the registries ([data](data.md)), in `KinematicsData::new`, which `Creature::new` calls, in `KinematicsData::update`, and in `PoseBlend::aim`, `PoseBlend::start` and `PoseBlend::step`.
 - **Each update:** `Creature::update` moves the creature, sets `facing`, moves the pose on towards a move's next key pose, the duck, the weapon's stance or no pose, then calls `KinematicsData::update` with the horizontal velocity (0 in the air), the hitbox's height, `facing` and the time step. The duck and a move slow the walk, and nothing else here changes [movement](movement.md).
 - **Read by:** [movement](movement.md) for the size. `render::creature::draw_creature`, which [draws](#drawing) what `Creature::parts` gives and changes nothing.
@@ -218,7 +243,7 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 | `pace_change` | the leg set | How fast the feet take up a new speed | blocks/s² |
 | `poses.blend` | [the params file](data.md#the-params-file) | How long a change of [pose](#poses) takes outside a move | ticks |
 
-The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes are in the files beside it ([the files](#the-files)), and how deep its duck is in `game/assets/soulrend/poses/duck.ron`. How fast a duck walks is in [movement](movement.md#tunables).
+The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes are in the files beside it ([the files](#the-files)), and how deep its duck is in `game/assets/soulrend/poses/duck.ron`. `balance.flinch` and `balance.step` are in [combat](combat.md#tunables). How fast a duck walks is in [movement](movement.md#tunables).
 
 ## Edge cases
 

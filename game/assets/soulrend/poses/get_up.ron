@@ -1,0 +1,9 @@
+// Folded over its knees, lower than a duck. A creature that has fallen is in it for
+// as long as it lies.
+(
+    hips: 0.28,
+    lean: 0.9,
+    front_hand: (0.35, -0.35),
+    back_hand: (0.35, -0.75),
+    weapon: -2.0,
+)

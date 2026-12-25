@@ -106,7 +106,7 @@ $ cargo run -q -- --headless --test-scene flat --hold right --data target/tuning
   - a palette's `colors`, and its `background`, which needs a three-patch and its textures. The names in its `thresholds` have to be in its `colors`
   - a modular sprite's bases, which have to be PNGs, and palettes
   - a screen's windows, each look of its widgets that is drawn and the mark of a picked slot ([menus](menus.md#widgets)), and the screen that `OpenMenu` names, on a widget or a key
-  - every part and sprite of a body, and the pose of its duck ([kinematics](kinematics.md#the-files))
+  - every part and sprite of a body, and its poses ([kinematics](kinematics.md#the-files))
   - a moveset's moves and its `stance`, and a move's key poses
 - [The params file](#the-params-file), if it is missing or has an error.
 - A file that nothing reads: a data file whose type folder no registry lists, and any file fewer than two folders deep but the font and the params file. A file whose name starts with a dot is let off.

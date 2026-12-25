@@ -142,7 +142,7 @@ impl Carriage {
             } else {
                 hips / legs.len() as f32
             },
-            lean: pose.lean * creature.facing.sign(),
+            lean: creature.kinematics.lean(creature.facing),
             drop: vec2(0.0, pose.hips),
         }
     }
