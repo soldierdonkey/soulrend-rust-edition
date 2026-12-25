@@ -43,10 +43,11 @@ None.
 - By hand, for CI, on macOS, in a scratch copy whose `Gpu` never opens a device: `check.sh --no-graphics` passed, and each of the 81 marked tests failed when run, so none is left out without a reason. With one mark removed and one misspelt, it gave `failed: tests lints`.
 - By hand: the workspace and its tests pass clippy for `x86_64-unknown-linux-gnu`, from macOS. That links and runs nothing.
 - By hand, for the rules: an agent given only this repo's docs converted the main menu's file from JSON to RON (`cfe2fe3`). It found the commands in rule 7, opened no window, compared 16 pictures and the printed actions, ran `check.sh`, and made one commit with the right prefix. What it stumbled on was how RON is written, the steps of a conversion and which files are left, all now in [data](../spec/data.md#from-json-to-ron), and that rule 7 didn't say to compare what `--click` prints. No agent has tried the docs since those fixes.
-- **The workflow has never run**, and nothing has been built or tested on Linux since the move to wgpu.
+- The CI workflow passed on its first run, at `71361d2`, in about two minutes: 283 tests on Linux, with the 83 that draw left out. Nothing has been drawn on Linux since the move to wgpu, and the game hasn't been opened there.
 
 ## Changes
 
+- 2026-12-24: `general-headless-workflow` is finished: rule 7, both skills and CI use the headless tools. The owner chose CI on every push to `master`, with nothing that draws until the game has settled, and a reader for the pictures, with no reference PNGs kept for now.
 - 2026-12-24: rule 7 says to compare what `--click` prints, as well as the pictures. A trial of the docs found that missing ([Tests](#tests)).
 - 2026-12-24: the skills copy rule 7's two tables into their brief, in place of finding out which headless tools exist, and their agents run `check.sh` and the command for the kind of change.
 - 2026-12-24: rule 7 has a table of the command to run for each kind of change, in place of a paragraph for each headless tool.
