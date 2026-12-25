@@ -4,8 +4,29 @@ Rework how screens are laid out, clicked and drawn. `iter_widgets` in `game/crat
 
 - **Feature:** `menus` ([doc](../features/menus.md))
 - **Added:** 2026-12-24
-- **Progress:** 0/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 0/13 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** a screen goes through layout, interaction, drawing and actions as separate steps, the first two tested with no graphics device; a click does at most one thing; and every menu is a screen in a data file.
+
+## Decisions
+
+Settled from 2026-12-24 to 2026-12-25. Change them here if the plan changes.
+
+| Topic | Decision |
+| --- | --- |
+| `OpenMenu` | Menus are a stack of screens. `OpenMenu` puts a screen on top, and `CloseCurrentMenu` takes the top one off, which goes back to the one below. It works the same in play and outside it |
+| The menu states | One `GameState::Menu` holding a stack of screen keys takes the place of `MainMenu`, `InstanceManager` and `InstanceCreator`. In play, `InGameState::open_screen` becomes a stack too, empty when no screen is open |
+| Going back from the instance screens | What Escape does on any screen, the same as `CloseCurrentMenu`: from the creator to the manager, and from there to the main menu, as Escape does now |
+| Keys on a screen | Escape goes back on every screen, in code, and does nothing on the main menu, as now. A screen's file can have a list of other keys and their actions, such as `keys: [(Space, OpenMenu("soulrend:instance_creator"))]`. Escape and E aren't allowed in it |
+| The look of the instance screens | The rework changes no picture: the same red text in the same places, and the same keys. Once the rework is checked, and before this todo closes, both get plain buttons in the `soulrend:button` skin as well |
+| Escape in play | Closes the top screen only. With none open it leaves the instance, as now |
+| E in play | With none open, opens the inventory. With any open, closes the top one only |
+| What is drawn | Only the top screen of the stack. In play, the world is behind it |
+| After leaving an instance | The stack is the main menu, then the instance manager on top. So Escape there goes to the main menu, as now |
+| Actions | `StartInstance` is added, for Space in the creator. `EnterInstanceManager` is removed: the play button does `OpenMenu("soulrend:instance_manager")` |
+| The red text's size and place | In the screen's file, on each label, as `font_size` is on a `TextButton`. The line in play keeps `prompts` in the params file |
+| The grid of slots | It lists its slots: `SlotGrid(slots: [Armor(Head), Armor(Chest), …], columns: 1, gap: 20, …)` |
+| Dragging off a button and back | It looks pressed again, and letting go there is a click |
+| The instance screens' buttons | A column in the middle of the canvas. Manager: "New instance" above "Back". Creator: "Create" above "Back" |
 
 ## What stays
 
@@ -30,24 +51,19 @@ A frame of a screen is four steps, in this order:
 
 Each is its own commit, with its docs.
 
-- [ ] Save pictures to compare against, from `game/`: both screens with the mouse away, on each kind of widget, with `--press` and with `--click`, and the inventory with `--item mouse=KEY`. Keep what each `--click` prints.
+- [ ] Save pictures to compare against, from `game/`: both screens with the mouse away, on each kind of widget, with `--press` and with `--click`, and the inventory with `--item mouse=KEY`. Keep what each `--click` prints. A click on the play button gives the instance manager. No headless run reaches the creator, so save it from a test.
 - [ ] Split out layout and interaction, with tests that need no graphics device. Behaviour doesn't change yet: overlapping widgets still both act. The pictures and the printed actions are the same to the byte.
 - [ ] Split drawing from applying, and pass the inventory in, so that widgets don't read `Runtime`. The same comparison.
 - [ ] Only the topmost widget is hovered and clicked. Test overlaps, the held item, and a widget in a group.
-- [ ] A click needs its press on the same widget. Test a drag onto a button, a drag off it, and a press and release in one frame. A button dragged onto doesn't look pressed.
+- [ ] A click needs its press on the same widget. Test a drag onto a button, a drag off it, a drag off and back, and a press and release in one frame. A button dragged onto doesn't look pressed.
 - [ ] Remove `UiAction::Tooltip`: the tooltip is drawn from the hovered slot. `--click` no longer prints it, so change `game/crates/game/tests/headless.rs` and [the click](../spec/headless-render.md#a-click) with it.
-- [ ] Improve the data format. Convert the inventory to RON, add a widget for a grid of slots and use it for the armour and the hotbar, and make `Center` on a widget centre it on its parent. The inventory's pictures are the same to the byte.
-- [ ] Make the instance manager and creator screens in data files, with a text label widget, and carry out `OpenMenu`. Settle the open questions first.
-- [ ] Checked by the owner in the running game.
-- [ ] Update the feature doc, the specs ([menus](../spec/menus.md), [main-loop](../spec/main-loop.md), [headless-render](../spec/headless-render.md)), the [feature map](../feature-map.md) and CHANGELOG.md.
-
-## Open questions
-
-They only hold up the instance screens' step. Settle them with `/resolve`.
-
-1. **What do the instance manager and creator look like as screens?** Recommended: the same red text in the same places, with Space and Escape as now, so that the step changes no picture. Buttons and a background can follow in the data files alone. The other choice is to design them now.
-2. **How does a screen file say what a key does?** Recommended: an optional list of keys and actions on the screen, such as `keys: [(Escape, OpenMenu("soulrend:main_menu"))]`. Escape and E in play stay in code, since they have [rules of their own](../spec/menus.md#a-screen-over-play).
-3. **What does `OpenMenu` do?** Recommended: in play, it replaces `InGameState::open_screen`. Outside play, it replaces the current screen, and one `GameState::Menu` holding a screen's key takes the place of `MainMenu`, `InstanceManager` and `InstanceCreator`. There is no stack of screens to go back through until something needs one.
+- [ ] Improve the data format. Convert the inventory to RON, add `SlotGrid` and use it for the armour and the hotbar, and make `Center` on a widget centre it on its parent. The inventory's pictures are the same to the byte.
+- [ ] Write the instance manager and creator as screen files, with a text label widget, `keys` and `StartInstance`. Nothing opens them yet but `--screen`, whose pictures are the same to the byte as those of the states. `data` can't use winit, so it gets the names of the keys, and `Key::from_code` stays in `game`. `--check assets` finds Escape or E in a list.
+- [ ] Make menus a stack: `GameState::Menu`, a stack over play, `OpenMenu` and `CloseCurrentMenu` on both, and `keys` carried out. Remove the three old states, `EnterInstanceManager`, and what only they use of `prompts`: `x` and `line_height`. The play button uses `OpenMenu`, so what its `--click` prints changes, with the tests in `game/crates/game/tests/headless.rs`. Test going back, in play and outside it, and that a screen that needs an instance gives a clear error outside play.
+- [ ] The rework is checked by the owner in the running game.
+- [ ] Only then, add buttons to the instance manager and creator, in their data files alone. The text and the keys stay. Look at the pictures.
+- [ ] The buttons are checked by the owner in the running game.
+- [ ] Update the feature doc, the specs ([menus](../spec/menus.md), [main-loop](../spec/main-loop.md), [headless-render](../spec/headless-render.md)), the [feature map](../feature-map.md) and CHANGELOG.md. Add the stack of menus to [decisions](../decisions.md#decisions), linked to the menus spec.
 
 ## To check in the running game
 
@@ -58,6 +74,8 @@ They only hold up the instance screens' step. Settle them with `/resolve`.
 - [ ] In the inventory, items are picked up, put down and exchanged, and quick clicks aren't missed.
 - [ ] Tooltips show over items, on top of everything, with an item on the mouse too.
 - [ ] Close, E and Escape work as before.
+- [ ] Space and Escape go through the instance manager and creator as before.
+- [ ] Once they have buttons: each does what its key does.
 
 ## Files
 
@@ -66,11 +84,15 @@ They only hold up the instance screens' step. Settle them with `/resolve`.
 - `game/crates/game/src/menu.rs`, `game/crates/game/src/menu/`
 - `game/crates/game/src/tooltip.rs`
 - `game/crates/game/src/runtime.rs`, `game/crates/game/src/input_state.rs`, `game/crates/game/src/input_state/tests.rs`
-- `game/crates/game/src/state.rs`, `game/crates/game/src/frame.rs`, `game/crates/game/src/frame/tests.rs`
+- `game/crates/game/src/state.rs`, `game/crates/game/src/in_game.rs`, `game/crates/game/src/in_game/tests.rs`, `game/crates/game/src/runtime/tests.rs`, `game/crates/game/src/frame.rs`, `game/crates/game/src/frame/tests.rs`
 - `game/crates/game/src/headless.rs`, `game/crates/game/tests/headless.rs`
+- `game/crates/data/src/params.rs`, `game/crates/data/src/params/tests.rs`, `game/assets/config/params.ron`, `game/crates/data/test_values/params.ron`
 - `game/assets/soulrend/gui/`
 
 ## Notes
 
 - 2026-12-24: the owner asked for the rework, and for this write-up of the plan proposed to them. The details of the design are the agent's.
 - 2026-12-24: left out until a screen needs them: keyboard and gamepad navigation, animations, and automatic layout. The 18 main slots are left out too, since the inventory will be [revised later](../roadmap.md#later); the grid makes them short to add.
+- 2026-12-24: `OpenMenu`. Considered replacing the current screen, a stack of screens, and one state per menu as now. The owner chose the stack: going back always works, so one screen, such as settings, can be reached from both the main menu and play.
+- 2026-12-25: the look of the instance screens. Considered keeping them as they are, adding plain buttons, and a full design with new art. The owner chose the first for the rework, so that any changed pixel is a fault, and then the second at the end of this todo.
+- 2026-12-25: keys on a screen. Considered a list on the screen with Escape in code, a key on each button, and every key in the file. The first won: Escape can't be forgotten or go back twice in play, and Space works before the instance screens have buttons.
