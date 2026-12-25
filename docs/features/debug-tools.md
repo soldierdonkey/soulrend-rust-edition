@@ -112,6 +112,7 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 
 ## Changes
 
+- 2026-12-24: replays (`debug-tools-replays`) are finished. The owner recorded and played them in the running game.
 - 2026-12-24: `--script` can play one input with other params, by `--data` ([data](data.md)). `--record` can't go with it.
 - 2026-12-23: added `--no-vsync`. Whether macOS then goes past the display's pace is for the owner to check ([the list](../todo/debug-tools-frame-log.md#to-measure)).
 - 2026-12-23: added `--seconds N`, and the script `frame_log.ron`. The script was played headless with a line every 60 ticks: the player goes from x 4 to 74, back to 18, to 72 and to 44, on the map all the way.
@@ -119,7 +120,7 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 - 2026-12-23: the game prints its frame times when it closes. Only the arithmetic and the text are tested: nobody has seen it print yet, and no frame time has been measured.
 - 2026-12-23: Comma turns the overlay on and off in play. Tested by the frames the window draws, not by opening it. What is left of `debug-tools-overlay` is the owner's look at it ([the list](../todo/debug-tools-overlay.md#to-check-in-the-running-game)).
 - 2026-12-23: added the overlay and `--overlay`. Pictures of `wall`, `gap`, `corner`, `edge`, `ceiling` and a new instance were looked at: the outlines fit the body and the tiles, the line points the way the body moves, and the numbers are readable and are the dump's. Not checked in the running game.
-- 2026-12-23: replays are built (`debug-tools-replays`). Not checked in the running game yet ([the list](../todo/debug-tools-replays.md#to-check-in-the-running-game)).
+- 2026-12-23: replays are built (`debug-tools-replays`).
 - 2026-12-23: a replay has the slot swaps too.
 - 2026-12-23: added `--record PATH`. Tested by the calls the window makes, not by opening it.
 - 2026-12-23: `--script` works in the window too. Tested by the calls the window makes, not by opening it.

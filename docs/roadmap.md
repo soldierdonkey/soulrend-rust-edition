@@ -17,7 +17,7 @@ They let an agent run the game, see it and check it without a person at the keyb
 3. `headless-render-sim-run`: run the simulation for N ticks from the command line and print the state ([headless-render](features/headless-render.md)). Done.
 4. `debug-tools-test-scenes`: small named scenes to run it in ([debug-tools](features/debug-tools.md)). Done.
 5. `headless-render-frame`: save a frame as a PNG ([headless-render](features/headless-render.md)). Done.
-6. [debug-tools-replays](todo/debug-tools-replays.md): record the player's input, and play it back in a window or headless.
+6. `debug-tools-replays`: record the player's input, and play it back in a window or headless ([debug-tools](features/debug-tools.md)). Done.
 7. `headless-render-screens`: save any menu screen, with the mouse where you say ([headless-render](features/headless-render.md)). Done.
 8. [debug-tools-overlay](todo/debug-tools-overlay.md): draw hitboxes and the collision state, in a window or a PNG.
 9. [debug-tools-frame-log](todo/debug-tools-frame-log.md): measure the frame time.
