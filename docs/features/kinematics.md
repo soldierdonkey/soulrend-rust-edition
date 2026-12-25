@@ -6,12 +6,15 @@ A creature's body as segments and joints. A creature's limbs are built from its 
 
 - `game/crates/data/src/kinematics.rs`: the registry types
 - `game/crates/data/src/kinematics/tests.rs`: their tests
+- `game/crates/data/src/poses.rs`: `PoseRegistryData`, the format of a pose
+- `game/crates/data/src/poses/tests.rs`: its tests
 - `game/crates/sim/src/kinematics.rs`: the per-creature state, the limb solver and the walk
 - `game/crates/sim/src/kinematics/tests.rs`: their tests
 - `game/crates/sim/src/creature.rs`: `Creature::update`, which sets `facing` and poses the limbs, `Creature::stand`, and `Creature::between`
 - `game/crates/sim/src/creature/tests.rs`: its tests
 - `game/assets/soulrend/kinematics/`: the player's body, `soulrend:test`
 - `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/`: its parts
+- `game/assets/soulrend/poses/`: poses. `soulrend:duck` is the player's duck
 - `game/assets/test/limbs/`: limb textures
 
 The drawing is in [rendering](rendering.md#files)'s `player.rs`.
@@ -63,6 +66,10 @@ The player's body, in `game/assets/soulrend/`. Weights have no effect yet, and h
 - `a_segment_ends_where_its_angle_points`: `Segment::end`.
 - `one_leg_and_three_legs_can_walk`: every leg steps, and no foot jumps. Mistakes in the order of the legs or the length of the cycle don't show with two legs, so only this test catches them.
 
+In `game/crates/data/src/poses/tests.rs`:
+
+- `every_field_of_a_pose_can_be_given_or_left_out`, `a_misspelt_field_of_a_pose_is_an_error`, `the_players_duck_is_registered`. A wrong number or key is tested in [data](data.md#tests)'s `check/tests.rs`.
+
 A whole creature in the `wall` [test scene](../spec/debug-tools.md#test-scenes), in `game/crates/sim/src/creature/tests.rs`:
 
 - `standing_puts_the_feet_under_the_hips`, `pushing_a_wall_stands_still`, `feet_gather_under_the_hips_in_the_air`, `arms_hang_at_rest`.
@@ -88,6 +95,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-25: added the format of a [pose](../spec/kinematics.md#poses), the player's duck, and `duck` in a body's file. Nothing reads them yet, so nothing a player sees changed.
 - 2026-12-23: play draws the player with `Creature::between`. How the legs look in motion hasn't been checked in the running game since.
 - 2026-12-23: added `Creature::between`, for drawing between two ticks. The game doesn't call it yet. `draw_player` takes the player's `Creature`.
 - 2026-12-23: added `Creature::stand`, which poses a new instance's player before its first update. Nothing a player sees changed.

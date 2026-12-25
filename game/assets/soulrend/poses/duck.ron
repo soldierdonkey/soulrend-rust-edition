@@ -1,0 +1,7 @@
+// The player's duck: knees bent, leaning forward, hands up in front.
+(
+    hips: 0.3,
+    lean: 0.5,
+    front_hand: (0.35, -0.4),
+    back_hand: (0.2, -0.6),
+)

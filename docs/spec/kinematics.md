@@ -16,10 +16,11 @@ Kinematics describe a creature's body as segments and joints, so it can be posed
 
 In `data`, what a body is made of. Each refers to the next by key:
 
-- **`KinematicsRegistryData`**: `width` and `height` of the hitbox, `torso`, an optional `head`, `leg_set`, `arm_pairs`, `other_limbs`.
+- **`KinematicsRegistryData`**: `width` and `height` of the hitbox, `torso`, an optional `head`, `leg_set`, `arm_pairs`, `other_limbs`, and an optional `duck`, a [pose](#poses).
 - **`TorsoRegistryData`**, **`HeadRegistryData`** (`width`, `height`, `weight`, `sprite`), **`LegSetRegistryData`** (`legs`, and the numbers of [the walk](#the-walk): `walk_speed`, `friction`, `stride`, `step_height`, `pace_change`), **`ArmPairRegistryData`**.
 - **`LimbRegistryData`**: an `upper` and a `lower` segment, a `bend` joint (elbow or knee) and a `connection` joint (hand or foot). A limb's joints are drawn over its segments ([drawing](#drawing)).
 - **`SegmentRegistryData`**, **`JointRegistryData`** with `JointBalance`: `Flat` as a foot, `Midpoint` between its segments, or `Controlled` for a hand locked to a weapon.
+- **`PoseRegistryData`**: a [pose](#poses). `hips` and `lean` are 0 if left out. `front_hand`, `back_hand`, `weapon`, `front_foot` and `back_foot` are optional.
 
 In `sim`, one creature's state: **`KinematicsData`**, `LegSet`, `ArmPair`, `Limb`, `Segment` and `Joint`. `ArmPair` also has its `weapon`, an optional `HeldWeapon`. They hold:
 
@@ -39,13 +40,15 @@ Positions aren't stored. They follow from the angles, the connection points and 
 
 Each registry type in the [model](#model) is its own file, in its own type folder (`kinematics/`, `torso/`, `limbs/` and so on; the accepted spellings are in `declare_registries!`). A file names the parts it uses by key, so creatures can share parts. A part can't be written inline in another's file. New files are RON ([data](data.md#from-json-to-ron)).
 
-A creature with no head leaves `head` out of its body.
+A creature with no head leaves `head` out of its body, and one that can't duck leaves out `duck`.
+
+A pose is a file too, in `poses/`. All its fields can be left out, so one with a wrong name is an error.
 
 Sizes and lengths are in blocks, except those the types give as a fraction of the hitbox.
 
 What each arm pair holds is the creature's own state, not in its body's files, so creatures can share a body and carry different weapons.
 
-The player's body is `soulrend:test`. Its hitbox is 1 block wide and 2 tall, so the player doesn't fit under a ceiling one block high. Its torso, head, leg set and arm pair have the same key, each in its own type folder. Its limbs, segments and joints are under `soulrend:test/`, such as `soulrend:test/arm_left`; both arms share their segments and joints, and so do both legs.
+The player's body is `soulrend:test`. Its hitbox is 1 block wide and 2 tall, so the player doesn't fit under a ceiling one block high. Its torso, head, leg set and arm pair have the same key, each in its own type folder. Its duck is `soulrend:duck`. Its limbs, segments and joints are under `soulrend:test/`, such as `soulrend:test/arm_left`; both arms share their segments and joints, and so do both legs.
 
 ### Angles
 

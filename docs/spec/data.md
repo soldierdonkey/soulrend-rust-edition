@@ -15,7 +15,7 @@ Every file under `game/assets/` is embedded in the binary and parsed at start in
 - **`AssetError`** (`data`): the key, path and message of a data file that didn't parse. Files of different types can share a key, so the path says which one.
 - **`AssetProblem`** (`data`): one thing wrong with one file: its key, path, the problem, and the closest keys to a missing one.
 - **`Params`** (`data`): the numbers in [the params file](#the-params-file), in groups: `movement`, `player`, `terrain`, `text`, `tooltip` and `prompts`.
-- One type per asset kind, all in `data`: `TileRegistryData`, `ItemRegistryData`, `UiScreenRegistryData`, `ThreePatchRegistryData`, `Palette`, `HexColor`, `ModularSprite`, `ModularSpriteLayer`, `SoundRegistryData`, `MovesetRegistryData`, and the kinematics types ([kinematics](kinematics.md#model)).
+- One type per asset kind, all in `data`: `TileRegistryData`, `ItemRegistryData`, `UiScreenRegistryData`, `ThreePatchRegistryData`, `Palette`, `HexColor`, `ModularSprite`, `ModularSpriteLayer`, `SoundRegistryData`, `MovesetRegistryData`, and the kinematics types, `PoseRegistryData` among them ([kinematics](kinematics.md#model)).
 
 ## Behaviour
 
@@ -106,10 +106,11 @@ $ cargo run -q -- --headless --test-scene flat --hold right --data target/tuning
   - a palette's `colors`, and its `background`, which needs a three-patch and its textures. The names in its `thresholds` have to be in its `colors`
   - a modular sprite's bases, which have to be PNGs, and palettes
   - a screen's windows, each look of its widgets that is drawn ([menus](menus.md#widgets)), and the screen that `OpenMenu` names, on a widget or a key
-  - every part and sprite of a body ([kinematics](kinematics.md#the-files))
+  - every part and sprite of a body, and the pose of its duck ([kinematics](kinematics.md#the-files))
 - [The params file](#the-params-file), if it is missing or has an error.
 - A file that nothing reads: a data file whose type folder no registry lists, and any file fewer than two folders deep but the font and the params file. A file whose name starts with a dot is let off.
 - Two files that give one key in one registry, or two PNGs that give one sprite.
+- A pose with a number that isn't finite.
 - A palette with no `thresholds`, or a modular sprite with no `layers`.
 - A `SlotGrid` with no slots, or whose size leaves no room for them, and Escape or E in a screen's `keys` ([menus](menus.md#keys)).
 

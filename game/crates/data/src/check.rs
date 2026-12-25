@@ -14,6 +14,7 @@ use crate::key::Key;
 use crate::levenshtein::closest;
 use crate::palette::ModularSpriteLayer;
 use crate::params::{PARAMS_PATH, Params};
+use crate::poses::PoseRegistryData;
 use crate::tiles::TileType;
 use crate::ui::{UiAction, WidgetKind, WidgetList, WindowType, grid_slot_size};
 
@@ -92,6 +93,7 @@ fn check<'a>(files: impl IntoIterator<Item = (&'a Path, &'a [u8])>) -> Vec<Asset
     checker.modular_sprites();
     checker.screens();
     checker.bodies();
+    checker.poses();
 
     let mut problems = checker.problems;
     problems.sort();
@@ -403,6 +405,9 @@ impl<'a> Checker<'a> {
             for limb in &body.other_limbs {
                 self.needs(&from, "other_limbs", &["limb"], limb);
             }
+            if let Some(duck) = &body.duck {
+                self.needs(&from, "duck", &["pose"], duck);
+            }
         }
         for (key, legs) in &loaded.legset {
             let from = self.from("legset", key);
@@ -434,6 +439,39 @@ impl<'a> Checker<'a> {
         for (registry, key, sprite) in torsos.chain(heads).chain(segments).chain(joints) {
             let from = self.from(registry, key);
             self.sprite(&from, "sprite", sprite);
+        }
+    }
+
+    /// RON has `inf` and `NaN`, and either would lose the whole body.
+    fn poses(&mut self) {
+        for (key, pose) in &self.loaded.pose {
+            let from = self.from("pose", key);
+            // Every field is named, so that a new one doesn't compile until it
+            // is here too.
+            let PoseRegistryData {
+                hips,
+                lean,
+                front_hand,
+                back_hand,
+                weapon,
+                front_foot,
+                back_foot,
+            } = *pose;
+            let place = |place: Option<(f32, f32)>| place.unwrap_or_default();
+            for (field, numbers) in [
+                ("hips", (hips, 0.0)),
+                ("lean", (lean, 0.0)),
+                ("front_hand", place(front_hand)),
+                ("back_hand", place(back_hand)),
+                ("weapon", (weapon.unwrap_or_default(), 0.0)),
+                ("front_foot", place(front_foot)),
+                ("back_foot", place(back_foot)),
+            ] {
+                if !numbers.0.is_finite() || !numbers.1.is_finite() {
+                    let message = format!("`{field}` must be finite numbers");
+                    self.report(&from, message, Vec::new());
+                }
+            }
         }
     }
 }

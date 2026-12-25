@@ -75,9 +75,11 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | world | `game/crates/data/src/tiles.rs` | `TileType` and `TileRegistryData` |
 | world | `game/assets/test/tiles/`, `game/assets/utility/tiles/` | The tiles |
 | kinematics | `game/crates/data/src/kinematics.rs`, `game/crates/data/src/kinematics/tests.rs` | The registry types and their tests |
+| kinematics | `game/crates/data/src/poses.rs`, `game/crates/data/src/poses/tests.rs` | `PoseRegistryData`, the format of a pose, and its tests |
 | kinematics | `game/crates/sim/src/kinematics.rs`, `game/crates/sim/src/kinematics/tests.rs` | The per-creature state, the limb solver, the walk, and their tests |
 | kinematics | `game/crates/sim/src/creature/tests.rs` | A whole creature's walk, facing and arms |
 | kinematics | `game/assets/soulrend/kinematics/`, `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/` | The player's body and its parts |
+| kinematics | `game/assets/soulrend/poses/` | Poses |
 | kinematics | `game/assets/test/limbs/` | Limb textures |
 | combat | `game/crates/data/src/moves.rs` **(planned)**, `game/crates/data/src/moves/tests.rs` **(planned)** | The types of a move's and a moveset's file, and their tests |
 | combat | `game/crates/sim/src/combat.rs` **(planned)**, `game/crates/sim/src/combat/tests.rs` **(planned)** | Moves in play, the sweep, hits and parries, and their tests |

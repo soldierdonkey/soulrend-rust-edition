@@ -7,4 +7,5 @@
     leg_set: "soulrend:test",
     arm_pairs: ["soulrend:test"],
     other_limbs: [],
+    duck: "soulrend:duck",
 )

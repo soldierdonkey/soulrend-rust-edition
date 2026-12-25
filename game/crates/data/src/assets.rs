@@ -12,6 +12,7 @@ use serde::de::DeserializeOwned;
 use crate::items::ItemRegistryData;
 use crate::kinematics::*;
 use crate::palette::{HexColor, ModularSprite, ModularSpriteLayer, Palette};
+use crate::poses::PoseRegistryData;
 use crate::tiles::TileRegistryData;
 use crate::ui::{ThreePatchRegistryData, UiScreenRegistryData};
 
@@ -523,6 +524,13 @@ declare_registries! {
             label: "Joints",
             folders: ["joint", "joints"],
             dump: dump_detailed("JOINT DATABASE"),
+        },
+        pose: PoseRegistryData => {
+            static: POSE_REGISTRY,
+            mod: pose,
+            label: "Poses",
+            folders: ["pose", "poses"],
+            dump: dump_detailed("POSE DATABASE"),
         }
     }
 }

@@ -21,6 +21,7 @@ pub struct KinematicsRegistryData {
     pub leg_set: String,          //LegSetRegistryData,
     pub arm_pairs: Vec<String>,   //ArmPairRegistryData,
     pub other_limbs: Vec<String>, //LimbRegistryData
+    pub duck: Option<String>,     //PoseRegistryData, left out for a creature that can't duck
 }
 
 #[derive(Debug, Clone, Deserialize)]

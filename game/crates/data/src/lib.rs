@@ -11,5 +11,6 @@ pub mod kinematics;
 pub mod levenshtein;
 pub mod palette;
 pub mod params;
+pub mod poses;
 pub mod tiles;
 pub mod ui;
