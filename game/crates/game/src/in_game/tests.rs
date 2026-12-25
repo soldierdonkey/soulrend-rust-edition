@@ -317,7 +317,7 @@ fn e_closes_only_the_screen_on_top() {
 }
 
 /// Every key that asks the player for something.
-const PLAYER_KEYS: [Key; 5] = [Key::W, Key::A, Key::S, Key::D, Key::R];
+const PLAYER_KEYS: [Key; 6] = [Key::W, Key::A, Key::S, Key::D, Key::R, Key::Digit2];
 
 #[test]
 fn the_keys_for_the_player_are_ignored_under_a_screen() {
@@ -344,11 +344,11 @@ fn the_keys_for_the_player_are_ignored_under_a_screen() {
     }
 }
 
-/// W and R wait for a tick, and the inventory opens before there is one.
+/// W, R and 2 wait for a tick, and the inventory opens before there is one.
 #[test]
 fn a_press_that_no_tick_has_had_is_dropped_when_a_screen_opens() {
     const QUARTER: f32 = 1.0 / 240.0;
-    for key in [Key::W, Key::R] {
+    for key in [Key::W, Key::R, Key::Digit2] {
         let mut state = standing();
         frame(&mut state, &pressing(key), QUARTER);
         assert_eq!(state.instance.tick, 1);
@@ -361,6 +361,7 @@ fn a_press_that_no_tick_has_had_is_dropped_when_a_screen_opens() {
         frame(&mut state, &Inputs::default(), 1.0 / 60.0);
         assert_eq!(state.instance.tick, 2);
         assert_eq!(state.instance.player.actions, Actions::new(), "{key:?}");
+        assert_eq!(state.instance.player.inventory.hotbar_selected, 0);
     }
 }
 

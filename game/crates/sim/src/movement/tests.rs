@@ -42,8 +42,7 @@ fn holding(direction: Direction, vertical: Direction) -> Actions {
     Actions {
         direction,
         vertical,
-        jump: false,
-        dash: false,
+        ..Actions::new()
     }
 }
 

@@ -24,6 +24,7 @@ fn after_600_ticks() -> Instance {
             vertical,
             jump: false,
             dash,
+            pick: None,
         };
         for _ in 0..ticks {
             step(&mut instance, &actions, &params);
@@ -74,6 +75,24 @@ fn a_step_moves_the_player_by_one_tick() {
     moved.player.move_player(&scene.tiles, 1.0 / 60.0, &params);
     assert!(stepped.player == moved.player);
     assert_eq!((stepped.tick, moved.tick), (1, 0));
+}
+
+/// A slot that isn't there can only come from code: a script with one is refused.
+#[test]
+fn a_pick_stays_until_another_and_a_slot_that_isnt_there_changes_nothing() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = Instance::new(&params);
+    let picks = [None, Some(8), None, Some(9), Some(2), Some(0)];
+    let selected = picks.map(|pick| {
+        let actions = Actions {
+            pick,
+            ..Actions::new()
+        };
+        step(&mut instance, &actions, &params);
+        instance.player.inventory.hotbar_selected
+    });
+    assert_eq!(selected, [0, 8, 8, 8, 2, 0]);
 }
 
 /// A number that is still written in the code, or read in place of another, would

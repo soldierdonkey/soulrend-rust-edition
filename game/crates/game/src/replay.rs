@@ -156,6 +156,7 @@ impl Replay {
                 test_scenes::names()
             ));
         }
+        let slots = Inventory::new().hotbar.len();
         let mut last = 0;
         for Input { tick, actions } in &self.inputs {
             if *tick <= last {
@@ -183,6 +184,14 @@ impl Replay {
                 return Err(format!(
                     "the vertical at tick {tick} is {:?}. It is Up, Down or None.",
                     actions.vertical
+                ));
+            }
+            if let Some(slot) = actions.pick
+                && slot >= slots
+            {
+                return Err(format!(
+                    "the pick at tick {tick} is slot {slot}. The hotbar's slots are 0 to {}.",
+                    slots - 1
                 ));
             }
         }

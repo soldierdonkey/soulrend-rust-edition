@@ -33,7 +33,7 @@ fn an_input_lasts_until_the_next_and_a_press_for_one_tick() {
     assets::init();
     let text = "(version: 1, scene: \"flat\", ticks: 6, inputs: [
         (tick: 2, actions: (direction: Right)),
-        (tick: 3, actions: (direction: Right, vertical: Up, jump: true, dash: true)),
+        (tick: 3, actions: (direction: Right, vertical: Up, jump: true, dash: true, pick: 2)),
         (tick: 6),
     ])";
     let mut playback = Playback::new(Replay::parse(text).unwrap(), None);
@@ -52,11 +52,14 @@ fn an_input_lasts_until_the_next_and_a_press_for_one_tick() {
     let pressed = Actions {
         jump: true,
         dash: true,
+        pick: Some(2),
         ..held.clone()
     };
     let nothing = Actions::new();
     let expected = [nothing.clone(), right, pressed, held.clone(), held, nothing];
     assert_eq!(given, expected);
+    // The slot stays picked.
+    assert_eq!(instance.player.inventory.hotbar_selected, 2);
 }
 
 /// The last tick of the replay still has what is held: a recording ends so.
@@ -90,7 +93,12 @@ fn a_recording_is_written_as_a_script_is() {
     let right = walking(Direction::Right);
     let mut jump = right.clone();
     jump.jump = true;
-    for actions in [&right, &right, &jump, &right, &Actions::new()] {
+    // The same slot picked twice is two presses.
+    let pick = Actions {
+        pick: Some(0),
+        ..right.clone()
+    };
+    for actions in [&right, &pick, &pick, &jump, &right, &Actions::new()] {
         recording.tick(actions);
     }
     assets::init();
@@ -100,11 +108,13 @@ fn a_recording_is_written_as_a_script_is() {
     version: 1,
     build: \"{BUILD}\",
     scene: \"gap\",
-    ticks: 5,
+    ticks: 6,
     inputs: [
         (tick: 1, actions: (direction: Right)),
-        (tick: 3, actions: (direction: Right, jump: true)),
-        (tick: 5),
+        (tick: 2, actions: (direction: Right, pick: 0)),
+        (tick: 3, actions: (direction: Right, pick: 0)),
+        (tick: 4, actions: (direction: Right, jump: true)),
+        (tick: 6),
     ],
 )
 "
@@ -117,7 +127,7 @@ fn a_recording_is_written_as_a_script_is() {
 fn a_replay_reads_back_as_it_was_written() {
     let text = "(version: 1, build: \"b\", scene: \"gap\", ticks: 9, digest: \"d\",
     swaps: [(after: 0, slot: Armor(Head)), (after: 4, slot: Mouse)], inputs: [
-        (tick: 1, actions: (direction: Left, vertical: Down, jump: true, dash: true)),
+        (tick: 1, actions: (direction: Left, vertical: Down, jump: true, dash: true, pick: 8)),
         (tick: 4),
     ])";
     let replay = Replay::parse(text).unwrap();
@@ -216,6 +226,10 @@ fn a_bad_script_says_what_is_wrong() {
         (
             "version: 1, ticks: 9, inputs: [(tick: 3, actions: (jmup: true))]",
             "jmup",
+        ),
+        (
+            "version: 1, ticks: 9, inputs: [(tick: 3, actions: (pick: 9))]",
+            "the pick at tick 3 is slot 9. The hotbar's slots are 0 to 8.",
         ),
         (
             "version: 1, ticks: 9, swaps: [(after: 5, slot: Mouse), (after: 4, slot: Mouse)]",

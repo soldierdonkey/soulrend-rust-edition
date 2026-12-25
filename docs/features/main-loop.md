@@ -49,17 +49,18 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 ## Tests
 
 - `runtime/tests.rs`: window positions on the canvas, with and without black bars; and the stack of screens ([menus](menus.md#tests)).
-- `controls/tests.rs`: which keys give which `Actions`, and that a press stays until a tick has had it.
+- `controls/tests.rs`: which keys give which `Actions`, that a press stays until a tick has had it, and which of two number keys counts.
 - `tick_clock/tests.rs`: 60 ticks a second at any frame rate, a stall cut short, and how far it is to the next tick.
 - `in_game/tests.rs`, with no graphics device: the same keys give equal states at five frame times, a stall of 100 ms doesn't pass the player through a tile, a dash waits for a tick and counts once, a tap on W between two ticks jumps once, a held W jumps as it did without the press, a script in play ends as it does headless, what is shown between two ticks, and the keys while a screen is open ([menus](menus.md#tests)).
 - `input_state/tests.rs`: presses, repeats, taps between two frames, losing focus, and a resize with the mouse still.
 - `frame/tests.rs`: every state draws with no window; the main menu's background reaches the corners; how high the instance manager's text is; the play button's place, its looks and its click; Space and Escape through the states; that W pressed in a menu doesn't jump in the new instance; a test scene, from its first frame to Escape; a script, which only Escape gets out of; walking only when time passes; the player drawn between two ticks; where a tile is drawn; that the player is drawn in play; the debug overlay ([debug-tools](debug-tools.md#tests)); the inventory screen's axe and its tooltip; a screen open over play ([menus](menus.md#tests)); and the canvas upright between black bars. They need a GPU or a software graphics driver.
-- `game/crates/sim/src/step/tests.rs`: 600 ticks twice give equal states, one different tick doesn't, a step moves the player by one tick, and each movement value changes a run.
+- `game/crates/sim/src/step/tests.rs`: 600 ticks twice give equal states, one different tick doesn't, a step moves the player by one tick, each movement value changes a run, and a picked slot stays picked.
 - `app/tests.rs`: the frame time, and what the window starts in: the menu, a test scene or a script; and when `--seconds` are up.
 - By hand, with `cargo run`: how smooth motion looks, the window itself, the click that brings it forward on macOS, when `App` starts a frame, closing, and the real keyboard and mouse.
 
 ## Changes
 
+- 2026-12-25: added `Key::Digit1` to `Key::Digit9`, winit's names for 1 to 9 above the letters. They pick a hotbar slot ([items](items.md#changes)). Not checked in the running game.
 - 2026-12-25: `GameState::Menu` holds a stack of screens, in place of `MainMenu`, `InstanceManager` and `InstanceCreator` ([menus](menus.md)). `draw_frame` returns the actions carried out too, so `draw_screen` in `frame.rs` is gone.
 - 2026-12-25: `Key` is in `data`, so that a screen's file can name one. `key_from_code` in `runtime.rs` has their places on the keyboard.
 - 2026-12-25: `Inputs::mouse_down` and `mouse_released` hold where the press began, for the [menus](menus.md).

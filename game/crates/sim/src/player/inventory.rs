@@ -8,7 +8,7 @@ use crate::item::Item;
 #[derive(Debug, Clone, Deserialize, PartialEq)]
 pub struct Inventory {
     pub hotbar: [Option<Item>; 9],     // 9 total slots
-    pub hotbar_selected: usize,        // row
+    pub hotbar_selected: usize,        // The picked slot, counted from 0
     pub inventory: [Option<Item>; 18], // 18 total slots
     pub armor: [Option<Item>; 4],
     pub mouse_slot: Option<Item>, //What is currently stored in the mouse
@@ -36,6 +36,12 @@ impl Inventory {
         slots.extend((0..self.inventory.len()).map(SlotBinding::Inventory));
         slots.push(SlotBinding::Mouse);
         slots
+    }
+    /// Picks a hotbar slot, counted from 0. One that isn't there changes nothing.
+    pub fn pick(&mut self, index: usize) {
+        if index < self.hotbar.len() {
+            self.hotbar_selected = index;
+        }
     }
     pub fn get_selected_hotbar_item(&self) -> &Option<Item> {
         &self.hotbar[self.hotbar_selected]

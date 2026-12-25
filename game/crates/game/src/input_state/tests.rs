@@ -73,6 +73,15 @@ fn keys_go_by_their_place_on_a_us_keyboard() {
         (KeyCode::Escape, Key::Escape),
         (KeyCode::Comma, Key::Comma),
         (KeyCode::Period, Key::Period),
+        (KeyCode::Digit1, Key::Digit1),
+        (KeyCode::Digit2, Key::Digit2),
+        (KeyCode::Digit3, Key::Digit3),
+        (KeyCode::Digit4, Key::Digit4),
+        (KeyCode::Digit5, Key::Digit5),
+        (KeyCode::Digit6, Key::Digit6),
+        (KeyCode::Digit7, Key::Digit7),
+        (KeyCode::Digit8, Key::Digit8),
+        (KeyCode::Digit9, Key::Digit9),
     ];
     assert_eq!(places.len(), Key::ALL.len());
     for (code, key) in places {

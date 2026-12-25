@@ -72,15 +72,15 @@ This one jumps the gap (`game/crates/game/tests/scripts/jump_the_gap.ron`):
 | `swaps` | A list of `(after, slot)`: the inventory slots exchanged with what the mouse holds, once `after` ticks have run | there are none |
 | `digest` | [The digest](headless-render.md#the-digest) of the state after the last tick | the end isn't compared |
 
-The fields of `actions` are those of [`Actions`](movement.md#model), and one that is left out isn't asked for: `direction` is `Left` or `Right`, `vertical` is `Up` or `Down`, and `jump` and `dash` are `true`.
+The fields of `actions` are those of [`Actions`](movement.md#model), and one that is left out isn't asked for: `direction` is `Left` or `Right`, `vertical` is `Up` or `Down`, `jump` and `dash` are `true`, and `pick` is a hotbar slot from 0 to 8, as in `Hotbar(0)`: the key 1 is `pick: 0`.
 
 - **Ticks count from 1.** The input for tick 10 goes to the step that ends with `tick` 10 in a [state dump](headless-render.md#the-state-dump).
 - **An input is everything held from its tick on**, until the next input. It isn't a difference from the one before.
 - **A slot** is `Hotbar(0)` to `Hotbar(8)`, `Inventory(0)` to `Inventory(17)`, `Armor(Head)`, `Armor(Chest)`, `Armor(Legs)`, `Armor(Feet)` or `Mouse`. A swap `after: 0` comes before the first tick.
-- **A press counts for its own tick only**, as in play: `jump` and `dash` need no input that ends them. `vertical: Up` is W held, which jumps again on each landing.
+- **A press counts for its own tick only**, as in play: `jump`, `dash` and `pick` need no input that ends them. The slot stays picked. `vertical: Up` is W held, which jumps again on each landing.
 - **After `ticks`, everything is let go**, if `--ticks` makes the run longer. A lower `--ticks` doesn't cut it short.
 
-A field with an unknown name, a tick out of order or past the end, an unknown scene and a slot that doesn't exist are errors that say where they are.
+A field with an unknown name, a tick out of order or past the end, an unknown scene, and a slot that doesn't exist, swapped or picked, are errors that say where they are.
 
 A recording is written in the same way, with its `build` and `digest`.
 

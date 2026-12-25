@@ -61,8 +61,8 @@ A screen's `keys` are written `keys: [(Space, StartInstance)]`. A press carries 
 - **E** opens the inventory. If any screen is open, E closes the one on top. Holding E does nothing more.
 
 - **Drawing.** The top screen is over the scene, the player, the debug overlay and the prompt.
-- **Play goes on** under it: ticks run. The keys for the player (W, A, S, D and R) are ignored, so the player falls, and slows down by friction.
-- **Which ticks.** E is read before the ticks of its frame, so all of them go by what it leaves open. W or R pressed before that, and not yet had by a tick, is dropped. So is a press while a screen is open. A key still held when the screen closes counts again: at once with E, and from the next frame with Close or Escape. A held W then jumps, as it does on each landing.
+- **Play goes on** under it: ticks run. The keys for the player (W, A, S, D, R and 1 to 9) are ignored, so the player falls, and slows down by friction.
+- **Which ticks.** E is read before the ticks of its frame, so all of them go by what it leaves open. W, R or a number pressed before that, and not yet had by a tick, is dropped. So is a press while a screen is open. A key still held when the screen closes counts again: at once with E, and from the next frame with Close or Escape. A held W then jumps, as it does on each landing.
 - **Comma and Period** work as with no screen.
 - **The prompt** at the top says that Escape closes the menu, in place of that it exits the instance.
 - **Close** is carried out after the screen is drawn, so the frame of the click still shows it, and the next frame doesn't. The instance is untouched, and an item that the mouse holds stays in `mouse_slot`.

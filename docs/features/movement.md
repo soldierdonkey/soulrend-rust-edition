@@ -68,6 +68,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-25: added `Actions::pick`, the press of a number key ([items](items.md#changes)). Movement is unchanged.
 - 2026-12-25: S on the ground slows the walk to `movement.duck_walk`, for [the duck](kinematics.md#changes). `Movement::update` takes how much of the walk is left. Without S nothing moves differently: 17 headless runs with a line for each tick were the same before and after. Not checked in the running game.
 - 2026-12-24: the snap to a tile's far side (`movement-snap-to-far-side`) is closed. The owner checked ledges and low roofs in the running game with the fix for up and down. The sideways fix came after, and was checked by the comparison below only.
 - 2026-12-24: a body drifting sideways off a tile no longer snaps to the tile's far side. The x pass of `SceneMap::handle_collisions` uses `before` as the y pass does. Play didn't reach the fault with the game's values: 74 headless runs with a line for each tick, 2 scripts and 11 pictures were the same before and after. No movement value changed.

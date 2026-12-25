@@ -27,9 +27,11 @@ Nine hotbar slots, 18 inventory slots, four armour slots (head, chest, legs, fee
 
 ### The weapon in hand
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 3). The keys 1 to 9 pick a hotbar slot, `Inventory::hotbar_selected`. A pick is a press in `Actions`, so [replays](debug-tools.md#replays) have it. During a [move](combat.md#moves) it is dropped, and the move keeps the weapon it began with.
+The keys 1 to 9 pick a hotbar slot, `Inventory::hotbar_selected`. A pick is a press in `Actions` ([movement](movement.md#model)), so [replays](debug-tools.md#replays) have it, and it stays until another. Of two of the keys pressed in one frame the lower number counts, and of two pressed in two frames before a tick the later one. A new player has the first slot picked.
 
-If the item in the picked slot is a weapon, the creature holds it: it is the creature's `ArmPair::weapon`, as a `HeldWeapon::OneHand`. With an empty slot or any other item the hand is empty, and there is nothing to swing. A new player has `test:iron_axe` in the first slot, picked, and nothing in the armour slots.
+**(planned)** ([todo](../todo/general-first-fight.md), step 5): during a [move](combat.md#moves) a pick is dropped, and the move keeps the weapon it began with.
+
+**(planned)** ([todo](../todo/general-first-fight.md), step 3). If the item in the picked slot is a weapon, the creature holds it: it is the creature's `ArmPair::weapon`, as a `HeldWeapon::OneHand`. With an empty slot or any other item the hand is empty, and there is nothing to swing. A new player has `test:iron_axe` in the first slot, picked, and nothing in the armour slots.
 
 Play shows the nine slots along the bottom of the screen, with the picked one marked. They are under any open screen.
 
@@ -59,7 +61,7 @@ Weapon moves (`WeaponMoveset`, `WeaponMove`), affixes and `get_next_rarity` are 
 ## Interfaces
 
 - **Reads:** the items and palette registries.
-- **Driven by:** the inventory screen's slots ([menus](menus.md#widgets)).
+- **Driven by:** the inventory screen's slots ([menus](menus.md#widgets)), and the keys 1 to 9 ([main-loop](main-loop.md#the-tick)).
 
 ## Tunables
 

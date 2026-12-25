@@ -80,3 +80,41 @@ fn letting_go_of_a_key_clears_its_direction() {
     assert_eq!(actions.vertical, Direction::None);
     assert_eq!(actions.direction, Direction::None);
 }
+
+#[test]
+fn each_number_key_picks_its_slot_once_for_each_press() {
+    let keys = [
+        Key::Digit1,
+        Key::Digit2,
+        Key::Digit3,
+        Key::Digit4,
+        Key::Digit5,
+        Key::Digit6,
+        Key::Digit7,
+        Key::Digit8,
+        Key::Digit9,
+    ];
+    for (slot, key) in keys.into_iter().enumerate() {
+        let mut actions = Actions::new();
+        update_controls(&mut actions, &inputs(&[key], &[key]));
+        // Another frame before the tick, with it let go.
+        update_controls(&mut actions, &inputs(&[], &[]));
+        assert_eq!(actions.pick, Some(slot), "{key:?}");
+        actions.clear_presses();
+        // Holding it isn't another press.
+        update_controls(&mut actions, &inputs(&[key], &[]));
+        assert_eq!(actions, Actions::new(), "{key:?}");
+    }
+}
+
+#[test]
+fn one_of_two_number_keys_counts() {
+    let mut actions = Actions::new();
+    // In one frame, the lower number.
+    let both = [Key::Digit7, Key::Digit3];
+    update_controls(&mut actions, &inputs(&both, &both));
+    assert_eq!(actions.pick, Some(2));
+    // In two frames before a tick, the later one.
+    update_controls(&mut actions, &inputs(&both, &[Key::Digit7]));
+    assert_eq!(actions.pick, Some(6));
+}

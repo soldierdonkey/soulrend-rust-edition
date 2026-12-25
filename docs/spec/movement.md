@@ -12,7 +12,7 @@ Movement turns the player's actions into velocity and position each step, and st
 ## Model
 
 - **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `kinematics_id`.
-- **`Actions`** (`sim`): what the player asks for in one [tick](main-loop.md#the-tick): `direction` and `vertical` (`Up` jumps, `Down` [ducks](kinematics.md#the-duck)), which are held, and `jump` and `dash`, which are presses and count for one tick. A [replay](debug-tools.md#replays) stores them by these names.
+- **`Actions`** (`sim`): what the player asks for in one [tick](main-loop.md#the-tick): `direction` and `vertical` (`Up` jumps, `Down` [ducks](kinematics.md#the-duck)), which are held, and `jump`, `dash` and `pick`, which are presses and count for one tick. `pick` is a hotbar slot, counted from 0 ([items](items.md#the-weapon-in-hand)). A [replay](debug-tools.md#replays) stores them by these names.
 - **`Creature`** (`sim`): a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), and which `world` and `scene` it is in. **`Player`** holds one.
 - **`Rect`** (`sim`): an axis-aligned box. Touching edges count as overlapping. A point on the left or top edge is inside; one on the right or bottom edge isn't.
 

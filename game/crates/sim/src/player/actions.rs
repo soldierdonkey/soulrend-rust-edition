@@ -21,6 +21,9 @@ pub struct Actions {
     pub jump: bool,
     #[serde(skip_serializing_if = "Not::not")]
     pub dash: bool,
+    /// The hotbar slot to pick, counted from 0 as `SlotBinding::Hotbar` is.
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub pick: Option<usize>,
 }
 
 impl Actions {
@@ -33,5 +36,6 @@ impl Actions {
     pub fn clear_presses(&mut self) {
         self.jump = false;
         self.dash = false;
+        self.pick = None;
     }
 }

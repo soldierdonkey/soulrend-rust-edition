@@ -7,13 +7,15 @@ Item definitions, the player's inventory and tooltips. Behaviour is in the spec:
 - `game/crates/data/src/items.rs`: `ItemRegistryData` and `ItemType`
 - `game/crates/data/src/items/affixes.rs`, `game/crates/data/src/items/armor.rs`, `game/crates/data/src/items/rarity.rs`, `game/crates/data/src/items/weapons.rs`: affixes, armour, rarity, and weapons with their moves
 - `game/crates/sim/src/item.rs`: `Item`, one held item
-- `game/crates/sim/src/player/inventory.rs`: `Inventory` and slot swaps
+- `game/crates/sim/src/player/inventory.rs`: `Inventory`, slot swaps and the picked slot
 - `game/crates/game/src/tooltip.rs`: the tooltip's text and drawing
 - `game/assets/test/items/`: the test items
 
 ## How it works
 
 A held `Item` stores only its key and its own data; the name, sprite and type are looked up when it is drawn.
+
+`update_controls` puts the slot of a number key in `Actions::pick`, and `sim::step` gives it to `Inventory::pick` ([main-loop](main-loop.md#how-it-works)).
 
 A weapon in a creature's hand is an entry in `Creature::parts` ([kinematics](kinematics.md#how-it-works)). `draw_player` draws it: `place_weapon` works out where its sprite goes and how far it turns from its `grip`, `tip` and `length`.
 
@@ -28,10 +30,11 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Tests
 
-`game/crates/sim/src/player/tests.rs` tests that `slots` has every slot, and that each holds its own item. That a tooltip is moved to the nearest whole pixel is tested in [rendering](rendering.md#tests)'s `rich_text/tests.rs`. That the inventory screen draws the axe and its tooltip is tested in [main-loop](main-loop.md#tests)'s `frame/tests.rs`. That a weapon is drawn in the hand, the right way round, is tested in [kinematics](kinematics.md#tests)'s `parts/tests.rs` and `player/tests.rs`. Nothing else is tested yet.
+`game/crates/sim/src/player/tests.rs` tests that `slots` has every slot, and that each holds its own item. That a tooltip is moved to the nearest whole pixel is tested in [rendering](rendering.md#tests)'s `rich_text/tests.rs`. That the inventory screen draws the axe and its tooltip is tested in [main-loop](main-loop.md#tests)'s `frame/tests.rs`. That a weapon is drawn in the hand, the right way round, is tested in [kinematics](kinematics.md#tests)'s `parts/tests.rs` and `player/tests.rs`. Picking a slot is tested in [main-loop](main-loop.md#tests)'s `controls/tests.rs`, `step/tests.rs` and `in_game/tests.rs`, and in a replay in [debug-tools](debug-tools.md#tests)'s `replay/tests.rs`. Nothing else is tested yet.
 
 ## Changes
 
+- 2026-12-25: the keys 1 to 9 pick a hotbar slot, by the new `Actions::pick`. Nothing shows it yet: 47 headless pictures and runs were the same before and after, but for the digests, which cover the new field.
 - 2026-12-25: a weapon has a `length`, a `grip` and a `tip`, and can be drawn in a creature's hand. Nothing puts one there in play yet. Looked at in a scratch copy, headless: the axe facing each way, with no pose and with one that sets everything. Its blade is on the leading side both ways.
 - 2026-12-25: the tooltip's two functions are no longer on `Runtime`, and take what they draw ([menus](menus.md)). It looks the same.
 - 2026-12-24: a tooltip's width is `tooltip.max_width` in [the params file](../spec/data.md#the-params-file). It is as wide as before.
