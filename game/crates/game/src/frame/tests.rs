@@ -70,12 +70,21 @@ fn click(mouse_position: Vec2) -> Inputs {
     }
 }
 
-/// No key does this yet.
+/// By its key, with no tick.
 fn open_inventory(game: &mut Runtime) {
     let GameState::InGame(state) = &mut game.current_state else {
         panic!("not in play");
     };
-    state.open_screen = Some("soulrend:inventory".to_string());
+    state.read_inputs(&pressing(Key::E));
+    assert_eq!(state.open_screen.as_deref(), Some("soulrend:inventory"));
+}
+
+/// The key of the screen open over play.
+fn open_screen(game: &Runtime) -> Option<&str> {
+    let GameState::InGame(state) = &game.current_state else {
+        panic!("play ended");
+    };
+    state.open_screen.as_deref()
 }
 
 /// In an instance that has just been made.
@@ -497,8 +506,8 @@ fn a_frame_between_two_ticks_draws_the_player_between_them() {
     assert_eq!(head(1.0 / 120.0), Some(551));
 }
 
-/// A new instance has an axe in the head slot, whose middle is at 400,210. The
-/// screen isn't opened in play yet, so this draws it directly.
+/// A new instance has an axe in the head slot, whose middle is at 400,210. This
+/// draws the screen alone, with no play behind it.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_inventory_draws_the_axe_and_its_tooltip() {
@@ -600,63 +609,101 @@ fn play_and_menus_are_timed_apart() {
     assert!(!play.ticks.is_zero() && !play.scene.is_zero(), "{play:?}");
 }
 
-/// The player walks on under it, as with no screen.
+/// It is on top from the frame of the press, and gone from the frame of the next.
+/// Holding E is no press.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
-fn play_goes_on_under_an_open_screen() {
-    let walk = |open: bool| {
-        let mut game = playing();
-        if open {
-            open_inventory(&mut game);
-        }
-        for _ in 0..10 {
-            frame(&mut game, &pressing(Key::D));
-        }
-        let GameState::InGame(state) = &game.current_state else {
-            panic!("play ended");
-        };
-        assert_eq!(state.open_screen.is_some(), open);
-        state.instance.digest()
+fn e_shows_the_inventory_and_hides_it() {
+    let (gpu, painter) = graphics();
+    let target = new_canvas(painter);
+    let mut game = playing();
+    let mut picture = |inputs: &Inputs| {
+        draw_frame(&mut game, painter, &target, inputs, 0.0);
+        gpu.read(&target.texture)
     };
-    assert_eq!(walk(true), walk(false));
+    let mut held = pressing(Key::E);
+    held.keys_pressed.clear();
+    let play = picture(&Inputs::default());
+    let open = picture(&pressing(Key::E));
+    // The prompt says something else, above the screen, whose window is from
+    // 310,120.
+    let changed = |rows: std::ops::Range<u32>| {
+        bounds(&play, |x, y| {
+            rows.contains(&y) && play.get(x, y) != open.get(x, y)
+        })
+    };
+    assert!(changed(0..100).is_some(), "the same prompt");
+    assert!(changed(120..960).is_some(), "no inventory");
+    assert!(picture(&held) == open);
+    assert!(picture(&pressing(Key::E)) == play);
+    assert!(picture(&held) == play);
 }
 
-/// Alone, and in the frame of a click on Close or on a slot, which is carried out
-/// first.
+/// In play, and in a script, where the clicks do nothing.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
-fn escape_leaves_an_instance_with_a_screen_open() {
+fn escape_closes_the_inventory_before_it_leaves() {
     graphics();
-    for (mouse, clicked, swaps) in [
-        (CLOSE_BUTTON, false, false),
-        (CLOSE_BUTTON, true, false),
-        (vec2(400.0, 210.0), true, true),
-    ] {
-        let mut game = Runtime {
-            recording: true,
-            ..Runtime::new(Params::for_tests())
-        };
-        game.start(None);
-        open_inventory(&mut game);
-        let inputs = Inputs {
-            mouse_position: mouse,
-            mouse_released: clicked,
-            ..pressing(Key::Escape)
-        };
-        let (_, painter) = graphics();
-        draw_frame(&mut game, painter, &new_canvas(painter), &inputs, 0.0);
-        assert!(matches!(game.current_state, GameState::InstanceManager));
-        let replay = game.finished.take().unwrap();
-        let instance = Playback::new(replay, None).instance(&Params::for_tests());
-        assert_eq!(instance.player.inventory.mouse_slot.is_some(), swaps);
-
-        // The next instance starts with nothing open.
-        game.start(None);
-        let GameState::InGame(state) = &game.current_state else {
-            panic!("play hasn't started");
-        };
-        assert!(state.open_screen.is_none());
+    let (slot, away) = (vec2(400.0, 210.0), vec2(10.0, 1070.0));
+    for script in [false, true] {
+        for (mouse, clicked) in [
+            (away, false),
+            (away, true),
+            (CLOSE_BUTTON, true),
+            (slot, true),
+        ] {
+            let mut game = Runtime::new(Params::for_tests());
+            if script {
+                game.play(Playback::of("(version: 1, scene: \"flat\", ticks: 60)"));
+            } else {
+                game.start(None);
+            }
+            open_inventory(&mut game);
+            let inputs = Inputs {
+                mouse_position: mouse,
+                mouse_released: clicked,
+                ..pressing(Key::Escape)
+            };
+            frame(&mut game, &inputs);
+            assert_eq!(open_screen(&game), None);
+            let GameState::InGame(state) = &game.current_state else {
+                unreachable!();
+            };
+            // The click was carried out, and what the mouse holds stays there.
+            let held = state.instance.player.inventory.mouse_slot.is_some();
+            assert_eq!(held, clicked && mouse == slot && !script);
+            // Still held, it does nothing more.
+            let mut still_down = pressing(Key::Escape);
+            still_down.keys_pressed.clear();
+            frame(&mut game, &still_down);
+            assert_eq!(open_screen(&game), None);
+            frame(&mut game, &pressing(Key::Escape));
+            assert!(matches!(game.current_state, GameState::InstanceManager));
+        }
     }
+}
+
+/// E is taken first and Escape last, so E in the same frame opens a screen for
+/// Escape to close.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn e_and_escape_in_one_frame_stay_in_play() {
+    let mut game = playing();
+    let mut inputs = pressing(Key::Escape);
+    inputs.keys_pressed.insert(Key::E);
+    frame(&mut game, &inputs);
+    assert_eq!(open_screen(&game), None);
+}
+
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn comma_works_under_the_inventory() {
+    graphics();
+    let mut game = playing();
+    open_inventory(&mut game);
+    frame(&mut game, &pressing(Key::Comma));
+    assert!(game.overlay);
+    assert!(open_screen(&game).is_some());
 }
 
 /// No screen has this action yet.

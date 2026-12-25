@@ -121,13 +121,18 @@ fn draw_state(
                 println!("[Player] => {player:#?}")
             }
             let prompts = &game.params.prompts;
-            let text = "Press Escape to exit the instance!";
-            draw_prompt(canvas, text, prompts.play_x, 0, prompts);
-            // Before Escape, since a screen may need the instance that it leaves.
             let open_screen = in_game_state.open_screen.clone();
+            let screen_was_open = open_screen.is_some();
+            let text = if screen_was_open {
+                "Press Escape to close the menu!"
+            } else {
+                "Press Escape to exit the instance!"
+            };
+            draw_prompt(canvas, text, prompts.play_x, 0, prompts);
+            // Before Escape, so that a click in the same frame still counts.
             let actions = open_screen.map(|screen| game.render_screen(canvas, screen, inputs));
             if inputs.is_pressed(Key::Escape) {
-                game.open_instance_manager();
+                game.escape(screen_was_open);
             }
             let parts = Parts {
                 ticks: ticked - start,

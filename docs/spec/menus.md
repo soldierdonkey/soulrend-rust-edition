@@ -8,6 +8,7 @@ A screen is a data file ([JSON or RON](data.md#from-json-to-ron)): a window and 
 
 - The Canvas row in [decisions](../decisions.md#decisions).
 - The Content row in [decisions](../decisions.md#decisions).
+- The Screens over play row in [decisions](../decisions.md#decisions).
 
 ## Model
 
@@ -33,17 +34,23 @@ Positions are of centres. A widget's `Coordinates` are measured from its window'
 
 ### A screen over play
 
-`InGameState::open_screen` is the key of the screen that is open over play, or none. A new instance has none. No key opens one yet: which key opens the inventory, and whether play pauses under it, aren't decided.
+`InGameState::open_screen` is the key of the screen that is open over play, or none. A new instance has none, and so has a script when it starts.
+
+- **E** opens the inventory. If a screen is open, E closes it. Holding E does nothing more.
 
 - **Drawing.** The screen is on top of the scene, the player, the debug overlay and the prompt.
-- **Play goes on** under it: ticks run, and the keys still move the player.
+- **Play goes on** under it: ticks run. The keys for the player (W, A, S, D and R) are ignored, so the player falls, and slows down by friction.
+- **Which ticks.** E is read before the ticks of its frame, so all of them go by what it leaves open. W or R pressed before that, and not yet had by a tick, is dropped. So is a press while a screen is open. A key still held when the screen closes counts again: at once with E, and from the next frame with Close or Escape. A held W then jumps, as it does on each landing.
+- **Comma and Period** work as with no screen.
+- **The prompt** at the top says that Escape closes the menu, in place of that it exits the instance.
 - **Close** is carried out after the screen is drawn, so the frame of the click still shows it, and the next frame doesn't. The instance is untouched, and an item that the mouse holds stays in `mouse_slot`.
-- **Escape** leaves the instance, as with no screen open, and the screen goes with it. A click in the same frame is carried out first, so a slot it swaps is in a [recording](debug-tools.md#recording-one).
+- **Escape** closes the screen and stays in the instance, with the same result as Close. Only with none open does it leave the instance. A click in the same frame is carried out first, and if that was on Close, Escape does nothing more: one press does one thing.
+- **In a [recording](debug-tools.md#recording-one)** are the slots that were swapped, and the ticks with nothing asked for. While a [script](debug-tools.md#playing-one) plays, E and Escape work and the script goes on: its input isn't the keyboard's.
 - **It isn't simulation state.** It isn't in `Instance`, so it isn't in a [state dump or the digest](headless-render.md#the-state-dump), or in a recording.
 
 ### Screens today
 
-`soulrend:background/main_menu` is the main menu. `soulrend:inventory` has the armour and hotbar slots and a Close button, but no widgets for the 18 inventory slots. Nothing opens it in play yet ([above](#a-screen-over-play)). The instance manager and creator are plain text and keys, not screens.
+`soulrend:background/main_menu` is the main menu. `soulrend:inventory` has the armour and hotbar slots and a Close button, but no widgets for the 18 inventory slots. E opens it in play ([above](#a-screen-over-play)). The instance manager and creator are plain text and keys, not screens.
 
 `UiScreenRegistryData::needs_instance` says whether a screen works only in play: it has an inventory slot, or a button whose action uses the inventory (`SwitchItemWithMouse` or `Tooltip`), in a group or not. Of today's, only the inventory does.
 
@@ -51,7 +58,7 @@ Any screen can be seen without the game: a headless run saves it as a picture ([
 
 ## Interfaces
 
-- **Reads:** the screen, item and three-patch registries, the frame's [`Inputs`](main-loop.md#model) for the mouse, and the player's inventory for slots.
+- **Reads:** the screen, item and three-patch registries, the frame's [`Inputs`](main-loop.md#model) for the mouse, E and Escape, and the player's inventory for slots.
 - **Writes:** `Runtime::current_state`, `InGameState::open_screen`, and the inventory on a swap. `render_screen` returns the actions it carried out.
 - **Called by:** `main_menu`, `draw_state` for the screen open over play, and `draw_screen` for a headless run ([main-loop](main-loop.md#interfaces)).
 
@@ -65,6 +72,7 @@ Any screen can be seen without the game: a headless run saves it as a picture ([
 
 - **An inventory slot or tooltip outside `InGame`** panics.
 - **`Center` on a widget** centres it on the canvas, not on its window. Use `Coordinates` for widgets.
+- **E in the frame of another key or a click.** E comes first. So a click in the frame in which E closes the screen does nothing. With Escape, E opens a screen that Escape closes, or closes the one that is open, and then Escape leaves the instance.
 - **A click where two widgets overlap** does both actions, in list order.
 - **A `SpriteButton` whose texture isn't there** isn't drawn, but can still be clicked. A missing window skin or background panics.
 

@@ -36,7 +36,7 @@ When the loop ends, `exiting` saves a recording, drops `OpenGame`, and the surfa
 
 winit reports keys and the mouse as events. `InputState` collects them, and makes one `Inputs` for each frame, which is handed down as `&Inputs`. A test can build an `Inputs` by hand, or give `InputState` keys and positions.
 
-`draw_frame` matches on `GameState`. Each menu's function updates and draws in one call and may replace the state. Play is `InGameState::read_inputs`, `advance` and `draw`, in that order, then the prompt, the open screen and Escape. `advance` asks `TickClock` how many ticks are due and has the only call to `sim::step` in play, except that a script's ticks go through `Playback::step` ([debug-tools](debug-tools.md#replays)). Before each tick it keeps a copy of the player's creature in `previous`, and `draw` shows the creature between that one and the current one. It needs a `Painter` but no window, so tests and headless runs can call it and read the canvas back with `Gpu::read`.
+`draw_frame` matches on `GameState`. Each menu's function updates and draws in one call and may replace the state. Play is `InGameState::read_inputs`, `advance` and `draw`, in that order, then the prompt, the open screen and Escape (`Runtime::escape`). `read_inputs` also handles E, and gives the ticks nothing from the keyboard while a screen is open ([menus](menus.md#how-it-works)). `advance` asks `TickClock` how many ticks are due and has the only call to `sim::step` in play, except that a script's ticks go through `Playback::step` ([debug-tools](debug-tools.md#replays)). Before each tick it keeps a copy of the player's creature in `previous`, and `draw` shows the creature between that one and the current one. It needs a `Painter` but no window, so tests and headless runs can call it and read the canvas back with `Gpu::read`.
 
 ## Config / tunables
 
@@ -47,10 +47,10 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Tests
 
-- `runtime/tests.rs`: window positions on the canvas, with and without black bars.
+- `runtime/tests.rs`: window positions on the canvas, with and without black bars; and that Escape closes a screen before it leaves an instance.
 - `controls/tests.rs`: which keys give which `Actions`, and that a press stays until a tick has had it.
 - `tick_clock/tests.rs`: 60 ticks a second at any frame rate, a stall cut short, and how far it is to the next tick.
-- `in_game/tests.rs`, with no graphics device: the same keys give equal states at five frame times, a stall of 100 ms doesn't pass the player through a tile, a dash waits for a tick and counts once, a tap on W between two ticks jumps once, a held W jumps as it did without the press, a script in play ends as it does headless, and what is shown between two ticks.
+- `in_game/tests.rs`, with no graphics device: the same keys give equal states at five frame times, a stall of 100 ms doesn't pass the player through a tile, a dash waits for a tick and counts once, a tap on W between two ticks jumps once, a held W jumps as it did without the press, a script in play ends as it does headless, what is shown between two ticks, and the keys while a screen is open ([menus](menus.md#tests)).
 - `input_state/tests.rs`: presses, repeats, taps between two frames, losing focus, and a resize with the mouse still.
 - `frame/tests.rs`: every state draws with no window; the main menu's background reaches the corners; how high the instance manager's prompts are; the play button's place, its looks and its click; Space and Escape through the states; that W pressed in a menu doesn't jump in the new instance; a test scene, from its first frame to Escape; a script, which only Escape gets out of; walking only when time passes; the player drawn between two ticks; where a tile is drawn; that the player is drawn in play; the debug overlay ([debug-tools](debug-tools.md#tests)); the inventory screen's axe and its tooltip; a screen open over play ([menus](menus.md#tests)); and the canvas upright between black bars. They need a GPU or a software graphics driver.
 - `game/crates/sim/src/step/tests.rs`: 600 ticks twice give equal states, one different tick doesn't, a step moves the player by one tick, and each movement value changes a run.
@@ -59,6 +59,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-24: added `Key::E` and `Runtime::escape`. `read_inputs` ignores the keys for the player while a screen is open ([menus](menus.md)).
 - 2026-12-24: the fixed tick (`main-loop-fixed-tick`) is finished. The owner checked it in the running game: walking, jumping, taps on W, losing focus and minimising.
 - 2026-12-24: `main` reads the params before anything runs, and `Runtime::params` holds them ([data](data.md)). A params file that can't be read is a message and exit code 1. The window wasn't opened to check.
 - 2026-12-23: `--seconds N` closes the window by itself ([debug-tools](debug-tools.md#the-frame-log)). Not checked by opening the window.

@@ -67,6 +67,7 @@ fn keys_go_by_their_place_on_a_us_keyboard() {
         (KeyCode::KeyS, Key::S),
         (KeyCode::KeyD, Key::D),
         (KeyCode::KeyR, Key::R),
+        (KeyCode::KeyE, Key::E),
         (KeyCode::Space, Key::Space),
         (KeyCode::Escape, Key::Escape),
         (KeyCode::Comma, Key::Comma),

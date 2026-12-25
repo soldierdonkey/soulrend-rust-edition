@@ -67,6 +67,17 @@ impl Runtime {
         }
     }
 
+    /// Escape in play: closes the screen that is open, and with none leaves the
+    /// instance. `screen_was_open` is from before the frame's click was carried
+    /// out, which can have closed it: one press does one thing.
+    pub fn escape(&mut self, screen_was_open: bool) {
+        if !screen_was_open {
+            self.open_instance_manager();
+        } else if let GameState::InGame(game) = &mut self.current_state {
+            game.open_screen = None;
+        }
+    }
+
     /// The warning, once, of a script that ended in another state than its
     /// recording.
     pub fn take_mismatch(&mut self) -> Option<String> {
@@ -111,6 +122,7 @@ keys! {
     S => KeyS,
     D => KeyD,
     R => KeyR,
+    E => KeyE,
     Space => Space,
     Escape => Escape,
     Comma => Comma,

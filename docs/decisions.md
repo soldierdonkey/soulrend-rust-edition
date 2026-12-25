@@ -24,6 +24,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Content | Data files under `game/assets/`, embedded in the binary, keyed `namespace:path` ([data](spec/data.md#keys)) |
 | Content format | RON. New files are RON, and an old JSON file is converted when it is next edited (2026-12-22) ([data](spec/data.md#from-json-to-ron)) |
 | Inventory | 9 hotbar slots, 18 inventory slots, 4 armour slots and the mouse slot ([items](spec/items.md#the-inventory)) |
+| Screens over play | E opens the inventory. The world keeps running, the keys for the player are ignored, and Escape closes the screen before it leaves the instance (2026-12-24) ([menus](spec/menus.md#a-screen-over-play)) |
 | Tick | The simulation steps at a fixed 60 Hz (2026-12-22) ([main-loop](spec/main-loop.md#the-tick)) |
 | Frame time | A target for the slowest 1% of frames and for the game's own work, measured only when the owner agrees to the run (2026-12-24) ([debug-tools](spec/debug-tools.md#the-target)) |
 | 2D drawing | Our own small 2D layer in `render`, on wgpu (2026-12-22) ([rendering](spec/rendering.md#the-2d-layer)) |

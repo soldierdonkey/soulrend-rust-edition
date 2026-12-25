@@ -7,7 +7,7 @@ Progress = done steps / total steps in the todo file (rough).
 | Todo | Added | Progress | File |
 | --- | --- | --- | --- |
 | Headless tools: the rules, the skills and CI use them | 2026-12-22 | 6/7 | [todo/general-headless-workflow.md](todo/general-headless-workflow.md) |
-| Menus: E opens the inventory, and Escape closes it | 2026-12-24 | 0/5 | [todo/menus-inventory-key.md](todo/menus-inventory-key.md) |
+| Menus: E opens the inventory, and Escape closes it | 2026-12-24 | 4/5 | [todo/menus-inventory-key.md](todo/menus-inventory-key.md) |
 
 <!--
 Row template (copy below the header row):

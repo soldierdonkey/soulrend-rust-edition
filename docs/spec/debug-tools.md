@@ -90,12 +90,12 @@ A recording is written in the same way, with its `build` and `digest`.
 
 | The instance ends by | The recording |
 | --- | --- |
-| Escape | is saved at once, and the game stays open |
+| Escape, with no screen open | is saved at once, and the game stays open |
 | closing the window, or Cmd+Q on macOS | is saved |
 | a panic while a frame is made | is saved, and has the tick that panicked, but no `digest` if that tick wasn't finished |
 | Ctrl+C in the terminal, or anything else that kills the program | is lost |
 
-- **Slot swaps are recorded**, since a screen makes them between two ticks and they change the state. So a run can be recorded with a screen open. No screen opens in play yet.
+- **Slot swaps are recorded**, since a screen makes them between two ticks and they change the state. So a run can be recorded with the inventory open. That it was open isn't recorded: the keys it ignores are left out, so the file plays back to the same state.
 - **One file:** the last instance played in a run replaces the one before.
 - **The path** is relative to the current folder, and its folders are made. That the file can be written is checked before the window opens, and if it can't, no window opens. A file that is there is kept until there is a recording to replace it. A new one is empty until then.
 - **On stderr,** a line says how many ticks were saved and where, or why they weren't, and at the end that nothing was played. A recording that wasn't saved makes the exit code 1, except after Cmd+Q on macOS.
@@ -105,7 +105,7 @@ A recording is written in the same way, with its `build` and `digest`.
 
 `--script PATH` plays a replay, with `--headless` ([a run](headless-render.md#a-run)) or in the window, which opens in play with no menu first. The run ends with the replay, or at `--ticks` if that is later. The file is read before the window opens.
 
-In the window it goes at the speed of play, and the frame rate changes nothing about it: each tick is given what the file says. The keys for play do nothing, and neither does a click on an inventory slot. The others still work: Period prints, Comma shows or hides the overlay, Escape leaves for the instance manager, where the script is over and the game goes on as usual, and closing the window ends the game. At the script's end the window closes.
+In the window it goes at the speed of play, and the frame rate changes nothing about it: each tick is given what the file says. The keys for play do nothing, and neither does a click on an inventory slot. The others still work: Period prints, Comma shows or hides the overlay, E [opens or closes the inventory](menus.md#a-screen-over-play) over the script, which goes on, Escape closes it, or with none open leaves for the instance manager, where the script is over and the game goes on as usual, and closing the window ends the game. At the script's end the window closes.
 
 If the state after the replay's last tick doesn't have the `digest` in the file, there is a warning on stderr. The exit code is still 0. With [`--data`](data.md#trying-other-values), the same input is played with other params, so that warning is to be expected.
 

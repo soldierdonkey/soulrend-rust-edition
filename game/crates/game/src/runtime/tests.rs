@@ -1,4 +1,27 @@
 use super::*;
+use data::assets;
+
+/// A press closes the screen or leaves the instance, and never both.
+#[test]
+fn escape_closes_a_screen_and_the_next_one_leaves() {
+    assets::init();
+    // The second is a click on Close in the frame of the Escape.
+    for still_open in [true, false] {
+        let mut game = Runtime::new(Params::for_tests());
+        game.start(None);
+        if let GameState::InGame(state) = &mut game.current_state {
+            assert!(state.open_screen.is_none());
+            state.open_screen = still_open.then(|| "soulrend:inventory".to_string());
+        }
+        game.escape(true);
+        let GameState::InGame(state) = &game.current_state else {
+            panic!("it left the instance");
+        };
+        assert!(state.open_screen.is_none());
+        game.escape(false);
+        assert!(matches!(game.current_state, GameState::InstanceManager));
+    }
+}
 
 #[test]
 fn a_window_of_the_canvas_size_maps_to_itself() {

@@ -4,6 +4,7 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
+- menus: E opens the inventory in play, and closes it. The world keeps running, but the player ignores the keys until it closes. Escape closes it too, and leaves the instance only when it isn't open.
 - debug-tools: Comma shows the player's hitbox, the solid tiles near it, its speed and its position over the game, and hides them again.
 - main-loop: a very quick tap on W always jumps when the player is on the ground, where it could be missed.
 - main-loop: the player no longer sinks into the ground after the game stalls, such as when the window is minimised and brought back.

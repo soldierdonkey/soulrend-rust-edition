@@ -5,20 +5,39 @@ use render::overlay::draw_overlay;
 use render::player::draw_player;
 use render::scene::draw_scene;
 use sim::creature::Creature;
+use sim::player::Actions;
 
 use crate::controls::update_controls;
 use crate::replay::Tape;
-use crate::runtime::Inputs;
+use crate::runtime::{Inputs, Key};
 use crate::state::InGameState;
 
 #[cfg(test)]
 mod tests;
 
+/// The screen that E opens.
+const INVENTORY: &str = "soulrend:inventory";
+
 /// A frame of play is `read_inputs`, `advance` and `draw`, in this order.
 impl InGameState {
-    /// A script takes the place of the keyboard.
+    /// E opens the inventory, or closes the screen that is open. While one is
+    /// open the player is asked for nothing, and a press that no tick has had yet
+    /// is dropped. A script takes the place of the keys for the player, and of no
+    /// others.
     pub fn read_inputs(&mut self, inputs: &Inputs) {
-        if !matches!(self.tape, Tape::Play(_)) {
+        // First, so that the ticks of this frame go by what it leaves open.
+        if inputs.is_pressed(Key::E) {
+            self.open_screen = match self.open_screen {
+                None => Some(INVENTORY.to_string()),
+                Some(_) => None,
+            };
+        }
+        if matches!(self.tape, Tape::Play(_)) {
+            return;
+        }
+        if self.open_screen.is_some() {
+            self.actions = Actions::new();
+        } else {
             update_controls(&mut self.actions, inputs);
         }
     }

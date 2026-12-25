@@ -36,7 +36,7 @@ If the window or the graphics device can't be opened, the game prints why on std
 
 The frame time is from the start of the last frame to the start of this one. The first frame counts as a 60th of a second. While the window is hidden, step 3 is left out and the game goes on: a timer starts a frame a 60th of a second after the last one ended.
 
-In game, step 2 is three calls on `InGameState`. `read_inputs` turns the `Inputs` into `Actions`, unless a script plays. `advance` runs the [ticks](#the-tick) that are due, and needs no graphics device. `draw` draws the scene centred on the player, or on `camera` if it is set, then the player, then the debug overlay if it is on, and changes nothing. The prompt and then the [open screen](menus.md#a-screen-over-play), if there is one, are drawn over that, and Escape is carried out last.
+In game, step 2 is three calls on `InGameState`. `read_inputs` opens or closes the inventory if E was pressed, and turns the `Inputs` into `Actions`, unless a script plays. With a [screen open](menus.md#a-screen-over-play) the `Actions` ask for nothing. `advance` runs the [ticks](#the-tick) that are due, and needs no graphics device. `draw` draws the scene centred on the player, or on `camera` if it is set, then the player, then the debug overlay if it is on, and changes nothing. The prompt and then the [open screen](menus.md#a-screen-over-play), if there is one, are drawn over that, and Escape is carried out last: it closes the open screen, or leaves the instance if there was none.
 
 ### Game states
 
@@ -49,7 +49,7 @@ stateDiagram-v2
     InstanceManager --> MainMenu: Escape
     InstanceCreator --> InGame: Space
     InstanceCreator --> InstanceManager: Escape
-    InGame --> InstanceManager: Escape
+    InGame --> InstanceManager: Escape, with no screen open
 ```
 
 At the end of a script, or of `--seconds`, the game closes.
@@ -62,7 +62,7 @@ Leaving `InGame` drops the instance: nothing is saved but a recording, with `--r
 
 **Which frame runs it.** `TickClock` adds up the frame times, and each frame runs the ticks that are due: none, one or several. So the simulation goes at one speed whatever the frame rate, and the same `Actions` at each tick give the same positions. A frame runs at most `MAX_TICKS`, and the time past those is dropped: after a stall, play goes on from where it was. Menus run no ticks, and a new instance starts with no time owed.
 
-**Keys.** A tick is given the keys held at the last frame before it. A press that counts once waits for the next tick, and only that tick gets it (`Actions::clear_presses`): R is `dash`, and W is `jump`. So a tap on W that starts and ends between two ticks still jumps, even with S held by then. W is also a held key, `Direction::Up`, which every tick gets while it is down. A press in a menu never reaches a new instance.
+**Keys.** A tick is given the keys held at the last frame before it. A press that counts once waits for the next tick, and only that tick gets it (`Actions::clear_presses`): R is `dash`, and W is `jump`. So a tap on W that starts and ends between two ticks still jumps, even with S held by then. W is also a held key, `Direction::Up`, which every tick gets while it is down. A press in a menu never reaches a new instance, and one under a [screen open over play](menus.md#a-screen-over-play) never reaches a tick.
 
 **Drawing** goes between the last two ticks, by the time since the last one, so motion is smooth at any frame rate. The view and the player's body are both drawn from one `Creature::between` ([kinematics](kinematics.md#between-two-ticks)). The picture is up to one tick behind the simulation.
 

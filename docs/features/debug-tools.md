@@ -43,7 +43,7 @@ To add a scene: an entry in `TEST_SCENES`, a test in `game/crates/sim/src/moveme
 
 `Playback::instance` makes what the replay starts from, and each `Playback::step` runs one tick of it, by `sim::step`, up to `Playback::end`. `headless::run` gives `simulate` that step in place of the one for `--hold` ([headless-render](headless-render.md)).
 
-In the window, `app::run` reads the file and `Runtime::play` puts the `Playback` in `InGameState::tape`. `read_inputs` then does nothing, and `advance` calls `Playback::step` in place of `sim::step`. It is the `Actions` that are replaced and not the `Inputs`, so Escape and the debug keys work. When `script_is_over`, `App` ends the event loop.
+In the window, `app::run` reads the file and `Runtime::play` puts the `Playback` in `InGameState::tape`. `read_inputs` then leaves the `Actions` alone, and `advance` calls `Playback::step` in place of `sim::step`. It is the `Actions` that are replaced and not the `Inputs`, so E, Escape and the debug keys work. When `script_is_over`, `App` ends the event loop.
 
 With `--record`, `app::run` checks the file and sets `Runtime::recording`, so `Runtime::start` gives each instance a `Recording`. `advance` tells it the `Actions` just before `sim::step`, with the presses that `clear_presses` takes out afterwards. Whatever leaves the instance goes through `Runtime::open_instance_manager`, which puts the `Replay` in `Runtime::finished`. `App::save_recording` writes it after the frame, when the loop ends (`exiting`), and when a frame panics.
 
@@ -99,7 +99,7 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 - [headless-render](headless-render.md#tests)'s and [main-loop](main-loop.md#tests)'s cover `--test-scene`: the parsing, a headless run, and the window's first state.
 - `replay/tests.rs`: what may be left out, how long an input and a press last, the end of a replay, another version, another build, a different end, when a swap is made, what a recording is written as, that it reads back the same, and the message for each kind of bad file.
 - `game/crates/game/tests/headless.rs`: `jump_the_gap.ron` lands on the far side, and without its jump falls in; `frame_log.ron` stays on the map, crosses at least 30 blocks of it and is longer than 30 seconds; a file that can't be read is named, with exit code 1.
-- [main-loop](main-loop.md#tests)'s cover a script in play: it ends as it does headless, whatever the frame times and the keys held; and Escape. They cover recording too: play at uneven frame times, with a tap on W, dashes, two slot swaps and an end on a dash, is saved to a file that plays back to the same digest; the last instance replaces the file; Escape ends a recording; and a click on the inventory screen is in it.
+- [main-loop](main-loop.md#tests)'s cover a script in play: it ends as it does headless, whatever the frame times and the keys held; and Escape. They cover recording too: play at uneven frame times, with a tap on W, dashes, two slot swaps and an end on a dash, is saved to a file that plays back to the same digest; the last instance replaces the file; Escape ends a recording; a click on the inventory screen is in it; and a recording made with the inventory open plays back to the same digest.
 - `overlay/tests.rs`: where the outlines of a standing player and its ground are, of a wall, the colour in the air, the line's place and length, the hitbox where the player is drawn between two ticks, and the numbers and their panel. All but the numbers' text need a GPU or a software graphics driver.
 - [main-loop](main-loop.md#tests)'s `frame/tests.rs`: with the overlay and without, the same input gives the same digest after each frame, at two frame rates, and another picture; the hitbox moves with the drawn player; and Comma turns it on and off, in play and in a script, does nothing in a menu, holds for the next instance and isn't recorded. They need a driver too. `app/tests.rs`: the window starts with it only if asked.
 - `game/crates/game/tests/headless.rs`: `--overlay` changes the picture and not the dump, and the prompt is as without it.
@@ -137,6 +137,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 
 ## Changes
 
+- 2026-12-24: a recording can be made with the inventory open, and E works while a script plays ([menus](menus.md)). The format is the same.
 - 2026-12-24: the frame log (`debug-tools-frame-log`) is finished, and [a target](../spec/debug-tools.md#the-target) is agreed. The owner ran it: the window closes by itself, the summary prints, and `--no-vsync` goes past the display's pace on macOS.
 - 2026-12-24: the overlay (`debug-tools-overlay`) is finished. The owner checked it, and `--test-scene`, in the running game.
 - 2026-12-24: replays (`debug-tools-replays`) are finished. The owner recorded and played them in the running game.

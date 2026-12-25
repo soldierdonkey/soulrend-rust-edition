@@ -18,7 +18,7 @@ Data-driven screens, their widgets and actions, and the instance screens. Behavi
 
 `render_screen` is on `Runtime` because a widget may need the player's inventory, and an action may change the game state.
 
-`draw_state` in `frame.rs` ([main-loop](main-loop.md)) draws the screen in `InGameState::open_screen` over play, and `CloseCurrentMenu` clears that field. `process_ui_action` names every `UiAction`, so a new one doesn't compile until it has an arm.
+`InGameState::open_screen` holds the screen that is open over play ([main-loop](main-loop.md)). `InGameState::read_inputs`, in `in_game.rs`, sets and clears it for E, and gives the ticks an empty `Actions` while it is set. That is before a tick is recorded, so a [replay](debug-tools.md#replays) needs to know nothing of screens. `draw_state` in `frame.rs` draws it and picks the prompt. `CloseCurrentMenu` clears it, and so does `Runtime::escape`, which is told whether a screen was open before the frame's click. `process_ui_action` names every `UiAction`, so a new one doesn't compile until it has an arm.
 
 ## Config / tunables
 
@@ -33,14 +33,17 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Tests
 
-[main-loop](main-loop.md#tests)'s `frame/tests.rs` draws the three menu states with no window. It tests that the main menu's background reaches the corners, where the play button is drawn, its looks under the mouse, its click, and how high the instance manager's prompts are. `each_prompt_and_tooltip_size_changes_a_picture` changes each value of `prompts` and `tooltip`. It tests a screen open over play too: a click on Close closes the inventory and leaves the instance as it was, play goes on under it, and Escape leaves with it open, after a click in the same frame. And it tests that `OpenMenu`, which nothing carries out, is named by the panic. No end-to-end test covers the message a headless run makes of that, since no screen has the action.
+[main-loop](main-loop.md#tests)'s `frame/tests.rs` draws the three menu states with no window. It tests that the main menu's background reaches the corners, where the play button is drawn, its looks under the mouse, its click, and how high the instance manager's prompts are. `each_prompt_and_tooltip_size_changes_a_picture` changes each value of `prompts` and `tooltip`. It tests a screen open over play too: E shows and hides the inventory, with another prompt while it is open; a click on Close closes it and leaves the instance as it was; Escape closes it before it leaves, alone and in the frame of a click, in play and in a script; and Comma works under it. And it tests that `OpenMenu`, which nothing carries out, is named by the panic. No end-to-end test covers the message a headless run makes of that, since no screen has the action.
+
+With no graphics device, `in_game/tests.rs` tests that E toggles once for each press, that each key for the player is ignored from the first tick of E's frame, that a waiting press is dropped, that a held key counts again, that the player falls and stops, that a script ends the same with E pressed in it, and that a recording made with the inventory open, slot swaps included, plays back to the same digest. `runtime/tests.rs` tests `Runtime::escape`.
 
 `ui/tests.rs` tests which screens work only in play. [headless-render](headless-render.md#tests)'s tests draw both of today's screens through the program, with the mouse on a slot and on a button, and click on them.
 
-No key opens the inventory in the game. To look at a screen, save it with `--screen` ([headless-render](../spec/headless-render.md#a-menu-screen)). By hand, with `cargo run`: the real mouse.
+To look at a screen without the game, save it with `--screen` ([headless-render](../spec/headless-render.md#a-menu-screen)). By hand, with `cargo run`: the real mouse, and E.
 
 ## Changes
 
+- 2026-12-24: E opens and closes the inventory in play, the keys for the player are ignored under it, and Escape closes it before it leaves the instance. The prompt says so. Pictures of the inventory before and after differ only in the prompt's words, and those of play, the menus and 74 headless runs are the same. The window wasn't opened.
 - 2026-12-24: the main menu's file is RON ([data](../spec/data.md#from-json-to-ron)). Its pictures are the same to the byte: with the mouse away, on the play button and pressing it, and after clicks on the button and either side of each edge. The window wasn't opened.
 - 2026-12-24: the prompts' size and places are in [the params file](../spec/data.md#the-params-file), and `draw_prompt` draws all of them. No pixel changed on the instance manager or in play. The instance creator's screen has the same code, and wasn't compared: no headless run reaches it.
 - 2026-12-24: an inventory slot's skin is drawn at the widget's `size`, as its item is and its click works, in place of the constant `ITEM_SIZE`. Every slot in the inventory's file is 120x120, as the constant was, so no pixel changed.

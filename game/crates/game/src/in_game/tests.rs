@@ -10,8 +10,10 @@ use sim::instance::Instance;
 use sim::player::Actions;
 use sim::scene::{Scene, SceneMap};
 use sim::test_scenes;
+use winit::keyboard::KeyCode;
 
 use super::*;
+use crate::input_state::InputState;
 use crate::replay::{self, Playback, Recording};
 use crate::runtime::{Key, Runtime};
 use crate::state::GameState;
@@ -284,6 +286,130 @@ fn a_script_ends_in_play_as_it_does_headless() {
     assert!(state.instance == headless);
 }
 
+/// By the keyboard's own events, since it repeats a key that is held.
+#[test]
+fn e_opens_and_closes_the_inventory_once_for_each_press() {
+    let mut state = new_game();
+    let mut keyboard = InputState::default();
+    let window = vec2(1920.0, 1080.0);
+    for expected in [Some("soulrend:inventory"), None] {
+        keyboard.key(KeyCode::KeyE, true, false);
+        for _ in 0..5 {
+            frame(&mut state, &keyboard.frame(window), 1.0 / 60.0);
+            assert_eq!(state.open_screen.as_deref(), expected);
+            keyboard.key(KeyCode::KeyE, true, true);
+        }
+        keyboard.key(KeyCode::KeyE, false, false);
+        frame(&mut state, &keyboard.frame(window), 1.0 / 60.0);
+        assert_eq!(state.open_screen.as_deref(), expected);
+    }
+}
+
+/// Every key that asks the player for something.
+const PLAYER_KEYS: [Key; 5] = [Key::W, Key::A, Key::S, Key::D, Key::R];
+
+#[test]
+fn the_keys_for_the_player_are_ignored_under_a_screen() {
+    for key in PLAYER_KEYS {
+        // Without a screen each of them asks for something.
+        let mut state = standing();
+        frame(&mut state, &pressing(key), 1.0 / 60.0);
+        assert_ne!(state.instance.player.actions, Actions::new(), "{key:?}");
+
+        // In the frame of E too, with E and the key down, and from its first tick.
+        let mut state = standing();
+        let mut both = pressing(Key::E);
+        both.keys_down.insert(key);
+        both.keys_pressed.insert(key);
+        frame(&mut state, &both, 1.0 / 60.0);
+        assert_eq!(state.instance.tick, 2);
+        assert_eq!(state.instance.player.actions, Actions::new(), "{key:?}");
+        frame(&mut state, &pressing(key), 1.0 / 60.0);
+        assert_eq!(state.instance.player.actions, Actions::new(), "{key:?}");
+        // It closes with the key let go: the press isn't kept.
+        frame(&mut state, &pressing(Key::E), 1.0 / 60.0);
+        assert_eq!(state.open_screen, None);
+        assert_eq!(state.instance.player.actions, Actions::new(), "{key:?}");
+    }
+}
+
+/// W and R wait for a tick, and the inventory opens before there is one.
+#[test]
+fn a_press_that_no_tick_has_had_is_dropped_when_a_screen_opens() {
+    const QUARTER: f32 = 1.0 / 240.0;
+    for key in [Key::W, Key::R] {
+        let mut state = standing();
+        frame(&mut state, &pressing(key), QUARTER);
+        assert_eq!(state.instance.tick, 1);
+        assert_ne!(state.actions, Actions::new());
+        frame(&mut state, &pressing(Key::E), QUARTER);
+        frame(&mut state, &pressing(Key::E), QUARTER);
+        assert_eq!(state.open_screen, None);
+        // No tick came while it was open.
+        assert_eq!(state.instance.tick, 1);
+        frame(&mut state, &Inputs::default(), 1.0 / 60.0);
+        assert_eq!(state.instance.tick, 2);
+        assert_eq!(state.instance.player.actions, Actions::new(), "{key:?}");
+    }
+}
+
+/// From the first tick of the frame that closes it.
+#[test]
+fn a_held_key_counts_again_when_the_screen_closes() {
+    let mut state = standing();
+    let mut with_e = pressing(Key::E);
+    with_e.keys_down.insert(Key::D);
+    frame(&mut state, &with_e, 1.0 / 60.0);
+    frame(&mut state, &holding(&[Key::D]), 1.0 / 60.0);
+    let movement = &state.instance.player.creature.movement;
+    assert_eq!((movement.position.x, movement.velocity.x), (4.0, 0.0));
+    frame(&mut state, &with_e, 1.0 / 60.0);
+    assert!(state.instance.player.creature.movement.velocity.x > 0.0);
+}
+
+/// Opened in the middle of a jump to the right, with the keys still held.
+#[test]
+fn the_player_falls_and_stops_under_a_screen() {
+    let keys = holding(&[Key::D, Key::W]);
+    let mut state = standing();
+    for _ in 0..10 {
+        frame(&mut state, &keys, 1.0 / 60.0);
+    }
+    let before = state.instance.player.creature.movement.clone();
+    assert!(!before.is_grounded && before.velocity.x > 0.0);
+    let mut opening = keys.clone();
+    opening.keys_pressed.insert(Key::E);
+    frame(&mut state, &opening, 1.0 / 60.0);
+    for _ in 0..119 {
+        frame(&mut state, &keys, 1.0 / 60.0);
+    }
+    assert_eq!(state.instance.tick, 131);
+    let after = &state.instance.player.creature.movement;
+    assert!(after.is_grounded);
+    assert!(after.velocity.x.abs() < 0.01, "{}", after.velocity);
+}
+
+/// It is seen, and the script goes on: its `Actions` aren't the keyboard's.
+#[test]
+fn e_opens_the_inventory_in_a_script_and_changes_nothing_in_it() {
+    let play = |e: bool| {
+        let mut state = scripted(SCRIPT);
+        for number in 0..61 {
+            let inputs = if e && [5, 30, 45].contains(&number) {
+                pressing(Key::E)
+            } else {
+                Inputs::default()
+            };
+            frame(&mut state, &inputs, 1.0 / 60.0);
+            let open = e && ((5..30).contains(&number) || number >= 45);
+            assert_eq!(state.open_screen.is_some(), open);
+        }
+        assert!(state.script_is_over());
+        replay::digest(&state.instance)
+    };
+    assert_eq!(play(true), play(false));
+}
+
 /// A file of its own for one test, in the system's folder for such files.
 fn temporary(name: &str) -> PathBuf {
     let folder = format!("soulrend-{name}-{}", std::process::id());
@@ -365,6 +491,52 @@ fn a_recording_plays_back_to_the_same_state() {
         assert_eq!(replay::digest(&instance), end);
         assert_eq!(playback.take_mismatch(), None);
     }
+}
+
+/// Keys held and pressed under the inventory, and two slots swapped in it. What is
+/// recorded is what the ticks were given, so the file asks for nothing there.
+#[test]
+fn a_recording_with_the_inventory_open_plays_back_to_the_same_state() {
+    assets::init();
+    let mut runtime = Runtime {
+        recording: true,
+        ..Runtime::new(Params::for_tests())
+    };
+    runtime.start(test_scenes::get("gap"));
+    let GameState::InGame(state) = &mut runtime.current_state else {
+        panic!("play hasn't started");
+    };
+    let times = [1.0 / 144.0, 1.0 / 30.0, 1.0 / 240.0, 1.0 / 60.0];
+    for number in 0..120 {
+        let mut inputs = holding(&[Key::D]);
+        match number {
+            20 => inputs = pressing(Key::E),
+            30 | 40 => inputs.keys_pressed.extend([Key::W, Key::R]),
+            35 => state.swap_with_mouse(&SlotBinding::Armor(ArmorSlot::Head)),
+            45 => state.swap_with_mouse(&SlotBinding::Hotbar(3)),
+            60 => inputs.keys_pressed.extend([Key::E]),
+            _ => {}
+        }
+        frame(state, &inputs, times[number % 4]);
+        assert_eq!(state.open_screen.is_some(), (20..60).contains(&number));
+    }
+    assert!(state.instance.player.inventory.hotbar[3].is_some());
+    let end = replay::digest(&state.instance);
+    runtime.open_instance_manager();
+    let path = temporary("inventory");
+    runtime.finished.take().unwrap().save(&path).unwrap();
+    let text = fs::read_to_string(&path).unwrap();
+    fs::remove_dir_all(path.parent().unwrap()).unwrap();
+    assert_eq!(text.matches("after: ").count(), 2, "{text}");
+    assert!(!text.contains("jump") && !text.contains("dash"), "{text}");
+
+    let mut playback = Playback::of(&text);
+    let mut instance = playback.instance(&Params::for_tests());
+    while instance.tick < playback.end() {
+        playback.step(&mut instance, &Params::for_tests());
+    }
+    assert_eq!(replay::digest(&instance), end);
+    assert_eq!(playback.take_mismatch(), None);
 }
 
 /// The owner's choice (docs/spec/debug-tools.md#recording-one).
