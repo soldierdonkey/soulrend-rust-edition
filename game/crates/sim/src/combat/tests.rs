@@ -17,6 +17,8 @@ fn strike(phases: [u32; 3], ticks: &[u32]) -> MoveRegistryData {
         active,
         recovery,
         walk: (0.1, 0.2, 0.3),
+        push: 40.0,
+        reach: (0.7, 0.8, 0.9),
         poses: ticks.iter().map(key_pose).collect(),
     }
 }
@@ -214,12 +216,25 @@ fn a_strike_sweeps_from_the_end_of_startup_to_the_end_of_active() {
 }
 
 #[test]
-fn a_heavier_weapon_does_more_damage() {
+fn a_heavier_weapon_does_more_damage_and_pushes_harder() {
     let chop = strike([2, 3, 2], &[]);
-    for (weight_index, damage) in [(0.5, 5.0), (1.0, 10.0), (1.5, 15.0)] {
+    for (weight_index, damage, push) in [(0.5, 5.0, 20.0), (1.0, 10.0, 40.0), (1.5, 15.0, 60.0)] {
         let schedule = Schedule::new(&chop, weight_index);
         let last = schedule.ends[1];
         assert_eq!(schedule.damage(last), Some(damage));
+        assert_eq!(schedule.push(), push);
+    }
+}
+
+#[test]
+fn each_phase_has_its_own_walk_and_reach() {
+    let chop = strike([2, 3, 2], &[]);
+    let schedule = Schedule::new(&chop, 1.0);
+    for (ticks, walk, reach) in [(1..=2, 0.1, 0.7), (3..=5, 0.2, 0.8), (6..=7, 0.3, 0.9)] {
+        for tick in ticks {
+            let found = (schedule.walk(tick), schedule.reach(tick));
+            assert_eq!(found, (walk, reach), "{tick}");
+        }
     }
 }
 

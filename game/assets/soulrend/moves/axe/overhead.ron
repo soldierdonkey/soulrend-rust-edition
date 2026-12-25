@@ -8,6 +8,12 @@
     recovery: 22,
     // A trudge while the axe goes up, planted feet while it falls, and a drag after it.
     walk: (0.4, 0.0, 0.2),
+    // How hard it pushes whoever it hits: a clear step back for one who stands. The
+    // weight_index makes it half as hard again.
+    push: 170.0,
+    // How much of a step can catch its owner. Hit in the wind-up, it swings on. Hit in
+    // the blow or after it, it falls.
+    reach: (0.8, 0.4, 0.5),
     poses: [
         (tick: 11, pose: "soulrend:axe/raised"),
         (tick: 17, pose: "soulrend:axe/drawn_back"),

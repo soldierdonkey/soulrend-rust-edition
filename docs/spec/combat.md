@@ -85,6 +85,8 @@ A move is a RON file. Every field is needed:
 | `damage` | The `hp` that a [hit](#hits) takes, for a `weight_index` of 1. At 0 it takes none |
 | `startup`, `active`, `recovery` | How long each phase is, in ticks. `active` is never 0, nor is a strike's `startup`: in its first tick a move can still turn the creature, and the weapon would sweep from the other side of its body |
 | `walk` | How much of the walk speed is left in each phase, from 0 to 1, such as `(0.4, 0.0, 0.2)` ([moving during a move](#moving-during-a-move)) |
+| `push` | How hard it pushes, for a `weight_index` of 1: a strike, the creature it hits; a parry, the attacker ([push](#push)). **(planned)** Nothing is pushed yet |
+| `reach` | How much of a [step](#the-states) can catch the owner in each phase, from 0 to 1. **(planned)** Nothing reads it yet |
 | `poses` | Key [poses](kinematics.md#poses), each a `tick` and the `pose` that the body is in at the end of it, in the order of their ticks |
 
 The weapon turns the short way round from one key pose to the next, so two in a row are less than half a turn apart. [The check](data.md#the-check) finds what doesn't fit.
@@ -93,8 +95,6 @@ The weapon turns the short way round from one key pose to the next, so two in a 
 
 | Field | In | Step | What it is |
 | --- | --- | --- | --- |
-| `push` | both | 7 | How hard it pushes: a strike, the creature it hits; a parry, the attacker ([push](#push)) |
-| `reach` | both | 7 | How much of a [step](#the-states) can catch the owner in each phase, from 0 to 1 |
 | `own_push` | `Strike` | 8 | What the swing does to its owner's balance if it [misses](#hits) |
 | `line` | `Strike` | 11 | `High`, `Mid` or `Low`: where it comes in |
 | `ticks`, `lines` | `Parry` | 11 | The first and the last tick in which it works, and the lines it covers |
@@ -103,7 +103,7 @@ How a move goes:
 
 - **The buttons.** The left mouse button asks for a strike and the right one for a parry. Each is a press in `Actions` ([keys](main-loop.md#the-tick)).
 - **Ticks** count from 1, the tick that got the press. A move with a `startup` of 10 and an `active` of 4 is active in ticks 11 to 14. Key poses and a parry's ticks count the same way.
-- **The weapon's `weight_index`** multiplies every tick number of the move, and its `damage`. **(planned)** It multiplies its `push` and `own_push` too. So a heavier weapon is slower and hits harder, and damage times speed stays the same ([items](items.md#model)). At 1 the move is as written.
+- **The weapon's `weight_index`** multiplies every tick number of the move, its `damage` and its `push`. **(planned)** It multiplies its `own_push` too. So a heavier weapon is slower and hits harder, and damage times speed stays the same ([items](items.md#model)). At 1 the move is as written.
 - **Rounding.** What is scaled and rounded, a half up, is the last tick of each phase, not the phase's length, so a key pose on that tick stays on it. A phase that isn't 0 lasts at least one tick, and a key pose stays in its phase. If two key poses come to one tick, the later one counts.
 - **From one key pose to the next** the body [blends](kinematics.md#poses) for the ticks between them, and from wherever it is to the first. After the last it holds that pose.
 - **Facing** is locked from the first tick to the last, so the body never flips in mid-swing. A held A or D still turns it in the first.
@@ -251,7 +251,7 @@ The `balance` and `fall` values are **(planned)**. A value is chosen when the pa
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
-| A move's fields | its file, in `game/assets/soulrend/moves/` | [Moves](#moves). `push`, `own_push` and `reach` are **(planned)** | ticks; points for `damage`; weight x blocks/s for `push` and `own_push`; fractions for `walk` and `reach` |
+| A move's fields | its file, in `game/assets/soulrend/moves/` | [Moves](#moves). `own_push` is **(planned)** | ticks; points for `damage`; weight x blocks/s for `push` and `own_push`; fractions for `walk` and `reach` |
 | `weight_index`, `length`, `edge` | a weapon's file ([items](items.md#model)) | How slow and hard its moves are, and how far and with which stretch it hits | the last two in blocks and fractions |
 | `balance.leave` | [the params file](data.md#the-params-file) | How far inside a boundary a state gets better | fraction |
 | `balance.wall_speed` | same | The least push into a wall that makes a fall | blocks/s |

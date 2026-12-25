@@ -589,26 +589,33 @@ impl<'a> Checker<'a> {
             if let MoveKind::Strike { damage } = data.kind {
                 self.strike(&from, data, damage);
             }
-            let (startup, active, recovery) = data.walk;
-            // NaN isn't in the range either.
-            if ![startup, active, recovery]
-                .iter()
-                .all(|part| (0.0..=1.0).contains(part))
+            self.not_below_0(&from, "push", data.push);
+            for (field, (startup, active, recovery)) in [("walk", data.walk), ("reach", data.reach)]
             {
-                let message = "`walk` must be fractions from 0 to 1".to_string();
-                self.report(&from, message, Vec::new());
+                // NaN isn't in the range either.
+                if ![startup, active, recovery]
+                    .iter()
+                    .all(|part| (0.0..=1.0).contains(part))
+                {
+                    let message = format!("`{field}` must be fractions from 0 to 1");
+                    self.report(&from, message, Vec::new());
+                }
             }
             self.key_poses(&from, data);
+        }
+    }
+
+    fn not_below_0(&mut self, from: &CheckedFile, field: &str, number: f32) {
+        if number < 0.0 || !number.is_finite() {
+            let message = format!("`{field}` must be 0 or more, not {number}");
+            self.report(from, message, Vec::new());
         }
     }
 
     /// The first tick of a move can still turn the creature, and its weapon with it.
     /// An active one would sweep from the other side of the body.
     fn strike(&mut self, from: &CheckedFile, data: &MoveRegistryData, damage: f32) {
-        if damage < 0.0 || !damage.is_finite() {
-            let message = format!("`damage` must be 0 or more, not {damage}");
-            self.report(from, message, Vec::new());
-        }
+        self.not_below_0(from, "damage", damage);
         if data.startup == 0 {
             let message = "`startup` is 0, and a strike needs a tick for its weapon to start from"
                 .to_string();

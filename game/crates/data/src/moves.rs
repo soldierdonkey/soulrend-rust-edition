@@ -10,7 +10,11 @@ pub struct MoveRegistryData {
     pub active: u32,
     pub recovery: u32,
     pub walk: (f32, f32, f32), // How much of the walk speed is left in each phase, 0 to 1
-    pub poses: Vec<KeyPose>,   // In the order of their ticks
+    /// How hard it pushes, before the weight of whoever takes it
+    /// (docs/spec/combat.md#push).
+    pub push: f32,
+    pub reach: (f32, f32, f32), // How much of a step can catch its owner in each phase, 0 to 1
+    pub poses: Vec<KeyPose>,    // In the order of their ticks
 }
 
 /// What only one kind has is in it, so that a parry can't have `damage`.

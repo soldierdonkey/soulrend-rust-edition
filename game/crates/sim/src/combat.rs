@@ -185,9 +185,24 @@ impl<'a> Schedule<'a> {
         }
     }
 
+    /// How hard it pushes, before the weight of whoever takes it.
+    pub fn push(&self) -> f32 {
+        self.data.push * self.weight_index
+    }
+
     /// How much of the walk speed is left in this tick.
     pub fn walk(&self, tick: u32) -> f32 {
-        let (startup, active, recovery) = self.data.walk;
+        self.in_phase(self.data.walk, tick)
+    }
+
+    /// How much of a step can catch its owner in this tick
+    /// (docs/spec/combat.md#the-states).
+    pub fn reach(&self, tick: u32) -> f32 {
+        self.in_phase(self.data.reach, tick)
+    }
+
+    /// The one of a number for each phase that counts in this tick.
+    fn in_phase(&self, (startup, active, recovery): (f32, f32, f32), tick: u32) -> f32 {
         match self.phase(tick) {
             Phase::Startup => startup,
             Phase::Active => active,

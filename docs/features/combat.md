@@ -66,6 +66,8 @@ The values are in the files, and only there. The planned ones are in [the spec](
 | --- | --- | --- |
 | `startup`, `active`, `recovery` | a move's own file, such as `game/assets/soulrend/moves/axe/overhead.ron` | How long each phase is, in ticks |
 | `walk` | the same | How much of the walk speed is left in each phase |
+| `push` | the same | How hard it pushes, before the weapon's weight and that of the creature that takes it |
+| `reach` | the same | How much of a step can catch its owner in each phase |
 | `poses` | the same | Which pose the body is in at which tick |
 | `damage` | the same | The `hp` a hit takes, before the weapon's weight |
 | `edge` | a weapon's own file ([items](items.md#config--tunables)) | Which stretch of it hits |
@@ -75,7 +77,7 @@ The values are in the files, and only there. The planned ones are in [the spec](
 
 - `game/crates/data/src/moves/tests.rs`: a move and a moveset from text, what is an error in one, where each phase ends, and that all that the axe names is registered.
 - `game/crates/data/src/check/tests.rs`: each thing that [the check](../spec/data.md#the-check) finds in a weapon, a moveset and a move.
-- `combat/tests.rs`: how a weapon's weight scales phases, key poses and damage, on moves made in the test; which phase a tick is in; in which tick each key pose is started; in which ticks a strike sweeps, and from where; and whom a strike made in the test hits: not its owner, not one in another scene or world, and not one that it has hit already.
+- `combat/tests.rs`: how a weapon's weight scales phases, key poses, damage and push, on moves made in the test; which phase a tick is in, and the `walk` and `reach` it has; in which tick each key pose is started; in which ticks a strike sweeps, and from where; and whom a strike made in the test hits: not its owner, not one in another scene or world, and not one that it has hit already.
 - `combat/sweep/tests.rs`: when an edge touches a box, against numbers worked out by hand; 10,000 random fast swings, each past a box a thousandth of a block thick; random swings against points along the edge; touches at the end of a tick, and corners at the very end of the edge; which part of a standing body is met first from each side, and of several at once; a high thrust that hits a standing head and misses a duck; and that the target's weapon and the place on the map don't matter. The sweeps and the poses are made in the test.
 - `game/crates/sim/src/creature/tests.rs`: the axe's strike, facing each way: its ticks and phases, that the body is in each key pose at its tick, that the two facings mirror each other, the locked facing, keys held through it, presses during it, what goes first, the slowed walk and the flight, that the axe swings forward and stays out of the ground, that `swept` is where the axe was on the map in each tick, and that nothing is left over after it. That `hp` stops at the least it is given. They read the ticks from the move's file, so tuning it breaks none of them. The two tests of the stance need the axe to have one.
 - `game/crates/sim/src/player/tests.rs`: a move keeps its weapon and drops picks, and a pick goes before a strike.
@@ -91,6 +93,7 @@ The values are in the files, and only there. The planned ones are in [the spec](
 
 ## Changes
 
+- 2026-12-25: a move has a `push` and a `reach`. The axe's strike pushes with 170, which its weight makes 255. Nothing reads them yet: headless runs and pictures were the same before and after.
 - 2026-12-25: a swing takes `hp` from each creature that the axe's edge goes through, once. The axe's 30 brings a dummy to 0 in four hits, where it stands on. Nobody moves or is drawn differently: headless pictures were the same before and after, and digests differ only during a strike and after a hit. Not checked in the running game.
 - 2026-12-25: added `first_part`, which finds the part of a body that a moving edge meets first. Nothing called it yet.
 - 2026-12-25: a strike has a `damage`, and a weapon an `edge`. The axe's strike does 20, which its weight makes 30. Nothing read them yet: headless runs and pictures were the same before and after.

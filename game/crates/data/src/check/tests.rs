@@ -474,10 +474,12 @@ fn a_poses_numbers_have_to_be_finite() {
 /// A strike and a parry with no problem, and the poses they name.
 const CHOP: &str = r#"(
     kind: Strike(damage: 5), startup: 10, active: 4, recovery: 6, walk: (0.4, 0, 1),
+    push: 100, reach: (0.9, 0.5, 0),
     poses: [(tick: 9, pose: "a:up"), (tick: 14, pose: "a:down"), (tick: 20, pose: "a:rest")],
 )"#;
 const BLOCK: &str = r#"(
     kind: Parry, startup: 0, active: 4, recovery: 0, walk: (0, 0, 0),
+    push: 0, reach: (1, 1, 1),
     poses: [(tick: 4, pose: "a:rest")],
 )"#;
 const UP: (&str, &str) = ("a/poses/up.ron", "(weapon: -4)");
@@ -603,12 +605,24 @@ fn a_strikes_damage_and_startup_are_checked() {
     assert_eq!(move_problems(&sudden), [message]);
 }
 
+/// `BLOCK`, a parry, has a push of 0 and is sound.
 #[test]
-fn a_walk_that_isnt_a_fraction_is_reported() {
-    let message = "`walk` must be fractions from 0 to 1";
-    for walk in ["-0.1, 0, 1", "0.4, 1.1, 1", "0.4, 0, NaN", "inf, 0, 1"] {
-        let chop = CHOP.replace("0.4, 0, 1", walk);
-        assert_eq!(move_problems(&chop), [message], "{walk}");
+fn a_moves_push_is_checked() {
+    for unsound in ["-1", "inf", "NaN"] {
+        let chop = CHOP.replace("push: 100", &format!("push: {unsound}"));
+        let message = format!("`push` must be 0 or more, not {unsound}");
+        assert_eq!(move_problems(&chop), [message]);
+    }
+}
+
+#[test]
+fn a_walk_or_a_reach_that_isnt_a_fraction_is_reported() {
+    for (field, sound) in [("walk", "0.4, 0, 1"), ("reach", "0.9, 0.5, 0")] {
+        let message = format!("`{field}` must be fractions from 0 to 1");
+        for unsound in ["-0.1, 0, 1", "0.4, 1.1, 1", "0.4, 0, NaN", "inf, 0, 1"] {
+            let chop = CHOP.replace(sound, unsound);
+            assert_eq!(move_problems(&chop), [message.as_str()], "{unsound}");
+        }
     }
 }
 
