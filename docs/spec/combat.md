@@ -64,7 +64,7 @@ Each tick goes in this order:
 
 1. Each creature in turn, the player first, takes its `Actions`, starts a move or goes on with one, moves by its walk and its push, and is posed. One that meets a [wall](#push) too fast falls here.
 2. Every strike in its `active` phase is swept against every other creature, all of them where step 1 left them. A strike that meets one is a [hit](#hits).
-3. All hits are applied together, and with them what each strike that ended with nothing hit does to [its owner](#hits): first the hits take `hp`, then all of them add to `push`. Then each creature's [state](#the-states) is read once, from its `push` and from what pushed it.
+3. All hits are applied together, and with them what each strike that ended with nothing hit does to [its owner](#hits): first the hits take `hp`, then all of them add to `push`. Then each creature's [state](#the-states) is read once, from its `push` and from the hits in it.
 
 So two swings can land in the same tick, and the order of the creatures never matters. What several hits take from one creature, and how they push it, is added up from the smallest to the largest, since sums in another order can round differently.
 
@@ -268,7 +268,7 @@ It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played 
 
 - **A body with no legs** stands on its hitbox: its feet reach half the hitbox's width, its `h` is half the height, and it has no step.
 - **A `gravity` of 0 or less** has nothing to pull a body down to its feet: its `ω` is 0, a push never dies away, and any push is beyond a step.
-- **Hits that cancel** in one tick, from two sides, leave the creature `Steady`. A hit and the creature's own push don't cancel ([the states](#the-states)).
+- **Hits that cancel** in one tick, from two sides, leave the creature `Steady`. For the state, a hit and the creature's own push don't cancel ([the states](#the-states)). The body still moves by their sum.
 - **A limb that crosses the place the edge has just left,** in the tick it moves, could be missed. A walk alone is too slow for that: it moves the player 0.12 blocks in a tick, and the player's thinnest part is 0.19 blocks thick. With a push on top, or a limb that swings, it can happen.
 - **A fallen body past the map's end** falls for ever, as a standing one does.
 - **A click on a screen open over play** is the screen's and never a strike, even if it closes the screen. So is one in the frame in which E closes the screen.
