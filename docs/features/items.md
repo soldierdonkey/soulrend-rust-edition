@@ -29,6 +29,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Changes
 
+- 2026-12-25: the tooltip's two functions are no longer on `Runtime`, and take what they draw ([menus](menus.md)). It looks the same.
 - 2026-12-24: a tooltip's width is `tooltip.max_width` in [the params file](../spec/data.md#the-params-file). It is as wide as before.
 - 2026-12-23: added `Inventory::slots`, from which `--item` takes the names of the slots ([headless-render](headless-render.md)).
 - 2026-12-23: `ArmorSlot` can be written to a file, for [replays](debug-tools.md#replays).

@@ -1,11 +1,11 @@
 use data::assets;
 use data::debug::debug_frame;
 use data::ui::UiAction;
-use glam::Vec2;
 use render::canvas::Canvas;
 
 use crate::menu::interact::interact;
 use crate::menu::layout::layout;
+use crate::menu::widget::draw_widgets;
 use crate::runtime::{Inputs, Runtime};
 use crate::state::GameState::InGame;
 
@@ -31,12 +31,20 @@ impl Runtime {
         };
         let placed = layout(screen, inputs.mouse_position);
         let interaction = interact(&placed, inputs, inventory);
-        self.draw_widgets(canvas, &placed, &interaction);
+        draw_widgets(
+            canvas,
+            &placed,
+            &interaction,
+            inventory,
+            inputs.mouse_position,
+            &self.params,
+        );
         let click_action = interaction.actions;
-        self.process_ui_action(canvas, &click_action, inputs.mouse_position);
+        self.process_ui_action(&click_action);
         click_action
     }
-    pub fn process_ui_action(&mut self, canvas: &mut Canvas, input: &[UiAction], mouse: Vec2) {
+    /// The last step of a screen's frame.
+    pub fn process_ui_action(&mut self, input: &[UiAction]) {
         input.iter().for_each(|action| match action {
             UiAction::EnterInstanceManager => {
                 self.open_instance_manager();
@@ -51,20 +59,8 @@ impl Runtime {
                     data::global_panic!(gamestate action)
                 }
             }
-            UiAction::Tooltip(binding) => {
-                if let InGame(in_game_state) = &self.current_state {
-                    if let Some(item) = in_game_state.instance.player.inventory.read_slot(binding) {
-                        if assets::items::get(&item.id).is_none() {
-                            data::global_panic!(data items &item.id)
-                        }
-
-                        self.draw_tooltip(canvas, item, mouse);
-                    }
-                    // There is no item, no worries
-                } else {
-                    data::global_panic!(gamestate input)
-                }
-            }
+            // It is drawn with its slot.
+            UiAction::Tooltip(_) => {}
             UiAction::CloseCurrentMenu => {
                 if let InGame(in_game_state) = &mut self.current_state {
                     in_game_state.open_screen = None;

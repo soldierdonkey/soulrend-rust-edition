@@ -4,7 +4,7 @@ Rework how screens are laid out, clicked and drawn. `iter_widgets` in `game/crat
 
 - **Feature:** `menus` ([doc](../features/menus.md))
 - **Added:** 2026-12-24
-- **Progress:** 2/13 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 3/13 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** a screen goes through layout, interaction, drawing and actions as separate steps, the first two tested with no graphics device; a click does at most one thing; and every menu is a screen in a data file.
 
 ## Decisions
@@ -53,7 +53,7 @@ Each is its own commit, with its docs.
 
 - [x] Save pictures to compare against, from `game/`: both screens with the mouse away, on each kind of widget, with `--press` and with `--click`, and the inventory with `--item mouse=KEY`. Keep what each `--click` prints. A click on the play button gives the instance manager. No headless run reaches the creator, so save it from a test.
 - [x] Split out layout and interaction, with tests that need no graphics device. Behaviour doesn't change yet: overlapping widgets still both act. The pictures and the printed actions are the same to the byte.
-- [ ] Split drawing from applying, and pass the inventory in, so that widgets don't read `Runtime`. The same comparison.
+- [x] Split drawing from applying, and pass the inventory in, so that widgets don't read `Runtime`. The same comparison.
 - [ ] Only the topmost widget is hovered and clicked. Test overlaps, the held item, and a widget in a group.
 - [ ] A click needs its press on the same widget. Test a drag onto a button, a drag off it, a drag off and back, and a press and release in one frame. A button dragged onto doesn't look pressed.
 - [ ] Remove `UiAction::Tooltip`: the tooltip is drawn from the hovered slot. `--click` no longer prints it, so change `game/crates/game/tests/headless.rs` and [the click](../spec/headless-render.md#a-click) with it.

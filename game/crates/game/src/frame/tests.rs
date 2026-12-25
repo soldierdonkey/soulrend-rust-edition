@@ -711,11 +711,8 @@ fn comma_works_under_the_inventory() {
 #[cfg_attr(no_graphics, ignore = "draws")]
 #[should_panic(expected = "OpenMenu")]
 fn an_action_that_cant_be_carried_out_is_named() {
-    let (_, painter) = graphics();
-    let target = new_canvas(painter);
-    let mut canvas = Canvas::new(painter, &target.texture, BLACK);
     let actions = [UiAction::OpenMenu("soulrend:inventory".to_string())];
-    playing().process_ui_action(&mut canvas, &actions, Vec2::ZERO);
+    playing().process_ui_action(&actions);
 }
 
 /// The view is 15 blocks wide and a little over 8 high, and stays on the map.

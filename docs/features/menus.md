@@ -17,9 +17,9 @@ Data-driven screens, their widgets and actions, and the instance screens. Behavi
 
 ## How it works
 
-A frame of a screen starts with two steps that need no graphics device. `layout` flattens the screen's data into a list of `Placed`, in drawing order, each with its final `Rect`. `interact` finds what is under the mouse in that list, and the actions. Then the list is drawn, and the actions are carried out.
+A frame of a screen starts with two steps that need no graphics device. `layout` flattens the screen's data into a list of `Placed`, in drawing order, each with its final `Rect`. `interact` finds what is under the mouse in that list, and the actions. `draw_widgets` draws the list, with the inventory passed in for the slots, and the tooltip last. `Runtime::process_ui_action` carries out the actions, and needs no `Canvas`.
 
-`render_screen` is on `Runtime` because a widget may need the player's inventory, and an action may change the game state.
+`render_screen`, which does all four, is on `Runtime` because an action may change the game state.
 
 `InGameState::open_screen` holds the screen that is open over play ([main-loop](main-loop.md)). `InGameState::read_inputs`, in `in_game.rs`, sets and clears it for E, and gives the ticks an empty `Actions` while it is set. That is before a tick is recorded, so a [replay](debug-tools.md#replays) needs to know nothing of screens. `draw_state` in `frame.rs` draws it and picks the prompt. `CloseCurrentMenu` clears it, and so does `Runtime::escape`, which is told whether a screen was open before the frame's click. `process_ui_action` names every `UiAction`, so a new one doesn't compile until it has an arm.
 
@@ -48,6 +48,7 @@ To look at a screen without the game, save it with `--screen` ([headless-render]
 
 ## Changes
 
+- 2026-12-25: drawing is apart from carrying out actions, and widgets no longer read `Runtime`. The same pictures and printed actions are the same to the byte.
 - 2026-12-25: layout and interaction are steps of their own, before drawing. Behaviour is unchanged: 80 pictures of the menus, the inventory and play, and what the clicks print, are the same to the byte.
 - 2026-12-24: the inventory key (`menus-inventory-key`) is finished. The owner checked it in the running game: E, Escape, the ignored keys, a key held while it closes, and an item left on the mouse. The 18 main slots were left out on purpose, since the inventory will be revised later.
 - 2026-12-24: E opens and closes the inventory in play, the keys for the player are ignored under it, and Escape closes it before it leaves the instance. The prompt says so. Pictures of the inventory before and after differ only in the prompt's words, and those of play, the menus and 74 headless runs are the same. The window wasn't opened.
