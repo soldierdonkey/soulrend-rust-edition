@@ -83,6 +83,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | kinematics | `game/assets/soulrend/kinematics/`, `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/` | The player's body and its parts |
 | kinematics | `game/assets/soulrend/poses/` | Poses |
 | kinematics | `game/assets/test/limbs/` | Limb textures |
+| combat | `game/crates/sim/src/dummy.rs`, `game/crates/sim/src/dummy/tests.rs` | `Dummy`, a creature with no mind, how a scene's starts, and its tests |
 | combat | `game/crates/data/src/moves.rs` **(planned)**, `game/crates/data/src/moves/tests.rs` **(planned)** | The types of a move's and a moveset's file, and their tests |
 | combat | `game/crates/sim/src/combat.rs` **(planned)**, `game/crates/sim/src/combat/tests.rs` **(planned)** | Moves in play, the sweep, hits and parries, and their tests |
 | combat | `game/crates/sim/src/balance.rs` **(planned)**, `game/crates/sim/src/balance/tests.rs` **(planned)** | `push` and the states of balance, and their tests |

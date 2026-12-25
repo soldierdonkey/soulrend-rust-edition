@@ -22,7 +22,7 @@ Runs parts of the game from the command line with no player. Behaviour and what 
 
 With `--check assets`, `main` prints what `data::check::check_assets` finds ([data](data.md)) and never calls `app::run`.
 
-With `--headless`, `main` parses the assets, reads the params ([data](data.md)) and calls `headless::run`, which never touches winit, and touches wgpu only with `--out`. It makes an `Instance` ([world](world.md)), in a test scene if `--test-scene` names one ([debug-tools](debug-tools.md)), and `simulate` steps it and writes a `StateDump` ([its fields](../spec/headless-render.md#the-state-dump)). `simulate` writes to any `Write`, so a test can read what it wrote.
+With `--headless`, `main` parses the assets, reads the params ([data](data.md)) and calls `headless::run`, which never touches winit, and touches wgpu only with `--out`. It makes an `Instance` ([world](world.md)), in a test scene if `--test-scene` names one ([debug-tools](debug-tools.md)), and `simulate` steps it and writes a `StateDump` ([its fields](../spec/headless-render.md#the-state-dump)), with a `CreatureDump` for each of `Instance::creatures`. `simulate` writes to any `Write`, so a test can read what it wrote.
 
 With `--out`, `run` opens a `Drawing` first: the graphics device, and the `Painter` with its sprites. After `simulate`, it puts the instance in a new `InGameState`, and `Drawing::picture` draws one frame of it with `draw_frame` and a frame time of 0. No tick runs, and the state before the last tick is the same as the current one, so the instance is drawn exactly as it is. `--camera` goes in `InGameState::camera`, and `--overlay` in `Runtime::overlay`. `save` writes the PNG. `Drawing::picture` takes any `Runtime` and `Inputs`, so it can draw a menu too.
 
@@ -66,7 +66,7 @@ With `--script`, the instance and each tick come from a `Playback` ([debug-tools
 
 To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`, and a line to `USAGE`. If it needs `--headless` or another option, add the pair to `needs` in `Args::check_together`; if it can't go with one, to `not_together`. `point` reads an X,Y.
 
-`Instance::digest` hashes the state, so two runs can be compared by one number ([the digest](../spec/headless-render.md#the-digest)). It names every field of an `Instance`, its scenes and their tiles, so a new field doesn't compile until it is written or left out. The player goes in as its `Debug` text, so a new field there or in its `Creature` is covered by itself.
+`Instance::digest` hashes the state, so two runs can be compared by one number ([the digest](../spec/headless-render.md#the-digest)). It names every field of an `Instance`, its scenes and their tiles, so a new field doesn't compile until it is written or left out. The player and each dummy go in as their `Debug` text, so a new field there or in their `Creature` is covered by itself.
 
 ## Config / tunables
 
@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-25: a dump and the digest have every creature of the instance ([combat](combat.md#changes)). With only the player they are the same as before.
 - 2026-12-25: the digests in the examples are new, since `Creature` has new fields ([movement](movement.md#changes)).
 - 2026-12-25: the examples have the mouse on the first hotbar slot, where a new player's axe is now ([items](items.md#changes)). The digests in them are new too.
 - 2026-12-25: a menu screen is opened on the stack and drawn by `draw_frame`, as in the window ([menus](menus.md)). The pictures are the same.

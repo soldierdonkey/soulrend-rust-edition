@@ -1,9 +1,11 @@
 # combat
 
-Moves, hits, parries, balance and falls. Nothing is built yet: the plan is in [the todo](../todo/general-first-fight.md). Behaviour is in the spec: [combat](../spec/combat.md).
+Moves, hits, parries, balance and falls. Only the dummy to fight is built yet: the plan is in [the todo](../todo/general-first-fight.md). Behaviour is in the spec: [combat](../spec/combat.md).
 
 ## Files
 
+- `game/crates/sim/src/dummy.rs`: `Dummy`, a creature with no mind, and `DummyStart`, how a scene's starts
+- `game/crates/sim/src/dummy/tests.rs`: its tests
 - `game/crates/data/src/moves.rs` **(planned)**: the types of a move's and a moveset's file
 - `game/crates/data/src/moves/tests.rs` **(planned)**: their tests
 - `game/crates/sim/src/combat.rs` **(planned)**: moves in play, the sweep, hits and parries
@@ -16,11 +18,13 @@ Moves, hits, parries, balance and falls. Nothing is built yet: the plan is in [t
 - `game/assets/soulrend/moves/` **(planned)**: the moves
 - `game/crates/data/src/items/weapons.rs`: `WeaponType`, whose `moveset` names a weapon's moveset (it belongs to [items](items.md))
 
-Poses belong to [kinematics](kinematics.md), and the weapon in hand to [items](items.md).
+`Creature`, what every creature has, belongs to [movement](movement.md), poses to [kinematics](kinematics.md), and the weapon in hand to [items](items.md).
 
 ## How it works
 
-Nothing is built yet.
+`Dummy` is a struct around a `Creature`, as `Player` is, with room for what only a dummy has. `Instance::dummies` holds them ([world](world.md)), and nothing adds or removes one after the start.
+
+Code that is about every creature goes over `Instance::creatures`, and `sim::step` updates them all by the same `Creature::update` ([main-loop](main-loop.md)). A new field that any creature can have goes in `Creature`, where comparing two instances and the digest cover it by themselves. One that only the dummy or the player has goes in that struct.
 
 ## Config / tunables
 
@@ -31,10 +35,14 @@ None yet. The planned ones are in [the spec](../spec/combat.md#tunables).
 
 ## Tests
 
-None yet.
+- `dummy/tests.rs`: where a new dummy is, its facing, its weapon and its `hp`, and that it already stands.
+- `game/crates/sim/src/instance/tests.rs`: the order of the creatures.
+- `game/crates/sim/src/step/tests.rs`: a dummy in the air falls and keeps its facing, the player and a dummy pass through each other, and each creature stands on the ground of its own scene.
+- `game/crates/sim/src/digest/tests.rs`: a dummy's place, its `hp` and its absence each change the digest.
 
 ## Changes
 
+- 2026-12-25: an `Instance` can hold dummies. No scene has one yet, so nothing a player sees changed.
 - 2026-12-25: wrote the spec and this doc, before any code. Nothing a player sees changed.
 
 ## Gotchas

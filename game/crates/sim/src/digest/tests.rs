@@ -1,14 +1,26 @@
 use data::assets;
 use data::params::Params;
+use glam::vec2;
 
 use super::*;
+use crate::dummy::{Dummy, DummyStart};
 use crate::helper::direction::Direction;
+use crate::kinematics::Facing;
 use crate::player::Actions;
 use crate::step;
 
+/// With a dummy.
 fn new_instance() -> Instance {
     assets::init();
-    Instance::new(&Params::for_tests())
+    let params = Params::for_tests();
+    let mut instance = Instance::new(&params);
+    let start = DummyStart {
+        start: vec2(7.0, 9.0),
+        facing: Facing::Left,
+        weapon: None,
+    };
+    instance.dummies.push(Dummy::new(&start, &params));
+    instance
 }
 
 /// The hash's published test values.
@@ -47,7 +59,7 @@ fn equal_runs_have_equal_digests() {
 #[test]
 fn any_change_to_the_state_changes_the_digest() {
     type Change = fn(&mut Instance);
-    let changes: [(&str, Change); 7] = [
+    let changes: [(&str, Change); 10] = [
         ("position", |i| {
             let x = &mut i.player.creature.movement.position.x;
             *x = x.next_up();
@@ -65,6 +77,12 @@ fn any_change_to_the_state_changes_the_digest() {
         ("the weapon in hand", |i| {
             i.player.creature.kinematics.arm_pairs[0].weapon = None;
         }),
+        ("a dummy's position", |i| {
+            let x = &mut i.dummies[0].creature.movement.position.x;
+            *x = x.next_up();
+        }),
+        ("a dummy's hp", |i| i.dummies[0].creature.hp -= 1.0),
+        ("no dummy", |i| i.dummies.clear()),
         ("a tile", |i| {
             let tile = &mut i.environment.worlds[0].scenes[0].tiles.tiles[0][0];
             tile.update("test:grass".to_string());

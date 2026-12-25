@@ -18,7 +18,9 @@ Use these words consistently in code, docs and commits.
 | --- | --- |
 | block | The unit of length in `sim`: one tile is 1 x 1 blocks. y grows downward |
 | canvas | The fixed 1920x1080 render target everything is drawn on, scaled to fit the window with black bars. Its unit is the canvas pixel; `TILE_SIZE` canvas pixels make a block. In code, a `Canvas` is a picture being drawn onto any texture, the window's included |
-| instance | One playthrough: its player and worlds (`Instance`), made in the instance creator |
+| instance | One playthrough: its creatures and worlds (`Instance`), made in the instance creator |
+| creature | Anything with a body that moves by the rules of `sim`, the player included (`Creature`) |
+| dummy | A creature with no mind, to fight in test scenes (`Dummy`) ([combat](spec/combat.md#the-dummy)) |
 | world | A dimension of an instance (`World`); holds scenes |
 | scene | One map of tiles (`Scene`, `SceneMap`). Only one is loaded at once |
 | tile | One cell of a scene, `tiles[y][x]` |
@@ -52,7 +54,7 @@ One row per feature. Name = doc filename = CHANGELOG and commit prefix. Paths an
 | movement | [features/movement.md](features/movement.md) | `game/crates/sim/src/movement.rs` |
 | world | [features/world.md](features/world.md) | `game/crates/sim/src/scene.rs`, `game/crates/sim/src/terrain/` |
 | kinematics | [features/kinematics.md](features/kinematics.md) | `game/crates/sim/src/kinematics.rs`, `game/crates/data/src/kinematics.rs` |
-| combat | [features/combat.md](features/combat.md) | `game/crates/sim/src/combat.rs` **(planned)**, `game/crates/data/src/moves.rs` **(planned)** |
+| combat | [features/combat.md](features/combat.md) | `game/crates/sim/src/dummy.rs`, `game/crates/sim/src/combat.rs` **(planned)**, `game/crates/data/src/moves.rs` **(planned)** |
 | items | [features/items.md](features/items.md) | `game/crates/data/src/items/`, `game/crates/sim/src/player/inventory.rs` |
 | menus | [features/menus.md](features/menus.md) | `game/crates/game/src/menu/`, `game/crates/data/src/ui.rs` |
 | rendering | [features/rendering.md](features/rendering.md) | `game/crates/render/` |

@@ -12,7 +12,7 @@ The world is the hierarchy from an instance down to its tiles, and the generator
 
 ## Model
 
-- **`Instance`** (`sim`): one playthrough: `player: Player`, `environment: Environment`, and `tick`, how many [ticks](main-loop.md#the-tick) it has been stepped. It holds everything the simulation changes, and nothing that is only for drawing.
+- **`Instance`** (`sim`): one playthrough: `player: Player`, `dummies: Vec<Dummy>`, the [other creatures](combat.md#the-dummy), `environment: Environment`, and `tick`, how many [ticks](main-loop.md#the-tick) it has been stepped. It holds everything the simulation changes, and nothing that is only for drawing.
 - **`Environment`** (`sim`): an instance's `worlds`.
 - **`World`** (`sim`): a dimension: `name`, `description`, `scenes`.
 - **`Scene`** (`sim`): `scene_id`, `name`, `description`, `starts` (unused), `tiles: SceneMap`.
@@ -28,7 +28,7 @@ The world is the hierarchy from an instance down to its tiles, and the generator
 
 ### A new instance
 
-`Instance::new` makes one world with one scene of `terrain.size` tiles. The player starts at `player.start`, which is on its ground, with a `test:iron_axe` in the first hotbar slot, and so [in hand](items.md#the-weapon-in-hand). `Instance::with_scene` makes the same from any scene, and `Instance::in_test_scene` from a [test scene](debug-tools.md#test-scenes), with the player at its start. Each is given [the params](data.md#the-params-file). They aren't part of the instance: every tick is given them again, and they stay the same for a whole run. The instance creator uses `Instance::new`, and so does anything else that runs the game, so they all start the same.
+`Instance::new` makes one world with one scene of `terrain.size` tiles. The player starts at `player.start`, which is on its ground, with a `test:iron_axe` in the first hotbar slot, and so [in hand](items.md#the-weapon-in-hand). There is no other creature. `Instance::with_scene` makes the same from any scene, and `Instance::in_test_scene` from a [test scene](debug-tools.md#test-scenes), with the player at its start. Each is given [the params](data.md#the-params-file). They aren't part of the instance: every tick is given them again, and they stay the same for a whole run. The instance creator uses `Instance::new`, and so does anything else that runs the game, so they all start the same.
 
 ## Interfaces
 

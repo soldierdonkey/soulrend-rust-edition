@@ -17,7 +17,7 @@ Instances, worlds, scenes and tiles, and the hills generator. Behaviour is in th
 
 ## How it works
 
-`Instance::new` makes the world, its scene and the player; the instance creator ([menus](menus.md)) calls it. `Environment::scene_of` finds the scene a creature is in. Every type in an `Instance` derives `PartialEq`, so a test can compare two: write `assert!(a == b)`, since `assert_eq!` would print every tile. A tile looks its solidity up in the registry when it is made or changed, so collision reads a `bool`.
+`Instance::new` makes the world, its scene and the player; the instance creator ([menus](menus.md)) calls it. `Environment::scene_of` finds the scene a creature is in. `Instance::creatures` gives every creature, the player first, and always in the same order. Every type in an `Instance` derives `PartialEq`, so a test can compare two: write `assert!(a == b)`, since `assert_eq!` would print every tile. A tile looks its solidity up in the registry when it is made or changed, so collision reads a `bool`.
 
 ## Config / tunables
 
@@ -36,11 +36,12 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 ## Tests
 
 - `terrain/hills/tests.rs`: each terrain value changes the map, and where the ground is.
-- `instance/tests.rs`: what a new instance holds, and that its player is posed standing before its first step.
+- `instance/tests.rs`: what a new instance holds, that its player is posed standing before its first step, and the order of its creatures.
 - [movement](movement.md)'s tests build a `SceneMap`.
 
 ## Changes
 
+- 2026-12-25: `Instance` has `dummies`, and `creatures`, which gives every creature ([combat](combat.md#changes)).
 - 2026-12-25: a new instance's player has the axe in the first hotbar slot, not the head slot ([items](items.md#changes)).
 - 2026-12-24: the terrain's numbers are in [the params file](../spec/data.md#the-params-file), and `Scene::new` and `generate_hills` take them as `TerrainParams`. `HillType` is gone: nothing selected its second set, whose numbers are in a comment in the file. The hills are the same.
 - 2026-12-24: whatever makes an `Instance` is given `Params`, and the player starts at `player.start` ([data](data.md)). It is the same place as before.

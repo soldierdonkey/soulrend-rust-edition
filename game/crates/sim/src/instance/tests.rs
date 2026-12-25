@@ -1,9 +1,11 @@
 use data::assets;
 use data::items::HeldWeapon;
 use data::params::Params;
-use glam::Vec2;
+use glam::{Vec2, vec2};
 
 use super::*;
+use crate::dummy::DummyStart;
+use crate::kinematics::Facing;
 
 #[test]
 fn a_new_instance_has_a_player_in_a_scene_of_100_by_50() {
@@ -49,4 +51,30 @@ fn a_new_instances_player_already_stands() {
     creature.update(&scene.tiles, 1.0 / 60.0, &params);
     assert!(creature.movement.is_grounded);
     assert!(creature.kinematics == before);
+}
+
+/// What is hit, and how a dump names it, goes by this order.
+#[test]
+fn the_creatures_are_the_player_and_then_the_dummies_in_order() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = Instance::new(&params);
+    let places = |instance: &Instance| -> Vec<(String, f32)> {
+        let place = |creature: &Creature| (creature.name.clone(), creature.movement.position.x);
+        instance.creatures().map(place).collect()
+    };
+    assert_eq!(places(&instance), [("Player".to_string(), 4.0)]);
+    for x in [9.0, 7.0] {
+        let start = DummyStart {
+            start: vec2(x, 9.0),
+            facing: Facing::Left,
+            weapon: None,
+        };
+        instance.dummies.push(Dummy::new(&start, &params));
+    }
+    let expected = [("Player", 4.0), ("Dummy", 9.0), ("Dummy", 7.0)];
+    assert_eq!(
+        places(&instance),
+        expected.map(|(name, x)| (name.to_string(), x))
+    );
 }

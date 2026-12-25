@@ -261,12 +261,11 @@ fn simulate(
 
 /// The state, as one line of RON (docs/spec/headless-render.md#the-state-dump).
 fn dump(instance: &Instance) -> io::Result<String> {
-    let player = &instance.player;
     ron::to_string(&StateDump {
         scene: &instance.scene().scene_id,
         tick: instance.tick,
         digest: digest(instance),
-        creatures: vec![CreatureDump::new(&player.creature)],
+        creatures: instance.creatures().map(CreatureDump::new).collect(),
     })
     .map_err(io::Error::other)
 }

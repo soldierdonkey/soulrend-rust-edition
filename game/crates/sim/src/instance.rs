@@ -1,6 +1,10 @@
+use std::iter;
+
 use data::params::Params;
 use data::ui::SlotBinding;
 
+use crate::creature::Creature;
+use crate::dummy::Dummy;
 use crate::environment::Environment;
 use crate::item::Item;
 use crate::player::Player;
@@ -13,6 +17,8 @@ use crate::world::World;
 #[derive(PartialEq)]
 pub struct Instance {
     pub player: Player,
+    /// Every creature but the player.
+    pub dummies: Vec<Dummy>,
     pub environment: Environment,
     /// How many times it has been stepped.
     pub tick: u64,
@@ -31,7 +37,7 @@ impl Instance {
     }
 
     /// One world with only this scene, and a new player standing in it, with an axe
-    /// in hand.
+    /// in hand and no other creature.
     pub fn with_scene(scene: Scene, params: &Params) -> Self {
         let mut world = World::new();
         world.add_scene(scene);
@@ -44,6 +50,7 @@ impl Instance {
         player.creature.stand();
         Self {
             player,
+            dummies: Vec::new(),
             environment,
             tick: 0,
         }
@@ -64,6 +71,13 @@ impl Instance {
             Some(scene) => Self::in_test_scene(scene, params),
             None => Self::new(params),
         }
+    }
+
+    /// Every creature, the player first. The order never changes, so a place in it
+    /// stands for one creature.
+    pub fn creatures(&self) -> impl Iterator<Item = &Creature> {
+        let dummies = self.dummies.iter().map(|dummy| &dummy.creature);
+        iter::once(&self.player.creature).chain(dummies)
     }
 
     /// The scene the player is in.

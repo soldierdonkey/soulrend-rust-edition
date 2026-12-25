@@ -26,11 +26,15 @@ impl Instance {
 fn write_instance(hash: &mut Fnv1a, instance: &Instance) -> fmt::Result {
     let Instance {
         player,
+        dummies,
         environment: Environment { name: _, worlds },
         tick: _,
     } = instance;
-    // Its `Debug` text has every field, and tells any two numbers apart.
+    // A `Debug` text has every field, and tells any two numbers apart.
     write!(hash, "{player:?}")?;
+    for dummy in dummies {
+        write!(hash, "{dummy:?}")?;
+    }
     for world in worlds {
         let World {
             name: _,

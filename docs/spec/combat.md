@@ -4,7 +4,7 @@
 
 Creatures fight with moves, which are data files. Where the weapon goes, the rules of a parry and one number for balance decide what comes of a move.
 
-**(planned)**: none of it is built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
+So far there are creatures to fight, and no moves. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
 
 ## Decisions
 
@@ -31,24 +31,25 @@ In `data`:
 - **`MoveRegistryData`** **(planned)**: one [move](#moves).
 - **`MovesetRegistryData`** **(planned)**: a weapon's `strikes` and `parries`, each a list of move keys, and an optional `stance` ([poses](kinematics.md#poses)). A weapon names its moveset in `WeaponType::moveset`. It replaces the unused type of that name, and `WeaponMoveset`, `WeaponMove` and `WeaponMoveData`, which are unused too.
 
-In `sim`, all **(planned)**:
+In `sim`:
 
 | Belongs to | What |
 | --- | --- |
-| Every creature | `hp` and its maximum |
+| Every creature (`Creature`) | `hp` and `max_hp`, its maximum. Nothing changes them yet |
 | | What it is asked for this tick (`Actions`) |
 | | The weapon it holds |
-| | The move it is in: its key, its tick, the creatures its strike has hit, and where the weapon's edge was |
 | | Its [pose](kinematics.md#poses) |
-| | Its [`push`](#push), its [state of balance](#the-states), and what that state needs to know of its last pushes |
-| | The points of its body in a [fall](#falls) |
-| | What its last hit or parry came to, for the [state dump](headless-render.md#the-state-dump) |
-| The player only | The inventory and the picked slot, and that `hp` stops at 1 |
-| The dummy only | The rule that makes its `Actions`, and that it gets up with full `hp` |
+| | **(planned)** The move it is in: its key, its tick, the creatures its strike has hit, and where the weapon's edge was |
+| | **(planned)** Its [`push`](#push), its [state of balance](#the-states), and what that state needs to know of its last pushes |
+| | **(planned)** The points of its body in a [fall](#falls) |
+| | **(planned)** What its last hit or parry came to, for the [state dump](headless-render.md#the-state-dump) |
+| The player only (`Player`) | The inventory and the picked slot |
+| | **(planned)** That `hp` stops at 1 |
+| The dummy only (`Dummy`) | **(planned)** The rule that makes its `Actions`, and that it gets up with full `hp` |
 
-An `Instance` holds its creatures in a fixed order, the player first. All of this is plain data in them, so `Instance`'s comparison, [the digest](headless-render.md#the-digest) and [replays](debug-tools.md#replays) cover it.
+An `Instance` holds its creatures in a fixed order, the player first: `player`, then `dummies`. `Instance::creatures` gives them all, and a place in that order stands for one creature. All of this is plain data in them, so `Instance`'s comparison, [the digest](headless-render.md#the-digest) and [replays](debug-tools.md#replays) cover it.
 
-Two creatures can hit each other only in the same world and scene, and none hits itself.
+**(planned)** Two creatures can hit each other only in the same world and scene, and none hits itself.
 
 ## Behaviour
 
@@ -58,7 +59,9 @@ Two creatures can hit each other only in the same world and scene, and none hits
 
 ### A tick
 
-**(planned)** ([todo](../todo/general-first-fight.md), steps 4 to 8). Each tick goes in this order:
+Each creature acts in turn, the player first: it takes its `Actions`, moves by its walk and is posed.
+
+**(planned)** ([todo](../todo/general-first-fight.md), steps 5 to 8). Each tick goes in this order:
 
 1. Each creature in turn, the player first, takes its `Actions`, starts a move or goes on with one, moves by its walk and its push, and is posed. One that meets a [wall](#push) too fast falls here.
 2. Every strike in its `active` phase is swept against every other creature, all of them where step 1 left them. A strike that meets one is a [hit](#hits), unless it is [parried](#parries).
@@ -205,9 +208,9 @@ Until step 12 of the todo builds this, `Falling` is a long stumble: the creature
 
 ### The dummy
 
-**(planned)** ([todo](../todo/general-first-fight.md), steps 4 and 10). A second creature with the player's body, `soulrend:test`, and no mind. It stands across from the player, faces it, and never turns. It has no inventory: its scene says what it holds.
+A second creature with the player's body, `soulrend:test`, and no mind: its `Actions` ask for nothing. Its `max_hp` is the player's, `player.attributes.max_hp`, and it starts with full `hp`. It never turns. It has no inventory: its scene says where it stands, which way it faces and what it holds (`DummyStart`).
 
-It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played with `--test-scene`. In one the dummy stands. In another it starts the same swing every 120 ticks, so parries can be practised and tested: it asks for a strike in each tick whose number 120 divides. The 120 is a constant beside the scene. If the dummy can't act then, the strike is dropped like any press.
+**(planned)** ([todo](../todo/general-first-fight.md), steps 4 and 10). It stands across from the player and faces it. It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played with `--test-scene`. In one the dummy stands. In another it starts the same swing every 120 ticks, so parries can be practised and tested: it asks for a strike in each tick whose number 120 divides. The 120 is a constant beside the scene. If the dummy can't act then, the strike is dropped like any press.
 
 ## Interfaces
 

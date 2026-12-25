@@ -66,7 +66,7 @@ One line, with these fields:
 | `scene` | The `scene_id` of the scene the player is in |
 | `tick` | How many times the instance has been stepped |
 | `digest` | [The digest](#the-digest), as 16 hexadecimal digits |
-| `creatures` | For each creature: `name`, `position` and `velocity` in blocks, and `is_grounded`. Today that is only the player |
+| `creatures` | For each creature of the instance, the player first: `name`, `position` and `velocity` in blocks, and `is_grounded` |
 
 ### Formats
 
@@ -74,7 +74,7 @@ State dumps, scripts, replays and the actions of a click are RON. Each line of d
 
 ### The digest
 
-`Instance::digest` is a 64-bit hash of the state. It covers all of the player, inventory and limbs included, and each scene's `scene_id`, starts, size and tiles. It leaves out names and descriptions, and the tick, which a dump prints beside it.
+`Instance::digest` is a 64-bit hash of the state. It covers all of every creature, limbs included, the player's inventory, and each scene's `scene_id`, starts, size and tiles. It leaves out names and descriptions, and the tick, which a dump prints beside it.
 
 Two runs that end in the same state have the same digest, on the same source, toolchain and system. It isn't for comparing across systems, whose `sin` and `acos` can differ in the last digit, or across a change to a state type, whose field names are part of what is hashed.
 

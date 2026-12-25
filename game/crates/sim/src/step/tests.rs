@@ -1,8 +1,11 @@
 use data::assets;
 use data::params::{MovementParams, Params};
+use glam::{Vec2, vec2};
 
 use super::*;
+use crate::dummy::{Dummy, DummyStart};
 use crate::helper::direction::Direction;
+use crate::kinematics::Facing;
 use crate::test_scenes;
 
 /// A new instance after 600 ticks of walking, jumping, turning and standing.
@@ -142,4 +145,82 @@ fn each_movement_value_changes_a_run() {
         };
         assert_eq!(differs, expected, "{name}: {changed:?}, not {usual:?}");
     }
+}
+
+/// `flat`, with a dummy that has its hitbox's corner at `start`.
+fn with_a_dummy(start: Vec2, params: &Params) -> Instance {
+    let mut instance = Instance::starting_in(test_scenes::get("flat"), params);
+    let start = DummyStart {
+        start,
+        facing: Facing::Left,
+        weapon: None,
+    };
+    instance.dummies.push(Dummy::new(&start, params));
+    instance
+}
+
+/// With the player walking the other way, whose `Actions` aren't the dummy's.
+#[test]
+fn a_dummy_in_the_air_falls_and_keeps_facing_its_way() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = with_a_dummy(vec2(10.0, 3.0), &params);
+    let mut right = Actions::new();
+    right.direction = Direction::Right;
+    step(&mut instance, &right, &params);
+    let dummy = &instance.dummies[0].creature;
+    assert!(!dummy.movement.is_grounded && dummy.movement.velocity.y > 0.0);
+    for _ in 0..60 {
+        step(&mut instance, &right, &params);
+    }
+    let dummy = &instance.dummies[0].creature;
+    assert!(dummy.movement.is_grounded);
+    assert_eq!(dummy.movement.position, vec2(10.0, 6.0));
+    assert_eq!(dummy.facing, Facing::Left);
+    assert_eq!(dummy.actions, Actions::new());
+}
+
+#[test]
+fn the_player_and_a_dummy_pass_through_each_other() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = with_a_dummy(vec2(7.0, 6.0), &params);
+    let mut alone = with_a_dummy(vec2(7.0, 6.0), &params);
+    alone.dummies.clear();
+    let mut right = Actions::new();
+    right.direction = Direction::Right;
+    // The first tick finds that it is on the ground.
+    step(&mut instance, &right, &params);
+    step(&mut alone, &right, &params);
+    let standing = instance.dummies[0].clone();
+    for _ in 0..59 {
+        step(&mut instance, &right, &params);
+        step(&mut alone, &right, &params);
+    }
+    assert!(instance.player == alone.player);
+    assert!(instance.player.creature.movement.position.x > 10.0);
+    assert!(instance.dummies[0] == standing);
+    assert_eq!(standing.creature.movement.position, vec2(7.0, 6.0));
+}
+
+/// The dummy's scene has its ground 5 blocks further down than the player's.
+#[test]
+fn a_dummy_in_another_scene_stands_on_that_scenes_ground() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = with_a_dummy(vec2(7.0, 6.0), &params);
+    let mut lower = test_scenes::get("flat").unwrap().scene();
+    let air = lower.tiles.tiles[0].clone();
+    lower.tiles.tiles.splice(0..0, vec![air; 5]);
+    lower.tiles.height += 5;
+    instance.environment.worlds[0].scenes.push(lower);
+    instance.dummies[0].creature.scene = 1;
+    for _ in 0..120 {
+        step(&mut instance, &Actions::new(), &params);
+    }
+    let heights: Vec<f32> = instance
+        .creatures()
+        .map(|creature| creature.movement.position.y)
+        .collect();
+    assert_eq!(heights, [6.0, 11.0]);
 }
