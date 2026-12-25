@@ -14,8 +14,9 @@ mod tests;
 pub const TICK_TIME: f32 = 1.0 / 60.0;
 
 /// One tick, in which each creature acts in turn, the player first, and then every
-/// strike hits what it met (docs/spec/combat.md#a-tick). `actions` are the player's. It reads no clock and nothing random, so the same instance and
-/// actions always give the same result, with the same params.
+/// strike hits what it met (docs/spec/combat.md#a-tick). `actions` are the player's.
+/// It reads no clock and nothing random, so the same instance and actions always
+/// give the same result, with the same params.
 pub fn step(instance: &mut Instance, actions: &Actions, params: &Params) {
     // Apart, since the scenes are read while the creatures change.
     let Instance {
