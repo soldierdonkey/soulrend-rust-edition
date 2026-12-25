@@ -14,6 +14,7 @@ use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
 use data::items::ItemType;
+use data::moves::MoveKind;
 use data::ui::{SlotBinding, UiAction};
 use render::pixels::Pixels;
 use serde::Deserialize;
@@ -218,7 +219,7 @@ const JUMP_THE_GAP: &str = concat!(
 
 /// It walks up to the dummy for 10 ticks, and swings in the next. How long the
 /// swing is comes from the move's and the axe's own files, which the owner tunes.
-/// So the swing may miss, and what it hits is only compared with the dummy's `hp`.
+/// So the swing may miss, and the dummy's `hp` is only compared with what it hits.
 #[test]
 fn a_script_swings_the_axe_at_the_dummy() {
     data::assets::init();
@@ -231,6 +232,10 @@ fn a_script_swings_the_axe_at_the_dummy() {
     let [startup, active, end] = swing
         .last_ticks()
         .map(|tick| (tick as f32 * axe.weight_index).round() as u32);
+    let MoveKind::Strike { damage, .. } = swing.kind else {
+        panic!("the axe's strike is a parry");
+    };
+    let hp_after = (100.0 - damage * axe.weight_index).max(0.0);
 
     let path = concat!(
         env!("CARGO_MANIFEST_DIR"),
@@ -264,7 +269,12 @@ fn a_script_swings_the_axe_at_the_dummy() {
             last_hits = hits;
         }
         assert_eq!(player.hp, 100.0);
-        assert_eq!(dummy.hp < 100.0, !last_hits.is_empty(), "{line}");
+        let hp = if last_hits.is_empty() {
+            100.0
+        } else {
+            hp_after
+        };
+        assert_eq!(dummy.hp, hp, "{line}");
         assert_eq!(player.weapon.as_deref(), Some("test:iron_axe"));
         assert_eq!(player.facing, Facing::Right);
         assert_eq!((&dummy.weapon, &dummy.r#move), (&None, &None));
@@ -665,12 +675,12 @@ fn a_script_picks_a_slot_and_the_picture_shows_it() {
     };
     let (first, second) = (run(0), run(1));
     let changed = |columns, rows| differences(&first, &second, columns, rows);
-    // The player's hitbox is from 512,568 to 640,824. The axe is in front of it, and
-    // with an empty hand the body leaves its stance.
-    let axe = changed(660..760, 640..760);
-    let (player, slots) = (changed(440..760, 560..824), changed(480..684, 972..1068));
+    // The player's hitbox ends at column 640. The axe reaches out in front of it, and
+    // with an empty hand the body leaves its stance. How far is for the axe's files.
+    let axe = changed(640..1920, 0..972);
+    let (above, slots) = (changed(0..1920, 0..972), changed(480..684, 972..1068));
     assert!(axe > 0 && slots > 0, "{axe}, {slots}");
-    assert_eq!(changed(0..1920, 0..1080), player + slots);
+    assert_eq!(changed(0..1920, 0..1080), above + slots);
 }
 
 /// Not between the last two, as in the window. A tick of walking is 15 pixels.

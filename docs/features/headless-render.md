@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-25: two tests of the axe no longer break when the owner tunes it. The picture of a picked slot is compared wherever the axe reaches, and the dummy's `hp` with the damage in the files. Tried with a `length` of 0.5, 0.8, 0.9 and 1.0, the axe held higher and further out, a `damage` of 0 and 90 and a `weight_index` of 0.7.
 - 2026-12-25: a dump says how much `hp` each creature has, and what its strike has [hit](combat.md#changes). The digests are the same.
 - 2026-12-25: the digests in the examples are new, since the player stands in the [stance](combat.md#changes) of its axe.
 - 2026-12-25: a dump says which way each creature faces, what it holds and which [move](combat.md) it is in. The fields that were there, and the digests, are the same.
