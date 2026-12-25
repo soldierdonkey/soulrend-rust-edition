@@ -36,25 +36,24 @@ pub fn draw_widgets(
                 Some(texture) => canvas.sprite(texture, rect, SpriteParams::default()),
                 None => panic!("Sprite with ID '{sprite}' not found in Sprite Registry!"),
             },
+            Content::Label {
+                text,
+                text_color,
+                font_size,
+            } => draw_text(canvas, text, rect.x, rect, *font_size, *text_color),
             Content::TextButton {
                 text,
                 slice,
-                text_color: [r, g, b, a],
+                text_color,
                 font_size,
                 ..
             } => {
                 if let Some(slice) = slice {
                     draw_3_patch_window(canvas, &skin(slice, hovered, pressed), rect);
                 }
-                let size = measure_line_of_text(text, *font_size);
-                draw_line_of_text(
-                    canvas,
-                    text,
-                    rect.x + rect.w / 2.0 - size.width / 2.0,
-                    rect.y + rect.h / 2.0 + size.height / 2.0,
-                    *font_size,
-                    Color::from_rgba(*r, *g, *b, *a),
-                );
+                let width = measure_line_of_text(text, *font_size).width;
+                let x = rect.x + rect.w / 2.0 - width / 2.0;
+                draw_text(canvas, text, x, rect, *font_size, *text_color);
             }
             Content::SpriteButton { sprite, .. } => {
                 if let Some(texture) = sprites::get(&skin(sprite, hovered, pressed)) {
@@ -81,6 +80,21 @@ pub fn draw_widgets(
     {
         draw_tooltip(canvas, item, mouse, params);
     }
+}
+
+/// Draws text from `x`, halfway up `rect`.
+fn draw_text(
+    canvas: &mut Canvas,
+    text: &str,
+    x: f32,
+    rect: Rect,
+    font_size: f32,
+    [r, g, b, a]: [u8; 4],
+) {
+    let height = measure_line_of_text(text, font_size).height;
+    let y = rect.y + rect.h / 2.0 + height / 2.0;
+    let color = Color::from_rgba(r, g, b, a);
+    draw_line_of_text(canvas, text, x, y, font_size, color);
 }
 
 fn item_in<'a>(inventory: Option<&'a Inventory>, slot: &SlotBinding) -> Option<&'a Item> {

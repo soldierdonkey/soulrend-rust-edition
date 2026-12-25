@@ -50,7 +50,8 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | main-loop | `game/crates/game/src/frame.rs` | One frame of any state on the canvas, and the canvas on the window |
 | main-loop | `game/crates/game/src/input_state.rs` | winit's keyboard and mouse events into an `Inputs` for each frame |
 | main-loop | `game/crates/game/src/config.rs` | The window's settings |
-| main-loop | `game/crates/game/src/runtime.rs` | `Runtime`, `Inputs`, `Key`, and where the canvas sits in the window |
+| main-loop | `game/crates/data/src/key.rs` | `Key`, the keys the game uses |
+| main-loop | `game/crates/game/src/runtime.rs` | `Runtime`, `Inputs`, `key_from_code`, and where the canvas sits in the window |
 | main-loop | `game/crates/game/src/state.rs` | `GameState` and `InGameState` |
 | main-loop | `game/crates/game/src/in_game.rs` | A frame of play: reading input, E for the inventory included, advancing, drawing |
 | main-loop | `game/crates/game/src/tick_clock.rs` | `TickClock`: frame times into ticks |

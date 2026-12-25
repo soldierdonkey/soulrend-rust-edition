@@ -48,6 +48,7 @@ To look at a screen without the game, save it with `--screen` ([headless-render]
 
 ## Changes
 
+- 2026-12-25: the instance manager and creator are screen files too, `soulrend:instance_manager` and `soulrend:instance_creator`, with the new `Label` widget, `keys` and `StartInstance`. Only a headless run draws them yet. Their pictures are the same to the byte as those of the two states.
 - 2026-12-25: the inventory's file is RON, with a `SlotGrid` each for the armour and the hotbar in place of 13 slots written out, and `Center` on a widget centres it on its window or group. The same pictures and printed actions are the same to the byte.
 - 2026-12-25: `UiAction::Tooltip` is gone: the tooltip is drawn for the hovered slot, and a click has at most one action. The same pictures are the same to the byte, and a click on an item no longer prints it.
 - 2026-12-25: a click needs its press on the same widget, where letting go on one was enough, and a button that a press is dragged onto doesn't look pressed. The same pictures and printed actions are the same to the byte: `--click` and `--press` don't move the mouse.

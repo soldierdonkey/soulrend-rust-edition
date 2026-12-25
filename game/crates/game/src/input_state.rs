@@ -7,7 +7,7 @@ mod tests;
 use glam::Vec2;
 use winit::keyboard::KeyCode;
 
-use crate::runtime::{Inputs, Key, window_to_canvas};
+use crate::runtime::{Inputs, key_from_code, window_to_canvas};
 
 #[derive(Debug, Default)]
 pub struct InputState {
@@ -25,7 +25,7 @@ pub struct InputState {
 impl InputState {
     /// `repeat` is a key that was already held, so it isn't a new press.
     pub fn key(&mut self, code: KeyCode, down: bool, repeat: bool) {
-        let Some(key) = Key::from_code(code) else {
+        let Some(key) = key_from_code(code) else {
             return;
         };
         if down {

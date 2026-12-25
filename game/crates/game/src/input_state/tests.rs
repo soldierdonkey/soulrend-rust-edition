@@ -1,4 +1,5 @@
 use super::*;
+use crate::runtime::Key;
 use glam::vec2;
 
 /// The canvas's size, so that positions are the same in both.
@@ -73,8 +74,9 @@ fn keys_go_by_their_place_on_a_us_keyboard() {
         (KeyCode::Comma, Key::Comma),
         (KeyCode::Period, Key::Period),
     ];
+    assert_eq!(places.len(), Key::ALL.len());
     for (code, key) in places {
-        assert_eq!(Key::from_code(code), Some(key));
+        assert_eq!(key_from_code(code), Some(key));
     }
 }
 

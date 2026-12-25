@@ -6,6 +6,7 @@ pub mod check;
 pub mod consts;
 pub mod debug;
 pub mod items;
+pub mod key;
 pub mod kinematics;
 pub mod levenshtein;
 pub mod palette;

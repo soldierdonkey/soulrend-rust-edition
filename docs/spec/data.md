@@ -105,12 +105,13 @@ $ cargo run -q -- --headless --test-scene flat --hold right --data target/tuning
   - a tile's sprite, an item's `sprite` and `palette`, and a weapon's `sprite`
   - a palette's `colors`, and its `background`, which needs a three-patch and its textures. The names in its `thresholds` have to be in its `colors`
   - a modular sprite's bases, which have to be PNGs, and palettes
-  - a screen's windows, each look of its widgets that is drawn ([menus](menus.md#widgets)), and the screen that `OpenMenu` names
+  - a screen's windows, each look of its widgets that is drawn ([menus](menus.md#widgets)), and the screen that `OpenMenu` names, on a widget or a key
   - every part and sprite of a body ([kinematics](kinematics.md#the-files))
 - [The params file](#the-params-file), if it is missing or has an error.
 - A file that nothing reads: a data file whose type folder no registry lists, and any file fewer than two folders deep but the font and the params file. A file whose name starts with a dot is let off.
 - Two files that give one key in one registry, or two PNGs that give one sprite.
 - A palette with no `thresholds`, or a modular sprite with no `layers`.
+- A `SlotGrid` with no slots, or whose size leaves no room for them, and Escape or E in a screen's `keys` ([menus](menus.md#keys)).
 
 It doesn't decode PNGs or the font: one that is broken still stops the game at start. Keys written in the code aren't checked either.
 

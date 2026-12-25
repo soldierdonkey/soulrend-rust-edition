@@ -56,6 +56,7 @@ These two aren't free to change ([why](../spec/data.md#tunables)). What can be t
 
 ## Changes
 
+- 2026-12-25: `--check assets` looks at a screen's `keys`: the screens they open, and that neither is Escape or E ([menus](menus.md)).
 - 2026-12-25: `--check assets` looks at the skin of a `SlotGrid`, and reports one with no slots or no room for them ([menus](menus.md)).
 - 2026-12-24: [the spec](../spec/data.md#from-json-to-ron) says how each Rust type is written in RON, how to convert a file, and how to find those left. Every row of its table was parsed in both formats, and gave the same value.
 - 2026-12-24: every number that sets how the game plays or how its text is laid out is in the params file, and rule 9 of [AGENTS.md](../../AGENTS.md) says so (`data-params-file`). No value changed. Until the move was done, a test checked that the file had the values that the code had.

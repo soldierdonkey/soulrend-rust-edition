@@ -10,6 +10,7 @@ use std::path::Path;
 
 use crate::assets::{self, DATA_FOLDERS, FONT_PATH, LoadedAssets, SPRITES};
 use crate::items::ItemType;
+use crate::key::Key;
 use crate::levenshtein::closest;
 use crate::palette::ModularSpriteLayer;
 use crate::params::{PARAMS_PATH, Params};
@@ -305,6 +306,15 @@ impl<'a> Checker<'a> {
             let from = self.from("uiscreen", key);
             self.window(&from, "window", &screen.window);
             self.widgets(&from, &screen.widgets);
+            for (pressed, action) in &screen.keys {
+                self.action(&from, action);
+                if matches!(pressed, Key::Escape | Key::E) {
+                    let message = format!(
+                        "`keys` can't have {pressed:?}, which the game uses on every screen"
+                    );
+                    self.report(&from, message, Vec::new());
+                }
+            }
         }
     }
 
@@ -359,6 +369,7 @@ impl<'a> Checker<'a> {
                         self.report(from, message, Vec::new());
                     }
                 }
+                WidgetKind::Label { .. } => {}
                 WidgetKind::Group {
                     widgets,
                     background_type,

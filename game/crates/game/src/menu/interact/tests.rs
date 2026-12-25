@@ -63,8 +63,13 @@ fn only_what_is_under_the_mouse_is_hovered_and_clicked() {
 }
 
 #[test]
-fn what_is_behind_a_screen_takes_no_click() {
-    for content in [Content::Window("a:w"), Content::Background("a:b")] {
+fn text_and_what_is_behind_a_screen_take_no_click() {
+    let label = Content::Label {
+        text: "a",
+        text_color: [255; 4],
+        font_size: 8.0,
+    };
+    for content in [Content::Window("a:w"), Content::Background("a:b"), label] {
         let placed = [at(0.0, 0.0, content)];
         let found = interact(&placed, &click(vec2(50.0, 50.0)));
         assert_eq!(found, Interaction::default());

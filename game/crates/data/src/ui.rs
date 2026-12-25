@@ -6,17 +6,22 @@ use std::num::NonZeroU32;
 use serde::{Deserialize, Serialize};
 
 use crate::items::ArmorSlot;
+use crate::key::Key;
 
 #[derive(Debug, Deserialize, Clone)]
 pub struct UiScreenRegistryData {
     pub window: WindowType,
     pub widgets: WidgetList,
+    /// What each key does here. Not Escape or E, which the game uses on every
+    /// screen: `--check assets` finds them.
+    #[serde(default)]
+    pub keys: Vec<(Key, UiAction)>,
 }
 impl UiScreenRegistryData {
-    /// Whether it works only in play: a widget shows or uses the player's
-    /// inventory.
+    /// Whether it works only in play: a widget or a key shows or uses the
+    /// player's inventory.
     pub fn needs_instance(&self) -> bool {
-        self.widgets.needs_instance()
+        self.widgets.needs_instance() || self.keys.iter().any(|(_, action)| action.needs_instance())
     }
 }
 
@@ -61,6 +66,7 @@ impl WidgetList {
                 action.needs_instance()
             }
             WidgetKind::InventorySlot { .. } | WidgetKind::SlotGrid { .. } => true,
+            WidgetKind::Label { .. } => false,
             WidgetKind::Group { widgets, .. } => widgets.needs_instance(),
         })
     }
@@ -75,6 +81,12 @@ pub struct WidgetElement {
 
 #[derive(Debug, Deserialize, Clone)]
 pub enum WidgetKind {
+    /// Text from the left edge, halfway up. The mouse goes through it.
+    Label {
+        text: String,
+        text_color: [u8; 4], // RGBA format
+        font_size: f32,
+    },
     TextButton {
         text: String,
         action: UiAction,
@@ -111,6 +123,8 @@ pub enum WidgetKind {
 pub enum UiAction {
     CloseCurrentMenu,
     EnterInstanceManager,
+    /// Starts play in a new instance.
+    StartInstance,
     SwitchItemWithMouse(SlotBinding),
     OpenMenu(String),
 }
@@ -118,7 +132,10 @@ impl UiAction {
     fn needs_instance(&self) -> bool {
         match self {
             Self::SwitchItemWithMouse(_) => true,
-            Self::CloseCurrentMenu | Self::EnterInstanceManager | Self::OpenMenu(_) => false,
+            Self::CloseCurrentMenu
+            | Self::EnterInstanceManager
+            | Self::StartInstance
+            | Self::OpenMenu(_) => false,
         }
     }
 }

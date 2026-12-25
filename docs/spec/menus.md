@@ -2,7 +2,7 @@
 
 ## Summary
 
-A screen is a data file ([JSON or RON](data.md#from-json-to-ron)): a window and a list of widgets. The game draws it, finds what the mouse is on, and turns a click into an action.
+A screen is a data file ([JSON or RON](data.md#from-json-to-ron)): a window, a list of widgets and what some keys do. The game draws it, finds what the mouse is on, and turns a click into an action.
 
 ## Decisions
 
@@ -14,11 +14,11 @@ A screen is a data file ([JSON or RON](data.md#from-json-to-ron)): a window and 
 
 All in `data`:
 
-- **`UiScreenRegistryData`**: `window: WindowType` and `widgets: WidgetList`. A short example is the main menu's file, [`data.ron`](../../game/assets/soulrend/gui/background/main_menu/data.ron); how each type is written is in [data](data.md#from-json-to-ron).
+- **`UiScreenRegistryData`**: `window: WindowType`, `widgets: WidgetList` and, if it has any, `keys`, a list of each `Key` and its action. A short example is the main menu's file, [`data.ron`](../../game/assets/soulrend/gui/background/main_menu/data.ron); how each type is written is in [data](data.md#from-json-to-ron).
 - **`WindowType`**: `Ui` (a three-patch window with a place and a size), `Background` (a full-canvas sprite) or `None`.
-- **`WidgetElement`**: `position`, `size` and a `WidgetKind`: `TextButton`, `SpriteButton`, `InventorySlot`, `SlotGrid` or `Group`.
+- **`WidgetElement`**: `position`, `size` and a `WidgetKind`: `Label`, `TextButton`, `SpriteButton`, `InventorySlot`, `SlotGrid` or `Group`.
 - **`Centering`**: `Center`, `Coordinates(x, y)` or `Mouse`.
-- **`UiAction`**: `CloseCurrentMenu`, `EnterInstanceManager`, `SwitchItemWithMouse`, `OpenMenu`.
+- **`UiAction`**: `CloseCurrentMenu`, `EnterInstanceManager`, `StartInstance`, `SwitchItemWithMouse`, `OpenMenu`.
 
 ## Behaviour
 
@@ -32,11 +32,17 @@ A `SlotGrid` lists its `slots`, which fill rows of `columns` from the top left, 
 
 `Runtime::render_screen(canvas, id, inputs)` draws the window, then the widgets in order. A button picks its skin by state: `<sprite>/normal`, `/hover` or `/pressed`. A slot has only the first two. The tooltip of the hovered slot's item, if it has one, is drawn last, on top of everything.
 
-**The hovered widget** is the topmost one under the mouse, so the last drawn. At most one is hovered, and only that one lights up, shows a tooltip or is clicked. Windows, backgrounds and disabled slots are never hovered, and what is under them still is: the item that the mouse holds is a disabled slot.
+A `Label` is plain text from its left edge. A `TextButton`'s text is in the middle. Both are halfway up, measured from the top of the text's highest letter to the bottom of its lowest, so text with no letter below the line sits a little lower.
+
+**The hovered widget** is the topmost one under the mouse, so the last drawn. At most one is hovered, and only that one lights up, shows a tooltip or is clicked. Labels, windows, backgrounds and disabled slots are never hovered, and what is under them still is: the item that the mouse holds is a disabled slot.
 
 **A click** is a press and a release of the left button on the same widget, and does one thing. It is carried out after everything is drawn. A press that began elsewhere does nothing when it is dragged onto a widget and let go, and doesn't make it look pressed. Dragged off a widget and back, a press is on it again: it looks pressed, and letting go is a click. A press and a release within one frame are a click too.
 
-`CloseCurrentMenu` closes [the screen that is open over play](#a-screen-over-play), and does nothing if there is none. `OpenMenu` isn't handled yet and panics; no screen uses it.
+`CloseCurrentMenu` closes [the screen that is open over play](#a-screen-over-play), and does nothing if there is none. `OpenMenu` isn't handled yet and panics; no screen that is opened uses it. `StartInstance` starts play in a new instance.
+
+### Keys
+
+A screen's `keys` are written `keys: [(Space, StartInstance)]`. Nothing carries them out yet. Escape and E aren't allowed in the list, since the game uses them on every screen: [`--check assets`](data.md#the-check) finds them.
 
 ### A screen over play
 
@@ -56,9 +62,9 @@ A `SlotGrid` lists its `slots`, which fill rows of `columns` from the top left, 
 
 ### Screens today
 
-`soulrend:background/main_menu` is the main menu. `soulrend:inventory` has the armour and hotbar slots and a Close button, but no widgets for the 18 inventory slots. E opens it in play ([above](#a-screen-over-play)). The instance manager and creator are plain text and keys, not screens.
+`soulrend:background/main_menu` is the main menu. `soulrend:inventory` has the armour and hotbar slots and a Close button, but no widgets for the 18 inventory slots. E opens it in play ([above](#a-screen-over-play)). `soulrend:instance_manager` and `soulrend:instance_creator` have the text of the instance manager and creator, which look the same but don't use these files yet.
 
-`UiScreenRegistryData::needs_instance` says whether a screen works only in play: it has an inventory slot or a grid of them, or a button whose action uses the inventory (`SwitchItemWithMouse`), in a group or not. Of today's, only the inventory does.
+`UiScreenRegistryData::needs_instance` says whether a screen works only in play: it has an inventory slot or a grid of them, or a button or key whose action uses the inventory (`SwitchItemWithMouse`), in a group or not. Of today's, only the inventory does.
 
 Any screen can be seen without the game: a headless run saves it as a picture ([headless-render](headless-render.md#a-menu-screen)).
 

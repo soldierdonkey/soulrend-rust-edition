@@ -1,0 +1,26 @@
+(
+    window: None,
+    keys: [(Space, StartInstance)],
+    widgets: (
+        list: [
+            (
+                position: Coordinates(0, -504),
+                size: (1920, 80),
+                kind: Label(
+                    text: "Press Space to create an instance!",
+                    text_color: (229, 40, 56, 255),
+                    font_size: 64,
+                ),
+            ),
+            (
+                position: Coordinates(0, -424),
+                size: (1920, 80),
+                kind: Label(
+                    text: "Press Escape to exit to the manager!",
+                    text_color: (229, 40, 56, 255),
+                    font_size: 64,
+                ),
+            ),
+        ],
+    ),
+)

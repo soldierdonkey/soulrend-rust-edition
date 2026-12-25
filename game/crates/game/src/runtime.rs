@@ -2,6 +2,7 @@ use std::collections::HashSet;
 use std::mem;
 
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
+pub use data::key::Key;
 use data::params::Params;
 use glam::{Vec2, vec2};
 use sim::instance::Instance;
@@ -95,38 +96,26 @@ impl Runtime {
     }
 }
 
-/// Makes `Key` and `Key::from_code` from one list, so that a key can't be added
-/// without saying where it is.
-macro_rules! keys {
-    ($($key:ident => $code:ident,)*) => {
-        /// A key the game uses, named by its place on a US keyboard.
-        #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
-        pub enum Key {
-            $($key,)*
-        }
-        impl Key {
-            /// From winit's name for the place. `None` if the game has no use
-            /// for the key.
-            pub fn from_code(code: KeyCode) -> Option<Self> {
-                match code {
-                    $(KeyCode::$code => Some(Self::$key),)*
-                    _ => None,
-                }
-            }
-        }
-    };
+/// The key at this place on the keyboard, in winit's names. `None` if the game has
+/// no use for it.
+pub fn key_from_code(code: KeyCode) -> Option<Key> {
+    Key::ALL.iter().copied().find(|&key| place_of(key) == code)
 }
-keys! {
-    W => KeyW,
-    A => KeyA,
-    S => KeyS,
-    D => KeyD,
-    R => KeyR,
-    E => KeyE,
-    Space => Space,
-    Escape => Escape,
-    Comma => Comma,
-    Period => Period,
+
+/// A key can't be added without saying where it is.
+fn place_of(key: Key) -> KeyCode {
+    match key {
+        Key::W => KeyCode::KeyW,
+        Key::A => KeyCode::KeyA,
+        Key::S => KeyCode::KeyS,
+        Key::D => KeyCode::KeyD,
+        Key::R => KeyCode::KeyR,
+        Key::E => KeyCode::KeyE,
+        Key::Space => KeyCode::Space,
+        Key::Escape => KeyCode::Escape,
+        Key::Comma => KeyCode::Comma,
+        Key::Period => KeyCode::Period,
+    }
 }
 
 /// The keyboard and mouse for one frame. Every read in a frame sees the same

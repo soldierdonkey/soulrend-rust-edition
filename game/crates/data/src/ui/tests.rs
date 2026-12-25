@@ -56,3 +56,15 @@ fn a_grids_slots_share_its_size_and_leave_the_gaps() {
     // None at all are measured as one row.
     assert_eq!(size((100.0, 50.0), 0, 1, 10.0), (100.0, 50.0));
 }
+
+#[test]
+fn a_screens_keys_are_optional_and_count_as_its_buttons_do() {
+    let screen = |keys: &str| -> UiScreenRegistryData {
+        ron::from_str(&format!("(window: None, widgets: (list: []), {keys})")).unwrap()
+    };
+    assert!(screen("").keys.is_empty());
+    let start = screen("keys: [(Space, StartInstance)]");
+    assert_eq!(start.keys, [(Key::Space, UiAction::StartInstance)]);
+    assert!(!start.needs_instance());
+    assert!(screen("keys: [(R, SwitchItemWithMouse(Mouse))]").needs_instance());
+}

@@ -26,6 +26,11 @@ pub enum Content<'a> {
     Window(&'a str),
     /// The sprite behind a screen or a group.
     Background(&'a str),
+    Label {
+        text: &'a str,
+        text_color: [u8; 4],
+        font_size: f32,
+    },
     TextButton {
         text: &'a str,
         action: &'a UiAction,
@@ -94,6 +99,15 @@ fn place_widgets<'a>(
     for widget in &widgets.list {
         let rect = place(&widget.position, widget.size.into(), center, mouse);
         let content = match &widget.kind {
+            WidgetKind::Label {
+                text,
+                text_color,
+                font_size,
+            } => Content::Label {
+                text,
+                text_color: *text_color,
+                font_size: *font_size,
+            },
             WidgetKind::TextButton {
                 text,
                 action,

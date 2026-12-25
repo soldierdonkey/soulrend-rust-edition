@@ -12,7 +12,8 @@ The window, the frame and the game states. Behaviour is in the spec: [main-loop]
 - `game/crates/game/src/input_state.rs`: `InputState`, winit's keyboard and mouse events into an `Inputs` for each frame
 - `game/crates/game/src/input_state/tests.rs`: its tests
 - `game/crates/game/src/config.rs`: the window's settings
-- `game/crates/game/src/runtime.rs`: `Runtime`, `Inputs`, `Key`, and where the canvas sits in the window (`letterbox`)
+- `game/crates/data/src/key.rs`: `Key`, the keys the game uses
+- `game/crates/game/src/runtime.rs`: `Runtime`, `Inputs`, `key_from_code`, and where the canvas sits in the window (`letterbox`)
 - `game/crates/game/src/runtime/tests.rs`: tests of window positions on the canvas
 - `game/crates/game/src/state.rs`: `GameState` and `InGameState`
 - `game/crates/game/src/in_game.rs`: a frame of play in three calls: `read_inputs`, `advance` and `draw`
@@ -59,6 +60,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-25: `Key` is in `data`, so that a screen's file can name one. `key_from_code` in `runtime.rs` has their places on the keyboard.
 - 2026-12-25: `Inputs::mouse_down` and `mouse_released` hold where the press began, for the [menus](menus.md).
 - 2026-12-24: added `Key::E` and `Runtime::escape`. `read_inputs` ignores the keys for the player while a screen is open ([menus](menus.md)).
 - 2026-12-24: the fixed tick (`main-loop-fixed-tick`) is finished. The owner checked it in the running game: walking, jumping, taps on W, losing focus and minimising.
@@ -95,4 +97,4 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 - On macOS, Cmd+Q ends the process inside winit, so nothing after `app::run` happens; `exiting` still does. So the frame times are printed there. The close button does return from it.
 - `exiting` doesn't run after a panic in a frame. So `App::frame` catches one, saves the recording and carries the panic on.
 - On macOS a panic can't pass through the code that calls `resumed`: the process would abort. So `resumed` catches one, and `run` carries it on.
-- Add a key to the list in `keys!` in `runtime.rs`; the enum and its place on the keyboard both come from it.
+- Add a key to the list in `keys!` in `key.rs`. The game then doesn't compile until `place_of` in `runtime.rs` says where it is on the keyboard.

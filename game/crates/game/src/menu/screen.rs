@@ -49,6 +49,7 @@ impl Runtime {
             UiAction::EnterInstanceManager => {
                 self.open_instance_manager();
             }
+            UiAction::StartInstance => self.start(None),
             UiAction::SwitchItemWithMouse(slot) => {
                 if debug_frame() {
                     println!("Item Switch Request Caught with binding: {:?}", slot);

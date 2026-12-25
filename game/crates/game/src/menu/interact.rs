@@ -55,6 +55,9 @@ fn click(content: &Content) -> Option<UiAction> {
             disabled: false,
             ..
         } => Some(UiAction::SwitchItemWithMouse(binding.clone())),
-        Content::Slot { disabled: true, .. } | Content::Window(_) | Content::Background(_) => None,
+        Content::Slot { disabled: true, .. }
+        | Content::Label { .. }
+        | Content::Window(_)
+        | Content::Background(_) => None,
     }
 }

@@ -380,3 +380,21 @@ fn the_games_own_assets_have_no_problems() {
     let lines: Vec<String> = check_assets().iter().map(AssetProblem::to_string).collect();
     assert!(lines.is_empty(), "{lines:#?}");
 }
+
+#[test]
+fn a_screens_keys_are_checked() {
+    let screen = r#"(window: None, widgets: (list: []), keys: [
+        (Space, OpenMenu("a:menu")), (R, OpenMenu("a:gone")), (Escape, CloseCurrentMenu),
+        (E, CloseCurrentMenu),
+    ])"#;
+    let start = "a:menu (a/gui/menu.ron): ";
+    assert_eq!(
+        report(&[("a/gui/menu.ron", screen)]),
+        [
+            "`action` needs `a:gone`, which isn't in uiscreen. Closest: a:menu",
+            "`keys` can't have E, which the game uses on every screen",
+            "`keys` can't have Escape, which the game uses on every screen",
+        ]
+        .map(|message| format!("{start}{message}"))
+    );
+}
