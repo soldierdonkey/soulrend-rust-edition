@@ -448,7 +448,6 @@ fn a_click_on_nothing_changes_nothing() {
     assert!(inventory(&["--mouse", "1000,300"]).1 == clicked);
 }
 
-/// The instance manager has only red text.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn a_click_that_leaves_the_screen_shows_what_comes_next() {
@@ -459,9 +458,6 @@ fn a_click_that_leaves_the_screen_shows_what_comes_next() {
     assert_eq!(actions(&printed), [UiAction::OpenMenu(manager.to_string())]);
     // As it is drawn by itself.
     assert!(screen(manager, &[], &path).1 == picture);
-    let pixels = picture.bytes.as_chunks::<4>().0;
-    let colours: HashSet<[u8; 4]> = pixels.iter().copied().collect();
-    assert_eq!(colours, HashSet::from([BACKGROUND, [229, 40, 56, 255]]));
 }
 
 /// What comes next is play, as a run of no ticks draws it.

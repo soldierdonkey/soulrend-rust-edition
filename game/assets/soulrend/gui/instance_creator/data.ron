@@ -21,6 +21,28 @@
                     font_size: 64,
                 ),
             ),
+            (
+                position: Coordinates(0, -70),
+                size: (560, 120),
+                kind: TextButton(
+                    text: "Create",
+                    action: StartInstance,
+                    slice: "soulrend:button",
+                    text_color: (255, 255, 255, 255),
+                    font_size: 48,
+                ),
+            ),
+            (
+                position: Coordinates(0, 70),
+                size: (560, 120),
+                kind: TextButton(
+                    text: "Back",
+                    action: CloseCurrentMenu,
+                    slice: "soulrend:button",
+                    text_color: (255, 255, 255, 255),
+                    font_size: 48,
+                ),
+            ),
         ],
     ),
 )

@@ -162,8 +162,6 @@ fn the_prompts_are_red_and_near_the_top() {
         ..Runtime::new(Params::for_tests())
     };
     let picture = frame(&mut game, &Inputs::default());
-    let expected = HashSet::from([RED_BYTES, BACKGROUND_BYTES]);
-    assert_eq!(colours(&picture), expected);
     let [_, top, _, bottom] = bounds(&picture, |x, y| picture.get(x, y) == RED_BYTES).unwrap();
     assert_eq!((top, bottom), (16, 167));
 }
@@ -252,6 +250,36 @@ fn space_and_escape_move_one_state_at_a_time() {
     assert_eq!(menus(&game), [MAIN_MENU, INSTANCE_MANAGER]);
     frame(&mut game, &pressing(Key::Escape));
     assert_eq!(menus(&game), [MAIN_MENU]);
+}
+
+/// Each does what its key does. They are 560x120, one above the other in the middle
+/// of the canvas.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn the_instance_screens_buttons_do_what_their_keys_do() {
+    let (forward, back) = (vec2(960.0, 470.0), vec2(960.0, 610.0));
+    let at = |screens: &[&str], inputs: &Inputs| {
+        let mut game = Runtime {
+            current_state: menu(screens),
+            ..Runtime::new(Params::for_tests())
+        };
+        frame(&mut game, inputs);
+        let in_play = matches!(game.current_state, GameState::InGame(_));
+        (in_play, game.screens().to_vec())
+    };
+    for screens in [
+        &[MAIN_MENU, INSTANCE_MANAGER][..],
+        &[MAIN_MENU, INSTANCE_MANAGER, INSTANCE_CREATOR],
+    ] {
+        let stay = at(screens, &Inputs::default());
+        for (button, key) in [(forward, Key::Space), (back, Key::Escape)] {
+            let clicked = at(screens, &click(button));
+            assert_eq!(clicked, at(screens, &pressing(key)), "{key:?}");
+            assert_ne!(clicked, stay, "{key:?}");
+        }
+        // Between the two.
+        assert_eq!(at(screens, &click(vec2(960.0, 540.0))), stay);
+    }
 }
 
 /// A tap on W belongs to the state whose frame it is in.
