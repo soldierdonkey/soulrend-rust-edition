@@ -108,17 +108,18 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 - [main-loop](main-loop.md#tests)'s `frame/tests.rs`: a menu has no time for ticks or a scene, and play has both. It needs a driver.
 - Not tested, since they need the window: the close button, Cmd+Q, saving after a panic, the window closing at a script's end or after `--seconds`, and the frame times being taken and printed.
 - By hand: the build script. With nothing changed, `cargo build` doesn't run it and compiles nothing. It takes 10 ms. A comment added in `sim` changed `BUILD`, and taking it out brought the old one back. A change to `render`, to `main.rs` or to a test in `sim` didn't, and a release build has the same one.
-- By hand: each scene headless, with a line for every tick, in Changes. The window with `--test-scene` hasn't been opened.
+- By hand: each scene headless, with a line for every tick, in Changes.
 
 ## Changes
 
+- 2026-12-24: the overlay (`debug-tools-overlay`) is finished. The owner checked it, and `--test-scene`, in the running game.
 - 2026-12-24: replays (`debug-tools-replays`) are finished. The owner recorded and played them in the running game.
 - 2026-12-24: `--script` can play one input with other params, by `--data` ([data](data.md)). `--record` can't go with it.
 - 2026-12-23: added `--no-vsync`. Whether macOS then goes past the display's pace is for the owner to check ([the list](../todo/debug-tools-frame-log.md#to-measure)).
 - 2026-12-23: added `--seconds N`, and the script `frame_log.ron`. The script was played headless with a line every 60 ticks: the player goes from x 4 to 74, back to 18, to 72 and to 44, on the map all the way.
 - 2026-12-23: the frame times are split into the ticks, the scene, the screen and the rest.
 - 2026-12-23: the game prints its frame times when it closes. Only the arithmetic and the text are tested: nobody has seen it print yet, and no frame time has been measured.
-- 2026-12-23: Comma turns the overlay on and off in play. Tested by the frames the window draws, not by opening it. What is left of `debug-tools-overlay` is the owner's look at it ([the list](../todo/debug-tools-overlay.md#to-check-in-the-running-game)).
+- 2026-12-23: Comma turns the overlay on and off in play. Tested by the frames the window draws, not by opening it.
 - 2026-12-23: added the overlay and `--overlay`. Pictures of `wall`, `gap`, `corner`, `edge`, `ceiling` and a new instance were looked at: the outlines fit the body and the tiles, the line points the way the body moves, and the numbers are readable and are the dump's. Not checked in the running game.
 - 2026-12-23: replays are built (`debug-tools-replays`).
 - 2026-12-23: a replay has the slot swaps too.

@@ -6,7 +6,6 @@ Progress = done steps / total steps in the todo file (rough).
 
 | Todo | Added | Progress | File |
 | --- | --- | --- | --- |
-| Headless tools: an overlay of hitboxes and collision state, in a window or a PNG | 2026-12-22 | 8/9 | [todo/debug-tools-overlay.md](todo/debug-tools-overlay.md) |
 | Headless tools: log the frame time, so a slowdown is measured | 2026-12-22 | 7/8 | [todo/debug-tools-frame-log.md](todo/debug-tools-frame-log.md) |
 | Headless tools: the rules, the skills and CI use them | 2026-12-22 | 6/7 | [todo/general-headless-workflow.md](todo/general-headless-workflow.md) |
 | Movement: a body moving slowly beside a tile could snap to its far side, up to 3 blocks away | 2026-12-23 | 6/7 | [todo/movement-snap-to-far-side.md](todo/movement-snap-to-far-side.md) |
