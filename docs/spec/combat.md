@@ -132,7 +132,7 @@ In each tick of the `active` phase, the weapon's [edge](items.md#model) sweeps t
 
 ### Parries
 
-For each strike that would hit a creature in a parry, these rules are checked in this order. It is parried if all of them hold, and is an ordinary hit if any doesn't. The first that fails is the result (`ParryResult`), so a missed parry can be explained:
+For each strike that would hit a creature in a parry, these rules are checked in this order. It is parried if all of them hold, and is an ordinary hit if any doesn't. The first that fails is the result (`ParryResult`), which [the state dump](headless-render.md#the-state-dump) has, so a missed parry can be explained:
 
 1. The defender is in the working ticks of its parry, its `ticks` (or `NotWorking`).
 2. The defender faces the attacker: the middle of the attacker's hitbox is on the side the defender faces, or level with the middle of its own (or `FacesAway`).

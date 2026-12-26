@@ -1,6 +1,6 @@
 use data::assets;
 use sim::balance::BalanceState;
-use sim::combat::CurrentMove;
+use sim::combat::{CurrentMove, ParryResult};
 use sim::kinematics::{BodyPart, LimbPart};
 use sim::player::Actions;
 use sim::test_scenes;
@@ -81,6 +81,42 @@ fn a_dump_has_each_creatures_hp_and_what_its_strike_has_hit() {
     let line = dump(&instance).unwrap();
     let hits = "hits:[(creature:1,part:Head,tick:33),(creature:2,part:Limb(3,Connection),tick:34)]";
     assert!(line.contains(&format!("{start},{hits}))")), "{line}");
+}
+
+/// The attacker's move says that it was parried, and the defender's what met it. Without
+/// either there is nothing of them, as above.
+#[test]
+fn a_dump_has_what_a_parry_met_and_that_a_strike_was_parried() {
+    assets::init();
+    let scene = test_scenes::get("dummy");
+    let mut instance = Instance::starting_in(scene, &Params::for_tests());
+    let mut current = CurrentMove::new("soulrend:axe/overhead", 1.5);
+    let start = r#"move:Some((key:"soulrend:axe/overhead",tick:1,phase:Startup"#;
+    current.is_parried = true;
+    instance.dummies[0].creature.current_move = Some(current.clone());
+    let line = dump(&instance).unwrap();
+    assert!(
+        line.contains(&format!("{start},is_parried:true))")),
+        "{line}"
+    );
+
+    current.is_parried = false;
+    let met = |creature, tick, result| Met {
+        creature,
+        tick,
+        result,
+    };
+    current.met = vec![
+        met(1, 2, ParryResult::NotWorking),
+        met(2, 5, ParryResult::FacesAway),
+        met(3, 6, ParryResult::LineNotCovered),
+        met(1, 7, ParryResult::Parried),
+    ];
+    instance.dummies[0].creature.current_move = Some(current);
+    let line = dump(&instance).unwrap();
+    let met = "met:[(creature:1,tick:2,result:NotWorking),(creature:2,tick:5,result:FacesAway),\
+               (creature:3,tick:6,result:LineNotCovered),(creature:1,tick:7,result:Parried)]";
+    assert!(line.contains(&format!("{start},{met}))")), "{line}");
 }
 
 /// Nothing of either in the dump of a creature at rest, such as the dummy here.

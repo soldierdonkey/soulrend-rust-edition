@@ -80,7 +80,7 @@ One line, with these fields:
 | `balance` | Its [state of balance](combat.md#the-states): `Perturbed`, or `Stumbling(left: 33)` or `Falling(left: 60)`, with the ticks that it lasts at least. Left out while it is `Steady` |
 | `facing` | `Left` or `Right`. A [move](combat.md#moves) locks it |
 | `weapon` | The key of the item in its front hand. Left out with an empty hand |
-| `move` | The move it is in: its `key`, its `tick` from 1, and its `phase`, `Startup`, `Active` or `Recovery`. Once its strike has [hit](combat.md#hits), also its `hits`, such as `(creature: 1, part: Head, tick: 33)`: which of the dump's `creatures`, from 0, which [part](kinematics.md#drawing) of it, and in which tick of the move. They stay as long as the move does. `move` is there from the tick that got the press to the move's last, and left out without one |
+| `move` | The move it is in: its `key`, its `tick` from 1, and its `phase`, `Startup`, `Active` or `Recovery`. Once its strike has [hit](combat.md#hits), also its `hits`, such as `(creature: 1, part: Head, tick: 33)`: which of the dump's `creatures`, from 0, which [part](kinematics.md#drawing) of it, and in which tick of the move. Once its strike was [parried](combat.md#parries), `is_parried: true`. Once a strike has met its parry, `met`, such as `(creature: 1, tick: 7, result: Parried)`: whose strike it was, in which tick of the parry, and that it was parried or which rule failed, `NotWorking`, `FacesAway` or `LineNotCovered`. All of these stay as long as the move does. A stumble or a fall ends it with its tick, so look at every tick for what came before one. `move` is there from the tick that got the press to the move's last, and left out without one |
 
 ### Formats
 

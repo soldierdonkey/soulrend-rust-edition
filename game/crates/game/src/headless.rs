@@ -23,7 +23,7 @@ use render::painter::{Painter, Sprite};
 use render::pixels::Pixels;
 use serde::Serialize;
 use sim::balance::BalanceState;
-use sim::combat::Hit;
+use sim::combat::{Hit, Met};
 use sim::creature::Creature;
 use sim::helper::Vec2Def;
 use sim::instance::Instance;
@@ -309,6 +309,10 @@ fn is_no_push(push: &f32) -> bool {
     *push == 0.0
 }
 
+fn is_false(yes: &bool) -> bool {
+    !yes
+}
+
 fn is_steady(state: &BalanceState) -> bool {
     *state == BalanceState::Steady
 }
@@ -320,6 +324,11 @@ struct MoveDump<'a> {
     phase: Phase,
     #[serde(skip_serializing_if = "<[Hit]>::is_empty")]
     hits: &'a [Hit],
+    /// Left out unless its strike was.
+    #[serde(skip_serializing_if = "is_false")]
+    is_parried: bool,
+    #[serde(skip_serializing_if = "<[Met]>::is_empty")]
+    met: &'a [Met],
 }
 
 impl<'a> CreatureDump<'a> {
@@ -342,6 +351,8 @@ impl<'a> CreatureDump<'a> {
                 tick: current.tick,
                 phase: current.phase(),
                 hits: &current.hits,
+                is_parried: current.is_parried,
+                met: &current.met,
             }),
         }
     }

@@ -75,6 +75,27 @@ struct Move {
     phase: Phase,
     #[serde(default)]
     hits: Vec<Hit>,
+    #[serde(default)]
+    is_parried: bool,
+    #[serde(default)]
+    met: Vec<Met>,
+}
+
+/// One strike that met a parry.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[serde(deny_unknown_fields)]
+struct Met {
+    creature: usize,
+    tick: u32,
+    result: ParryResult,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
+enum ParryResult {
+    Parried,
+    NotWorking,
+    FacesAway,
+    LineNotCovered,
 }
 
 #[derive(Debug, Clone, Deserialize, PartialEq)]
@@ -332,6 +353,8 @@ fn a_script_swings_the_axe_at_the_dummy() {
                 Phase::Recovery
             },
             hits: Vec::new(),
+            is_parried: false,
+            met: Vec::new(),
         });
         swung += u32::from(expected.is_some());
         assert_eq!(player.r#move, expected, "tick {}", state.tick);
