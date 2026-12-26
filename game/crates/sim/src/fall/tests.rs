@@ -606,9 +606,10 @@ fn the_hitbox_stands_on_the_body_and_not_on_its_weapon() {
     creature
         .kinematics
         .update(0.0, height, creature.facing, 0.0);
-    let body = Body::of(&creature, flat(), (BodyPart::Torso, 0.0));
+    let mut body = Body::of(&creature, flat(), (BodyPart::Torso, 0.0));
     let tip = body.shape.weapons[0].tip;
-    assert!(body.limp.points[tip].at.y > 4.1);
+    // Lower than the feet, which are at 4, however long the axe is.
+    body.limp.points[tip].at.y = 4.5;
     let laid = body.limp.laid(&body.shape);
     let was = creature.movement.position;
     assert!(laid.position.abs_diff_eq(was, 1e-4), "{}", laid.position);
@@ -1044,8 +1045,9 @@ fn a_body_that_hangs_over_a_drop_lets_go() {
     let Some(Fallen::Limp(limp)) = &mut creature.fallen else {
         panic!("it isn't limp");
     };
-    // The weapon lies on the ledge, held there.
-    let by = vec2(9.0, 3.95) - limp.points[tip].at;
+    // The weapon lies on the ledge, held there. However long it is, the hips come to hang
+    // beside the ledge and below its top, where the body can't get up on it.
+    let by = vec2(10.4 - limp.points[0].at.x, 3.95 - limp.points[tip].at.y);
     limp.points.iter_mut().for_each(|point| {
         point.at += by;
         point.velocity = Vec2::ZERO;
