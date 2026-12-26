@@ -417,7 +417,8 @@ impl Limp {
         let hang = |points: &mut Vec<Vec2>, from: usize, to: Vec2| {
             let half = shape.sizes[points.len()];
             let from = points[from];
-            let is_clear = map.is_clear(square(from, half - SLACK));
+            // Well under `INSET`: a box further in a tile is swept out on its wrong side.
+            let is_clear = map.is_clear(square(from, half - INSET / 2.0));
             let from = if is_clear { from } else { start(half) };
             points.push(sweep(map, from, half, to).0);
         };

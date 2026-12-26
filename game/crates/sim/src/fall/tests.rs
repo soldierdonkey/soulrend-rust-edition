@@ -517,6 +517,33 @@ fn a_body_in_a_wall_starts_clear_of_it() {
     }
 }
 
+/// With the hips so low, as in getting up, that a knee's box around them is in the ground
+/// by up to twice what a sweep forgives. Swept from there, the knee would come out below
+/// ground that is one block thick.
+#[test]
+fn a_joint_starts_on_its_hips_side_of_the_ground() {
+    let map = flat();
+    let at = vec2(9.0, 6.0);
+    for facing in BOTH {
+        let mut creature = standing(at, facing, false);
+        let shape = Shape::of(&creature);
+        let knee = shape.sizes[shape.limbs[0].bend];
+        for i in 0..=100 {
+            let hips = 8.0 - knee + 2.0 * INSET * i as f32 / 100.0;
+            creature.kinematics.pose.set(Pose {
+                hips: hips - at.y - shape.hips.y,
+                ..Pose::NONE
+            });
+            creature.kinematics.update(0.0, 2.0, facing, 0.0);
+            let limp = Limp::new(&creature, &shape, &map, Vec2::ZERO, at);
+            for (point, half) in limp.points.iter().zip(&shape.sizes) {
+                let bottom = point.at.y + half;
+                assert!(bottom <= 8.0 + SLACK, "{facing:?} {hips}: {bottom}");
+            }
+        }
+    }
+}
+
 /// Each joint and the weapon, on the map, by what drawing and hits read. It leans from the
 /// hit as it falls.
 #[test]
