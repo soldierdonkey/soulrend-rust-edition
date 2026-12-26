@@ -67,6 +67,7 @@ pub struct FallParams {
     pub friction: f32,
     pub drag: f32,
     pub topple: f32,
+    pub crawl_speed: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -198,6 +199,7 @@ impl Params {
                     friction: fall_friction,
                     drag,
                     topple,
+                    crawl_speed,
                 },
             player:
                 PlayerParams {
@@ -253,6 +255,7 @@ impl Params {
             ("fall.friction", fall_friction),
             ("fall.drag", drag),
             ("fall.topple", topple),
+            ("fall.crawl_speed", crawl_speed),
             ("player.start", start_x),
             ("player.start", start_y),
             ("player.attributes.max_hp", max_hp),

@@ -177,23 +177,40 @@ impl Creature {
         // The body has all of it.
         self.balance.push = 0.0;
 
-        let shape = Shape::of(self);
+        let mut shape = Shape::of(self);
+        let mut crawl = None;
         if let (BalanceState::Falling { left: 0 }, Some(Fallen::Limp(limp))) =
             (self.balance.state, &self.fallen)
-            && let Some(place) = limp.place_to_stand(&shape, scene_map, params.movement.skin)
+            && limp.lies(&params.fall)
         {
-            let ticks = params.fall.get_up;
-            self.balance.state = BalanceState::GettingUp { left: ticks };
-            self.fallen = Some(Fallen::GettingUp { to: place.at });
-            self.movement.velocity = Vec2::ZERO;
-            self.movement.is_grounded = place.is_grounded;
-            let pose = self.rest_pose();
-            self.kinematics.pose.start(pose, ticks);
+            match limp.place_to_stand(&shape, scene_map, params.movement.skin) {
+                Some(place) if place.is_grounded || limp.lets_go(&params.fall) => {
+                    let ticks = params.fall.get_up;
+                    self.balance.state = BalanceState::GettingUp { left: ticks };
+                    self.fallen = Some(Fallen::GettingUp { to: place.at });
+                    self.movement.velocity = Vec2::ZERO;
+                    self.movement.is_grounded = place.is_grounded;
+                    let pose = self.rest_pose();
+                    self.kinematics.pose.start(pose, ticks);
+                }
+                _ => crawl = self.asked_way(),
+            }
+        }
+        if let Some(way) = crawl {
+            self.facing = way;
+            shape = Shape::of(self);
         }
 
         match &mut self.fallen {
             Some(Fallen::Limp(limp)) => {
-                limp.step(&shape, scene_map, params.movement.gravity, dt, &params.fall);
+                limp.step(
+                    &shape,
+                    scene_map,
+                    params.movement.gravity,
+                    dt,
+                    &params.fall,
+                    crawl,
+                );
                 let laid = limp.laid(&shape);
                 self.movement.position = laid.position;
                 self.movement.velocity = laid.velocity;
@@ -414,10 +431,24 @@ impl Creature {
 
     /// Faces the way it is asked to go.
     fn turn(&mut self) {
+        self.facing = self.asked_way().unwrap_or(self.facing);
+    }
+
+    fn asked_way(&self) -> Option<Facing> {
         match self.actions.direction {
-            Direction::Left => self.facing = Facing::Left,
-            Direction::Right => self.facing = Facing::Right,
-            _ => {}
+            Direction::Left => Some(Facing::Left),
+            Direction::Right => Some(Facing::Right),
+            _ => None,
+        }
+    }
+
+    /// The way it has to crawl to the nearest room, if it has lain long enough to.
+    pub(crate) fn way_out(&self, scene_map: &SceneMap) -> Option<Facing> {
+        match (self.balance.state, &self.fallen) {
+            (BalanceState::Falling { left: 0 }, Some(Fallen::Limp(limp))) => {
+                limp.way_out(&Shape::of(self), scene_map)
+            }
+            _ => None,
         }
     }
 

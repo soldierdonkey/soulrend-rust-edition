@@ -32,7 +32,7 @@ When the game closes, it prints how long its frames took ([the frame log](docs/s
 | Key | What it does |
 | --- | --- |
 | Space, Escape | Go forward and back through the instance screens; Escape leaves an instance, or closes the inventory if it is open |
-| A, D | Walk |
+| A, D | Walk. After a fall with no room to stand, crawl |
 | W | Jump |
 | S | Duck, while on the ground. The walk is slower |
 | Left mouse button | Swing the weapon in hand. The player slows down, and can't turn or jump until the swing ends |

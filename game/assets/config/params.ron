@@ -61,6 +61,9 @@
         // How hard a torso on the ground that sits up or stands on its head is turned
         // over, in radians per second, each second. At 0 some come to rest sitting.
         topple: 60.0,
+        // How fast the torso of a body with no room to stand crawls, in blocks per
+        // second. The limbs that it drags along hold it back a little.
+        crawl_speed: 2.0,
     ),
     player: (
         // The hitbox's top-left corner in a new instance. It has to be clear of

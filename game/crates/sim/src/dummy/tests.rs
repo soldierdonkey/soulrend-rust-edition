@@ -4,6 +4,7 @@ use glam::vec2;
 use super::*;
 use crate::balance::BalanceState;
 use crate::combat::CurrentMove;
+use crate::fall::{Fallen, Limp, Shape};
 use crate::player::Actions;
 
 #[test]
@@ -61,6 +62,7 @@ fn a_new_dummy_already_stands() {
 fn a_swinging_dummy_asks_for_a_strike_in_each_tick_its_number_divides() {
     assets::init();
     let params = Params::for_tests();
+    let map = SceneMap::new(20, 10);
     let start = DummyStart {
         start: vec2(3.0, 5.0),
         facing: Facing::Left,
@@ -71,7 +73,7 @@ fn a_swinging_dummy_asks_for_a_strike_in_each_tick_its_number_divides() {
     let behind = Creature::new("Player", vec2(6.0, 5.0), &params);
     let mut asked_in = Vec::new();
     for tick in 1..=400 {
-        dummy.ask(tick, &behind);
+        dummy.ask(tick, &behind, &map);
         let strike = dummy.creature.actions.strike;
         if strike {
             asked_in.push(tick);
@@ -89,7 +91,7 @@ fn a_swinging_dummy_asks_for_a_strike_in_each_tick_its_number_divides() {
     for strike in [true, false] {
         dummy.creature.actions.strike = strike;
         for tick in 1..=400 {
-            dummy.ask(tick, &behind);
+            dummy.ask(tick, &behind, &map);
             assert_eq!(dummy.creature.actions.strike, strike);
             assert_eq!(dummy.creature.facing, Facing::Left);
         }
@@ -102,6 +104,7 @@ fn a_swinging_dummy_asks_for_a_strike_in_each_tick_its_number_divides() {
 fn a_dummy_turns_to_the_player_only_as_it_starts_a_swing() {
     assets::init();
     let params = Params::for_tests();
+    let map = SceneMap::new(20, 10);
     let falling = BalanceState::Falling { left: 9 };
     let stumbling = BalanceState::Stumbling { left: 9 };
     for facing in [Facing::Left, Facing::Right] {
@@ -136,10 +139,61 @@ fn a_dummy_turns_to_the_player_only_as_it_starts_a_swing() {
                 (&free, &elsewhere, 240, facing),
             ] {
                 let mut dummy = dummy.clone();
-                dummy.ask(tick, player);
+                dummy.ask(tick, player, &map);
                 let creature = &dummy.creature;
                 let now = (creature.facing, creature.actions.strike);
                 assert_eq!(now, (expected, tick == 240), "{facing:?} {x} {tick}");
+            }
+        }
+    }
+}
+
+/// The nearer way, in a gap one block high that is open at 3 and at 14, once its wait is
+/// over. One that doesn't swing does too. What it was asked for before it fell is gone.
+#[test]
+fn a_dummy_with_no_room_asks_for_the_way_out() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut map = SceneMap::new(20, 10);
+    let solid = |map: &mut SceneMap, row: usize, columns: std::ops::Range<usize>| {
+        for tile in &mut map.tiles[row][columns] {
+            tile.update("test:grass".to_string());
+        }
+    };
+    solid(&mut map, 7, 0..20);
+    solid(&mut map, 5, 4..14);
+    for swings_every in [None, Some(120)] {
+        for (x, expected) in [(5.5, Direction::Left), (11.5, Direction::Right)] {
+            let start = DummyStart {
+                start: vec2(x, 5.0),
+                facing: Facing::Left,
+                weapon: None,
+                swings_every,
+            };
+            let mut dummy = Dummy::new(&start, &params);
+            let player = Creature::new("Player", vec2(1.0, 5.0), &params);
+            let ask = |dummy: &mut Dummy| {
+                dummy.ask(1, &player, &map);
+                dummy.creature.actions.direction.clone()
+            };
+            dummy.creature.actions.direction = Direction::Up;
+            assert_eq!(ask(&mut dummy), Direction::Up);
+
+            // Its hips are at a height of 1 block or less, in the gap.
+            let creature = &mut dummy.creature;
+            creature.kinematics.pose.start(Some("soulrend:get_up"), 0);
+            let shape = Shape::of(creature);
+            let at = creature.movement.position;
+            let mut limp = Limp::new(creature, &shape, &SceneMap::new(20, 10), Vec2::ZERO, at);
+            limp.is_grounded = true;
+            creature.fallen = Some(Fallen::Limp(limp));
+            for (state, expected) in [
+                (BalanceState::Falling { left: 1 }, Direction::None),
+                (BalanceState::Falling { left: 0 }, expected),
+                (BalanceState::GettingUp { left: 3 }, Direction::None),
+            ] {
+                dummy.creature.balance.state = state;
+                assert_eq!(ask(&mut dummy), expected, "{x} {state:?}");
             }
         }
     }

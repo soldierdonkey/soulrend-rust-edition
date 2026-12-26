@@ -6,6 +6,7 @@ use data::params::Params;
 
 use super::*;
 use crate::balance::{Balance, BalanceState, Stability};
+use crate::helper::direction::Direction;
 use crate::kinematics::{Drawn, Limb};
 
 const DT: f32 = 1.0 / 60.0;
@@ -114,6 +115,32 @@ impl Random {
         map_of(&rows)
     }
 
+    /// In rock, one block high around (10, 7), with ground at 8. It goes down drops and has
+    /// holes and shafts on its way, and each end is closed, open above or at the map's end.
+    fn tunnel(&mut self) -> Vec<String> {
+        let (width, height) = (20, 14);
+        let mut rows = vec![vec!['#'; width]; height];
+        for steps in [-1, 1] {
+            let (mut x, mut y) = (10_usize, 7);
+            for _ in 0..self.whole(2, 12) {
+                rows[y][x] = '.';
+                if self.chance(0.12) {
+                    let down = self.whole(1, 4).min(height - 2 - y);
+                    (1..=down).for_each(|below| rows[y + below][x] = '.');
+                    y += self.one_of(&[0, down]);
+                }
+                if self.chance(0.05) {
+                    (0..y).for_each(|above| rows[above][x] = '.');
+                }
+                let Some(next) = x.checked_add_signed(steps).filter(|x| *x < width) else {
+                    break;
+                };
+                x = next;
+            }
+        }
+        rows.iter().map(|row| row.iter().collect()).collect()
+    }
+
     /// A creature somewhere in it, on the ground or in the air, in any pose, on the
     /// point of being knocked down.
     fn creature(&mut self, map: &SceneMap) -> Creature {
@@ -190,7 +217,7 @@ impl Body {
     fn step(&mut self) {
         let gravity = PARAMS.movement.gravity;
         self.limp
-            .step(&self.shape, &self.map, gravity, DT, &PARAMS.fall);
+            .step(&self.shape, &self.map, gravity, DT, &PARAMS.fall, None);
     }
 
     /// Until a step changes nothing more.
@@ -635,7 +662,7 @@ fn an_odd_body_falls_too() {
         body.limp.hit(&body.shape, push, &[(BodyPart::Head, push)]);
         for _ in 0..100 {
             body.limp
-                .step(&body.shape, &body.map, gravity, DT, &PARAMS.fall);
+                .step(&body.shape, &body.map, gravity, DT, &PARAMS.fall, None);
             assert!(body.depth() <= SLACK, "{gravity} {push}");
         }
     }
@@ -868,12 +895,13 @@ fn the_nearest_place_with_room_counts() {
     assert_place(&on_the_right, 9.8, Some(9.0));
     let on_the_left = with("........#...........");
     assert_place(&on_the_left, 9.2, Some(9.0));
-    // A hole as wide as it is. Beside it there is room, but not where the hips are.
+    // A hole as wide as it is. Its hips have to be in there, or close beside it.
     let hole = with("########.###########");
     assert_place(&hole, 8.1, Some(8.0));
-    assert_place(&hole, 8.9, Some(8.0));
-    assert_place(&hole, 9.2, None);
-    assert_place(&hole, 7.8, None);
+    assert_place(&hole, 9.0 + BESIDE - 0.01, Some(8.0));
+    assert_place(&hole, 8.0 - BESIDE + 0.01, Some(8.0));
+    assert_place(&hole, 9.0 + BESIDE + 0.01, None);
+    assert_place(&hole, 8.0 - BESIDE - 0.01, None);
     assert_place(&with(floor), 9.2, None);
     // Its ground is up to a block below it.
     for (above, is_grounded) in [(0.9, true), (1.1, false)] {
@@ -925,8 +953,8 @@ fn a_place_on_the_ground_goes_before_one_in_the_air() {
     }
 }
 
-/// It stays down for as long as there is a roof over it, and is hit there as anywhere. How
-/// it crawls out isn't built yet.
+/// It stays down for as long as there is a roof over it and no key is held, and is hit there
+/// as anywhere.
 #[test]
 fn a_creature_with_no_room_stays_down() {
     let mut rows = vec![".".repeat(20); 6];
@@ -1006,4 +1034,331 @@ fn a_body_that_hangs_over_a_drop_lets_go() {
     (0..60).for_each(|_| tick(&mut creature, &map));
     assert!(creature.movement.is_grounded && creature.can_act());
     assert_eq!(creature.movement.position.y, 9.0);
+}
+
+/// From here on, without room where it lies.
+fn towards(way: Option<Facing>) -> Direction {
+    match way {
+        Some(Facing::Left) => Direction::Left,
+        Some(Facing::Right) => Direction::Right,
+        None => Direction::None,
+    }
+}
+
+/// Open from 0 to 4 and from 14 on, with a roof one block over the ground between.
+const GAP: [&str; 9] = [
+    OPEN,
+    OPEN,
+    OPEN,
+    OPEN,
+    OPEN,
+    OPEN,
+    ".....#########......",
+    OPEN,
+    "####################",
+];
+const OPEN: &str = "....................";
+
+/// The way of the key that is held, feet first and head first. It faces that way, and gets up
+/// at the end of the roof. Held on, the key does nothing until it is up, and then it walks.
+#[test]
+fn a_creature_crawls_out_of_a_low_gap() {
+    for facing in BOTH {
+        for (way, end) in [(Facing::Left, 4.0), (Facing::Right, 14.0)] {
+            let (mut creature, map) = lying_in(&GAP, 9.5, facing);
+            creature.actions.direction = towards(Some(way));
+            let start = creature.movement.position.x;
+            let mut ticks = 0.0;
+            loop {
+                let before = creature.movement.position.x;
+                tick(&mut creature, &map);
+                assert_eq!(creature.facing, way);
+                if matches!(creature.balance.state, BalanceState::GettingUp { .. }) {
+                    break;
+                }
+                let gone = (creature.movement.position.x - before) * way.sign();
+                // As it turns, its knees and elbows push it back a little.
+                let least = if ticks == 0.0 { -0.1 } else { 0.0 };
+                assert!(gone > least, "{facing:?} {way:?} {ticks}: {gone}");
+                // The speed in the dump is the one it goes at, once its limbs follow.
+                let shown = creature.movement.velocity.x * way.sign() * DT;
+                assert!(
+                    ticks < 30.0 || shown > 0.6 * gone,
+                    "{ticks}: {shown} {gone}"
+                );
+                // Its knees are on the side that it faces now.
+                let leg = &creature.kinematics.leg_set.legs[0];
+                let knee = leg.upper.angle - leg.lower.angle;
+                assert!(knee * way.sign() <= 0.0, "{ticks}: {knee}");
+                assert!(is_out_of_tiles(&creature, &map), "{ticks}");
+                ticks += 1.0;
+                assert!(ticks < 600.0, "{facing:?} {way:?}: it never gets out");
+            }
+            let speed = (creature.movement.position.x - start).abs() / (ticks * DT);
+            let part = speed / PARAMS.fall.crawl_speed;
+            assert!((0.6..1.0).contains(&part), "{facing:?} {way:?}: {part}");
+            let ticks = ticks_down(&mut creature, &map);
+            assert_eq!(ticks, Some(PARAMS.fall.get_up - 1));
+            assert_eq!(creature.movement.position, vec2(end, 6.0));
+            assert_eq!(creature.balance, Balance::default());
+            tick(&mut creature, &map);
+            let speed = PARAMS.movement.walk_speed * way.sign();
+            assert_eq!(creature.movement.velocity.x, speed);
+        }
+    }
+}
+
+/// Out of a gap that is closed at the left, first the wrong way and then back.
+#[test]
+fn a_creature_can_turn_as_it_crawls() {
+    let mut rows = GAP;
+    rows[7] = "#####...............";
+    for facing in BOTH {
+        let (mut creature, map) = lying_in(&rows, 7.5, facing);
+        for (way, ticks) in [(Facing::Left, 200), (Facing::Right, 20), (Facing::Left, 20)] {
+            creature.actions.direction = towards(Some(way));
+            for _ in 0..ticks {
+                tick(&mut creature, &map);
+                assert_eq!(creature.facing, way);
+                assert_eq!(creature.balance.state, BalanceState::Falling { left: 0 });
+                assert!(is_out_of_tiles(&creature, &map));
+            }
+        }
+        creature.actions.direction = Direction::Right;
+        assert!(ticks_down(&mut creature, &map).is_some());
+        assert_eq!(creature.movement.position, vec2(14.0, 6.0));
+    }
+}
+
+/// It pushes against the end without shaking, and gets up once there is room.
+#[test]
+fn a_creature_that_is_closed_in_lies_still() {
+    let mut rows = GAP;
+    rows[7] = "#######......#######";
+    for facing in BOTH {
+        for way in BOTH {
+            let (mut creature, map) = lying_in(&rows, 9.8, facing);
+            creature.actions.direction = towards(Some(way));
+            assert_eq!(ticks_down(&mut creature, &map), None);
+            let before = creature.clone();
+            for direction in [towards(Some(way)), Direction::None] {
+                creature.actions.direction = direction;
+                tick(&mut creature, &map);
+                let points = limp_of(&creature).points.iter();
+                let gone = points
+                    .zip(&limp_of(&before).points)
+                    .map(|(a, b)| a.at.distance(b.at));
+                assert!(gone.fold(0.0, f32::max) < 1e-3, "{facing:?} {way:?}");
+            }
+            assert!(ticks_down(&mut creature, &flat()).is_some());
+        }
+    }
+}
+
+/// Off the end of a gap three blocks up. It falls, and gets up on the ground below with no
+/// new wait: once it lies there, or on its way if a hand still touches the ledge. An arm can
+/// also catch the edge. Then it hangs there and lets go as any other body, and that is the
+/// only way to get up in the air.
+#[test]
+fn a_creature_that_crawls_over_an_edge_falls_and_gets_up_below() {
+    let mut rows = GAP.to_vec();
+    let ledge = "##############......";
+    rows.splice(8.., [ledge, ledge, ledge, "####################"]);
+    let mut below = 0;
+    for facing in BOTH {
+        for x in [11.5, 11.8, 12.1, 12.4] {
+            let (mut creature, map) = lying_in(&rows, x, facing);
+            creature.actions.direction = Direction::Right;
+            let mut before = creature.clone();
+            let mut ticks = 0;
+            while matches!(creature.fallen, Some(Fallen::Limp(_))) {
+                assert_eq!(creature.balance.state, BalanceState::Falling { left: 0 });
+                before = creature.clone();
+                tick(&mut creature, &map);
+                // In the air there is nothing to crawl on.
+                if let Some(Fallen::Limp(limp)) = &creature.fallen {
+                    assert!(!limp.crawls || limp_of(&before).is_grounded, "{ticks}");
+                }
+                ticks += 1;
+                assert!(ticks < 400, "{facing:?} {x}: it never gets up");
+            }
+            if creature.movement.is_grounded {
+                ticks_down(&mut creature, &map).unwrap();
+                assert_eq!(creature.movement.position.y, 9.0, "{facing:?} {x}");
+                below += 1;
+            } else {
+                assert!(!limp_of(&before).crawls, "{facing:?} {x}");
+            }
+        }
+    }
+    assert!(below > 4, "{below}");
+}
+
+/// With a wall right behind it, where a head or an arm meets the wall before the hips are
+/// under the hole.
+#[test]
+fn a_creature_gets_up_in_a_hole_in_the_roof() {
+    let mut rows = GAP;
+    rows[..7].fill("##############.#####");
+    rows[7] = "...............#####";
+    for facing in BOTH {
+        let (mut creature, map) = lying_in(&rows, 10.0, facing);
+        creature.actions.direction = Direction::Right;
+        assert!(ticks_down(&mut creature, &map).is_some(), "{facing:?}");
+        assert_eq!(creature.movement.position, vec2(14.0, 6.0));
+    }
+}
+
+/// Two blocks over the ground, on the point of slipping off what holds it. A held key
+/// doesn't start a crawl where there is room.
+#[test]
+fn a_creature_with_room_in_the_air_doesnt_crawl() {
+    let (mut creature, map) = lying_in(&GAP, 17.0, Facing::Left);
+    let Some(Fallen::Limp(limp)) = &mut creature.fallen else {
+        panic!("it isn't limp");
+    };
+    for point in &mut limp.points {
+        point.at.y -= 2.0;
+        point.velocity.x = 3.0;
+    }
+    creature.actions.direction = Direction::Right;
+    tick(&mut creature, &map);
+    let ticks = PARAMS.fall.get_up - 1;
+    assert_eq!(
+        creature.balance.state,
+        BalanceState::GettingUp { left: ticks }
+    );
+    assert!(!creature.movement.is_grounded);
+    assert_eq!(creature.facing, Facing::Left);
+}
+
+/// It has to lie for as long as after any hit before it goes on, and faces as it did.
+#[test]
+fn a_hit_stops_a_crawl() {
+    let (mut creature, map) = lying_in(&GAP, 9.5, Facing::Right);
+    creature.actions.direction = Direction::Right;
+    (0..30).for_each(|_| tick(&mut creature, &map));
+    knock_down(&mut creature, &map, (BodyPart::Torso, AXE));
+    creature.actions.direction = Direction::Left;
+    let wait = PARAMS.fall.wait;
+    assert_eq!(creature.balance.state, BalanceState::Falling { left: wait });
+    assert!(!limp_of(&creature).lies(&PARAMS.fall));
+    let mut ticks = 0;
+    while creature.balance.state != (BalanceState::Falling { left: 0 }) {
+        tick(&mut creature, &map);
+        ticks += 1;
+        assert_eq!(creature.facing, Facing::Right);
+        assert!(ticks < 200, "it never lies");
+    }
+    assert!(ticks >= wait);
+    tick(&mut creature, &map);
+    assert_eq!(creature.facing, Facing::Left);
+    assert!(ticks_down(&mut creature, &map).is_some());
+    assert_eq!(creature.movement.position, vec2(4.0, 6.0));
+}
+
+#[test]
+fn the_way_out_is_the_nearer_one() {
+    let way_out = |rows: &[&str], x, facing| {
+        let (creature, map) = lying_in(rows, x, facing);
+        limp_of(&creature).way_out(&Shape::of(&creature), &map)
+    };
+    let assert_way = |rows: &[&str], x, expected| {
+        for facing in BOTH {
+            let found = way_out(rows, x, facing);
+            assert_eq!(found, expected, "{rows:?} {x} {facing:?}");
+        }
+    };
+    let (left, right) = (Some(Facing::Left), Some(Facing::Right));
+    assert_way(&GAP, 8.5, left);
+    assert_way(&GAP, 10.5, right);
+    // As many tiles either way.
+    for facing in BOTH {
+        for x in [9.1, 9.9] {
+            assert_eq!(way_out(&GAP, x, facing), Some(facing));
+        }
+    }
+    let with = |row, ground: &[&'static str]| {
+        let mut rows = GAP.to_vec();
+        rows[7] = row;
+        rows.splice(8.., ground.iter().copied());
+        rows
+    };
+    let floor = "####################";
+    assert_way(&with("#######.............", &[floor]), 8.5, right);
+    assert_way(&with(".............#######", &[floor]), 10.5, left);
+    assert_way(&with("#######......#######", &[floor]), 8.5, None);
+    // Down a step or a drop, but not up one.
+    let hole = "###########.########";
+    assert_way(&with(OPEN, &[hole, floor]), 9.5, right);
+    assert_way(&with(OPEN, &[hole, hole, hole, floor]), 9.5, right);
+    // To the map's end, and off it through a hole in the ground.
+    let mut rows = with("....................", &[floor]);
+    rows[6] = "...#################";
+    assert_way(&rows, 15.5, left);
+    rows[6] = floor;
+    assert_way(&rows, 15.5, None);
+    assert_way(&with("#######.............", &[hole]), 9.5, None);
+}
+
+/// Down two steps, by how high a body is. One of two blocks has room at the first, and one
+/// of three only at the second, which is two blocks deep.
+#[test]
+fn a_way_out_goes_down_each_drop() {
+    let map = map_of(&[
+        "####################",
+        "......##############",
+        "###......###########",
+        "######.#############",
+        "######......########",
+        "####################",
+    ]);
+    let columns = |height| columns_to_room(&map, vec2(1.5, 1.5), vec2(1.0, height), Facing::Right);
+    assert_eq!(columns(1.0), Some(0));
+    assert_eq!(columns(2.0), Some(2));
+    assert_eq!(columns(3.0), Some(5));
+    assert_eq!(columns(4.0), None);
+}
+
+/// In a tunnel with holes, drops and shafts, in rock. Whoever lies in it without room gets
+/// up if there is a way out of it, and lies still if not. No point is in a tile on the way.
+#[test]
+fn every_creature_crawls_to_where_it_has_room() {
+    let (mut out, mut closed_in) = (0, 0);
+    for seed in 1..=60 {
+        let mut random = Random(seed * 15_485_863);
+        let facing = random.one_of(&BOTH);
+        let x = random.between(8.0, 12.0);
+        let rows = random.tunnel();
+        let (mut creature, map) = lying_in(&rows, x, facing);
+        let shape = Shape::of(&creature);
+        let limp = limp_of(&creature);
+        let mut points = limp.points.iter().zip(&shape.sizes);
+        let fits = points.all(|(point, half)| map.is_clear(square(point.at, *half)));
+        if !fits || limp.place_to_stand(&shape, &map, SKIN).is_some() {
+            continue;
+        }
+        let mut ticks = 0;
+        while creature.balance.is_down() {
+            let before = creature.clone();
+            creature.actions.direction = towards(creature.way_out(&map));
+            tick(&mut creature, &map);
+            if creature == before {
+                assert_eq!(creature.way_out(&map), None, "{seed}");
+                break;
+            }
+            if let Some(Fallen::Limp(_)) = creature.fallen {
+                assert!(is_out_of_tiles(&creature, &map), "{seed}");
+            }
+            ticks += 1;
+            assert!(ticks < 900, "{seed}: it never gets out");
+        }
+        if creature.balance.is_down() {
+            closed_in += 1;
+        } else {
+            out += 1;
+            assert!(has_room(&map, creature.movement.position, 2.0), "{seed}");
+        }
+    }
+    assert!(out > 20 && closed_in > 5, "{out} {closed_in}");
 }

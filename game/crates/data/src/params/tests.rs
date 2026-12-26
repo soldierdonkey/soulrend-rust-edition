@@ -85,6 +85,7 @@ fn a_value_that_cant_work_is_named() {
         ("flinch: 0.08", "flinch: NaN", "`balance.flinch`"),
         ("friction: 60.0", "friction: inf", "`fall.friction`"),
         ("topple: 60.0", "topple: NaN", "`fall.topple`"),
+        ("crawl_speed: 2.0", "crawl_speed: NaN", "`fall.crawl_speed`"),
         ("drag: 0.4", "drag: 1.1", "`fall.drag`"),
         ("drag: 0.4", "drag: -0.1", "`fall.drag`"),
         ("(100, 50)", "(0, 50)", "`terrain.size`"),

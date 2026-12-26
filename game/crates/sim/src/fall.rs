@@ -50,6 +50,9 @@ const STILL: f32 = 0.5;
 const CALM: u32 = 3;
 /// How far below a body its ground can be, in blocks.
 const REACH: f32 = 1.0;
+/// How far beside its hips the place in which it stands up can begin, in blocks. An arm or
+/// its head can keep it from going the last bit into a narrow one.
+const BESIDE: f32 = 0.3;
 /// A torso that leans less than this, either way, isn't lying yet, in radians.
 const LYING: f32 = 1.3;
 /// One that has come to rest leaning less than this is sitting up. Between the two it can
@@ -86,6 +89,8 @@ pub struct Limp {
     pub touched: u32,
     /// For how many steps in a row the torso has hardly moved, on the ground.
     pub calm: u32,
+    /// It crawled in the last step.
+    pub crawls: bool,
 }
 
 #[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
@@ -450,6 +455,7 @@ impl Limp {
             is_grounded: false,
             touched: 0,
             calm: 0,
+            crawls: false,
         }
     }
 
@@ -469,15 +475,24 @@ impl Limp {
         }
         self.touched = 0;
         self.calm = 0;
+        self.crawls = false;
     }
 
     /// Its torso has come to rest on the ground, or it has been on the ground for so
-    /// long that it counts as at rest.
+    /// long that it counts as at rest. One that crawls there has lain already.
     pub fn lies(&self, params: &FallParams) -> bool {
-        self.is_grounded && (self.calm >= CALM || self.touched >= params.settle)
+        self.is_grounded && (self.crawls || self.calm >= CALM || self.touched >= params.settle)
     }
 
-    /// One tick. `gravity` is in blocks per second, each second.
+    /// Whether a place in the air will do. One that crawls over an edge falls, and gets up
+    /// below, unless something holds it there.
+    pub fn lets_go(&self, params: &FallParams) -> bool {
+        let speed = self.points[0].velocity.length();
+        !self.crawls || speed <= params.crawl_speed.abs() / 4.0
+    }
+
+    /// One tick. `gravity` is in blocks per second, each second. With a `crawl` the trunk goes
+    /// that way at a steady speed, and drags the limbs along.
     pub fn step(
         &mut self,
         shape: &Shape,
@@ -485,10 +500,16 @@ impl Limp {
         gravity: f32,
         dt: f32,
         params: &FallParams,
+        crawl: Option<Facing>,
     ) {
         let is_still = self.points.iter().all(|point| point.velocity == Vec2::ZERO);
-        if is_still && self.lies(params) {
+        if is_still && self.lies(params) && crawl.is_none() {
             return;
+        }
+        if let Some(way) = crawl {
+            for point in &mut self.points[..shape.trunk.len()] {
+                point.velocity.x = way.sign() * params.crawl_speed;
+            }
         }
         if self.is_grounded {
             self.topple(shape, params.topple * dt);
@@ -550,11 +571,13 @@ impl Limp {
             if self.is_new && change > 1.0 {
                 velocity = point.velocity;
             }
-            if on_ground[i] {
+            // A trunk that crawls doesn't slide.
+            let crawls = is_of_the_trunk && crawl.is_some();
+            if on_ground[i] && !crawls {
                 velocity.x = approach(velocity.x, 0.0, params.friction * dt);
             }
             let drags = if is_of_the_trunk {
-                trunk_on_ground
+                trunk_on_ground && !crawls
             } else {
                 on_ground[i]
             };
@@ -572,6 +595,12 @@ impl Limp {
         } else {
             0
         };
+        self.crawls = crawl.is_some();
+        if self.crawls {
+            // It settles anew once it stops, and once it has fallen over an edge.
+            self.touched = 0;
+            self.calm = 0;
+        }
         // Something holds it up on this side, such as a step.
         let (_, lean) = shape.frame(&places);
         if self.calm >= CALM && lean.abs() < UPRIGHT {
@@ -603,10 +632,10 @@ impl Limp {
     }
 
     /// The nearest place for its hitbox with no tile in it, and with the middle of the hips
-    /// in it, so that no wall is between the two. It is on the ground under the body.
-    /// Where there is none, as for one that hangs from a ledge by an arm, it can be in the
-    /// air. `None` if there is no room. `skin` is `movement.skin` in the params: ground
-    /// that is under less of the hitbox doesn't hold it.
+    /// in it or just beside it, so that no wall is between the two. It is on the ground
+    /// under the body. Where there is none, as for one that hangs from a ledge by an arm, it
+    /// can be in the air. `None` if there is no room. `skin` is `movement.skin` in the
+    /// params: ground that is under less of the hitbox doesn't hold it.
     pub fn place_to_stand(&self, shape: &Shape, map: &SceneMap, skin: f32) -> Option<Place> {
         let (hips, _) = shape.frame(&self.places());
         let size = shape.hitbox;
@@ -627,11 +656,12 @@ impl Limp {
             let heights = near(hips.y, shape.hips.y, size.y);
             places.extend(heights.map(|y| (vec2(x, y), true)));
         }
+        let beside = vec2(BESIDE, 0.0);
         places
             .into_iter()
             .filter(|(at, _)| {
-                hips.cmpge(*at).all()
-                    && hips.cmple(*at + size).all()
+                hips.cmpge(*at - beside).all()
+                    && hips.cmple(*at + size + beside).all()
                     && map.is_clear(narrowed(Rect::new(at.x, at.y, size.x, size.y)))
             })
             // One on the ground before any in the air.
@@ -646,6 +676,22 @@ impl Limp {
                 // One in the air can be flush with ground that is further down.
                 is_grounded: is_over_ground(at.x, at.y + size.y, 0.001),
             })
+    }
+
+    /// The way to the nearest column of tiles, from that of its hips, in which its hitbox
+    /// can stand. Of two as near, the way it faces. `None` if a tile or the map's end comes
+    /// first on both sides.
+    pub fn way_out(&self, shape: &Shape, map: &SceneMap) -> Option<Facing> {
+        // A point is never in a tile.
+        let hips = self.points[0].at;
+        let (ahead, behind) = (shape.facing, shape.facing.other());
+        let columns = |way| columns_to_room(map, hips, shape.hitbox, way);
+        match (columns(ahead), columns(behind)) {
+            (Some(near), Some(far)) if far < near => Some(behind),
+            (Some(_), _) => Some(ahead),
+            (None, Some(_)) => Some(behind),
+            (None, None) => None,
+        }
     }
 
     fn places(&self) -> Vec<Vec2> {
@@ -735,6 +781,36 @@ impl Bones {
             link(self.root, self.offset, self.end, folded, true),
         ]
     }
+}
+
+/// How many columns a body crawls from a place until a hitbox of this size can stand on the
+/// ground. It goes down each drop on its way, and up no step.
+fn columns_to_room(map: &SceneMap, from: Vec2, size: Vec2, way: Facing) -> Option<i32> {
+    let is_open = |x: i32, y: i32| map.is_clear(Rect::new(x as f32, y as f32, 1.0, 1.0));
+    let mut row = from.y.floor() as i32;
+    let start = from.x.floor() as i32;
+    for columns in 0..map.width as i32 {
+        let x = start + columns * way.sign() as i32;
+        if !is_open(x, row) {
+            return None;
+        }
+        while is_open(x, row + 1) {
+            row += 1;
+            // There are no tiles past the map's ends either.
+            if row >= map.height as i32 {
+                return None;
+            }
+        }
+        // Flush with either side of the column.
+        let has_room = [x as f32, x as f32 + 1.0 - size.x].map(|left| {
+            let top = (row + 1) as f32 - size.y;
+            map.is_clear(narrowed(Rect::new(left, top, size.x, size.y)))
+        });
+        if has_room.contains(&true) {
+            return Some(columns);
+        }
+    }
+    None
 }
 
 /// On one axis, where the low edge of a hitbox can be: with the hips where they are, or

@@ -42,6 +42,7 @@ fn limp(x: f32, calm: u32) -> Fallen {
         is_grounded: true,
         touched: 5,
         calm,
+        crawls: false,
     })
 }
 

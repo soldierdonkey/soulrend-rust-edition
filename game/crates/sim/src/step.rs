@@ -23,7 +23,8 @@ pub fn step(instance: &mut Instance, actions: &Actions, params: &Params) {
     player.creature.actions = actions.clone();
     player.take_in_hand();
     for dummy in &mut instance.dummies {
-        dummy.ask(instance.tick + 1, &player.creature);
+        let map = &instance.environment.scene_of(&dummy.creature).tiles;
+        dummy.ask(instance.tick + 1, &player.creature, map);
     }
     for (creature, map) in instance.creatures_mut() {
         creature.update(map, TICK_TIME, params);

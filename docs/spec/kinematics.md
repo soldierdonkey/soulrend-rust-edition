@@ -84,7 +84,7 @@ The two angles are never more than π apart, so their mean is the angle halfway 
 
 ### Facing
 
-A creature faces the way it was last asked to go, by `Actions::direction`, but it doesn't turn during a [move](combat.md#moves), a stumble or a [fall](combat.md#falls). So it can turn in the air or against a wall, and it keeps facing the same way while it slides to a stop. A new creature faces right.
+A creature faces the way it was last asked to go, by `Actions::direction`, but it doesn't turn during a [move](combat.md#moves), a stumble or a [fall](combat.md#falls), except to [crawl](combat.md#getting-up). So it can turn in the air or against a wall, and it keeps facing the same way while it slides to a stop. A new creature faces right.
 
 Knees bend forward and elbows back: facing right, `Facing::knee` is `Bend::Right` and `Facing::elbow` is `Bend::Left`; facing left, the other way round. The bend swaps at once on a turn.
 
