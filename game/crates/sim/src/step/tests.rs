@@ -230,13 +230,15 @@ fn an_armed_dummy_strikes_and_the_player_doesnt() {
     }
 }
 
-/// It lies when its number comes round, and gets up well before the next time.
+/// It lies when its number comes round, and gets up well before the next time. The player is
+/// behind it, and it doesn't turn for the swing that it can't start.
 #[test]
 fn a_swing_that_the_dummy_cant_start_is_dropped() {
     assets::init();
     let params = Params::for_tests();
     let mut instance = with_a_dummy(vec2(12.0, 6.0), &params);
     instance.tick = 118;
+    instance.player.creature.movement.position.x = 16.0;
     let dummy = &mut instance.dummies[0];
     dummy.swings_every = Some(120);
     let creature = &mut dummy.creature;
@@ -247,11 +249,14 @@ fn a_swing_that_the_dummy_cant_start_is_dropped() {
         let dummy = &instance.dummies[0].creature;
         assert_eq!(dummy.actions.strike, instance.tick == 120);
         assert_eq!(dummy.current_move, None, "{}", instance.tick);
+        assert_eq!(dummy.facing, Facing::Left, "{}", instance.tick);
     }
     assert!(instance.dummies[0].creature.can_act());
     step(&mut instance, &Actions::new(), &params);
-    let current = instance.dummies[0].creature.current_move.as_ref();
+    let dummy = &instance.dummies[0].creature;
+    let current = dummy.current_move.as_ref();
     assert_eq!(current.map(|current| current.tick), Some(1));
+    assert_eq!(dummy.facing, Facing::Right);
 }
 
 /// The dummy's scene has its ground 5 blocks further down than the player's.
@@ -889,63 +894,80 @@ fn a_dummys_swing_hits_the_player() {
     assert_eq!(has_hit(&instance.dummies[0].creature), [0]);
 }
 
-/// In `duel`, with the player out of its reach behind it. A longer swing, or a miss that
-/// makes it stumble, can cost it a beat but never shifts one.
+/// In `duel`, with the player out of its reach. A longer swing, or a miss that makes it
+/// stumble, can cost it a beat but never shifts one. The player is behind its back in every
+/// tick but those in which a swing can start, so one that turned in any other would show.
 #[test]
 fn the_swinging_dummy_starts_a_swing_on_every_beat_it_can() {
     assets::init();
     let params = Params::for_tests();
     let mut instance = Instance::starting_in(test_scenes::get("duel"), &params);
-    instance.player.creature.movement.position.x = 150.0;
     let every = instance.dummies[0].swings_every.unwrap();
+    use Facing::{Left, Right};
+    let sides = [Right, Right, Left, Left, Right];
     let mut started_in = Vec::new();
-    while instance.tick < 5 * every {
-        let could_act = instance.dummies[0].creature.can_act();
+    while instance.tick < sides.len() as u64 * every {
+        let next = instance.tick + 1;
+        let dummy = &instance.dummies[0].creature;
+        let could_act = dummy.can_act();
+        let before = dummy.facing;
+        let side = if next.is_multiple_of(every) {
+            sides[(next / every) as usize - 1].sign()
+        } else {
+            -before.sign()
+        };
+        let x = dummy.movement.position.x + 50.0 * side;
+        instance.player.creature.movement.position.x = x;
         step(&mut instance, &Actions::new(), &params);
         let tick = instance.tick;
         let dummy = &instance.dummies[0].creature;
         let current = dummy.current_move.as_ref();
         let starts = current.is_some_and(|current| current.tick == 1);
         assert_eq!(starts, tick.is_multiple_of(every) && could_act, "{tick}");
-        assert_eq!(dummy.facing, Facing::Left);
         if starts {
+            assert_eq!(dummy.facing.sign(), side, "{tick}");
             started_in.push(tick);
+        } else {
+            assert_eq!(dummy.facing, before, "{tick}");
         }
     }
     assert_eq!(started_in[0], every);
     assert!(started_in.len() > 1, "{started_in:?}");
 }
 
-/// The question of `duel`. The player stands where the dummy's swing goes.
+/// The question of `duel`. The player stands where the dummy's swing goes, on either side
+/// of it.
 #[test]
 fn the_swinging_dummy_hits_a_player_in_its_way() {
     assets::init();
     let params = Params::for_tests();
-    let from_attacker = in_the_way(Facing::Left, &params).x - 9.0;
-    let mut instance = Instance::starting_in(test_scenes::get("duel"), &params);
-    let dummy = &instance.dummies[0];
-    let every = dummy.swings_every.unwrap();
-    let start = dummy.creature.movement.position.x + from_attacker;
-    instance.player.creature.movement.position.x = start;
-    while instance.tick < every {
-        assert_eq!(hps(&instance), [100.0, 100.0]);
-        step(&mut instance, &Actions::new(), &params);
+    for facing in [Facing::Left, Facing::Right] {
+        let from_attacker = in_the_way(facing, &params).x - 9.0;
+        let mut instance = Instance::starting_in(test_scenes::get("duel"), &params);
+        let dummy = &instance.dummies[0];
+        let every = dummy.swings_every.unwrap();
+        let start = dummy.creature.movement.position.x + from_attacker;
+        instance.player.creature.movement.position.x = start;
+        while instance.tick < every {
+            assert_eq!(hps(&instance), [100.0, 100.0]);
+            step(&mut instance, &Actions::new(), &params);
+        }
+        assert_eq!(instance.dummies[0].creature.facing, facing);
+        while instance.dummies[0].creature.is_in_a_move() {
+            step(&mut instance, &Actions::new(), &params);
+        }
+        let left = (100.0 - axes_damage()).max(1.0);
+        assert_eq!(hps(&instance), [left, 100.0]);
+        assert_eq!(has_hit(&instance.dummies[0].creature), [0]);
+        let push = axes_strike().2 * facing.sign();
+        let moved = instance.player.creature.movement.position.x - start;
+        let as_pushed = if push == 0.0 {
+            moved == 0.0
+        } else {
+            moved * push > 0.0
+        };
+        assert!(as_pushed, "moved {moved} by a push of {push}");
     }
-    while instance.dummies[0].creature.is_in_a_move() {
-        step(&mut instance, &Actions::new(), &params);
-    }
-    let left = (100.0 - axes_damage()).max(1.0);
-    assert_eq!(hps(&instance), [left, 100.0]);
-    assert_eq!(has_hit(&instance.dummies[0].creature), [0]);
-    let now = instance.player.creature.movement.position.x;
-    let push = axes_strike().2 * Facing::Left.sign();
-    let moved = now - start;
-    let as_pushed = if push == 0.0 {
-        moved == 0.0
-    } else {
-        moved * push > 0.0
-    };
-    assert!(as_pushed, "moved {moved} by a push of {push}");
 }
 
 /// Whatever the files say it costs: a step, or a stumble if the owner tunes it to be one.

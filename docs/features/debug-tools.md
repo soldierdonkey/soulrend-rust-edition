@@ -139,6 +139,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 
 ## Changes
 
+- 2026-12-25: the dummy in `duel` turns to the player as it starts each swing ([combat](combat.md#changes)), so one that has passed them no longer goes on to the left wall by itself. The map is the same: a player can still lead or drive the dummy to either end in minutes.
 - 2026-12-25: added the test scene `duel`, where the dummy swings back every 120 ticks ([combat](combat.md#changes)). It is 160 blocks wide, since each miss takes the dummy 0.44 blocks on. Played headless for 12 minutes: with nobody in its way it is at the left wall after 7.5, and with a player who only stands there not before the end. The other scenes are the same.
 - 2026-12-25: the spec says why the push's line ends about where the push will carry the body. The line is the same.
 - 2026-12-25: added the test scene `brink`, with a ledge and a wall behind the dummy, for hits that push ([combat](combat.md#changes)). Played headless with the axe: the first hit takes the dummy to the edge, and the second over it, two blocks down and into the wall, where it falls. The other scenes are the same.
@@ -184,5 +185,4 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 - A new field of `Actions` needs `skip_serializing_if`, so that a file leaves it out while it isn't asked for. If it is a press, it goes in `clear_presses` too.
 - After a change to movement or to the hills, `frame_log.ron` plays another run, so its frame times don't compare with older ones.
 - Raise `VERSION` in `replay.rs` when an old file would mean something else.
-- In `duel`, a dummy that has passed the player goes on to the left wall, where nobody can get in front of it and each miss makes it fall. Start again.
 - The test scenes are sized for the values that tests use ([data](data.md)). Look at the scenes again when `movement.gravity`, `movement.walk_speed`, `movement.jump_speed` or the player's size changes much in the game: a shorter jump could miss the far side of `gap` or not reach the roof in `ceiling`.

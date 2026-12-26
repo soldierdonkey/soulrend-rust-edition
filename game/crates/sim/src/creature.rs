@@ -305,6 +305,22 @@ impl Creature {
         (self.world, self.scene) == (other.world, other.scene)
     }
 
+    /// On which side of its middle the other's middle is. `None` if they are level.
+    pub fn side_of(&self, other: &Creature) -> Option<Facing> {
+        let middle = |creature: &Creature| {
+            let hitbox = creature.movement.hitbox();
+            hitbox.x + hitbox.w / 2.0
+        };
+        let way = middle(other) - middle(self);
+        if way == 0.0 {
+            None
+        } else if way < 0.0 {
+            Some(Facing::Left)
+        } else {
+            Some(Facing::Right)
+        }
+    }
+
     /// Every part of its body and its weapon where they are now, from back to
     /// front. Drawing and hits read it (docs/spec/kinematics.md#drawing).
     pub fn parts(&self) -> Vec<Drawn<'_>> {

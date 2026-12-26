@@ -228,13 +228,13 @@ So far, `Falling` is a long stumble: the creature stays on its feet, folded up i
 
 ### The dummy
 
-A second creature with the player's body, `soulrend:test`, and no mind: its `Actions` ask for nothing but the swings below. Its `max_hp` is the player's, `player.attributes.max_hp`, and it starts with full `hp`. It never turns. It has no inventory: its scene says where it stands, which way it faces, what it holds and whether it swings (`DummyStart`).
+A second creature with the player's body, `soulrend:test`, and no mind: its `Actions` ask for nothing but the swings below. Its `max_hp` is the player's, `player.attributes.max_hp`, and it starts with full `hp`. It has no inventory: its scene says where it stands, which way it faces, what it holds and whether it swings (`DummyStart`).
 
 It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played with `--test-scene`. It stands across from the player and faces it. In the scenes `dummy` and `brink` it stands, with nothing in its hand.
 
 In the scene `duel` it holds an axe and starts the same swing every 120 ticks, so that being hit, and later parries, can be practised and tested. It asks for a strike in each tick whose number 120 divides. A tick's number is the `tick` of [a state dump](headless-render.md#the-state-dump) after it, so the first swing starts in tick 120. If the dummy can't act then, the strike is dropped like any press, and the next comes 120 ticks later. The 120 is a constant beside the scene. Each miss takes the dummy a step forward, so the map is long, with a wall at each end.
 
-**(planned)** ([todo](../todo/general-first-fight.md), before step 11) A dummy that swings turns to face the player as it starts each swing. From then on its [facing is locked](#moves), as in any swing. Until then, and for a dummy that doesn't swing, it never turns.
+As it starts a swing, it turns to face the player: to the side of its own middle on which the middle of the player's hitbox is, where both are as the tick begins. If the two are level, it stays as it faces. It turns on the spot and doesn't walk. From then on its [facing is locked](#moves), as in any swing, so the player can still walk through it. If it can't act in that tick it doesn't turn either, and if the player is in another scene it swings the way it faces. At any other time it never turns, and neither does a dummy that doesn't swing.
 
 ## Interfaces
 

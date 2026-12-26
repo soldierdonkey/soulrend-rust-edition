@@ -60,6 +60,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-25: `sim::step` hands the player to each dummy that asks for its swing, so that it can [turn to them](combat.md#changes).
 - 2026-12-25: `sim::step` lets each dummy ask for its swing before the creatures act ([combat](combat.md#changes)).
 - 2026-12-25: the test of a click that swings allows for a [miss](combat.md#changes) that ends the swing.
 - 2026-12-25: once every creature has acted, `sim::step` finds and applies the tick's hits ([combat](combat.md#changes)).

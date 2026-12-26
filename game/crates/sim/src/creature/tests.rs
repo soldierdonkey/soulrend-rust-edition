@@ -503,6 +503,33 @@ fn the_head_is_lower_in_a_duck() {
     }
 }
 
+/// By the middles of the hitboxes: one of them is wider, so its corner lies elsewhere.
+#[test]
+fn a_creature_knows_on_which_side_another_is() {
+    let params = Params::for_tests();
+    let at = |x: f32, y: f32| Creature::new("", vec2(x, y), &params);
+    let mut wide = at(4.0, 6.0);
+    // Its middle is at 6, and that of one at x at x + 0.5.
+    wide.movement.size.x = 4.0;
+    for (x, side) in [
+        (1.0, Some(Facing::Left)),
+        (5.25, Some(Facing::Left)),
+        (5.5, None),
+        (5.75, Some(Facing::Right)),
+        (9.0, Some(Facing::Right)),
+    ] {
+        let back = side.map(|side| match side {
+            Facing::Left => Facing::Right,
+            Facing::Right => Facing::Left,
+        });
+        for y in [6.0, 2.0] {
+            let other = at(x, y);
+            assert_eq!(wide.side_of(&other), side, "{x}, {y}");
+            assert_eq!(other.side_of(&wide), back, "{x}, {y}");
+        }
+    }
+}
+
 /// Standing with the axe in hand.
 fn armed_creature(facing: Facing) -> (Creature, SceneMap) {
     let (mut creature, map) = standing_creature();

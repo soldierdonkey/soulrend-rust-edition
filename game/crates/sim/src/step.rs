@@ -30,7 +30,7 @@ pub fn step(instance: &mut Instance, actions: &Actions, params: &Params) {
     player.creature.actions = actions.clone();
     player.take_in_hand();
     for dummy in dummies.iter_mut() {
-        dummy.ask(*tick + 1);
+        dummy.ask(*tick + 1, &player.creature);
     }
     let dummies = dummies.iter_mut().map(|dummy| &mut dummy.creature);
     for creature in iter::once(&mut player.creature).chain(dummies) {

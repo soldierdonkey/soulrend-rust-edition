@@ -11,11 +11,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 Those settled on 2026-12-25, before the work began, are rows in [decisions](../decisions.md#decisions), from Parries to Duck. Their details are in [combat](../spec/combat.md), [kinematics](../spec/kinematics.md#poses) and [items](../spec/items.md#the-weapon-in-hand). Change them there.
 
-An answer given while this todo is worked on goes in a table here first. It moves to [decisions](../decisions.md#decisions) in the commit that builds it.
-
-| Topic | Decision |
-| --- | --- |
-| Turning of the swinging dummy | It turns to face the player as it starts each swing. From then on its facing is locked, as in any swing ([the dummy](../spec/combat.md#the-dummy)). To build before step 11 |
+An answer given while this todo is worked on goes in a table here first. It moves to [decisions](../decisions.md#decisions) in the commit that builds it. None is waiting now.
 
 ## Design
 
@@ -286,7 +282,21 @@ Changed:
   - Inferred: how often a dummy swings is a field of `DummyStart` and `Dummy`, and the 120 a constant beside the scene (mirrors `weapon` in `game/crates/sim/src/dummy.rs`)
   - Inferred: a dummy with no `swings_every` keeps the `Actions` it was given (follows from the tests that set them)
   - Inferred: the scene is `duel`, 3 blocks from the player (mirrors `dummy` in `game/crates/sim/src/test_scenes.rs`)
-  - Inferred: the map is 160 long with walls at its ends, so that a dummy that never turns has room for minutes (follows from the miss's step in `docs/spec/combat.md`)
+  - Inferred: the map is 160 long with walls at its ends, so that a dummy that never turned had room for minutes. It turns now, and the map stays (follows from the miss's step in `docs/spec/combat.md`)
   - Inferred: it holds the player's axe (follows from "the same swing" in the spec: there is one weapon with moves)
   - Inferred: the player's `hp` doesn't come back (follows from the At 0 `hp` row in [decisions](../decisions.md#decisions))
 - 2026-12-25: whether the swinging dummy turns to face the player (Q7). Considered never, as built in step 10; as it starts a swing; and a second scene, the mirror of `duel`. The owner chose the second: the dummy never gets stuck away from the player, and being hit and parrying can be checked from both sides in one scene.
+- 2026-12-25: Q7 is built, before step 11. How later steps use it:
+  - All ticks in step 10's notes stay. So do its places, for a player who is in front of the dummy as its swing starts. With the player to its right, the places and the pushes are the mirror. A player who has turned away is hit from up to 1.5 blocks, and one who faces it from up to 1.7.
+  - Step 11: `Creature::side_of` is what the rule about facing asks. The defender faces the attacker if it gives `None` or the defender's `facing`. The dummy always faces a player who stands still, so to see that rule fail, let the player turn away. A parry can be checked from both sides in `duel`: go through the dummy during a swing, and the next one comes from the other side.
+  - Step 11: after a parry the dummy is on the same side, so it doesn't turn. A player who goes behind it in its stumble has until the next tick that 120 divides.
+  - Step 13: in a script in `duel`, what counts is on which side the player is as each tick 120k begins. A player on the right in one of them is hit to the right.
+  - Step 14, to look at: whether the dummy's turn, all in one tick, can be read, and whether 30 ticks from it to the blow is enough for a player behind it.
+- 2026-12-25: what Q7 left to infer, to review:
+  - Inferred: the side goes by the middles of the two hitboxes, and level keeps the facing (mirrors rule 2 of [the parries](../spec/combat.md#parries))
+  - Inferred: the player's place is the one as the tick begins (mirrors `Dummy::ask` in `game/crates/sim/src/dummy.rs`, which runs before the creatures act)
+  - Inferred: the dummy turns on the spot and asks for no direction (follows from "its `Actions` ask for nothing but the swings" in [the dummy](../spec/combat.md#the-dummy))
+  - Inferred: it doesn't turn when it can't start the swing (follows from "as it starts each swing" in the owner's answer)
+  - Inferred: a player in another scene doesn't turn it (mirrors `Creature::shares_scene` in `game/crates/sim/src/creature.rs`)
+  - Inferred: the map of `duel` stays 160 wide, since a player can still lead or drive the dummy to either end in minutes (follows from the miss's step in the spec)
+  - Inferred: the decision is in the Swinging dummy row (mirrors the Weapon in hand row in [decisions](../decisions.md#decisions), which holds several choices on one thing)
