@@ -95,7 +95,7 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 
 The owner played the first fight on 2026-12-26, and may change these later. Nothing about them is decided:
 
-- **The height of a jump** may be tweaked. `movement.jump_speed` and `movement.gravity` set it.
+- **The height of a jump** may be tweaked. `movement.jump_speed` and `movement.gravity` set it. [scale-and-movement](../notes/scale-and-movement.md) proposes other values, with a new scale.
 - **How creatures collide with each other** may be tweaked. Today they pass through each other (the Physics row in [decisions](../decisions.md#decisions)).
 
 ## Rationale

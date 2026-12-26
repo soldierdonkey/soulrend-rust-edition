@@ -5,6 +5,10 @@ Docs for contributors and agents: how the game works and why. Rules: [AGENTS.md]
 - **[vision.md](vision.md):** what the game is and what it should feel like. Read this first.
 - **[decisions.md](decisions.md):** settled design decisions, and any open questions with a recommendation for each.
 - **[spec/README.md](spec/README.md):** the systems spec, one file per system with its model, behaviour and interfaces. Read the part for a system before working on it.
+- **[notes/](notes/):** design notes, the reasoning behind open questions and the options considered. Not how the game works today: that is the spec.
+  - [scale-and-movement](notes/scale-and-movement.md): the size of the tiles and the player, and how platforming fits slow combat.
+  - [giants](notes/giants.md): large, clumsy enemies, fought a limb at a time.
+  - [turning](notes/turning.md): from left to right without snapping.
 - **[roadmap.md](roadmap.md):** the order of the open work, and what comes later.
 - **[feature-map.md](feature-map.md):** every file and folder in the repo, grouped by feature. Start here to find where something lives.
 - **`features/<feature-name>.md`:** one in-depth doc per feature.

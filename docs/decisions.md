@@ -63,7 +63,14 @@ A row says only what was chosen, and links the spec section. The details go in t
 
 ## Open questions
 
-None. Give a new question the next free number, Q10, and a recommendation. It isn't settled until the owner answers it.
+Give a new question the next free number, Q16, and a recommendation. It isn't settled until the owner answers it. Q10 to Q15 were added on 2026-12-26, and the reasoning is in [notes/](notes/).
+
+- **Q10: How large are the player and the tiles, and how fast is the player?** Today a tile is 128 canvas pixels, and the player is 1 x 2 tiles and walks 7 tiles/s. *Recommended:* tiles of 32 pixels, a player of 2 x 4 tiles, 9 tiles/s, a jump 5 tiles high, and one-tile steps walked up with no key. The numbers are to be tuned; the scale is the decision ([scale-and-movement](notes/scale-and-movement.md#scale)).
+- **Q11: How much does the player's own swing hold them?** Today it lasts 69 ticks at 40% of the walk or less. *Recommended:* about 30 ticks for a light weapon and around 60% of the walk, still with no turn, new jump or cancel ([scale-and-movement](notes/scale-and-movement.md#the-players-own-attacks)).
+- **Q12: Is every enemy a giant?** *Recommended:* no. Some are the player's size, with the player's kind of body, so that not every fight is a boss fight ([giants](notes/giants.md#fewer-larger-encounters)).
+- **Q13: Do a giant's limbs pass through tiles?** *Recommended:* arms do, except that a slam stops at the first solid tile, and feet stand on the ground ([giants](notes/giants.md#giants-and-the-terrain)).
+- **Q14: Can the player stand on or climb a giant?** *Recommended:* not at first. It suits the platforming, but needs a player who can stand on something that moves.
+- **Q15: What kills a giant, and is its body a full ragdoll?** *Recommended:* the head or core kills it, and breaking limbs is how to reach that. Its torso is driven and its limbs lag behind authored poses; only a broken limb or a dead body is limp ([giants](notes/giants.md#the-torso-is-driven-and-the-limbs-lag)).
 
 ## Notes
 

@@ -21,6 +21,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | — | `docs/feature-map.md` | This file |
 | — | `docs/_template.md`, `docs/features/` | The feature doc template, and one doc per feature |
 | — | `docs/spec/` | The systems spec: its index, its template and one file per system |
+| — | `docs/notes/scale-and-movement.md`, `docs/notes/giants.md`, `docs/notes/turning.md` | Design notes: the reasoning behind open questions |
 | — | `docs/TODO.md`, `docs/todo/` | The todo index; the workflow, the template and one file per open todo |
 
 ## Code and assets
