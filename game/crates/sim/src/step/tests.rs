@@ -935,6 +935,37 @@ fn the_swinging_dummy_starts_a_swing_on_every_beat_it_can() {
     assert!(started_in.len() > 1, "{started_in:?}");
 }
 
+/// The player crosses its middle in the very tick of the press. Where both are as the tick
+/// begins counts, so it turns to the side that the player comes from.
+#[test]
+fn the_swinging_dummy_turns_to_where_the_player_was() {
+    assets::init();
+    let params = Params::for_tests();
+    for (from, away, direction) in [
+        (Facing::Right, Facing::Left, Direction::Left),
+        (Facing::Left, Facing::Right, Direction::Right),
+    ] {
+        let mut instance = Instance::starting_in(test_scenes::get("duel"), &params);
+        let every = instance.dummies[0].swings_every.unwrap();
+        while instance.tick < every - 1 {
+            step(&mut instance, &Actions::new(), &params);
+        }
+        let dummy = &mut instance.dummies[0].creature;
+        dummy.facing = away;
+        let middle = dummy.movement.position.x;
+        instance.player.creature.movement.position.x = middle + 0.01 * from.sign();
+        let walk = Actions {
+            direction,
+            ..Actions::new()
+        };
+        step(&mut instance, &walk, &params);
+        let dummy = &instance.dummies[0].creature;
+        let side = dummy.side_of(&instance.player.creature);
+        assert_eq!(side, Some(away), "it has crossed");
+        assert_eq!(dummy.facing, from);
+    }
+}
+
 /// The question of `duel`. The player stands where the dummy's swing goes, on either side
 /// of it.
 #[test]
