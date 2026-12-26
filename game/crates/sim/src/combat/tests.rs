@@ -1,3 +1,4 @@
+use data::moves::Line;
 use data::params::Params;
 use glam::vec2;
 
@@ -16,6 +17,7 @@ fn strike(phases: [u32; 3], ticks: &[u32]) -> MoveRegistryData {
         kind: MoveKind::Strike {
             damage: 10.0,
             own_push: 80.0,
+            line: Line::High,
         },
         startup,
         active,
@@ -24,6 +26,14 @@ fn strike(phases: [u32; 3], ticks: &[u32]) -> MoveRegistryData {
         push: 40.0,
         reach: (0.7, 0.8, 0.9),
         poses: ticks.iter().map(key_pose).collect(),
+    }
+}
+
+/// A parry in the ticks 3 and 4.
+fn block() -> MoveKind {
+    MoveKind::Parry {
+        ticks: (3, 4),
+        lines: vec![Line::High],
     }
 }
 
@@ -213,7 +223,7 @@ fn a_strike_sweeps_from_the_end_of_startup_to_the_end_of_active() {
     let sudden = strike([0, 2, 2], &[]);
     assert_eq!(sweeping(&sudden, 1.0), [1, 2]);
     let parry = MoveRegistryData {
-        kind: MoveKind::Parry,
+        kind: block(),
         ..chop
     };
     assert_eq!(sweeping(&parry, 1.0), [0; 0]);
@@ -246,7 +256,7 @@ fn a_strike_has_its_own_push_in_its_last_active_tick_only() {
     assert_eq!(own(&chop, 1.5), [(8, 120.0)]);
     assert_eq!(own(&strike([2, 1, 2], &[]), 1.0), [(3, 80.0)]);
     let parry = MoveRegistryData {
-        kind: MoveKind::Parry,
+        kind: block(),
         ..chop
     };
     assert_eq!(own(&parry, 1.0), []);

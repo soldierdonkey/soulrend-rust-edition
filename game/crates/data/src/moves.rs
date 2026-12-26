@@ -18,7 +18,7 @@ pub struct MoveRegistryData {
 }
 
 /// What only one kind has is in it, so that a parry can't have `damage`.
-#[derive(Debug, Clone, Copy, PartialEq, Deserialize)]
+#[derive(Debug, Clone, PartialEq, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub enum MoveKind {
     Strike {
@@ -26,8 +26,21 @@ pub enum MoveKind {
         /// What a miss does to its owner's balance, for a `weight_index` of 1 and before
         /// its weight. A positive one pushes the way it faces.
         own_push: f32,
+        line: Line,
     },
-    Parry,
+    Parry {
+        /// The first and the last tick in which it works. Both are in `active`.
+        ticks: (u32, u32),
+        lines: Vec<Line>, // Those it covers
+    },
+}
+
+/// Where a strike comes in (docs/spec/combat.md#parries).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Deserialize)]
+pub enum Line {
+    High,
+    Mid,
+    Low,
 }
 
 /// The parts of a move, in their order.

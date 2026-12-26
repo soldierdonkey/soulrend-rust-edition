@@ -39,6 +39,7 @@ Use these words consistently in code, docs and commits.
 | stance | The pose for holding a weapon ready, outside a move and a duck. A moveset names it ([kinematics](spec/kinematics.md#poses)) |
 | edge | The stretch of a weapon that hits (`WeaponType::edge`) ([combat](spec/combat.md#hits)). Where it is on the map is an `EdgePlace` |
 | hit | What a strike does to a creature that its weapon's edge goes through, at most once in a swing (`Hit`) ([combat](spec/combat.md#hits)) |
+| line | Where a strike comes in: high, mid or low (`Line`). A parry covers some of them ([combat](spec/combat.md#parries)) |
 | parry | A move that stops a strike, by rules ([combat](spec/combat.md#parries)) |
 | balance | How well a creature stands up to its pushes: it is steady, perturbed, stumbling or falling (`Balance`) ([combat](spec/combat.md#the-states)). A joint's `JointBalance` is something else |
 | push | The speed that hits and swings have given a creature, in blocks per second, apart from its walk. It dies away ([combat](spec/combat.md#push)). A move's file gives it before it is divided by the creature's weight |

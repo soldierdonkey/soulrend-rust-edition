@@ -78,9 +78,11 @@ The values are in the files, and only there. The planned ones are in [the spec](
 | `walk` | the same | How much of the walk speed is left in each phase |
 | `push` | the same | How hard it pushes, before the weapon's weight and that of the creature that takes it |
 | `reach` | the same | How much of a step can catch its owner in each phase |
-| `own_push` | the same | What a miss does to its owner's balance, before the weapon's weight and its owner's |
-| `poses` | the same | Which pose the body is in at which tick |
-| `damage` | the same | The `hp` a hit takes, before the weapon's weight |
+| `own_push` | a strike's own file | What a miss does to its owner's balance, before the weapon's weight and its owner's |
+| `line` | a strike's own file | Where it comes in, which a parry has to cover |
+| `ticks`, `lines` | a parry's own file | In which ticks it works, and the lines it covers |
+| `poses` | a move's own file | Which pose the body is in at which tick |
+| `damage` | a strike's own file | The `hp` a hit takes, before the weapon's weight |
 | `balance.leave` | `game/assets/config/params.ron` | How well within its feet a creature has to be to be steady again |
 | `balance.wall_speed` | the same | The least push into a wall that makes a fall |
 | `balance.flinch` | the same | How far a body leans for a push |
@@ -111,6 +113,7 @@ The values are in the files, and only there. The planned ones are in [the spec](
 
 ## Changes
 
+- 2026-12-25: a strike has a `line`, and a parry `ticks` and `lines`. The axe's strike comes in `High`. Nothing reads them yet, and no weapon has a parry: headless runs and pictures were the same before and after.
 - 2026-12-25: the dummy in `duel` turns to face the player as it starts each swing, all in that one tick. Behind it is no longer safe: it hits a player there as it does one in front, and pushes them to the other side by the same 0.75 blocks. Walking through it in mid-swing still works, since its facing is locked. Played headless in `duel` for 12 minutes by each of 13 made-up players: one who walks to and fro through it, or keeps behind its back, now holds it within 3 blocks of its start, and one who keeps away or only hits it still takes it to an end of the map. Runs in which the player is in front of it at each swing are the same, digests included, and so are the other scenes. Looked at in headless pictures: a hit from each side, one the mirror of the other, and the player walking through it. The turn has no tick in between, as the player's has none, and the wind-up after it shows where the blow will go. Not checked in the running game.
 - 2026-12-25: in the new test scene `duel`, the dummy swings back every 120 ticks, and hits and pushes the player by the same rules as the player does it. Its axe takes 30 `hp`. A player who stands, walks, ducks or winds up a swing steps 0.75 blocks back. One in the blow of a swing or after it falls for 60 ticks: 0.72 blocks back at the swing's end, and 0.34 right after a miss. In a jump the push isn't braked, and carries them 3.8 blocks. The fourth hit leaves 1 `hp`, and nothing gives it back. A duck doesn't help against an overhead. Looked at in headless pictures: a miss, and hits on a player who stands, ducks, jumps, swings in the air, has just missed, is late in a swing, has turned away, and has hit the dummy in its wind-up, which doesn't stop its swing. They read well. In a duck, and in a fall from behind, a foot goes a little into the ground while it steps. The other scenes are the same, digests included. Not checked in the running game.
 - 2026-12-25: a dummy can ask for a strike at a steady beat, by `swings_every`. No scene has one that does yet, so nothing a player sees changed: headless runs and pictures were the same before and after, but for the digests of runs with a dummy.

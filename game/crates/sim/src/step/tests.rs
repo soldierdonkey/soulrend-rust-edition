@@ -765,10 +765,10 @@ fn axes_strike() -> (f32, f32, f32) {
     let strike = assets::moves::get(&moveset.strikes[0]).unwrap();
     let weight = axe.weight_index;
     match strike.kind {
-        MoveKind::Strike { damage, own_push } => {
-            (damage * weight, own_push * weight, strike.push * weight)
-        }
-        MoveKind::Parry => panic!("the axe's strike is a parry"),
+        MoveKind::Strike {
+            damage, own_push, ..
+        } => (damage * weight, own_push * weight, strike.push * weight),
+        MoveKind::Parry { .. } => panic!("the axe's strike is a parry"),
     }
 }
 

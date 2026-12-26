@@ -14,7 +14,7 @@ use crate::consts::{HOTBAR_SLOTS, INVENTORY_SLOTS};
 use crate::items::{ItemType, WeaponType};
 use crate::key::Key;
 use crate::levenshtein::closest;
-use crate::moves::{KeyPose, MoveKind, MoveRegistryData};
+use crate::moves::{KeyPose, Line, MoveKind, MoveRegistryData};
 use crate::palette::ModularSpriteLayer;
 use crate::params::{PARAMS_PATH, Params};
 use crate::poses::{PoseRegistryData, WEAPON_AHEAD};
@@ -592,8 +592,11 @@ impl<'a> Checker<'a> {
                 let message = "`active` is 0, so the move never does anything".to_string();
                 self.report(&from, message, Vec::new());
             }
-            if let MoveKind::Strike { damage, own_push } = data.kind {
-                self.strike(&from, data, damage, own_push);
+            match &data.kind {
+                MoveKind::Strike {
+                    damage, own_push, ..
+                } => self.strike(&from, data, *damage, *own_push),
+                MoveKind::Parry { ticks, lines } => self.parry(&from, data, *ticks, lines),
             }
             self.not_below_0(&from, "push", data.push);
             for (field, (startup, active, recovery)) in [("walk", data.walk), ("reach", data.reach)]
@@ -629,6 +632,30 @@ impl<'a> Checker<'a> {
         if data.startup == 0 {
             let message = "`startup` is 0, and a strike needs a tick for its weapon to start from"
                 .to_string();
+            self.report(from, message, Vec::new());
+        }
+    }
+
+    /// In `startup` nothing is parried yet, and `recovery` is what a parry costs.
+    fn parry(
+        &mut self,
+        from: &CheckedFile,
+        data: &MoveRegistryData,
+        (first, last): (u32, u32),
+        lines: &[Line],
+    ) {
+        let [startup, active, _] = data.last_ticks();
+        // An `active` of 0 is a problem of its own.
+        if data.active != 0 && !(startup < first && first <= last && last <= active) {
+            let start = startup.saturating_add(1);
+            let message = format!(
+                "`ticks` must be two ticks of `active`, which is {start} to {active}, the \
+                 earlier first, not ({first}, {last})"
+            );
+            self.report(from, message, Vec::new());
+        }
+        if lines.is_empty() {
+            let message = "`lines` is empty, so it parries nothing".to_string();
             self.report(from, message, Vec::new());
         }
     }

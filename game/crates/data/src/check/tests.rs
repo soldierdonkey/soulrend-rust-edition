@@ -475,13 +475,13 @@ fn a_poses_numbers_have_to_be_finite() {
 
 /// A strike and a parry with no problem, and the poses they name.
 const CHOP: &str = r#"(
-    kind: Strike(damage: 5, own_push: 80), startup: 10, active: 4, recovery: 6, walk: (0.4, 0, 1),
-    push: 100, reach: (0.9, 0.5, 0),
+    kind: Strike(damage: 5, own_push: 80, line: High), startup: 10, active: 4, recovery: 6,
+    walk: (0.4, 0, 1), push: 100, reach: (0.9, 0.5, 0),
     poses: [(tick: 9, pose: "a:up"), (tick: 14, pose: "a:down"), (tick: 20, pose: "a:rest")],
 )"#;
 const BLOCK: &str = r#"(
-    kind: Parry, startup: 0, active: 4, recovery: 0, walk: (0, 0, 0),
-    push: 0, reach: (1, 1, 1),
+    kind: Parry(ticks: (1, 4), lines: [High]), startup: 0, active: 4, recovery: 0,
+    walk: (0, 0, 0), push: 0, reach: (1, 1, 1),
     poses: [(tick: 4, pose: "a:rest")],
 )"#;
 const UP: (&str, &str) = ("a/poses/up.ron", "(weapon: -4)");
@@ -616,6 +616,45 @@ fn a_strikes_own_push_can_be_any_number() {
         let expected = if sound { vec![] } else { vec![message] };
         assert_eq!(move_problems(&chop), expected);
     }
+}
+
+/// From the first tick of `active` to the last is sound, and so is one tick.
+#[test]
+fn a_parrys_working_ticks_are_two_of_its_active_ones() {
+    let problems = |phases: &str, ticks: &str| {
+        let block = BLOCK
+            .replace("startup: 0, active: 4, recovery: 0", phases)
+            .replace("(1, 4)", ticks);
+        report(&[REST, ("a/moves/block.ron", &block)])
+    };
+    let phases = "startup: 2, active: 4, recovery: 3";
+    for sound in ["(3, 6)", "(3, 3)", "(6, 6)", "(4, 5)"] {
+        assert_eq!(problems(phases, sound), [""; 0]);
+    }
+    let start = "a:block (a/moves/block.ron): ";
+    // Before `active`, after it, the wrong way round, and 0.
+    for unsound in ["(2, 6)", "(3, 7)", "(5, 4)", "(0, 0)"] {
+        let message = format!(
+            "`ticks` must be two ticks of `active`, which is 3 to 6, the earlier first, \
+             not {unsound}"
+        );
+        assert_eq!(problems(phases, unsound), [format!("{start}{message}")]);
+    }
+    // Then `active` is the only problem.
+    let never = format!("{start}`active` is 0, so the move never does anything");
+    let phases = "startup: 2, active: 0, recovery: 3";
+    assert_eq!(problems(phases, "(3, 6)"), [never]);
+}
+
+#[test]
+fn a_parry_that_covers_no_line_is_reported() {
+    let problems = |lines: &str| {
+        let block = BLOCK.replace("[High]", lines);
+        report(&[REST, ("a/moves/block.ron", &block)])
+    };
+    assert_eq!(problems("[Low, Mid, High]"), [""; 0]);
+    let message = "a:block (a/moves/block.ron): `lines` is empty, so it parries nothing";
+    assert_eq!(problems("[]"), [message]);
 }
 
 /// `BLOCK`, a parry, has a push of 0 and is sound.
