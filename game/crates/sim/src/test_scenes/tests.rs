@@ -5,6 +5,7 @@ use data::items::ItemType;
 use data::params::Params;
 
 use super::*;
+use crate::balance::BalanceState;
 use crate::creature::Creature;
 use crate::helper::direction::Direction;
 use crate::instance::Instance;
@@ -178,7 +179,10 @@ fn everyone_in_crawl_crawls_out() {
     let scene = get("crawl").unwrap();
     let run = |direction: Direction| {
         let mut instance = Instance::in_test_scene(scene, &params);
-        assert!(instance.creatures().all(|one| one.balance.is_down()));
+        // With its whole wait to come.
+        let left = params.fall.wait;
+        let lies = BalanceState::Falling { left };
+        assert!(instance.creatures().all(|one| one.balance.state == lies));
         let actions = Actions {
             direction,
             ..Actions::new()
