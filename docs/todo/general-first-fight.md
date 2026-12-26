@@ -4,7 +4,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 - **Feature:** `general` (movement, kinematics, items, debug-tools, and a new feature, `combat`)
 - **Added:** 2026-12-25
-- **Progress:** 10/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 11/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, steps or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
 
 ## Decisions
@@ -44,7 +44,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 - [x] 8. Missed swings cost balance, by `own_push`. A test that the axe's miss recovers, and that a hit during a stumble makes a fall.
 - [x] 9. **The owner's check: does hitting the dummy feel right?** Tune the numbers with `--data` and the move's file. If it doesn't feel right, stop here and change the plan before building more.
 - [x] 10. The dummy that swings, and being hit by it.
-- [ ] 11. Parries, by [the rules](../spec/combat.md#parries), with a parry for the axe. Tests: the same parry makes a light attacker stumble and a heavy one only step, each rule failing alone, and the first and last working ticks and the ones just outside them.
+- [x] 11. Parries, by [the rules](../spec/combat.md#parries), with a parry for the axe. Tests: the same parry makes a light attacker stumble and a heavy one only step, each rule failing alone, and the first and last working ticks and the ones just outside them.
 - [ ] 12. Falls and get-ups. Tests: a body comes to rest on flat ground, on a step and after a ledge, never ends inside a tile, and gets up, after a crawl if it lies in a gap one block high. A hit on a fallen body delays its getting up. The same run twice gives the same digest.
 - [ ] 13. A script for each outcome (a hit, a miss, a parry, a fall), played by the headless tests.
 - [ ] 14. Checked by the owner in the running game: hits, misses, parries, falls and get-ups, facing both ways, and beside walls and ledges.
@@ -52,7 +52,16 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 
 ## Open questions
 
-None. Q1 to Q7 were settled on 2026-12-25. Give a new question the next free number, Q8: the Q-numbers in the older [notes](#notes) are of earlier questions.
+Q1 to Q7 were settled on 2026-12-25. Give a new question the next free number, Q9: the Q-numbers in the older [notes](#notes) are of earlier questions.
+
+**Q8. Should a parry open the attacker long enough for an axe to knock it down?** It is built as A. It blocks no step, but is best answered before step 13, whose script of a parry would show it, and step 14.
+
+After a parry the dummy stumbles for 36 ticks. A hit in them would make a fall. But the player is free only 7 to 15 ticks after the blow, and the axe hits 32 to 35 ticks after the click. So it comes too late, and is a step and 30 `hp` like any other hit. No numbers in the parry's file change that, without making a mistimed parry the best one, or a parry at nothing free. The options, with the clicks that end in a fall, in ticks after the blow, for a press in the middle of the window:
+
+- **A. No, as built.** No click does. A parry saves 30 `hp` and gives a hit for nothing. As an opening it is no better than stepping back from the blow and hitting the dummy in its `recovery`, which makes a fall already.
+- **B. A strike pressed during a parry that worked is kept, and starts at once in place of the parry's rest.** Clicks up to 1 to 4 ticks after the blow, by the distance. A fixed rhythm, right then left, too fast to be an answer to what is seen. It breaks "it can't be cancelled" ([moves](../spec/combat.md#moves)).
+- **C. A parry's file says how long its stumble lasts at least.** At 60 ticks: clicks from when the player is free to 26 ticks after the blow. That is 12 to 20 ticks to see it and answer. At 51: up to 17, which is 3 to 11 ticks. A light weapon can have a shorter one. **Recommended:** it makes the parry the best opening there is, and earns it by timing. It costs one field and a few lines. It touches the Length of a stumble row in [decisions](../decisions.md#decisions): in Q1 the owner chose no least time for every stumble. This one would be for parries only.
+- **D. A longer `recovery` for the axe's overhead**, by 16 of its ticks. No new rule, and the same clicks as C at 60, since a stumble lasts as long as the move it ended. But the player's own swing gets 24 ticks slower too, and the owner said that it feels right.
 
 ## Files
 
@@ -300,3 +309,31 @@ Changed:
   - Inferred: a player in another scene doesn't turn it (mirrors `Creature::shares_scene` in `game/crates/sim/src/creature.rs`)
   - Inferred: the map of `duel` stays 160 wide, since a player can still lead or drive the dummy to either end in minutes (follows from the miss's step in the spec)
   - Inferred: the decision is in the Swinging dummy row (mirrors the Weapon in hand row in [decisions](../decisions.md#decisions), which holds several choices on one thing)
+- 2026-12-25: step 11 built the parries, and one for the axe. The ticks here are of a dump, for the dummy's first swing in `duel`, and the next ones are 120 later. The distances are between the two hitboxes. How later steps use it:
+  - What a player sees of a parry is in [combat's changes](../features/combat.md#changes). From 0.2 to 1.6 blocks, a press in 141 to 149 parries the blow of 152. At 0.1 it is 142 to 149, and at 1.7 141 to 150, with the blow in 152 or 153. The dummy is `Stumbling` from the blow to 188. The player acts from 159 for the first of those presses and from 167 for the last.
+  - A click after it hits 32 to 35 ticks later, with nothing held from up to 1.0 blocks before the parry. From further away the player has to walk up first: 6 ticks of D are enough from 1.4. Clicks up to 204 hit before the dummy's next swing starts in 240, so there are 37 to 45 ticks of room.
+  - The parry pressed again and again for 15 seconds, at any of nine rhythms, stopped none or one of the four blows that came.
+  - From a `push` of 139 in the parry's file the dummy stumbles, and below that it only steps and swings on, through the player. At 150 there is 8% to spare. More also moves it out of reach.
+  - Step 12: a parry makes the attacker fall at a wall, with the push it had there. A press up to 6 ticks too early is an easy way to make the player fall. A creature that lies is in no move, so it never parries.
+  - Step 13: `met` is there until the parry's last tick, unless the player falls, and `is_parried` only in the tick of the blow if the attacker stumbles. So a script's test has to dump every tick, and should go by `met` and not by 152. With option C of Q8, a swing in 166 after a press in 146 makes a fall.
+  - Step 14, to look at in `duel`, with Comma for `hp` and the rule that failed:
+    - that the right mouse button parries, on a mouse and on a trackpad: only the line in `app.rs` that hands the button on has no test;
+    - whether 9 ticks, 0.15 seconds, is a fair window, and the moment can be read from the wind-up;
+    - whether a parry is plain at a glance or needs a sound or a flash, since it looks like a hit in its first tick;
+    - whether it bothers that the blade is drawn through the guard and the head;
+    - whether the pose reads as a parry, from both sides;
+    - whether falling for a press a little too early is too hard;
+    - whether the free hit after it is reward enough (Q8);
+    - whether it feels like a fault that holding A or D away from the dummy as you press turns your back to it, and the parry fails;
+    - whether it is odd that a parry pressed inside the dummy's body makes the blow miss.
+- 2026-12-25: what step 11 left to infer, to review:
+  - Inferred: a parry's `ticks` have to be in its `active` (mirrors `Phase::Startup` in `game/crates/data/src/moves.rs`, "nothing is hit or parried yet")
+  - Inferred: a parry works in at least one tick at any weight, and from its phase's first if it starts there (mirrors "a phase that isn't 0 lasts at least one tick" in `docs/spec/combat.md`)
+  - Inferred: it stops every strike that passes, in all its working ticks (follows from "for each strike that would hit" in the spec)
+  - Inferred: one that meets nothing costs only its ticks (follows from `own_push`, which only a strike has)
+  - Inferred: a `push` of 0 is no push (mirrors `find_misses` in `game/crates/sim/src/combat.rs`)
+  - Inferred: what met a parry is a list in the defender's `CurrentMove`, and goes with it (mirrors `hits` there)
+  - Inferred: the names `met`, `is_parried`, `Parried`, `NotWorking`, `FacesAway` and `LineNotCovered` (mirrors `is_grounded` and `hits` in the dump)
+  - Inferred: the overlay shows the result on the `move` line, and the panel gets wider for it (mirrors `push`, which shares its line with the state)
+  - Inferred: `InputState` chooses what each mouse button does (mirrors `InputState::key`)
+  - Inferred: the axe's parry, its poses, and its lines `High` and `Mid` are first values (mirrors `game/assets/soulrend/moves/axe/overhead.ron`, and the example in the spec)

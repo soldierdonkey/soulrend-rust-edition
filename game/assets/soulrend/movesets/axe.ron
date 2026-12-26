@@ -1,7 +1,7 @@
 // What an axe can do.
 (
     strikes: ["soulrend:axe/overhead"],
-    parries: [],
+    parries: ["soulrend:axe/parry"],
     // How it is held outside a move. Without this line the arms hang, and it points
     // straight ahead.
     stance: "soulrend:axe/ready",

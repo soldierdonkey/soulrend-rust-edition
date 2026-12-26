@@ -82,7 +82,7 @@ struct Move {
 }
 
 /// One strike that met a parry.
-#[derive(Debug, Clone, Deserialize, PartialEq)]
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
 #[serde(deny_unknown_fields)]
 struct Met {
     creature: usize,
@@ -360,6 +360,76 @@ fn a_script_swings_the_axe_at_the_dummy() {
         assert_eq!(player.r#move, expected, "tick {}", state.tick);
     }
     assert!(has_missed || swung == end, "{swung}");
+}
+
+/// In `duel`, with the button pressed so that the dummy's blow comes in the middle of the
+/// ticks in which the axe's parry works. When the blow comes is read from a run without a
+/// parry, and which ticks those are from the axe's files, which the owner tunes. The player
+/// walks up as far as it takes for the swing to reach them.
+#[test]
+fn a_script_parries_the_dummys_swing() {
+    data::assets::init();
+    let axe = data::assets::items::get("test:iron_axe").unwrap();
+    let ItemType::Weapon(axe) = &axe.item_type else {
+        panic!("the axe isn't a weapon");
+    };
+    let moveset = data::assets::movesets::get(axe.moveset.as_ref().unwrap()).unwrap();
+    let [strike, parry] = [&moveset.strikes[0], &moveset.parries[0]]
+        .map(|key| &data::assets::moves::get(key).unwrap().kind);
+    let (MoveKind::Strike { line, .. }, MoveKind::Parry { ticks, lines }) = (strike, parry) else {
+        panic!("a strike and a parry change places");
+    };
+    let middle = (ticks.0 + ticks.1) as f32 / 2.0;
+    let middle = (middle * axe.weight_index).round() as u64;
+
+    let folder = folder("parry");
+    let run = |walk: u64, press: Option<u64>| {
+        let press = press.map_or(String::new(), |tick| {
+            format!("(tick: {tick}, actions: (parry: true)),")
+        });
+        let script = format!(
+            "(version: 1, scene: \"duel\", ticks: 230, inputs: [
+                (tick: 1, actions: (direction: Right)), (tick: {walk}, actions: ()), {press}
+            ])"
+        );
+        let path = folder.join("parry.ron");
+        fs::write(&path, script).unwrap();
+        let path = path.to_str().unwrap();
+        states(&["--headless", "--script", path, "--every", "1"])
+    };
+    let swing = |state: &State| {
+        let swing = state.creatures[1].r#move.as_ref();
+        swing.map_or((false, false), |swing| {
+            (!swing.hits.is_empty(), swing.is_parried)
+        })
+    };
+    let (walk, blow) = [13, 15, 17]
+        .into_iter()
+        .find_map(|walk| {
+            let states = run(walk, None);
+            let blow = states.iter().find(|state| swing(state).0)?;
+            assert_eq!(blow.creatures[0].r#move, None);
+            Some((walk, blow.tick))
+        })
+        .expect("the swing reaches the player");
+
+    let states = run(walk, Some(blow + 1 - middle));
+    let met = states.iter().find_map(|state| {
+        let parry = state.creatures[0].r#move.as_ref()?;
+        Some((state, *parry.met.first()?))
+    });
+    let (state, met) = met.expect("the blow meets the parry");
+    let parry = state.creatures[0].r#move.as_ref().unwrap();
+    assert_eq!((met.creature, met.tick), (1, parry.tick));
+    assert_eq!((&parry.key, parry.hits.len()), (&moveset.parries[0], 0));
+    if lines.contains(line) {
+        assert_eq!(met.result, ParryResult::Parried);
+        assert_eq!(swing(state), (false, true));
+        assert!(states.iter().all(|state| state.creatures[0].hp == 100.0));
+    } else {
+        assert_eq!(met.result, ParryResult::LineNotCovered);
+        assert_eq!(swing(state), (true, false));
+    }
 }
 
 /// The example in docs/spec/debug-tools.md#replays.

@@ -1,5 +1,5 @@
 use data::assets;
-use data::items::{HeldWeapon, ItemType};
+use data::items::{HeldWeapon, ItemType, WeaponType};
 use data::moves::{Line, MoveKind, Phase};
 use data::params::{MovementParams, Params};
 use glam::{Vec2, vec2};
@@ -1052,21 +1052,34 @@ fn axes_damage() -> f32 {
     axes_strike().0
 }
 
+fn axe() -> &'static WeaponType {
+    match &assets::items::get("test:iron_axe").unwrap().item_type {
+        ItemType::Weapon(axe) => axe,
+        _ => panic!("the axe isn't a weapon"),
+    }
+}
+
+/// The first strike of the axe's moveset, and its first parry.
+fn axes_moves() -> [&'static str; 2] {
+    let moveset = assets::movesets::get(axe().moveset.as_ref().unwrap()).unwrap();
+    [&moveset.strikes[0], &moveset.parries[0]]
+}
+
 /// The `damage`, the `own_push` and the `push` of the axe's strike, times its weight.
 fn axes_strike() -> (f32, f32, f32) {
-    let axe = &assets::items::get("test:iron_axe").unwrap().item_type;
-    let ItemType::Weapon(axe) = axe else {
-        panic!("the axe isn't a weapon");
-    };
-    let moveset = assets::movesets::get(axe.moveset.as_ref().unwrap()).unwrap();
-    let strike = assets::moves::get(&moveset.strikes[0]).unwrap();
-    let weight = axe.weight_index;
+    let strike = assets::moves::get(axes_moves()[0]).unwrap();
+    let weight = axe().weight_index;
     match strike.kind {
         MoveKind::Strike {
             damage, own_push, ..
         } => (damage * weight, own_push * weight, strike.push * weight),
         MoveKind::Parry { .. } => panic!("the axe's strike is a parry"),
     }
+}
+
+/// The axe's parry, before its first tick.
+fn axes_parry() -> CurrentMove {
+    CurrentMove::new(axes_moves()[1], axe().weight_index)
 }
 
 /// `flat`, with the player in the middle of it, facing this way with the axe in its
@@ -1295,6 +1308,221 @@ fn the_swinging_dummy_hits_a_player_in_its_way() {
             moved * push > 0.0
         };
         assert!(as_pushed, "moved {moved} by a push of {push}");
+    }
+}
+
+/// `duel` a tick before the dummy starts its first swing, with the player on this side of
+/// it, facing it from where the swing goes.
+fn before_the_swing(facing: Facing, params: &Params) -> Instance {
+    let dummy_faces = match facing {
+        Facing::Left => Facing::Right,
+        Facing::Right => Facing::Left,
+    };
+    let from_attacker = in_the_way(dummy_faces, params).x - 9.0;
+    let mut instance = Instance::starting_in(test_scenes::get("duel"), params);
+    let dummy = &instance.dummies[0];
+    let every = dummy.swings_every.unwrap();
+    let start = dummy.creature.movement.position.x + from_attacker;
+    let player = &mut instance.player.creature;
+    player.movement.position.x = start;
+    player.facing = facing;
+    player.stand();
+    // Time to come to rest in.
+    instance.tick = every - 11;
+    for _ in 0..10 {
+        step(&mut instance, &Actions::new(), params);
+    }
+    instance
+}
+
+fn axes_parry_press() -> Actions {
+    Actions {
+        parry: true,
+        ..Actions::new()
+    }
+}
+
+/// The tick in which the dummy's swing hits a player who does nothing.
+fn tick_of_the_blow(facing: Facing, params: &Params) -> u64 {
+    let mut instance = before_the_swing(facing, params);
+    loop {
+        step(&mut instance, &Actions::new(), params);
+        let swing = instance.dummies[0].creature.current_move.as_ref();
+        if !swing.expect("it hits").hits.is_empty() {
+            return instance.tick;
+        }
+    }
+}
+
+/// What the rules have to say of the dummy's swing in this tick of the axe's parry, for a
+/// player who faces it.
+fn expected_result(tick: u32) -> ParryResult {
+    let [strike, parry] = axes_moves().map(|key| &assets::moves::get(key).unwrap().kind);
+    let (MoveKind::Strike { line, .. }, MoveKind::Parry { lines, .. }) = (strike, parry) else {
+        panic!("a strike and a parry change places");
+    };
+    if !axes_parry().schedule().works(tick) {
+        ParryResult::NotWorking
+    } else if !lines.contains(line) {
+        ParryResult::LineNotCovered
+    } else {
+        ParryResult::Parried
+    }
+}
+
+/// Every tick of it, by the files, each met by the dummy's swing: so the first and the last
+/// in which it works, and the ones just outside them. The parry is put in that tick as the
+/// blow comes, so that how its poses move the body doesn't matter.
+#[test]
+fn the_axes_parry_works_from_its_first_working_tick_to_its_last() {
+    assets::init();
+    let params = Params::for_tests();
+    for facing in [Facing::Right, Facing::Left] {
+        let blow = tick_of_the_blow(facing, &params);
+        let end = axes_parry().schedule().end();
+        let mut working = Vec::new();
+        for tick in 1..=end {
+            let mut instance = before_the_swing(facing, &params);
+            while instance.tick < blow - 1 {
+                step(&mut instance, &Actions::new(), &params);
+            }
+            if tick > 1 {
+                let mut parry = axes_parry();
+                parry.tick = tick - 1;
+                instance.player.creature.current_move = Some(parry);
+                step(&mut instance, &Actions::new(), &params);
+            } else {
+                step(&mut instance, &axes_parry_press(), &params);
+            }
+            let expected = expected_result(tick);
+            let player = &instance.player.creature;
+            assert_eq!(has_met(player), [(1, expected)], "{facing:?}, tick {tick}");
+            let is_hit = expected != ParryResult::Parried;
+            let left = if is_hit { 100.0 - axes_damage() } else { 100.0 };
+            assert_eq!(player.hp, left.max(1.0));
+            let dummy = &instance.dummies[0].creature;
+            assert_eq!(is_parried(dummy), !is_hit);
+            assert_eq!(!has_hit(dummy).is_empty(), is_hit);
+            if expected != ParryResult::NotWorking {
+                working.push(tick);
+            }
+        }
+        // One stretch of ticks: the ones just outside it were tried too.
+        let (first, last) = (working[0], *working.last().unwrap());
+        assert_eq!(working, (first..=last).collect::<Vec<_>>());
+    }
+}
+
+/// With the button, in each tick from too early to too late. A parry that has met nothing
+/// is over by then, or the pose took the body out of the way.
+#[test]
+fn a_parry_pressed_just_before_the_blow_stops_it() {
+    assets::init();
+    let params = Params::for_tests();
+    let schedule = axes_parry().schedule();
+    let (end, push) = (schedule.end(), schedule.push());
+    for facing in [Facing::Right, Facing::Left] {
+        let blow = tick_of_the_blow(facing, &params);
+        let mut met_in = Vec::new();
+        for press in blow - u64::from(end) - 1..=blow {
+            let mut instance = before_the_swing(facing, &params);
+            if press <= instance.tick {
+                // The swing is shorter than the parry.
+                continue;
+            }
+            let start = instance.dummies[0].creature.movement.position.x;
+            let mut met = None;
+            let mut dummy_was_parried = false;
+            for _ in 0..end + 200 {
+                let asked = if instance.tick + 1 == press {
+                    axes_parry_press()
+                } else {
+                    Actions::new()
+                };
+                step(&mut instance, &asked, &params);
+                let current = instance.player.creature.current_move.as_ref();
+                let first = current.and_then(|current| current.met.first().copied());
+                met = met.or(first);
+                let dummy = &instance.dummies[0].creature;
+                let swing = dummy.current_move.as_ref();
+                dummy_was_parried |= swing.is_some_and(|swing| swing.is_parried);
+                if dummy.can_act() && dummy.balance.is_at_rest() && instance.tick > blow {
+                    break;
+                }
+            }
+            let Some(met) = met else {
+                continue;
+            };
+            assert_eq!(met.creature, 1);
+            assert_eq!(met.result, expected_result(met.tick), "{facing:?}, {press}");
+            met_in.push(met.result);
+            let is_parried = met.result == ParryResult::Parried;
+            assert_eq!(dummy_was_parried, is_parried);
+            let hp = instance.player.creature.hp;
+            if is_parried {
+                assert_eq!(hp, 100.0);
+                let moved = instance.dummies[0].creature.movement.position.x - start;
+                assert_eq!(moved * facing.sign() > 0.0, push > 0.0, "{moved}");
+            } else {
+                assert_eq!(hp, (100.0 - axes_damage()).max(1.0));
+            }
+        }
+        // Some press does it, unless the files leave the strike's line out.
+        let can_parry = (1..=end).any(|tick| expected_result(tick) == ParryResult::Parried);
+        let has_parried = met_in.contains(&ParryResult::Parried);
+        assert_eq!(has_parried, can_parry, "{met_in:?}");
+    }
+}
+
+/// Once both are at rest again, a swing hits as it does without one.
+#[test]
+fn a_swing_after_a_parry_hits() {
+    assets::init();
+    let params = Params::for_tests();
+    for facing in [Facing::Right, Facing::Left] {
+        let blow = tick_of_the_blow(facing, &params);
+        let place = |creature: &Creature| creature.movement.position.x;
+        let mut instance = before_the_swing(facing, &params);
+        let apart = place(&instance.player.creature) - place(&instance.dummies[0].creature);
+        while instance.tick < blow - 1 {
+            step(&mut instance, &Actions::new(), &params);
+        }
+        let mut parry = axes_parry();
+        let end = parry.schedule().end();
+        let works = (2..=end).find(|&tick| parry.schedule().works(tick));
+        parry.tick = works.expect("a tick after the first") - 1;
+        instance.player.creature.current_move = Some(parry);
+        // Not to swing again.
+        instance.dummies[0].swings_every = None;
+        instance.dummies[0].creature.actions.strike = false;
+        for _ in 0..end + 200 {
+            step(&mut instance, &Actions::new(), &params);
+        }
+        assert!(
+            instance
+                .creatures()
+                .all(|one| one.balance == Balance::default())
+        );
+        assert!(instance.creatures().all(Creature::can_act));
+
+        let hp = instance.dummies[0].creature.hp;
+        let x = place(&instance.dummies[0].creature) + apart;
+        instance.player.creature.movement.position.x = x;
+        let strike = Actions {
+            strike: true,
+            ..Actions::new()
+        };
+        step(&mut instance, &strike, &params);
+        while instance.player.creature.is_in_a_move()
+            && has_hit(&instance.player.creature).is_empty()
+        {
+            step(&mut instance, &Actions::new(), &params);
+        }
+        assert_eq!(has_hit(&instance.player.creature), [1]);
+        assert_eq!(
+            instance.dummies[0].creature.hp,
+            (hp - axes_damage()).max(0.0)
+        );
     }
 }
 

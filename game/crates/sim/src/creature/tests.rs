@@ -551,30 +551,70 @@ fn move_tick(creature: &Creature) -> Option<u32> {
     creature.current_move.as_ref().map(|current| current.tick)
 }
 
-/// How many ticks the axe's strike has.
-fn strike_ticks() -> u32 {
+/// The presses for the axe's two moves.
+fn presses() -> [Actions; 2] {
+    let parry = Actions {
+        parry: true,
+        ..Actions::new()
+    };
+    [strike(), parry]
+}
+
+/// This press, with what else is held.
+fn press_with(press: &Actions, held: &Actions) -> Actions {
+    Actions {
+        strike: press.strike,
+        parry: press.parry,
+        ..held.clone()
+    }
+}
+
+/// How many ticks the move has that a press starts.
+fn move_ticks(press: &Actions) -> u32 {
     let (mut creature, map) = armed_creature(Facing::Right);
-    run(&mut creature, &map, &strike(), 1);
+    run(&mut creature, &map, press, 1);
     creature.current_move.unwrap().schedule().end()
 }
 
+fn strike_ticks() -> u32 {
+    move_ticks(&strike())
+}
+
+/// Both of the axe's.
 #[test]
-fn a_strike_goes_through_its_ticks_and_ends() {
-    let end = strike_ticks();
-    for facing in [Facing::Right, Facing::Left] {
+fn a_move_goes_through_its_ticks_and_ends() {
+    let [strike, parry] = &presses();
+    for (press, facing) in [
+        (strike, Facing::Right),
+        (strike, Facing::Left),
+        (parry, Facing::Right),
+        (parry, Facing::Left),
+    ] {
         let (mut creature, map) = armed_creature(facing);
         let mut phases = Vec::new();
+        let end = move_ticks(press);
         for tick in 1..=end {
-            let asked = if tick == 1 { strike() } else { Actions::new() };
+            let asked = if tick == 1 {
+                press.clone()
+            } else {
+                Actions::new()
+            };
             run(&mut creature, &map, &asked, 1);
             let current = creature.current_move.as_ref().expect("a move");
             assert_eq!(current.tick, tick);
             assert_eq!(creature.is_in_a_move(), tick < end);
             assert_eq!(creature.facing, facing);
             phases.push(current.phase());
+            // Only a strike sweeps, and only a parry guards.
+            assert_eq!(current.guard().is_some(), press.parry);
+            assert!(!press.parry || current.swept.is_empty());
         }
         phases.dedup();
-        assert_eq!(phases, [Phase::Startup, Phase::Active, Phase::Recovery]);
+        // A parry can do without a `startup` or a `recovery`.
+        assert!(phases.contains(&Phase::Active));
+        if press.strike {
+            assert_eq!(phases, [Phase::Startup, Phase::Active, Phase::Recovery]);
+        }
         run(&mut creature, &map, &Actions::new(), 1);
         assert_eq!(creature.current_move, None);
     }
@@ -588,13 +628,14 @@ fn at_each_key_poses_tick_the_body_is_in_it() {
         actions(Direction::None, Direction::Down),
         actions(Direction::Right, Direction::Up),
     ];
-    for held in held {
+    let presses = presses();
+    let each = held
+        .iter()
+        .flat_map(|held| presses.iter().map(move |press| (held, press)));
+    for (held, press) in each {
         let (mut creature, map) = armed_creature(Facing::Right);
-        run(&mut creature, &map, &held, 10);
-        let first = Actions {
-            strike: true,
-            ..held.clone()
-        };
+        run(&mut creature, &map, held, 10);
+        let first = press_with(press, held);
         // Already on its way to the first one, and slower.
         creature
             .kinematics
@@ -604,10 +645,10 @@ fn at_each_key_poses_tick_the_body_is_in_it() {
         let current = creature.current_move.clone().unwrap();
         let schedule = current.schedule();
         let data = assets::moves::get(&current.key).unwrap();
-        let mut reached = 0;
+        let mut reached = Vec::new();
         for tick in 1..=schedule.end() {
             if tick > 1 {
-                run(&mut creature, &map, &held, 1);
+                run(&mut creature, &map, held, 1);
             }
             assert_eq!(move_tick(&creature), Some(tick));
             let there = data
@@ -617,10 +658,17 @@ fn at_each_key_poses_tick_the_body_is_in_it() {
             if let Some(key_pose) = there {
                 let pose = Pose::of(assets::pose::get(&key_pose.pose).unwrap());
                 assert_eq!(creature.kinematics.pose.now, pose, "{key_pose:?}");
-                reached += 1;
+                reached.push(tick);
             }
         }
-        assert_eq!(reached, data.poses.len());
+        // Two can be scaled to one tick, and then the later one counts.
+        let all = data
+            .poses
+            .iter()
+            .map(|key_pose| schedule.scaled(key_pose.tick));
+        let mut all: Vec<u32> = all.collect();
+        all.dedup();
+        assert_eq!(reached, all);
     }
 }
 
@@ -638,13 +686,17 @@ fn weapon(creature: &Creature) -> WeaponInHand<'_> {
 
 /// Standing, since a walk always starts with the first leg of the file.
 #[test]
-fn a_strike_to_the_left_is_the_mirror_of_one_to_the_right() {
+fn a_move_to_the_left_is_the_mirror_of_one_to_the_right() {
     let (mut right, map) = armed_creature(Facing::Right);
     let (mut left, _) = armed_creature(Facing::Left);
     let width = right.movement.size.x;
     let across = |place: Vec2| vec2(width - place.x, place.y);
-    for tick in 1..=strike_ticks() + 10 {
-        let asked = if tick == 1 { strike() } else { Actions::new() };
+    // The strike, and then the parry.
+    let asked = presses().map(|press| {
+        let still = vec![Actions::new(); move_ticks(&press) as usize + 9];
+        [vec![press], still].concat()
+    });
+    for (tick, asked) in asked.concat().into_iter().enumerate() {
         run(&mut right, &map, &asked, 1);
         run(&mut left, &map, &asked, 1);
         let (a, mut b) = (boxes(&right), boxes(&left));
@@ -667,10 +719,13 @@ fn a_strike_to_the_left_is_the_mirror_of_one_to_the_right() {
 
 /// The key turns it in the first tick, and not again until the move is over.
 #[test]
-fn a_strike_locks_the_facing() {
-    for (held, facing, other) in [
-        (Direction::Left, Facing::Left, Direction::Right),
-        (Direction::Right, Facing::Right, Direction::Left),
+fn a_move_locks_the_facing() {
+    let [strike, parry] = &presses();
+    for (press, held, facing, other) in [
+        (strike, Direction::Left, Facing::Left, Direction::Right),
+        (strike, Direction::Right, Facing::Right, Direction::Left),
+        (parry, Direction::Left, Facing::Left, Direction::Right),
+        (parry, Direction::Right, Facing::Right, Direction::Left),
     ] {
         // Facing the other way before it.
         let before = match facing {
@@ -678,13 +733,10 @@ fn a_strike_locks_the_facing() {
             Facing::Right => Facing::Left,
         };
         let (mut creature, map) = armed_creature(before);
-        let first = Actions {
-            strike: true,
-            ..walk(held)
-        };
+        let first = press_with(press, &walk(held));
         run(&mut creature, &map, &first, 1);
         assert_eq!(creature.facing, facing);
-        for _ in 2..=strike_ticks() {
+        for _ in 2..=move_ticks(press) {
             run(&mut creature, &map, &walk(other.clone()), 1);
             assert_eq!(creature.facing, facing);
         }
@@ -696,16 +748,19 @@ fn a_strike_locks_the_facing() {
 /// A held W jumps and a held S ducks, both in the first tick after the move and not
 /// before.
 #[test]
-fn a_key_held_through_a_strike_counts_again_after_it() {
-    for vertical in [Direction::Up, Direction::Down] {
+fn a_key_held_through_a_move_counts_again_after_it() {
+    let [strike, parry] = &presses();
+    for (press, vertical) in [
+        (strike, Direction::Up),
+        (strike, Direction::Down),
+        (parry, Direction::Up),
+        (parry, Direction::Down),
+    ] {
         let (mut creature, map) = armed_creature(Facing::Right);
         let held = actions(Direction::None, vertical);
-        let first = Actions {
-            strike: true,
-            ..held.clone()
-        };
+        let first = press_with(press, &held);
         run(&mut creature, &map, &first, 1);
-        for _ in 2..=strike_ticks() {
+        for _ in 2..=move_ticks(press) {
             run(&mut creature, &map, &held, 1);
             assert!(creature.movement.is_grounded);
             assert_ne!(duck_key(&creature), Some("soulrend:duck"));
@@ -718,65 +773,82 @@ fn a_key_held_through_a_strike_counts_again_after_it() {
     }
 }
 
+/// Neither of the axe's two can start during the other, or during itself.
 #[test]
-fn a_strike_asked_for_during_one_is_dropped() {
-    let end = strike_ticks();
-    let (mut creature, map) = armed_creature(Facing::Right);
-    for tick in 1..=end {
-        run(&mut creature, &map, &strike(), 1);
-        assert_eq!(move_tick(&creature), Some(tick));
+fn a_move_asked_for_during_one_is_dropped() {
+    let [strike, parry] = &presses();
+    for (first, then) in [
+        (strike, strike),
+        (strike, parry),
+        (parry, strike),
+        (parry, parry),
+    ] {
+        let end = move_ticks(first);
+        let (mut creature, map) = armed_creature(Facing::Right);
+        for tick in 1..=end {
+            let asked = if tick == 1 { first } else { then };
+            run(&mut creature, &map, asked, 1);
+            assert_eq!(move_tick(&creature), Some(tick));
+            let current = creature.current_move.as_ref().unwrap();
+            assert_eq!(current.guard().is_some(), first.parry);
+        }
+        let mut waiting = creature.clone();
+        run(&mut waiting, &map, &Actions::new(), 1);
+        assert_eq!(move_tick(&waiting), None, "no press is kept");
+        // In the tick after its last, another starts.
+        run(&mut creature, &map, then, 1);
+        assert_eq!(move_tick(&creature), Some(1));
+        let current = creature.current_move.as_ref().unwrap();
+        assert_eq!(current.guard().is_some(), then.parry);
     }
-    // In the tick after its last, another starts.
-    run(&mut creature, &map, &strike(), 1);
-    assert_eq!(move_tick(&creature), Some(1));
-
-    let (mut creature, map) = armed_creature(Facing::Right);
-    run(&mut creature, &map, &strike(), end as usize);
-    run(&mut creature, &map, &Actions::new(), 1);
-    assert_eq!(move_tick(&creature), None, "no press is kept");
 }
 
-/// The axe has no parry yet.
+#[test]
+fn a_parry_goes_before_a_strike() {
+    let (mut creature, map) = armed_creature(Facing::Right);
+    let both = Actions {
+        parry: true,
+        ..strike()
+    };
+    run(&mut creature, &map, &both, 1);
+    assert!(creature.current_move.unwrap().guard().is_some());
+}
+
 #[test]
 fn a_press_that_starts_nothing_stops_nothing() {
     let jumping = |creature: &Creature| creature.movement.velocity.y < 0.0;
-    let parry = Actions {
-        parry: true,
+    let jump = Actions {
         jump: true,
         ..Actions::new()
     };
-    let (mut creature, map) = armed_creature(Facing::Right);
-    run(&mut creature, &map, &parry, 1);
-    assert_eq!(creature.current_move, None);
-    assert!(jumping(&creature));
+    for press in presses() {
+        let asked = press_with(&press, &jump);
+        // An empty hand.
+        let (mut creature, map) = standing_creature();
+        run(&mut creature, &map, &asked, 1);
+        assert_eq!(creature.current_move, None);
+        assert!(jumping(&creature));
 
-    // An empty hand.
-    let (mut creature, map) = standing_creature();
-    let both = Actions {
-        strike: true,
-        ..parry.clone()
-    };
-    run(&mut creature, &map, &both, 1);
-    assert_eq!(creature.current_move, None);
-    assert!(jumping(&creature));
-
-    // The strike goes before the jump.
-    let (mut creature, map) = armed_creature(Facing::Right);
-    run(&mut creature, &map, &both, 1);
-    assert_eq!(move_tick(&creature), Some(1));
-    assert!(!jumping(&creature));
+        // The move goes before the jump.
+        let (mut creature, map) = armed_creature(Facing::Right);
+        run(&mut creature, &map, &asked, 1);
+        assert_eq!(move_tick(&creature), Some(1));
+        assert!(!jumping(&creature));
+    }
 }
 
 /// Neither a key turned by the player nor a blend of the last pose is left over.
 #[test]
-fn after_a_strike_the_body_goes_back_to_what_it_did() {
-    let (mut creature, map) = armed_creature(Facing::Right);
-    let before = creature.clone();
-    run(&mut creature, &map, &strike(), 1);
-    let blend = Params::for_tests().poses.blend;
-    let after = strike_ticks() - 1 + blend;
-    run(&mut creature, &map, &Actions::new(), after as usize);
-    assert!(creature == before);
+fn after_a_move_the_body_goes_back_to_what_it_did() {
+    for press in presses() {
+        let (mut creature, map) = armed_creature(Facing::Right);
+        let before = creature.clone();
+        run(&mut creature, &map, &press, 1);
+        let blend = Params::for_tests().poses.blend;
+        let after = move_ticks(&press) - 1 + blend;
+        run(&mut creature, &map, &Actions::new(), after as usize);
+        assert!(creature == before);
+    }
 }
 
 /// Out of a run, by `friction` towards what each phase leaves of the walk. In the

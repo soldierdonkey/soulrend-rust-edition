@@ -4,6 +4,7 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
+- combat: the right mouse button parries with the axe. A blow from the front that lands just after the press takes no `hp`, and makes the attacker stumble back. Pressed too early, the player can fall.
 - combat: the dummy in `duel` turns to face the player as it starts each swing.
 - combat: a dummy can swing back, in the test scene `duel`. Its axe takes `hp` from the player and pushes them back. Hit in the blow of a swing or after it, the player falls and can't act for a second.
 - combat: a swing that hits nothing pulls the player a step forward. Right against a wall it falls.

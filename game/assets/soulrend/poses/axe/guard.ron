@@ -1,0 +1,8 @@
+// The axe level in front, above the head, with the other arm out under it.
+(
+    hips: 0.1,
+    lean: 0.04,
+    front_hand: (0.35, 0.55),
+    back_hand: (0.82, 0.2),
+    weapon: -1.65,
+)

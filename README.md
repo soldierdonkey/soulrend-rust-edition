@@ -36,6 +36,7 @@ When the game closes, it prints how long its frames took ([the frame log](docs/s
 | W | Jump |
 | S | Duck, while on the ground. The walk is slower |
 | Left mouse button | Swing the weapon in hand. The player slows down, and can't turn or jump until the swing ends |
+| Right mouse button | Parry with the weapon in hand: face the attacker and press just before the blow lands. The player slows down, and can't turn or jump until the parry ends |
 | 1 to 9 | Pick a hotbar slot. A weapon in it is in the player's hand |
 | E | Open or close the inventory. The world keeps running, and the player ignores the keys |
 | Comma | Show or hide the debug overlay: each creature's hitbox, velocity, position and `hp`, the solid tiles near it, and what a swing covered and hit |

@@ -1,0 +1,8 @@
+// Pushed up and forward, against what comes down on it.
+(
+    hips: 0.06,
+    lean: 0.14,
+    front_hand: (0.5, 0.61),
+    back_hand: (0.84, 0.3),
+    weapon: -1.95,
+)

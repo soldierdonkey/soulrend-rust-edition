@@ -1,0 +1,24 @@
+// The axe held level over the head, against a blow from above. The ticks are for a
+// weight_index of 1: the iron axe's 1.5 makes each of them half as long again.
+(
+    // It works from the tick after startup to the end of active.
+    kind: Parry(ticks: (3, 8), lines: [High, Mid]),
+    startup: 2,
+    active: 6,
+    // What a press at the wrong moment costs.
+    recovery: 4,
+    // Slower than a walk throughout, and slowest while it works.
+    walk: (0.4, 0.2, 0.4),
+    // How hard it pushes whoever it parries. The weight_index makes it half as hard
+    // again. A body like the player's, in the blow of an axe's overhead, stumbles from
+    // about 139 on. Under that it only takes a step, and its swing goes on.
+    push: 150.0,
+    // How much of a step can catch its owner. Hit before it works, it steps back. Hit
+    // after it, it falls.
+    reach: (0.8, 0.8, 0.5),
+    poses: [
+        (tick: 2, pose: "soulrend:axe/guard"),
+        (tick: 8, pose: "soulrend:axe/shove"),
+        (tick: 12, pose: "soulrend:axe/ready"),
+    ],
+)

@@ -4,7 +4,7 @@
 
 Creatures fight with moves, which are data files. Where the weapon goes, the rules of a parry and one number for balance decide what comes of a move.
 
-So far there is a dummy to fight, which can swing back, and the axe's overhead swing, which takes `hp` from whom it hits and pushes them off their balance, and costs its owner some balance if it misses. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
+So far there is a dummy to fight, which can swing back, the axe's overhead swing, which takes `hp` from whom it hits and pushes them off their balance, and costs its owner some balance if it misses, and the axe's parry, which stops a swing and pushes the attacker off balance. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
 
 ## Decisions
 
@@ -163,7 +163,7 @@ In a side view, balance is one number for each creature. It counts what hits and
 
 ### The states
 
-The axe's own miss is a step. A heavier one makes a stumble, and so does a parry that pushes hard enough.
+The axe's own miss is a step. A heavier one makes a stumble, and so does the axe's parry of an axe's blow.
 
 ```mermaid
 stateDiagram-v2
@@ -228,7 +228,7 @@ A second creature with the player's body, `soulrend:test`, and no mind: its `Act
 
 It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played with `--test-scene`. It stands across from the player and faces it. In the scenes `dummy` and `brink` it stands, with nothing in its hand.
 
-In the scene `duel` it holds an axe and starts the same swing every 120 ticks, so that being hit, and later parries, can be practised and tested. It asks for a strike in each tick whose number 120 divides. A tick's number is the `tick` of [a state dump](headless-render.md#the-state-dump) after it, so the first swing starts in tick 120. If the dummy can't act then, the strike is dropped like any press, and the next comes 120 ticks later. The 120 is a constant beside the scene. Each miss takes the dummy a step forward, so the map is long, with a wall at each end.
+In the scene `duel` it holds an axe and starts the same swing every 120 ticks, so that being hit and parrying can be practised and tested. It asks for a strike in each tick whose number 120 divides. A tick's number is the `tick` of [a state dump](headless-render.md#the-state-dump) after it, so the first swing starts in tick 120. If the dummy can't act then, the strike is dropped like any press, and the next comes 120 ticks later. The 120 is a constant beside the scene. Each miss takes the dummy a step forward, so the map is long, with a wall at each end.
 
 As it starts a swing, it turns to face the player: to the side of its own middle on which the middle of the player's hitbox is, where both are as the tick begins. If the two are level, it stays as it faces. It turns on the spot and doesn't walk. From then on its [facing is locked](#moves), as in any swing, so the player can still walk through it. If it can't act in that tick it doesn't turn either, and if the player is in another scene it swings the way it faces. At any other time it never turns, and neither does a dummy that doesn't swing.
 
