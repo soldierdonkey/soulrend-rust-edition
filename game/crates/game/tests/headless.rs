@@ -442,8 +442,8 @@ fn parried<'a>(script: &str, states: &'a [State]) -> &'a State {
     });
     let blow = blow.unwrap_or_else(|| {
         panic!(
-            "scripts/{script}: the dummy's swing misses the player. Change `tick: 13`, in which they \
-             stop: later is nearer to the dummy"
+            "scripts/{script}: the dummy never hits the player. Look at `tick: 13`, in which they stop: \
+             later is nearer to the dummy. And at `ticks`: the script can end before the blow"
         )
     });
     let met = blow.creatures[0].r#move.as_ref();
@@ -465,11 +465,19 @@ fn parried<'a>(script: &str, states: &'a [State]) -> &'a State {
         result,
         Some(ParryResult::Parried),
         "scripts/{script}: the dummy's blow comes in tick {}, and the parry doesn't stop it. Move \
-         the line with `parry: true` to tick {}",
+         the line with `parry: true` to tick {}, and any line after it by as much",
         blow.tick,
         blow.tick + 1 - middle.round() as u64
     );
     blow
+}
+
+/// The first blow is parried, so what takes `hp` is a later one.
+fn assert_keeps_hp(script: &str, states: &[State]) {
+    assert!(
+        states.iter().all(|state| state.creatures[0].hp == 100.0),
+        "scripts/{script}: a later blow hits the player. Give it fewer `ticks`, to end before that"
+    );
 }
 
 #[test]
@@ -484,7 +492,7 @@ fn a_script_parries_the_dummys_swing() {
     assert_eq!((&parry.key[..], parry.hits.len()), (axe_moves()[1], 0));
     let swing = dummy.r#move.as_ref().unwrap();
     assert!(swing.is_parried && swing.hits.is_empty());
-    assert!(states.iter().all(|state| state.creatures[0].hp == 100.0));
+    assert_keeps_hp("axe_parry.ron", &states);
 }
 
 /// The reward of a parry: any hit on a creature that stumbles makes it fall.
@@ -515,15 +523,17 @@ fn a_script_makes_the_dummy_fall() {
     );
     let hit = states.iter().position(|state| has_hit(&state.creatures[0]));
     let hit = hit.expect(
-        "scripts/axe_fall.ron: the axe misses the dummy. Move the line with `strike: true` to an \
-         earlier tick, or walk up to the dummy before it",
+        "scripts/axe_fall.ron: the axe never hits the dummy. Move the line with `strike: true` to an \
+         earlier tick, or walk up to the dummy before it. Or the script ends before the hit: give it \
+         more `ticks`",
     );
     assert!(
         stumbles(&&states[hit - 1]),
         "scripts/axe_fall.ron: the axe hits in tick {}, too late: the dummy stumbles from {blow} to \
-         {stumble}. Move the line with `strike: true` to an earlier tick, or give \
-         moves/axe/parry.ron a higher `stumble`",
-        states[hit].tick
+         {stumble}. Move the line with `strike: true` to an earlier tick, but not before {}, when \
+         the parry is over, or give moves/axe/parry.ron a higher `stumble`",
+        states[hit].tick,
+        last_in(parry).unwrap() + 1
     );
 
     let kind = |balance: &Balance| mem::discriminant(balance);
@@ -532,6 +542,8 @@ fn a_script_makes_the_dummy_fall() {
         .map(|state| kind(&state.creatures[1].balance))
         .collect();
     kinds.dedup();
+    // What comes after that doesn't matter.
+    kinds.truncate(3);
     let expected = [
         Balance::Falling { left: 0 },
         Balance::GettingUp { left: 0 },
@@ -543,7 +555,7 @@ fn a_script_makes_the_dummy_fall() {
         "scripts/axe_fall.ron: the dummy doesn't fall, get up and stand. If the script ends before it \
          stands, give it more `ticks`"
     );
-    assert!(states.iter().all(|state| state.creatures[0].hp == 100.0));
+    assert_keeps_hp("axe_fall.ron", &states);
 }
 
 /// The example in docs/spec/debug-tools.md#replays.

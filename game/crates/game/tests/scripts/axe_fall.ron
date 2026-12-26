@@ -8,6 +8,6 @@
         (tick: 1, actions: (direction: Right)),
         (tick: 13), // Lets go of D, and waits 0.7 blocks away.
         (tick: 146, actions: (parry: true)), // The blow comes in 152.
-        (tick: 168, actions: (strike: true)), // The parry is over since 163.
+        (tick: 168, actions: (strike: true)), // 163 is the parry's last tick.
     ],
 )

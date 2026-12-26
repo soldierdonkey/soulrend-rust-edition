@@ -171,6 +171,7 @@ The values are in the files, and only there.
 
 ## Changes
 
+- 2026-12-26: what the tests of `axe_parry.ron` and `axe_fall.ron` say when they fail is clearer: a script that ends too early, a line that the others have to follow, and a click that can't come any earlier. A longer `axe_fall.ron`, in which the dummy goes on to its next swing, no longer fails. The scripts play as before.
 - 2026-12-26: two tests of the dummy in `duel` no longer fail when `SWING_EVERY` changes. Tried with 60, 90, 180 and 240. The game is the same.
 - 2026-12-26: two tests of a fallen body no longer fail with a shorter axe. Tried with a `length` from 0.2 to 1.7. The game is the same.
 - 2026-12-26: a script for each outcome of a swing: a hit, a miss, a parry and a fall. The new ones are `axe_miss.ron`, `axe_parry.ron` and `axe_fall.ron`. Looked at in headless pictures, tick by tick: each shows its outcome. The test of `axe_overhead.ron` now fails if the swing misses, where it stopped looking. Tried with other values in the axe's files, 50 sets: the four tests stand small changes, such as a `stumble` from 33 up, a `startup` of 18 to 23 or a `weight_index` of 1.4 to 1.86, and beyond them say what to change. The game is the same.
