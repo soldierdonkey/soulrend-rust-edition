@@ -38,13 +38,15 @@ const VELOCITY_LINE_TIME: f32 = 0.2;
 /// The top-left corner of the panel that holds the numbers, in canvas pixels:
 /// under the prompt of play.
 const PANEL: Vec2 = Vec2::new(0.0, 96.0);
-/// The panel's least width, so that it keeps still while the numbers change.
+/// The panel's least width, so that it keeps still while the numbers change. What came
+/// of a parry can be wider.
 const PANEL_WIDTH: f32 = 600.0;
 /// From the panel's edge to the text. The prompt starts as far in.
 const PADDING: f32 = 10.0;
 
 /// Draws the solid tiles near each creature in the player's scene, its hitbox, its
-/// velocity and its push, what its strike has swept and hit, and the numbers of all of them.
+/// velocity and its push, what its strike has swept and hit, and the numbers of all of them,
+/// what a parry met among them.
 /// `shown` are the instance's creatures, in its order, as `draw_creature` drew them
 /// in the same view: the hitboxes, their lines and the parts that were hit are drawn
 /// there, and everything else is from the last tick.
@@ -199,7 +201,13 @@ fn numbers_of(creature: &Creature) -> [String; 4] {
     // Without its key, which would make the panel wider than half the canvas.
     let current = creature.current_move.as_ref();
     let current = current.map_or("none".to_string(), |current| {
-        format!("{:?} {}", current.phase(), current.tick)
+        // Of a parry, what the last strike that met it came to.
+        let parry = match current.met.last() {
+            Some(met) => format!(", {:?}", met.result),
+            None if current.is_parried => ", is parried".to_string(),
+            None => String::new(),
+        };
+        format!("{:?} {}{parry}", current.phase(), current.tick)
     });
     let state = match creature.balance.state {
         BalanceState::Steady => "Steady".to_string(),

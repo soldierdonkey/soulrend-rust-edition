@@ -2,7 +2,7 @@ use std::f32::consts::{FRAC_PI_2, FRAC_PI_4, PI, SQRT_2};
 
 use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH};
 use sim::balance::BalanceState;
-use sim::combat::{CurrentMove, Hit};
+use sim::combat::{CurrentMove, Hit, Met, ParryResult};
 use sim::dummy::{Dummy, DummyStart};
 use sim::kinematics::{BodyPart, Facing, LimbPart};
 use sim::test_scenes;
@@ -322,6 +322,33 @@ fn the_numbers_say_which_part_of_a_move_a_creature_is_in() {
     assert_eq!(phases, ["Startup", "Active", "Recovery"]);
 }
 
+/// On the line of the move, after its tick: of a parry, what the last strike that met it
+/// came to.
+#[test]
+fn the_numbers_say_what_came_of_a_parry() {
+    let mut instance = standing("flat", Vec2::new(4.0, 6.0));
+    let mut line = |results: &[ParryResult], is_parried| {
+        let mut current = CurrentMove::new("soulrend:axe/overhead", 1.5);
+        let met = |&result: &ParryResult| Met {
+            creature: 1,
+            tick: 1,
+            result,
+        };
+        current.met = results.iter().map(met).collect();
+        current.is_parried = is_parried;
+        instance.player.creature.current_move = Some(current);
+        numbers(&instance)[4].clone()
+    };
+    use ParryResult::{FacesAway, LineNotCovered, NotWorking, Parried};
+    assert_eq!(line(&[], false), "move: Startup 1");
+    assert_eq!(line(&[Parried], false), "move: Startup 1, Parried");
+    assert_eq!(line(&[NotWorking], false), "move: Startup 1, NotWorking");
+    assert_eq!(line(&[FacesAway], false), "move: Startup 1, FacesAway");
+    let last = line(&[Parried, LineNotCovered], false);
+    assert_eq!(last, "move: Startup 1, LineNotCovered");
+    assert_eq!(line(&[], true), "move: Startup 1, is parried");
+}
+
 /// A strike that has been in these places, with the edge from a quarter of a block to
 /// three quarters from the grip.
 fn strike_in(places: &[(f32, f32)]) -> CurrentMove {
@@ -503,4 +530,16 @@ fn the_numbers_are_on_a_panel_under_the_prompt() {
     let [left, top, right, bottom] = bounds(&picture, WHITE).unwrap();
     assert!(left >= 10 && right < 590, "{left} to {right}");
     assert!(top >= 106 && bottom < 306, "{top} to {bottom}");
+
+    // What came of a parry can make it wider, up to less than half the canvas.
+    let current = instance.player.creature.current_move.as_mut().unwrap();
+    current.met.push(Met {
+        creature: 1,
+        tick: 69,
+        result: ParryResult::LineNotCovered,
+    });
+    let picture = draw(&instance, &all(&instance));
+    let [left, top, right, bottom] = bounds(&picture, PANEL_COLOR).unwrap();
+    assert_eq!([left, top, bottom], [0, 96, 315]);
+    assert!(right > 599 && right < 960, "{right}");
 }
