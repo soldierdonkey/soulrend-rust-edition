@@ -6,7 +6,6 @@ Progress = done steps / total steps in the todo file (rough).
 
 | Todo | Added | Progress | File |
 | --- | --- | --- | --- |
-| Build the first fight: moves, hits, balance, parries and falls, against a dummy | 2026-12-25 | 15/15 | [todo/general-first-fight.md](todo/general-first-fight.md) |
 
 <!--
 Row template (copy below the header row):
