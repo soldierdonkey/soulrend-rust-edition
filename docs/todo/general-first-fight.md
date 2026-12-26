@@ -4,7 +4,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 - **Feature:** `general` (movement, kinematics, items, debug-tools, and a new feature, `combat`)
 - **Added:** 2026-12-25
-- **Progress:** 12/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 13/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, steps or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
 
 ## Decisions
@@ -46,7 +46,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 - [x] 10. The dummy that swings, and being hit by it.
 - [x] 11. Parries, by [the rules](../spec/combat.md#parries), with a parry for the axe. Tests: the same parry makes a light attacker stumble and a heavy one only step, each rule failing alone, and the first and last working ticks and the ones just outside them.
 - [x] 12. Falls and get-ups. Tests: a body comes to rest on flat ground, on a step and after a ledge, never ends inside a tile, and gets up, after a crawl if it lies in a gap one block high. A hit on a fallen body delays its getting up. The same run twice gives the same digest.
-- [ ] 13. A script for each outcome (a hit, a miss, a parry, a fall), played by the headless tests.
+- [x] 13. A script for each outcome (a hit, a miss, a parry, a fall), played by the headless tests.
 - [ ] 14. Checked by the owner in the running game: hits, misses, parries, falls and get-ups, facing both ways, and beside walls and ledges.
 - [ ] 15. Update the feature docs, the specs, the map, the roadmap and CHANGELOG.md. The docs of steps 2 to 13 go in with each step; this is the last read through.
 
@@ -391,3 +391,10 @@ Changed:
   - Inferred: of two parries the longer counts (follows from "at least" in the owner's answer)
   - Inferred: a parry with a `push` of 0 holds nobody (mirrors `apply` in `game/crates/sim/src/step.rs`, where one of 0 is no push)
   - Inferred: the decision is in the Length of a stumble row (mirrors the Swinging dummy row in [decisions](../decisions.md#decisions), which took Q7's answer)
+- 2026-12-26: step 13 built the scripts, listed in [combat](../features/combat.md#how-it-works). For step 14: they can be watched in the window. If the axe is tuned there, the tests of these four scripts can fail, and say what to change. All other tests should still pass, but for an older fault: two tests in `game/crates/sim/src/fall/tests.rs` (`the_hitbox_stands_on_the_body_and_not_on_its_weapon` and `a_body_that_hangs_over_a_drop_lets_go`) fail with an axe's `length` of 0.6 or less, since they are made for one about as long as now.
+- 2026-12-26: what step 13 left to infer, to review:
+  - Inferred: a script's test fails once tuning makes the script show another outcome, and its message says what to change (mirrors `the_frame_log_script_stays_on_the_map_and_covers_it` in `game/crates/game/tests/headless.rs`)
+  - Inferred: the fall is the one after a parry (follows from the owner's answer to Q8)
+  - Inferred: the miss is in the scene `dummy`, from its start (mirrors `game/crates/game/tests/scripts/axe_overhead.ron`)
+  - Inferred: `axe_overhead.ron` stays the script of the hit, and the new names start with `axe_` too (mirrors its name)
+  - Inferred: being hit and falling as the player get no script (follows from the step, which names four outcomes)

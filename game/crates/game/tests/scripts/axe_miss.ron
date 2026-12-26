@@ -1,0 +1,10 @@
+// The dummy is 3 blocks away, too far for the axe: the swing hits nothing, and its
+// weight pulls the player a step forward.
+(
+    version: 1,
+    scene: "dummy",
+    ticks: 120,
+    inputs: [
+        (tick: 30, actions: (strike: true)),
+    ],
+)

@@ -1,0 +1,12 @@
+// Walks up to the dummy that swings back, and parries its first swing. The dummy
+// stumbles, catches itself, and starts its next swing in tick 240.
+(
+    version: 1,
+    scene: "duel",
+    ticks: 230,
+    inputs: [
+        (tick: 1, actions: (direction: Right)),
+        (tick: 13), // Lets go of D, and waits 0.7 blocks away.
+        (tick: 146, actions: (parry: true)), // The blow comes in 152.
+    ],
+)

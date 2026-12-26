@@ -15,7 +15,10 @@ Tools that show what the simulation is doing. Behaviour and what is built are in
 - `game/crates/game/src/app.rs`, `game/crates/game/src/runtime.rs`: when a recording starts, ends and is saved, whether the overlay is on, and when frame times are taken and printed (they belong to [main-loop](main-loop.md))
 - `game/crates/game/build.rs`: names the build a replay was recorded with
 - `game/crates/game/tests/scripts/jump_the_gap.ron`: a script, which the tests play
-- `game/crates/game/tests/scripts/axe_overhead.ron`: a script of a swing (it belongs to [combat](combat.md))
+- `game/crates/game/tests/scripts/axe_overhead.ron`: a script of a hit (it belongs to [combat](combat.md))
+- `game/crates/game/tests/scripts/axe_miss.ron`: a script of a miss (it belongs to [combat](combat.md))
+- `game/crates/game/tests/scripts/axe_parry.ron`: a script of a parry (it belongs to [combat](combat.md))
+- `game/crates/game/tests/scripts/axe_fall.ron`: a script of a fall (it belongs to [combat](combat.md))
 - `game/crates/game/tests/scripts/frame_log.ron`: a script to measure the frame time with
 - `game/crates/game/src/frame_log.rs`: `FrameLog`, the frame times of a run and their summary
 - `game/crates/game/src/frame_log/tests.rs`: its tests

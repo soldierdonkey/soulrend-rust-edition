@@ -1,0 +1,13 @@
+// Parries the dummy's first swing, as axe_parry.ron does, and strikes back while it
+// stumbles: it falls, lies, and gets up.
+(
+    version: 1,
+    scene: "duel",
+    ticks: 290,
+    inputs: [
+        (tick: 1, actions: (direction: Right)),
+        (tick: 13), // Lets go of D, and waits 0.7 blocks away.
+        (tick: 146, actions: (parry: true)), // The blow comes in 152.
+        (tick: 168, actions: (strike: true)), // The parry is over since 163.
+    ],
+)

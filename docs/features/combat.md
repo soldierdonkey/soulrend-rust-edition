@@ -12,7 +12,10 @@ Moves, hits, parries, balance and falls. Behaviour is in the spec: [combat](../s
 - `game/crates/sim/src/combat/tests.rs`: their tests
 - `game/crates/sim/src/combat/sweep.rs`: `EdgePlace`, where a weapon's edge is, and `first_part`, the part of a body that it meets first on its way
 - `game/crates/sim/src/combat/sweep/tests.rs`: their tests
-- `game/crates/game/tests/scripts/axe_overhead.ron`: a script that walks up to the dummy and swings
+- `game/crates/game/tests/scripts/axe_overhead.ron`: a script of a hit
+- `game/crates/game/tests/scripts/axe_miss.ron`: a script of a miss
+- `game/crates/game/tests/scripts/axe_parry.ron`: a script of a parry
+- `game/crates/game/tests/scripts/axe_fall.ron`: a script of a fall, after a parry
 - `game/crates/sim/src/balance.rs`: `Balance`, a creature's `push` and its state of balance, and `Stability`, what its body's files say about them
 - `game/crates/sim/src/balance/tests.rs`: their tests
 - `game/crates/sim/src/fall.rs`: `Fallen`, the body of a creature that is down, `Limp`, one that falls by its points, with where it can stand up and which way it crawls there, and `Shape`, what those points are for a creature's body
@@ -39,10 +42,27 @@ A creature's move is `Creature::current_move`. `Creature::update` starts with `n
 
 Outside a move, `rest_pose` gives the pose of a stumble or of getting up, the duck, or the `stance` of the moveset, which `PoseBlend::aim` is asked for in every tick, so a change of weapon changes the pose by itself. To see an axe without one, take the line out of `game/assets/soulrend/movesets/axe.ron`.
 
+Each outcome of a swing has a script in `game/crates/game/tests/scripts/`:
+
+| Script | Scene | What happens, with the axe as it is |
+| --- | --- | --- |
+| `axe_overhead.ron` | `dummy` | A hit: in tick 43 the axe meets the dummy's head, and the dummy steps back |
+| `axe_miss.ron` | `dummy` | A miss: the dummy is too far away. In tick 65 the player is pulled a step forward |
+| `axe_parry.ron` | `duel` | A parry: the dummy's blow meets it in tick 152, and the dummy stumbles until 211 |
+| `axe_fall.ron` | `duel` | A fall: the same parry, and a strike that hits the stumbling dummy in tick 202. It falls, gets up from 242 on and stands in 257 |
+
+To read one tick by tick, or to watch it in the window, which closes at its end:
+
+```
+$ cargo run -q -- --headless --script crates/game/tests/scripts/axe_fall.ron --every 1
+$ cargo run -- --script crates/game/tests/scripts/axe_fall.ron --overlay
+```
+
+Other numbers in the axe's files can take a script's outcome away. Then its test in `game/crates/game/tests/headless.rs` fails, and says which tick to change in the script, or which number in the axe's files.
+
 To see the axe's swing, at its 32nd tick (add `--overlay` for the area it has swept, and what it hit from the 33rd on):
 
 ```
-$ cargo run -q -- --headless --script crates/game/tests/scripts/axe_overhead.ron --every 1
 $ mkdir -p target/headless
 $ sed 's/ticks: 90/ticks: 42/' crates/game/tests/scripts/axe_overhead.ron > target/headless/swing.ron
 $ cargo run -q -- --headless --script target/headless/swing.ron --out target/headless/swing.png
@@ -67,12 +87,11 @@ Where there is no place, `stay_down` hands the way that `Creature::actions` ask 
 
 `Limp` knows no creature. A `Shape` is worked out from one for each step, as a `Stability` is, and says how its points hang together: their sizes and weights, the trunk's shape, and the `Bones` of each limb. `Limp::step` moves each point and then, `ROUNDS` times, puts the lengths right in `wanted` and sweeps every point there from where the last sweep left it (`places`). A point only ever moves by `sweep`, from a place that was clear of tiles, which is why none can end a tick in one. `sweep` uses `SceneMap::handle_collisions`, as a hitbox does. The numbers at the top of `fall.rs` belong to the method. What an owner would tune is `fall` in the params.
 
-To see a fall and the getting up, tick by tick, and as a picture (the player is hit in the wind-up, swings on, and hits the dummy in the rest of its own swing):
+To see a fall as a picture, in the 23rd tick after the hit (another number of `ticks` shows another moment):
 
 ```
 $ mkdir -p target/headless
-$ echo '(version: 1, scene: "duel", ticks: 170, inputs: [(tick: 1, actions: (direction: Right)), (tick: 13, actions: ()), (tick: 122, actions: (strike: true))])' > target/headless/fall.ron
-$ cargo run -q -- --headless --script target/headless/fall.ron --every 1
+$ sed 's/ticks: 290/ticks: 225/' crates/game/tests/scripts/axe_fall.ron > target/headless/fall.ron
 $ cargo run -q -- --headless --script target/headless/fall.ron --overlay --out target/headless/fall.png
 ```
 
@@ -83,11 +102,11 @@ $ mkdir -p target/headless
 $ cargo run -q -- --headless --test-scene crawl --hold left --ticks 155 --every 10 --out target/headless/crawl.png
 ```
 
-To see the axe's parry, in the tick in which the dummy's blow meets it, and what the rules say of it (`met`). The line for the parry in a script is `(tick: 146, actions: (parry: true))`:
+To see the axe's parry, in the tick in which the dummy's blow meets it, and what the rules say of it (`met`):
 
 ```
 $ mkdir -p target/headless
-$ echo '(version: 1, scene: "duel", ticks: 152, inputs: [(tick: 1, actions: (direction: Right)), (tick: 13, actions: ()), (tick: 146, actions: (parry: true))])' > target/headless/parry.ron
+$ sed 's/ticks: 230/ticks: 152/' crates/game/tests/scripts/axe_parry.ron > target/headless/parry.ron
 $ cargo run -q -- --headless --script target/headless/parry.ron --overlay --out target/headless/parry.png
 ```
 
@@ -140,7 +159,7 @@ The values are in the files, and only there.
 - The same file, on pushes, facing each way: how far a push carries a standing creature, that it leans the way of the push and no further than a limit, that each foot steps once and stays where it lands, and within reach, that nothing is left over, a push within the feet, a new one during a step, a step called off by a jump, a wall and a fall, a ledge, a wall slowly and fast, a push in a jump, and that a creature that catches itself walks, turns, jumps and strikes. In each tick of the axe's strike, what its `reach` leaves. A creature that stumbles does nothing it is asked for, whatever is held and pressed, and one that is down goes as one that is asked for nothing, to the bit, and one that falls at a wall doesn't strike in that tick.
 - `game/crates/sim/src/player/tests.rs`: a move, a stumble, a fall and getting up keep the weapon and drop picks, and a pick goes before a strike.
 - `game/crates/game/src/in_game/tests.rs`: a click swings once, until the move or a stumble ends it, and a recording with a swing plays back the same, and so do one with a fall and one with a crawl. In `duel`, a player with the inventory open is hit as one that does nothing.
-- `game/crates/game/tests/headless.rs`: the program plays `axe_overhead.ron`, and dumps the move at each tick, up to a miss if the owner's numbers make it one. It parries the dummy in `duel`, by a script written in the test.
+- `game/crates/game/tests/headless.rs`: the program plays each of the axe's four scripts, and the dump shows its outcome. `axe_overhead.ron`: the move at each tick, and a hit that takes `hp` and pushes the dummy away. `axe_miss.ron`: the dummy is left alone, and the player pays as the blow ends. `axe_parry.ron`: the parry stops the blow, and the player keeps their `hp`. `axe_fall.ron`: the strike meets the dummy in its stumble, and the dummy falls, gets up and stands. Unlike the tests of the rules, these four can fail when the axe is tuned. The message then says what to change.
 - `dummy/tests.rs`: where a new dummy is, its facing, its weapon, its `hp` and its `swings_every`, that it already stands, in which ticks it asks for a strike, and for nothing else, that it turns to the player only as it starts a swing: not between two, nor if it can't act, nor to one in another scene; and that one that lies without room asks for the way out, and for none once it gets up.
 - `game/crates/sim/src/instance/tests.rs`: the order of the creatures.
 - `game/crates/sim/src/step/tests.rs`: a dummy in the air falls and keeps its facing, the player and a dummy pass through each other, in `dummy`, each creature stands on the ground of its own scene, and an armed dummy strikes by its own `Actions`. A swing that the dummy can't start is dropped, and the next comes at its usual time. In `duel` it starts one on every beat on which it can act, turning to the player only then, to where they were as the tick began, and hits a player who stands where its swing goes, on either side: the test puts them there by the axe's files, so tuning it breaks none of these. With strikes made in the test: two in one tick both land, the player stops at 1 and a dummy at 0, and all six orders of three dummies, one of which parries, end the same, to the bit, balance included. A hit pushes the way the attacker faces, by the target's weight, and moves it from the next tick on; in `brink`, two hits send the dummy over the edge and into the wall; in a trade both fall, and both hits show for that tick; a dummy at 0 falls and gets up with full `hp`, one with `hp` left keeps it, and the player at 1 doesn't fall. A miss pushes its owner the way it faces, by its own weight, and nobody else; a swing that hits costs nothing, now or earlier in its move; a hit during the stumble of a miss makes a fall, and so does a small one in the tick of a miss that would make a stumble. Walking, turning, jumping, landing and ducking in every test scene never cost balance, and swinging only by a miss. With parries made in the test: the same one makes a light attacker stumble and a heavy one only step, facing each way; a parried strike takes no `hp`, still hits another in its tick, and is spent after it; one parry stops the strike in front and not the one behind; an attacker that stumbles is held for exactly as long as the parry says, and one that steps isn't; two that parry one strike both push, and the longer `stumble` counts; a hit on the attacker in that tick makes a fall, and so does a wall; in the air the stumble waits for the landing; and one with no push changes nothing. With the axe, facing each way: a swing takes the `hp` once and the next one again, one behind the player's back or in another scene keeps its own, and a dummy's swing hits the player. A miss pushes the player as the files say, never makes a fall in the open, and leaves nothing behind; in each tick from the miss to the end of the swing, the least hit from the front that makes a fall without the miss makes one with it; a fall at a wall in the last active tick isn't one. In `duel`, from each side, the dummy's swing meets every tick of the axe's parry: it is parried in exactly those that the files say work, so in the first and the last and not just outside them. With the button, pressed in each tick from too early to too late, each parry does what the rules say of the tick it was met in, and the dummy goes the way the player faces. The dummy stumbles for as long as the parry's file says, or as its swing had left, and the least hit in the last tick of that makes a fall. A swing after a parry hits. The dummy is put where a swing at nothing went, and back there after a hit, and the damage comes from the files, so tuning the axe breaks none of them.
@@ -152,6 +171,7 @@ The values are in the files, and only there.
 
 ## Changes
 
+- 2026-12-26: a script for each outcome of a swing: a hit, a miss, a parry and a fall. The new ones are `axe_miss.ron`, `axe_parry.ron` and `axe_fall.ron`. Looked at in headless pictures, tick by tick: each shows its outcome. The test of `axe_overhead.ron` now fails if the swing misses, where it stopped looking. Tried with other values in the axe's files, 50 sets: the four tests stand small changes, such as a `stumble` from 33 up, a `startup` of 18 to 23 or a `weight_index` of 1.4 to 1.86, and beyond them say what to change. The game is the same.
 - 2026-12-26: two tests of a creature no longer fail when they are run alone. The game is the same.
 - 2026-12-25: a parry opens the attacker for a knockdown. The axe's `stumble` is 40, which its weight makes 60 ticks. In `duel` the dummy stumbles for 60 ticks from the blow, where it was 36, and still goes 0.66 blocks back. From 0.1 to 1.4 blocks away, a click from when the player can act until 26 ticks (0.43 seconds) after the blow makes it fall: 20 ticks to click in for the first press that parries, 16 for the middle one and 12 for the last. A later click is a step, as before, or misses from 1.1 blocks on, once the dummy has pulled its arm in. From 1.5 blocks on the player has to walk up first: 6 ticks of D are enough. With D held on, they walk into the dummy, and a click soon misses. Clicked again and again every 5 to 12 ticks, it was a fall in each of 246 runs. After the fall the dummy is up 54 to 56 ticks later, too late for its next swing, so it swings again 240 ticks after the one that was parried. Looked at in headless pictures, from each side: the parry, the stumble and the knockdown. The dummy's arms fly out and it steps back. From about 25 ticks after the blow it stands there with its arms out, for over half a second, and looks frozen. The hit is often on its outstretched hand. Runs and pictures with no parry are the same, digests included. All tests pass with a `stumble` of 0, 20, 60 and 200, and with other pushes and weights. Not checked in the running game.
 - 2026-12-25: a parry's file says how long a stumble that it causes lasts at least, in `stumble`. The axe's is 0, so nothing a player sees changed: headless runs and pictures were the same before and after, but for the digests, which cover the new `stumble` of a creature's `Balance`.

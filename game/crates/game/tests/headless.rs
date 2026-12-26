@@ -13,7 +13,7 @@ use std::ops::Range;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
 
-use data::items::ItemType;
+use data::items::{ItemType, WeaponType};
 use data::moves::MoveKind;
 use data::ui::{SlotBinding, UiAction};
 use render::pixels::Pixels;
@@ -259,19 +259,43 @@ const JUMP_THE_GAP: &str = concat!(
     "/tests/scripts/jump_the_gap.ron"
 );
 
-/// It walks up to the dummy for 10 ticks, and swings in the next. How long the
-/// swing is comes from the move's and the axe's own files, which the owner tunes.
-/// So the swing may miss, and the dummy's `hp` is only compared with what it hits. A miss
-/// pushes the player, and can end the swing: what comes after one isn't looked at.
+/// Every tick of a script beside these tests.
+///
+/// Each of the axe's scripts shows one outcome of a fight, with the axe as its files have
+/// it, which the owner tunes. If that takes the outcome away, the script's test fails and
+/// says what to change. The rules themselves are tested in `sim`, and tuning breaks none of
+/// those tests.
+fn play(script: &str) -> Vec<State> {
+    let path = format!("{}/tests/scripts/{script}", env!("CARGO_MANIFEST_DIR"));
+    states(&["--headless", "--script", &path, "--every", "1"])
+}
+
+fn axe() -> &'static WeaponType {
+    data::assets::init();
+    match &data::assets::items::get("test:iron_axe").unwrap().item_type {
+        ItemType::Weapon(axe) => axe,
+        _ => panic!("the axe isn't a weapon"),
+    }
+}
+
+/// The key of the axe's strike, and of its parry.
+fn axe_moves() -> [&'static str; 2] {
+    let moveset = axe().moveset.as_ref().unwrap();
+    let moveset = data::assets::movesets::get(moveset).unwrap();
+    [&moveset.strikes[0], &moveset.parries[0]]
+}
+
+fn has_hit(creature: &Creature) -> bool {
+    let swing = creature.r#move.as_ref();
+    swing.is_some_and(|swing| !swing.hits.is_empty())
+}
+
+/// How long the swing is, and what it takes, comes from the move's and the axe's files.
 #[test]
 fn a_script_swings_the_axe_at_the_dummy() {
-    data::assets::init();
-    let key = "soulrend:axe/overhead";
+    let axe = axe();
+    let [key, _] = axe_moves();
     let swing = data::assets::moves::get(key).unwrap();
-    let axe = data::assets::items::get("test:iron_axe").unwrap();
-    let ItemType::Weapon(axe) = &axe.item_type else {
-        panic!("the axe isn't a weapon");
-    };
     let [startup, active, end] = swing
         .last_ticks()
         .map(|tick| (tick as f32 * axe.weight_index).round() as u32);
@@ -285,7 +309,7 @@ fn a_script_swings_the_axe_at_the_dummy() {
         "/tests/scripts/axe_overhead.ron"
     );
     // The script can be shorter than a swing that has been made longer.
-    let ticks = (end + 12).to_string();
+    let ticks = (end + 40).to_string();
     let output = game(&[
         "--headless",
         "--script",
@@ -296,11 +320,11 @@ fn a_script_swings_the_axe_at_the_dummy() {
         &ticks,
     ]);
     assert_eq!(output.status.code(), Some(0));
+    let mut pressed = None;
     let mut swung = 0;
     let mut last_hits = Vec::new();
     let mut was_out = false;
     let mut moved_by = 0.0;
-    let mut has_missed = false;
     for line in text(&output.stdout).lines() {
         let state: State = ron::from_str(line).unwrap();
         let [mut player, dummy]: [Creature; 2] = state.creatures.try_into().unwrap();
@@ -314,11 +338,15 @@ fn a_script_swings_the_axe_at_the_dummy() {
             assert!(hits.iter().all(|hit| hit.creature == 1));
             last_hits = hits;
         }
-        let tick = (state.tick as u32).saturating_sub(10);
-        has_missed = last_hits.is_empty() && tick >= active;
-        if has_missed {
-            break;
+        if player.r#move.is_some() {
+            pressed.get_or_insert(state.tick);
         }
+        let tick = pressed.map_or(0, |pressed| state.tick - pressed + 1) as u32;
+        assert!(
+            !last_hits.is_empty() || tick < active,
+            "scripts/axe_overhead.ron: the axe misses the dummy. Change `tick: 11`, in which the \
+             player stops and swings: later is nearer to the dummy"
+        );
         // A hit pushes the way the player faces, and moves from the next tick on.
         assert_eq!((player.push, &player.balance), (0.0, &Balance::Steady));
         let moved = dummy.position.x - 10.0;
@@ -368,78 +396,154 @@ fn a_script_swings_the_axe_at_the_dummy() {
         swung += u32::from(expected.is_some());
         assert_eq!(player.r#move, expected, "tick {}", state.tick);
     }
-    assert!(has_missed || swung == end, "{swung}");
+    assert_eq!(swung, end);
 }
 
-/// In `duel`, with the button pressed so that the dummy's blow comes in the middle of the
-/// ticks in which the axe's parry works. When the blow comes is read from a run without a
-/// parry, and which ticks those are from the axe's files, which the owner tunes. The player
-/// walks up as far as it takes for the swing to reach them.
+#[test]
+fn a_script_misses_the_dummy() {
+    let swing = data::assets::moves::get(axe_moves()[0]).unwrap();
+    let MoveKind::Strike { own_push, .. } = swing.kind else {
+        panic!("the axe's strike is a parry");
+    };
+    let states = play("axe_miss.ron");
+    for state in &states {
+        assert!(
+            !has_hit(&state.creatures[0]),
+            "scripts/axe_miss.ron: the axe reaches the dummy. Step back from it before the \
+             swing: begin `inputs` with `(tick: 1, actions: (direction: Left)), (tick: 16, \
+             actions: (direction: Right)), (tick: 17),`, or walk for longer than those 15 \
+             ticks and swing later"
+        );
+        let dummy = &state.creatures[1];
+        assert_eq!((dummy.hp, dummy.push), (100.0, 0.0));
+        assert_eq!(dummy.balance, Balance::Steady);
+    }
+    // What it costs comes as the blow ends, and not before.
+    let strikes = |player: &Creature| {
+        let swing = player.r#move.as_ref();
+        swing.is_some_and(|swing| swing.phase == Phase::Active)
+    };
+    let mut players = states.iter().map(|state| &state.creatures[0]);
+    assert!(players.clone().any(strikes));
+    let pushed = players.find(|player| player.push != 0.0);
+    assert_eq!(
+        pushed.is_some(),
+        own_push != 0.0,
+        "is the player pushed, by an `own_push` of {own_push}?"
+    );
+    assert!(pushed.is_none_or(strikes));
+}
+
+/// The state in which the player parries the dummy's first blow.
+fn parried<'a>(script: &str, states: &'a [State]) -> &'a State {
+    let blow = states.iter().find(|state| {
+        let dummy = &state.creatures[1];
+        has_hit(dummy) || dummy.r#move.as_ref().is_some_and(|swing| swing.is_parried)
+    });
+    let blow = blow.unwrap_or_else(|| {
+        panic!(
+            "scripts/{script}: the dummy's swing misses the player. Change `tick: 13`, in which they \
+             stop: later is nearer to the dummy"
+        )
+    });
+    let met = blow.creatures[0].r#move.as_ref();
+    let met = met.and_then(|parry| parry.met.first());
+    let result = met.map(|met| met.result);
+    assert_ne!(
+        result,
+        Some(ParryResult::LineNotCovered),
+        "scripts/{script}: no tick helps, since `lines` in the axe's parry, moves/axe/parry.ron, \
+         doesn't have the `line` of its strike, moves/axe/overhead.ron"
+    );
+
+    let parry = &data::assets::moves::get(axe_moves()[1]).unwrap().kind;
+    let MoveKind::Parry { ticks, .. } = parry else {
+        panic!("the axe's parry is a strike");
+    };
+    let middle = (ticks.0 + ticks.1) as f32 / 2.0 * axe().weight_index;
+    assert_eq!(
+        result,
+        Some(ParryResult::Parried),
+        "scripts/{script}: the dummy's blow comes in tick {}, and the parry doesn't stop it. Move \
+         the line with `parry: true` to tick {}",
+        blow.tick,
+        blow.tick + 1 - middle.round() as u64
+    );
+    blow
+}
+
 #[test]
 fn a_script_parries_the_dummys_swing() {
-    data::assets::init();
-    let axe = data::assets::items::get("test:iron_axe").unwrap();
-    let ItemType::Weapon(axe) = &axe.item_type else {
-        panic!("the axe isn't a weapon");
+    let states = play("axe_parry.ron");
+    let blow = parried("axe_parry.ron", &states);
+    let [player, dummy] = &blow.creatures[..] else {
+        panic!("{} creatures", blow.creatures.len());
     };
-    let moveset = data::assets::movesets::get(axe.moveset.as_ref().unwrap()).unwrap();
-    let [strike, parry] = [&moveset.strikes[0], &moveset.parries[0]]
-        .map(|key| &data::assets::moves::get(key).unwrap().kind);
-    let (MoveKind::Strike { line, .. }, MoveKind::Parry { ticks, lines, .. }) = (strike, parry)
-    else {
-        panic!("a strike and a parry change places");
-    };
-    let middle = (ticks.0 + ticks.1) as f32 / 2.0;
-    let middle = (middle * axe.weight_index).round() as u64;
+    let parry = player.r#move.as_ref().unwrap();
+    assert_eq!((parry.met[0].creature, parry.met[0].tick), (1, parry.tick));
+    assert_eq!((&parry.key[..], parry.hits.len()), (axe_moves()[1], 0));
+    let swing = dummy.r#move.as_ref().unwrap();
+    assert!(swing.is_parried && swing.hits.is_empty());
+    assert!(states.iter().all(|state| state.creatures[0].hp == 100.0));
+}
 
-    let folder = folder("parry");
-    let run = |walk: u64, press: Option<u64>| {
-        let press = press.map_or(String::new(), |tick| {
-            format!("(tick: {tick}, actions: (parry: true)),")
-        });
-        let script = format!(
-            "(version: 1, scene: \"duel\", ticks: 230, inputs: [
-                (tick: 1, actions: (direction: Right)), (tick: {walk}, actions: ()), {press}
-            ])"
-        );
-        let path = folder.join("parry.ron");
-        fs::write(&path, script).unwrap();
-        let path = path.to_str().unwrap();
-        states(&["--headless", "--script", path, "--every", "1"])
+/// The reward of a parry: any hit on a creature that stumbles makes it fall.
+#[test]
+fn a_script_makes_the_dummy_fall() {
+    let states = play("axe_fall.ron");
+    let blow = parried("axe_fall.ron", &states).tick;
+    let [strike, parry] = axe_moves();
+    let last_in = |key: &str| {
+        let is_in = |state: &&State| {
+            let now = state.creatures[0].r#move.as_ref();
+            now.is_some_and(|now| now.key == key)
+        };
+        states.iter().filter(is_in).map(|state| state.tick).max()
     };
-    let swing = |state: &State| {
-        let swing = state.creatures[1].r#move.as_ref();
-        swing.map_or((false, false), |swing| {
-            (!swing.hits.is_empty(), swing.is_parried)
-        })
-    };
-    let (walk, blow) = [13, 15, 17]
-        .into_iter()
-        .find_map(|walk| {
-            let states = run(walk, None);
-            let blow = states.iter().find(|state| swing(state).0)?;
-            assert_eq!(blow.creatures[0].r#move, None);
-            Some((walk, blow.tick))
-        })
-        .expect("the swing reaches the player");
+    assert!(
+        last_in(strike).is_some(),
+        "scripts/axe_fall.ron: the click does nothing, since it comes during the parry. Move the line \
+         with `strike: true` to tick {} or a little later",
+        last_in(parry).unwrap() + 1
+    );
 
-    let states = run(walk, Some(blow + 1 - middle));
-    let met = states.iter().find_map(|state| {
-        let parry = state.creatures[0].r#move.as_ref()?;
-        Some((state, *parry.met.first()?))
-    });
-    let (state, met) = met.expect("the blow meets the parry");
-    let parry = state.creatures[0].r#move.as_ref().unwrap();
-    assert_eq!((met.creature, met.tick), (1, parry.tick));
-    assert_eq!((&parry.key, parry.hits.len()), (&moveset.parries[0], 0));
-    if lines.contains(line) {
-        assert_eq!(met.result, ParryResult::Parried);
-        assert_eq!(swing(state), (false, true));
-        assert!(states.iter().all(|state| state.creatures[0].hp == 100.0));
-    } else {
-        assert_eq!(met.result, ParryResult::LineNotCovered);
-        assert_eq!(swing(state), (true, false));
-    }
+    let stumbles = |state: &&State| matches!(state.creatures[1].balance, Balance::Stumbling { .. });
+    let stumble = states.iter().filter(stumbles).map(|state| state.tick).max();
+    let stumble = stumble.expect(
+        "scripts/axe_fall.ron: the parry doesn't make the dummy stumble, so no hit makes it fall. Give \
+         moves/axe/parry.ron a higher `push`",
+    );
+    let hit = states.iter().position(|state| has_hit(&state.creatures[0]));
+    let hit = hit.expect(
+        "scripts/axe_fall.ron: the axe misses the dummy. Move the line with `strike: true` to an \
+         earlier tick, or walk up to the dummy before it",
+    );
+    assert!(
+        stumbles(&&states[hit - 1]),
+        "scripts/axe_fall.ron: the axe hits in tick {}, too late: the dummy stumbles from {blow} to \
+         {stumble}. Move the line with `strike: true` to an earlier tick, or give \
+         moves/axe/parry.ron a higher `stumble`",
+        states[hit].tick
+    );
+
+    let kind = |balance: &Balance| mem::discriminant(balance);
+    let mut kinds: Vec<_> = states[hit..]
+        .iter()
+        .map(|state| kind(&state.creatures[1].balance))
+        .collect();
+    kinds.dedup();
+    let expected = [
+        Balance::Falling { left: 0 },
+        Balance::GettingUp { left: 0 },
+        Balance::Steady,
+    ];
+    assert_eq!(
+        kinds,
+        expected.each_ref().map(kind),
+        "scripts/axe_fall.ron: the dummy doesn't fall, get up and stand. If the script ends before it \
+         stands, give it more `ticks`"
+    );
+    assert!(states.iter().all(|state| state.creatures[0].hp == 100.0));
 }
 
 /// The example in docs/spec/debug-tools.md#replays.
