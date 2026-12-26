@@ -718,9 +718,9 @@ fn limp_of(creature: &Creature) -> &Limp {
     }
 }
 
-/// The time on the ground until it lies has an end, and a body on flat ground is hardly
-/// ever off it. So one attacker can't hold a creature down, as the comment on `wait` in the
-/// params file works out from it.
+/// The time on the ground until it lies has an end, and a body on flat ground is seldom off
+/// it for more than 10 ticks. How that compares with an axe is in the comment on `wait` in
+/// the params file.
 #[test]
 fn a_fall_on_flat_ground_is_over_in_time() {
     let fall = &PARAMS.fall;

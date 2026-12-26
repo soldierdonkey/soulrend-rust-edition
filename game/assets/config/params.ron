@@ -43,9 +43,10 @@
     ),
     fall: (
         // How many ticks a fallen body lies before it gets up. A creature is down for
-        // this, `get_up` and at most `settle`, and up to 10 ticks more in which a tumbling
-        // body is off the ground. An axe can hit again after 69, so with the three at 59
-        // or more in all, one attacker could hold it down.
+        // this, `get_up` and at most `settle`, and for the ticks in which a tumbling body
+        // is off the ground, seldom more than 10. That is hardly ever more than 62 in all.
+        // An axe hits again 64 to 69 ticks after a hit, so with much more here one
+        // attacker could hold a creature down.
         wait: 16,
         // How many ticks it takes to get up.
         get_up: 16,

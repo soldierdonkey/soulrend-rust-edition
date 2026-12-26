@@ -334,7 +334,7 @@ Changed:
   - Inferred: the axe's parry, its poses, and its lines `High` and `Mid` are first values (mirrors `game/assets/soulrend/moves/axe/overhead.ron`, and the example in the spec)
 - 2026-12-25: step 12's first part built the falls and the getting up. The crawl, and a test scene for it, are the second part: until then a creature with no room stays down. How later steps use it:
   - A creature is down from the tick of the hit until it can act, `Balance::is_down`. `Falling(left: 0)` is one that has no room. A crawl moves the points of its `Limp`, before `Limp::step`, and `stay_down` asks for a place to stand in each tick already.
-  - The `fall` values are first values. `settle` is 26 so that a fall on flat ground stays under the axe's 69 ticks: 52 to 57 in play. The `wait` of 60 that was approved at step 9 is now that whole time. Making `settle`, `wait` or `get_up` longer lets one attacker hold a creature down once the three come to 59 or more together.
+  - The `fall` values are first values. `settle` is 26 so that a creature is hardly ever still down when an axe can hit it again, 64 to 69 ticks after a hit. In random play it is down for 48 to 65 ticks, half of the times 57, and 99% of them 62 or less. The `wait` of 60 that was approved at step 9 is now that whole time. There is no margin on paper, but in 8,635 falls no hit met a dummy still down. Each tick more of `settle`, `wait` or `get_up` brings that nearer, and with much more one attacker could hold a creature down.
   - Step 13: a script of a fall should go by `Falling`, `GettingUp` and the end, and never by a tick or a place, since tuning moves both.
   - Step 14, to look at:
     - whether a fall looks right, and not like a rag, and whether the body lies long enough to be seen;
@@ -345,7 +345,7 @@ Changed:
     - a body against a wall or a step sits up for a moment before it goes over the other way, and can still be sitting as it gets up;
     - a body that hangs from a ledge by an arm or its axe lets go after its wait, gets up in the air and lands on its feet.
 - 2026-12-25: what step 12's first part left to infer, to review:
-  - Inferred: a body lies once its torso is still, and after `fall.settle` ticks on the ground in any case (follows from "lain still" in the spec, and the axe's 69 ticks)
+  - Inferred: a body lies once its torso is still, and after `fall.settle` ticks on the ground in any case (follows from "lain still" in the spec, and the 64 to 69 ticks between two hits of an axe)
   - Inferred: there are points at the torso's edges and the weapon's tip too, and without them the torso and the axe sink into the ground (follows from "solid tiles stop the points" in the spec)
   - Inferred: a limp torso is turned over until it lies, and one that is held up goes over the other way (follows from "lies" in the spec: without it bodies end sitting)
   - Inferred: the legs hang from the middle of the hips along the map's axes (mirrors `Carriage` in `game/crates/sim/src/kinematics/parts.rs`)
