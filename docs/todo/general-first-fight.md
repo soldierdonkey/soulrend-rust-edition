@@ -4,7 +4,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 - **Feature:** `general` (movement, kinematics, items, debug-tools, and a new feature, `combat`)
 - **Added:** 2026-12-25
-- **Progress:** 11/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 12/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, steps or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
 
 ## Decisions
@@ -49,7 +49,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 - [x] 9. **The owner's check: does hitting the dummy feel right?** Tune the numbers with `--data` and the move's file. If it doesn't feel right, stop here and change the plan before building more.
 - [x] 10. The dummy that swings, and being hit by it.
 - [x] 11. Parries, by [the rules](../spec/combat.md#parries), with a parry for the axe. Tests: the same parry makes a light attacker stumble and a heavy one only step, each rule failing alone, and the first and last working ticks and the ones just outside them.
-- [ ] 12. Falls and get-ups. Tests: a body comes to rest on flat ground, on a step and after a ledge, never ends inside a tile, and gets up, after a crawl if it lies in a gap one block high. A hit on a fallen body delays its getting up. The same run twice gives the same digest.
+- [x] 12. Falls and get-ups. Tests: a body comes to rest on flat ground, on a step and after a ledge, never ends inside a tile, and gets up, after a crawl if it lies in a gap one block high. A hit on a fallen body delays its getting up. The same run twice gives the same digest.
 - [ ] 13. A script for each outcome (a hit, a miss, a parry, a fall), played by the headless tests.
 - [ ] 14. Checked by the owner in the running game: hits, misses, parries, falls and get-ups, facing both ways, and beside walls and ledges.
 - [ ] 15. Update the feature docs, the specs, the map, the roadmap and CHANGELOG.md. The docs of steps 2 to 13 go in with each step; this is the last read through.
@@ -332,8 +332,8 @@ Changed:
   - Inferred: the overlay shows the result on the `move` line, and the panel gets wider for it (mirrors `push`, which shares its line with the state)
   - Inferred: `InputState` chooses what each mouse button does (mirrors `InputState::key`)
   - Inferred: the axe's parry, its poses, and its lines `High` and `Mid` are first values (mirrors `game/assets/soulrend/moves/axe/overhead.ron`, and the example in the spec)
-- 2026-12-25: step 12's first part built the falls and the getting up. The crawl, and a test scene for it, are the second part: until then a creature with no room stays down. How later steps use it:
-  - A creature is down from the tick of the hit until it can act, `Balance::is_down`. `Falling(left: 0)` is one that has no room. A crawl moves the points of its `Limp`, before `Limp::step`, and `stay_down` asks for a place to stand in each tick already.
+- 2026-12-25: step 12's first part built the falls and the getting up. The second part built the crawl, and the test scene `crawl` for it. How later steps use them:
+  - A creature is down from the tick of the hit until it can act, `Balance::is_down`. `Falling(left: 0)` is one that has no room, and it can be crawling. Who crawls and where to is in its `Actions`: the player's are the keys, and a dummy's come from `Dummy::ask`. So an enemy that decides needs `Creature::way_out` or a way of its own.
   - The `fall` values are first values. `settle` is 26 so that a creature is hardly ever still down when an axe can hit it again, 64 to 69 ticks after a hit. In random play it is down for 48 to 65 ticks, half of the times 57, and 99% of them 62 or less. The `wait` of 60 that was approved at step 9 is now that whole time. There is no margin on paper, but in 8,635 falls no hit met a dummy still down. Each tick more of `settle`, `wait` or `get_up` brings that nearer, and with much more one attacker could hold a creature down.
   - Step 13: a script of a fall should go by `Falling`, `GettingUp` and the end, and never by a tick or a place, since tuning moves both.
   - Step 14, to look at:
@@ -345,7 +345,11 @@ Changed:
     - a body against a wall or a step sits up for a moment before it goes over the other way, and can still be sitting as it gets up;
     - a body that hangs from a ledge by an arm or its axe lets go after its wait, gets up in the air and lands on its feet;
     - an elbow or a knee can jump by 0.4 to 0.94 blocks for one tick as a body gets up, when its hand or foot passes close to the shoulder or hip and the limb turns round. It was so in 1 of 8,635 falls in `duel`, and in about 1 of 100 from any tick of a walk or a swing;
-    - the axe can go through the ground or a wall on the way up.
+    - the axe can go through the ground or a wall on the way up;
+    - the crawl, in `crawl`: whether a body that slides along as a heap, with limbs that only trail, reads as crawling, and whether 1.5 blocks per second is right;
+    - a turn in the crawl, in which the axe changes hands and the knees and elbows change sides in one tick;
+    - at the end of the gap, the head and the axe go through the corner of the roof as the body gets up;
+    - at a drop the body goes over the edge and gets up below, but an arm can catch the edge, and then it gets up in the air beside it.
 - 2026-12-25: what step 12's first part left to infer, to review:
   - Inferred: a body lies once its torso is still, and after `fall.settle` ticks on the ground in any case (follows from "lain still" in the spec, and the 64 to 69 ticks between two hits of an axe)
   - Inferred: there are points at the torso's edges and the weapon's tip too, and without them the torso and the axe sink into the ground (follows from "solid tiles stop the points" in the spec)
@@ -359,4 +363,14 @@ Changed:
   - Inferred: a body that only its weapon holds up is on the ground (follows from "it stays down until there is room": it would hang there for ever)
   - Inferred: the push goes into the points as a fall starts, and is 0 while the creature is down (follows from "The start" in the spec)
   - Inferred: the `fall` values are first values, to judge at step 14 (mirrors the `balance` values)
+- 2026-12-25: what step 12's second part left to infer, to review:
+  - Inferred: only the hips, torso and head are driven in a crawl, and the limbs trail (follows from "a fallen body leads" in [decisions](../decisions.md#decisions))
+  - Inferred: a dummy crawls by its own `Actions`, by the same rules as the player (mirrors `Dummy::ask` in `game/crates/sim/src/dummy.rs`)
+  - Inferred: how near a way out is, is counted in columns of tiles, so that a creature doesn't turn round for a hair (follows from "if two are as near, the way it faces" in the spec)
+  - Inferred: a way out goes down drops and up no step, and the map's end is none (follows from the crawl, which can't climb, and from the map's edge, where a body falls for ever)
+  - Inferred: the hips can be up to 0.3 blocks beside the place to stand. With none, a head or an arm against the wall behind kept 8 of 2,190 bodies just short of a hole one block wide, for ever (follows from "as soon as there is room" in the spec)
+  - Inferred: a body that crawls over an edge falls, and doesn't get up in the air beside it, unless something holds it there. After the fall it doesn't wait again (follows from "it stays down until there is room")
+  - Inferred: knees and elbows follow the facing when a crawl turns it (mirrors a turn in `docs/spec/kinematics.md`)
+  - Inferred: the scene `crawl` starts its creatures down, by `starts_down` (mirrors `swings_every` in `game/crates/sim/src/dummy.rs`), with a wall at each end of its map (mirrors `duel`)
+  - Inferred: `fall.crawl_speed` 2.0 is a first value, to judge at step 14 (mirrors the other `fall` values)
 - 2026-12-25: whether a parry opens the attacker long enough for an axe to knock it down (Q8). It didn't as built in step 11: the axe's next hit came after the stumble. Considered leaving it so; keeping a strike pressed during a parry that worked; a least time for the stumble in the parry's file; and a longer `recovery` for the axe's overhead. The owner chose the third: the parry is then the best opening there is, and there is time to see it and answer. The first is no better than stepping back from the blow, the second needs a click too fast to be an answer, and the fourth slows the player's own swing, which feels right. It adds to the first answer on stumbles (Q1), for parries only.

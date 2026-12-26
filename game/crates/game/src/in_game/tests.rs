@@ -772,6 +772,44 @@ fn a_recording_of_a_fall_plays_back_to_the_same_state() {
     assert_eq!(replay::digest(&instance), end);
 }
 
+/// In `crawl`, where everyone starts down, and until the player is out of it.
+#[test]
+fn a_recording_of_a_crawl_plays_back_to_the_same_state() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut runtime = Runtime {
+        recording: true,
+        ..Runtime::new(params.clone())
+    };
+    runtime.start(test_scenes::get("crawl"));
+    let GameState::InGame(state) = &mut runtime.current_state else {
+        panic!("play hasn't started");
+    };
+    let times = [1.0 / 144.0, 1.0 / 25.0, 1.0 / 60.0];
+    for number in 0..3000 {
+        frame(state, &holding(&[Key::A]), times[number % 3]);
+        if state.instance.player.creature.can_act() {
+            break;
+        }
+    }
+    assert!(state.instance.player.creature.can_act());
+    let end = replay::digest(&state.instance);
+    runtime.open_instance_manager();
+    let replay = runtime.finished.take().unwrap();
+    let path = temporary("crawl");
+    replay.save(&path).unwrap();
+    let text = fs::read_to_string(&path).unwrap();
+    fs::remove_dir_all(path.parent().unwrap()).unwrap();
+
+    let mut playback = Playback::of(&text);
+    let mut instance = playback.instance(&params);
+    while instance.tick < playback.end() {
+        playback.step(&mut instance, &params);
+    }
+    assert_eq!(replay::digest(&instance), end);
+    assert_eq!(playback.take_mismatch(), None);
+}
+
 /// Keys held and pressed under the inventory, and slots swapped in it, the last two
 /// after the last tick. What is recorded is what the ticks were given, so the file asks for nothing there.
 #[test]

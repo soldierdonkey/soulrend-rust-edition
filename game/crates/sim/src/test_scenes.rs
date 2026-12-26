@@ -18,6 +18,8 @@ pub struct TestScene {
     /// Where the player starts: its hitbox's top-left corner, in blocks.
     pub start: Vec2,
     pub dummy: Option<DummyStart>,
+    /// Everyone in it has just let go of their balance, and lies there with no speed.
+    pub starts_down: bool,
     /// One string for each row of tiles, from the top. `tile_key` says what
     /// each character is.
     rows: &'static [&'static str],
@@ -25,12 +27,13 @@ pub struct TestScene {
 
 /// The player is 1 x 2 blocks, so it stands on row 8 at y = 6. Its jump rises
 /// 2.66 blocks and carries a walk 6.9 blocks, which these are sized from.
-pub static TEST_SCENES: [TestScene; 10] = [
+pub static TEST_SCENES: [TestScene; 11] = [
     TestScene {
         name: "flat",
         question: "Does a body stay put, and how high and far does it jump?",
         start: vec2(4.0, 6.0),
         dummy: None,
+        starts_down: false,
         rows: &LEVEL_GROUND,
     },
     TestScene {
@@ -38,6 +41,7 @@ pub static TEST_SCENES: [TestScene; 10] = [
         question: "Does a wall stop a walk?",
         start: vec2(8.0, 6.0),
         dummy: None,
+        starts_down: false,
         rows: &[
             "............#.......",
             "............#.......",
@@ -56,6 +60,7 @@ pub static TEST_SCENES: [TestScene; 10] = [
         question: "Does a step one block high stop a walk, and does a jump get onto it?",
         start: vec2(6.0, 6.0),
         dummy: None,
+        starts_down: false,
         rows: &[
             "....................",
             "....................",
@@ -74,6 +79,7 @@ pub static TEST_SCENES: [TestScene; 10] = [
         question: "Does a jump clear a gap that a walk falls into?",
         start: vec2(4.0, 6.0),
         dummy: None,
+        starts_down: false,
         rows: &[
             "........................",
             "........................",
@@ -92,6 +98,7 @@ pub static TEST_SCENES: [TestScene; 10] = [
         question: "Does a low roof cut a jump short?",
         start: vec2(9.0, 6.0),
         dummy: None,
+        starts_down: false,
         rows: &[
             "....................",
             "....................",
@@ -110,6 +117,7 @@ pub static TEST_SCENES: [TestScene; 10] = [
         question: "Does pushing a wall slow a fall, or count as ground?",
         start: vec2(5.0, 1.0),
         dummy: None,
+        starts_down: false,
         rows: &[
             "#####...............",
             "#####...............",
@@ -128,6 +136,7 @@ pub static TEST_SCENES: [TestScene; 10] = [
         question: "What happens at the map's end?",
         start: vec2(16.0, 6.0),
         dummy: None,
+        starts_down: false,
         rows: &LEVEL_GROUND,
     },
     TestScene {
@@ -141,6 +150,7 @@ pub static TEST_SCENES: [TestScene; 10] = [
             weapon: None,
             swings_every: None,
         }),
+        starts_down: false,
         rows: &LEVEL_GROUND,
     },
     TestScene {
@@ -154,6 +164,7 @@ pub static TEST_SCENES: [TestScene; 10] = [
             weapon: None,
             swings_every: None,
         }),
+        starts_down: false,
         // The pit is two blocks deep, so that a jump gets out of it.
         rows: &[
             "............#.......",
@@ -181,7 +192,34 @@ pub static TEST_SCENES: [TestScene; 10] = [
             weapon: Some("test:iron_axe"),
             swings_every: Some(SWING_EVERY),
         }),
+        starts_down: false,
         rows: &LONG_GROUND,
+    },
+    TestScene {
+        name: "crawl",
+        question: "Does a fallen creature crawl out of a gap one block high?",
+        start: vec2(8.5, 6.0),
+        // Nearer to the right end, and the player to the left one.
+        dummy: Some(DummyStart {
+            start: vec2(13.0, 6.0),
+            facing: Facing::Left,
+            weapon: None,
+            swings_every: None,
+        }),
+        // No hit of an axe takes a body into such a gap, so both start in there.
+        starts_down: true,
+        rows: &[
+            "#......................#",
+            "#......................#",
+            "#......................#",
+            "#......................#",
+            "#......................#",
+            "#......................#",
+            "#.....##########.......#",
+            "#......................#",
+            "########################",
+            "########################",
+        ],
     },
 ];
 

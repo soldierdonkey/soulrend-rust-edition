@@ -233,6 +233,18 @@ impl Creature {
         }
     }
 
+    /// Makes it fall from the low pose that it gets up to, with no speed. Its hitbox can
+    /// be in a roof, as that of any fallen body, but the middle of it has to be clear.
+    pub(crate) fn lie_down(&mut self, scene_map: &SceneMap, params: &Params) {
+        let left = params.fall.wait;
+        self.balance.state = BalanceState::Falling { left };
+        let pose = self.rest_pose();
+        self.kinematics.pose.start(pose, 0);
+        self.kinematics
+            .update(0.0, self.movement.size.y, self.facing, 0.0);
+        self.go_limp(scene_map, 0.0);
+    }
+
     /// Lets go of its pose, as it is now, with its walk and this push.
     fn go_limp(&mut self, scene_map: &SceneMap, push: f32) {
         // While it gets up, only the place it is on its way to is sure to be clear.

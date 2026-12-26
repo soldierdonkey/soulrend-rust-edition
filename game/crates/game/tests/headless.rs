@@ -248,7 +248,7 @@ fn an_unknown_test_scene_lists_the_ones_there_are() {
     assert_eq!(output.status.code(), Some(2));
     assert_eq!(text(&output.stdout), "");
     let scenes =
-        "The scenes are: flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel.";
+        "The scenes are: flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel, crawl.";
     let stderr = text(&output.stderr);
     assert!(stderr.contains("'nope'") && stderr.contains(scenes));
 }

@@ -8,6 +8,7 @@ use super::*;
 use crate::balance::{Balance, BalanceState, Stability};
 use crate::combat::{CurrentMove, EdgePlace, ParryResult, Strike};
 use crate::dummy::{Dummy, DummyStart};
+use crate::fall::Fallen;
 use crate::helper::direction::Direction;
 use crate::kinematics::{BodyPart, Drawn, Facing, Limb};
 use crate::test_scenes;
@@ -1060,8 +1061,45 @@ fn creatures_that_fall_together_fall_the_same_in_any_order() {
     assert!(others.iter().all(|end| end == first));
 }
 
-/// In every scene with a wall, a ledge or a roof, both ways, with an axe to swing at
-/// nothing.
+/// Two that go to one end and one to the other, through each other, in two orders.
+#[test]
+fn creatures_that_crawl_do_the_same_in_any_order() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut ends = [[0, 1, 2], [2, 0, 1]].map(|order| {
+        let mut instance = Instance::starting_in(test_scenes::get("crawl"), &params);
+        let lying = instance.dummies.remove(0);
+        for i in order {
+            let mut dummy = lying.clone();
+            dummy.creature.name = i.to_string();
+            let Some(Fallen::Limp(limp)) = &mut dummy.creature.fallen else {
+                panic!("it isn't limp");
+            };
+            let by = [0.0, -1.5, -4.5][i];
+            limp.points.iter_mut().for_each(|point| point.at.x += by);
+            instance.dummies.push(dummy);
+        }
+        let mut states = Vec::new();
+        for _ in 0..400 {
+            step(&mut instance, &Actions::new(), &params);
+            let mut dummies = instance.dummies.clone();
+            dummies.sort_by(|a, b| a.creature.name.cmp(&b.creature.name));
+            states.push(dummies);
+        }
+        states
+    });
+    let (first, others) = ends.split_first_mut().unwrap();
+    let last = first.last().unwrap();
+    let xs: Vec<f32> = last
+        .iter()
+        .map(|dummy| dummy.creature.movement.position.x)
+        .collect();
+    assert_eq!(xs, [16.0, 16.0, 5.0]);
+    assert!(others[0] == *first);
+}
+
+/// In every scene with a wall, a ledge or a roof where the player starts on their feet, both
+/// ways, with an axe to swing at nothing.
 #[test]
 fn only_a_missed_swing_costs_balance() {
     assets::init();
@@ -1081,7 +1119,8 @@ fn only_a_missed_swing_costs_balance() {
         (actions(Left, Up), 70),
         (actions(Still, Down), 10),
     ];
-    for scene in test_scenes::TEST_SCENES.iter() {
+    let scenes = test_scenes::TEST_SCENES.iter();
+    for scene in scenes.filter(|scene| !scene.starts_down) {
         for strikes in [false, true] {
             let mut instance = Instance::in_test_scene(scene, &params);
             instance.dummies.clear();

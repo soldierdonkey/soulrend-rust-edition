@@ -26,7 +26,7 @@ The Period key's printout has no file of its own. Its flag is in [data](data.md)
 
 ## How it works
 
-`test_scenes::get` finds a `TestScene` by name. `TestScene::scene` makes a `Scene` from its rows of characters, and `Instance::in_test_scene` ([world](world.md)) puts a new player at its start, and the dummy that its `dummy` describes, if it has one ([combat](combat.md)). A test that needs only the map calls `TestScene::map`.
+`test_scenes::get` finds a `TestScene` by name. `TestScene::scene` makes a `Scene` from its rows of characters, and `Instance::in_test_scene` ([world](world.md)) puts a new player at its start, and the dummy that its `dummy` describes, if it has one ([combat](combat.md)). With `starts_down`, `Creature::lie_down` then makes each a limp body. A test that needs only the map calls `TestScene::map`.
 
 `--test-scene NAME` is parsed in `args.rs` ([headless-render](headless-render.md)), which looks the name up, so an unknown one is a bad command line. The scene goes to `headless::run`, or to `app::run`, whose first `Runtime` is then started by `Runtime::start` ([main-loop](main-loop.md)).
 
@@ -96,8 +96,8 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 
 ## Tests
 
-- `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, the player starts clear of solid tiles, on the ground except in `corner`, and a scene's dummy stands clear of them too, in view and facing the player. Only the one in `duel` swings, and what it holds has a strike. Its map has a wall at each end.
-- [movement](movement.md#tests)'s tests answer each scene's question, and [combat](combat.md#tests)'s those of `dummy`, `brink` and `duel`.
+- `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, the player starts clear of solid tiles, on the ground except in `corner` and `crawl`, and a scene's dummy stands clear of them too, in view and facing the player. Only the one in `duel` swings, and what it holds has a strike. Its map and that of `crawl` have a wall at each end. In `crawl` the dummy gets out by itself, the player by A or D and not without a key, and a run twice gives the same digests.
+- [movement](movement.md#tests)'s tests answer each scene's question, and [combat](combat.md#tests)'s those of `dummy`, `brink` and `duel`. That of `crawl` is in `test_scenes/tests.rs`.
 - [headless-render](headless-render.md#tests)'s and [main-loop](main-loop.md#tests)'s cover `--test-scene`: the parsing, a headless run, and the window's first state.
 - `replay/tests.rs`: what may be left out, how long an input and a press last, a pick among them, the end of a replay, another version, another build, a different end, when a swap is made, what a recording is written as, that it reads back the same, and the message for each kind of bad file.
 - `game/crates/game/tests/headless.rs`: `jump_the_gap.ron` lands on the far side, and without its jump falls in; `frame_log.ron` stays on the map, crosses at least 30 blocks of it and is longer than 30 seconds; a file that can't be read is named, with exit code 1.
@@ -139,6 +139,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 
 ## Changes
 
+- 2026-12-25: added the test scene `crawl`, a gap one block high with the player and a dummy lying in it, and `TestScene::starts_down` ([combat](combat.md#changes)). An axe never pushes a body into such a gap, so they start there. Played headless: the dummy is up at the right end after 138 ticks. The player is up at the left end after 161 with A held and at the right one after 361 with D, and lies still with no key. The other scenes are the same.
 - 2026-12-25: the overlay says how long a [fallen](combat.md#changes) body still has to lie, and `Getting up` while it does.
 - 2026-12-25: the overlay's `move` line says what came of a [parry](combat.md#changes), or which rule failed, and of a strike that it was parried. Nothing parries yet, so no picture has either.
 - 2026-12-25: the dummy in `duel` turns to the player as it starts each swing ([combat](combat.md#changes)), so one that has passed them no longer goes on to the left wall by itself. The map is the same: a player can still lead or drive the dummy to either end in minutes.

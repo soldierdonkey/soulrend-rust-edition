@@ -523,7 +523,10 @@ fn a_test_scene_is_understood_with_and_without_headless() {
 
 #[test]
 fn the_usage_lists_the_test_scenes() {
-    assert!(USAGE.contains(&format!(" {}.", test_scenes::names())));
+    // They can go on in the next line.
+    let words: Vec<&str> = USAGE.split_whitespace().collect();
+    let names = format!(" {}.", test_scenes::names());
+    assert!(words.join(" ").contains(&names));
 }
 
 #[test]
@@ -707,7 +710,7 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
         (
             &["--test-scene", "nope"],
             "'--test-scene' can't be 'nope'. \
-             The scenes are: flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel.",
+             The scenes are: flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel, crawl.",
         ),
     ];
     for (args, message) in cases {

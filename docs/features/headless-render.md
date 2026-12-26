@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-25: `--test-scene` takes `crawl` too ([debug-tools](debug-tools.md#changes)). The help goes on in a new line for it.
 - 2026-12-25: the digest covers whether a fallen body [crawls](combat.md#changes). The examples have nobody down, so theirs are the same.
 - 2026-12-25: the digests in the examples are new, since `Creature` has a `fallen` ([combat](combat.md#changes)). A dump can say `GettingUp`, and `Falling(left: 0)` for a creature with no room to get up.
 - 2026-12-25: a dump says that a strike was parried, and what a parry met: `is_parried` and `met` in `move` ([combat](combat.md#changes)). Nothing parries yet, so no dump has either.

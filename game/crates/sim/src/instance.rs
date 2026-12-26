@@ -66,6 +66,11 @@ impl Instance {
             .map(|start| Dummy::new(start, params))
             .into_iter()
             .collect();
+        if scene.starts_down {
+            for (creature, map) in instance.creatures_mut() {
+                creature.lie_down(map, params);
+            }
+        }
         instance
     }
 
