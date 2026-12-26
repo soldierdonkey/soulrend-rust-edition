@@ -619,8 +619,9 @@ fn is_armed(state: &InGameState) -> bool {
     hands.weapon.is_some()
 }
 
-/// Plays as a window would, for 150 frames at uneven frame times. It ends in a tick
-/// with a dash, and then empties the hand with no tick after it.
+/// Plays as a window would, for 150 frames at uneven frame times, and on until the
+/// player can act again, however heavy the axe. It ends in a tick with a dash, and then
+/// empties the hand with no tick after it.
 fn play_by_hand(runtime: &mut Runtime) -> String {
     let GameState::InGame(state) = &mut runtime.current_state else {
         panic!("play hasn't started");
@@ -667,7 +668,13 @@ fn play_by_hand(runtime: &mut Runtime) -> String {
         frame(state, &inputs, times[number % 5]);
         swung |= state.instance.player.creature.is_in_a_move();
     }
-    assert!(swung && !state.instance.player.creature.is_in_a_move());
+    for _ in 0..300 {
+        if state.instance.player.creature.can_act() {
+            break;
+        }
+        frame(state, &holding(&[Key::A]), 1.0 / 60.0);
+    }
+    assert!(swung && state.instance.player.creature.can_act());
     let last = pressing(Key::R);
     frame(state, &last, 1.0 / 60.0);
     assert!(state.instance.player.creature.actions.dash);

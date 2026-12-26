@@ -491,7 +491,7 @@ fn a_strike_that_has_hit_anything_is_no_miss() {
 }
 
 /// One that stops `wide_strike`, for a creature that faces its owner.
-fn guard() -> Guard {
+fn guard() -> Guard<'static> {
     Guard {
         is_working: true,
         lines: &[Line::High, Line::Mid],
@@ -592,6 +592,21 @@ fn a_parried_strike_is_spent_and_no_miss() {
     let all = [&me, &near, &far];
     assert_eq!(find_blows(&strikes, &[None; 3], &all), []);
     assert_eq!(missed(&strikes, &all), [None; 3]);
+}
+
+/// The axe's parry works in all of its `active`, so it can't tell the two apart.
+#[test]
+fn a_parry_guards_by_its_ticks_and_not_by_its_phase() {
+    let data = parry([2, 6, 4], (4, 6));
+    let schedule = Schedule::new(&data, 1.0);
+    for tick in 1..=schedule.end() {
+        assert_eq!(
+            schedule.phase(tick) == Phase::Active,
+            (3..=8).contains(&tick)
+        );
+        let guard = schedule.guard(tick).unwrap();
+        assert_eq!(guard.is_working, (4..=6).contains(&tick), "{tick}");
+    }
 }
 
 #[test]

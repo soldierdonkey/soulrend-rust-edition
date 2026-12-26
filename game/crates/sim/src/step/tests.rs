@@ -561,7 +561,7 @@ fn a_hit_in_the_tick_of_a_heavy_miss_makes_a_fall() {
 }
 
 /// A parry that works and covers every line.
-fn guard(push: f32) -> Option<Guard> {
+fn guard(push: f32) -> Option<Guard<'static>> {
     Some(Guard {
         is_working: true,
         lines: &[Line::High, Line::Mid, Line::Low],

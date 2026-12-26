@@ -105,13 +105,8 @@ impl CurrentMove {
     }
 
     /// How it guards its owner in this tick, if it is a parry.
-    pub(crate) fn guard(&self) -> Option<Guard> {
-        let schedule = self.schedule();
-        Some(Guard {
-            is_working: schedule.works(self.tick),
-            lines: schedule.lines()?,
-            push: schedule.push(),
-        })
+    pub(crate) fn guard(&self) -> Option<Guard<'static>> {
+        self.schedule().guard(self.tick)
     }
 }
 
@@ -131,9 +126,9 @@ pub(crate) struct Strike {
 /// What a parry does in one tick. It is there in each phase, so that a strike that meets
 /// it too early or too late can be told from one that meets no parry.
 #[derive(Debug, Clone, Copy, PartialEq)]
-pub(crate) struct Guard {
+pub(crate) struct Guard<'a> {
     pub is_working: bool,
-    pub lines: &'static [Line],
+    pub lines: &'a [Line],
     pub push: f32, // The way its owner faces
 }
 
@@ -322,7 +317,7 @@ impl<'a> Schedule<'a> {
     }
 
     /// Whether a parry stops strikes in this tick. It does in one tick at least, and one
-    /// that starts to with its phase starts with it at any weight.
+    /// that starts to work with its phase does so at any weight.
     pub fn works(&self, tick: u32) -> bool {
         let MoveKind::Parry {
             ticks: (first, last),
@@ -337,6 +332,15 @@ impl<'a> Schedule<'a> {
             _ => self.scaled(first - 1).saturating_add(1).min(last),
         };
         (first..=last).contains(&tick)
+    }
+
+    /// How a parry guards its owner in this tick. `None` if the move isn't one.
+    pub(crate) fn guard(&self, tick: u32) -> Option<Guard<'a>> {
+        Some(Guard {
+            is_working: self.works(tick),
+            lines: self.lines()?,
+            push: self.push(),
+        })
     }
 
     /// How hard it pushes, before the weight of whoever takes it.
