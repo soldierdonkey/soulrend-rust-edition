@@ -27,6 +27,9 @@ pub struct Balance {
     /// One of its last pushes was a hit: of those of the last tick that had any, or of
     /// all since it left the ground.
     pub was_hit: bool,
+    /// How many ticks a stumble from those pushes lasts at least, by the parries among
+    /// them.
+    pub stumble: u32,
     pub flight: Flight,
 }
 
@@ -35,7 +38,7 @@ pub enum BalanceState {
     Steady,
     /// One foot steps to catch it.
     Perturbed,
-    /// `left` is how many ticks the move that it ended would still have had.
+    /// `left` is how many ticks it still lasts at least.
     Stumbling {
         left: u32,
     },
@@ -84,6 +87,8 @@ pub struct Now<'a> {
     pub reach: f32,
     /// How many ticks its move has left.
     pub move_left: u32,
+    /// How long a stumble lasts at least by the parries of this tick. 0 without one.
+    pub stumble: u32,
     /// It has fallen, and its body has come to rest.
     pub is_lying: bool,
     /// It has no `hp` left, and falls for that alone.
@@ -97,6 +102,7 @@ impl Default for Balance {
             push: 0.0,
             state: BalanceState::Steady,
             was_hit: false,
+            stumble: 0,
             flight: Flight::None,
         }
     }
@@ -165,6 +171,8 @@ impl Balance {
             without_hits = within(without_hits + own);
             self.push = within(self.push + sum(hits) + own);
             self.was_hit = !hits.is_empty() || (in_flight && self.was_hit);
+            let before = if in_flight { self.stumble } else { 0 };
+            self.stumble = before.max(now.stumble);
             assert!(self.push.is_finite(), "Balance Error: a push that is NaN");
         }
 
@@ -219,7 +227,7 @@ impl Balance {
                 return false;
             }
             if !is_stumbling && distance > limit {
-                let left = now.move_left;
+                let left = now.move_left.max(self.stumble);
                 self.state = BalanceState::Stumbling { left };
             } else if !is_stumbling && distance > feet {
                 self.state = BalanceState::Perturbed;

@@ -705,12 +705,12 @@ fn knock_down(creature: &mut Creature, map: &SceneMap, hit: (BodyPart, f32)) {
     }
     let (part, push) = hit;
     let push = push * Stability::of(creature, 1.0).weight;
-    creature.settle(&[(part, push)], &[], false, map, &PARAMS);
+    creature.settle(&[(part, push)], &[], 0, false, map, &PARAMS);
 }
 
 fn tick(creature: &mut Creature, map: &SceneMap) {
     creature.update(map, DT, &PARAMS);
-    creature.settle(&[], &[], false, map, &PARAMS);
+    creature.settle(&[], &[], 0, false, map, &PARAMS);
 }
 
 /// How many ticks it takes until it can act. `None` if it is still down after 600.

@@ -28,6 +28,7 @@ fn now(reach: f32) -> Now<'static> {
         is_grounded: true,
         reach,
         move_left: LEFT,
+        stumble: 0,
         is_lying: false,
         out_of_hp: false,
         params: &PARAMS,
@@ -71,6 +72,11 @@ fn pushed(state: BalanceState, push: f32) -> Balance {
         push,
         ..in_state(state)
     }
+}
+
+/// In a tick with a parry that holds whom it makes stumble for this long.
+fn parried(stumble: u32, now: Now<'static>) -> Now<'static> {
+    Now { stumble, ..now }
 }
 
 /// How far a push goes that starts on the ground, and how many ticks it takes.
@@ -313,19 +319,99 @@ fn ticks_out_of_action(mut balance: Balance) -> u32 {
     ticks
 }
 
+/// The longest of the three: what its move had left, what the parry says, and its push.
 #[test]
 fn a_stumble_lasts_as_long_as_its_move_and_as_its_push() {
     // From 4.6 to 1.6 is 0.211 s, so 13 ticks.
-    for (left, ticks) in [(0, 13), (12, 13), (13, 13), (14, 14), (40, 40)] {
+    for (move_left, stumble, ticks) in [
+        (0, 0, 13),
+        (12, 0, 13),
+        (13, 0, 13),
+        (14, 0, 14),
+        (40, 0, 40),
+        (0, 12, 13),
+        (0, 14, 14),
+        (12, 40, 40),
+        (40, 12, 40),
+    ] {
         let mut balance = Balance::default();
         let now = Now {
-            move_left: left,
-            ..now(1.0)
+            move_left,
+            ..parried(stumble, now(1.0))
         };
         balance.settle(&[], &[4.6], &now);
+        let left = move_left.max(stumble);
         assert_eq!(balance.state, Stumbling { left });
-        assert_eq!(ticks_out_of_action(balance), ticks, "{left}");
+        let found = ticks_out_of_action(balance);
+        assert_eq!(found, ticks, "{move_left} {stumble}");
     }
+}
+
+/// One that a parry only makes flinch or step isn't held: it does the same in every tick
+/// as with a parry that says nothing.
+#[test]
+fn a_parry_holds_only_a_creature_that_it_makes_stumble() {
+    for push in [1.0, 4.4] {
+        let run = |stumble| {
+            let mut balance = Balance::default();
+            balance.settle(&[], &[push], &parried(stumble, now(1.0)));
+            let mut ticks = Vec::new();
+            while balance != Balance::default() {
+                assert!(balance.can_act());
+                ticks.push((balance.push, balance.state));
+                balance.slide(&BODY, true, DT);
+                balance.settle(&[], &[], &now(1.0));
+            }
+            ticks
+        };
+        assert_eq!(run(90), run(0), "{push}");
+    }
+}
+
+/// What a parry says counts for the pushes that are judged with its own, as a hit does:
+/// those of a tick, or of a whole flight.
+#[test]
+fn a_parrys_stumble_waits_for_the_landing_and_is_then_forgotten() {
+    // The longer of two, whichever comes first. A push of its own in between says nothing.
+    for [first, second] in [[30, 20], [20, 30]] {
+        let mut balance = Balance::default();
+        balance.settle(&[], &[2.5], &parried(first, in_the_air()));
+        balance.settle(&[], &[0.1], &in_the_air());
+        balance.settle(&[], &[2.5], &parried(second, in_the_air()));
+        for _ in 0..50 {
+            balance.settle(&[], &[], &in_the_air());
+            assert_eq!(balance.state, Steady);
+        }
+        balance.settle(&[], &[], &now(1.0));
+        assert_eq!(balance.state, Stumbling { left: 30 });
+    }
+
+    // A step that goes over a ledge is judged again below it.
+    let step = || {
+        let mut balance = Balance::default();
+        balance.settle(&[], &[4.0], &parried(30, now(1.0)));
+        assert_eq!(balance.state, Perturbed);
+        balance
+    };
+    let mut balance = step();
+    for _ in 0..50 {
+        balance.settle(&[], &[], &in_the_air());
+    }
+    let over_the_ledge = balance;
+    balance.settle(&[], &[], &now(0.5));
+    assert_eq!(balance.state, Stumbling { left: 30 });
+
+    // A later push is another one, on the ground and in the next flight.
+    let mut balance = step();
+    balance.settle(&[], &[2.0], &now(1.0));
+    assert_eq!(balance.state, Stumbling { left: LEFT });
+    let mut balance = over_the_ledge;
+    balance.settle(&[], &[], &now(1.0));
+    assert_eq!(balance.state, Perturbed);
+    balance.settle(&[], &[], &in_the_air());
+    balance.settle(&[], &[2.0], &in_the_air());
+    balance.settle(&[], &[], &now(1.0));
+    assert_eq!(balance.state, Stumbling { left: LEFT });
 }
 
 /// Only the ticks in which its body is at rest count, and each hit starts them again. At

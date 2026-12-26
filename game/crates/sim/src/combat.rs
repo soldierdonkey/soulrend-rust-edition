@@ -130,6 +130,8 @@ pub(crate) struct Guard<'a> {
     pub is_working: bool,
     pub lines: &'a [Line],
     pub push: f32, // The way its owner faces
+    /// How many ticks a stumble that it causes lasts at least.
+    pub stumble: u32,
 }
 
 /// A strike that met a creature in this tick: a hit, unless that parried it. The
@@ -147,6 +149,8 @@ pub(crate) struct Blow {
     /// What the parry does to `by` if it stopped the strike: to the right, before the
     /// weight of `by` divides it.
     pub pushed_back: Option<f32>,
+    /// How many ticks `by` then stumbles at least, if it does. 0 for a hit.
+    pub stumble: u32,
 }
 
 impl Blow {
@@ -198,6 +202,7 @@ pub(crate) fn find_blows(
             };
             let guard = guards[on].as_ref();
             let parry = guard.map(|guard| ask(guard, strike.line, target, attacker));
+            let stopped_by = guard.filter(|_| parry == Some(ParryResult::Parried));
             blows.push(Blow {
                 by,
                 on,
@@ -205,9 +210,8 @@ pub(crate) fn find_blows(
                 damage: strike.damage,
                 push: strike.push * attacker.facing.sign(),
                 parry,
-                pushed_back: guard
-                    .filter(|_| parry == Some(ParryResult::Parried))
-                    .map(|guard| guard.push * target.facing.sign()),
+                pushed_back: stopped_by.map(|guard| guard.push * target.facing.sign()),
+                stumble: stopped_by.map_or(0, |guard| guard.stumble),
             });
         }
     }
@@ -316,6 +320,15 @@ impl<'a> Schedule<'a> {
         }
     }
 
+    /// How long a stumble that a parry causes lasts at least. It is no tick of the move, so
+    /// it can be longer.
+    fn stumble(&self) -> Option<u32> {
+        match self.data.kind {
+            MoveKind::Parry { stumble, .. } => Some(scale(stumble, self.weight_index)),
+            MoveKind::Strike { .. } => None,
+        }
+    }
+
     /// Whether a parry stops strikes in this tick. It does in one tick at least, and one
     /// that starts to work with its phase does so at any weight.
     pub fn works(&self, tick: u32) -> bool {
@@ -340,6 +353,7 @@ impl<'a> Schedule<'a> {
             is_working: self.works(tick),
             lines: self.lines()?,
             push: self.push(),
+            stumble: self.stumble()?,
         })
     }
 

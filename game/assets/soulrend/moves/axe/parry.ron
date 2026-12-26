@@ -1,8 +1,9 @@
 // The axe held level over the head, against a blow from above. The ticks are for a
 // weight_index of 1: the iron axe's 1.5 makes each of them half as long again.
 (
-    // It works from the tick after startup to the end of active.
-    kind: Parry(ticks: (3, 8), lines: [High, Mid]),
+    // It works from the tick after startup to the end of active. `stumble` is how long an
+    // attacker that it makes stumble is held at least.
+    kind: Parry(ticks: (3, 8), lines: [High, Mid], stumble: 0),
     startup: 2,
     active: 6,
     // What a press at the wrong moment costs.

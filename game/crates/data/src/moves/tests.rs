@@ -16,7 +16,7 @@ const CHOP: &str = r#"(
     poses: [(tick: 11, pose: "a:up"), (tick: 24, pose: "a:down")],
 )"#;
 const STRIKE: &str = "Strike(damage: 20, own_push: 80, line: High)";
-const PARRY: &str = "Parry(ticks: (21, 23), lines: [Mid, Low])";
+const PARRY: &str = "Parry(ticks: (21, 23), lines: [Mid, Low], stumble: 30)";
 
 #[test]
 fn a_move_has_a_kind_three_phases_and_key_poses() {
@@ -43,6 +43,7 @@ fn a_move_has_a_kind_three_phases_and_key_poses() {
     let block = MoveKind::Parry {
         ticks: (21, 23),
         lines: vec![Line::Mid, Line::Low],
+        stumble: 30,
     };
     assert_eq!(parry.kind, block);
 }
@@ -71,6 +72,7 @@ fn what_a_move_doesnt_have_is_an_error() {
         ("ticks: (21, 23), ", "", "ticks"),
         (", lines: [Mid, Low]", "", "lines"),
         ("Low", "Lowest", "Lowest"),
+        (", stumble: 30", "", "stumble"),
         // What only a strike has.
         ("ticks: ", "damage: 20, ticks: ", "damage"),
         ("ticks: ", "own_push: 80, ticks: ", "own_push"),
@@ -80,7 +82,11 @@ fn what_a_move_doesnt_have_is_an_error() {
         assert!(error.contains(&format!("`{named}`")), "{error}");
     }
     assert!(parse(&CHOP.replace(STRIKE, "Parry")).is_err());
-    for parrys_own in ["ticks: (21, 23)", "lines: [Mid]"] {
+    for not_ticks in ["-1", "0.5"] {
+        let wrong = parry.replace("stumble: 30", &format!("stumble: {not_ticks}"));
+        assert!(parse(&wrong).is_err(), "{not_ticks}");
+    }
+    for parrys_own in ["ticks: (21, 23)", "lines: [Mid]", "stumble: 30"] {
         let strike = CHOP.replace("line: High", &format!("line: High, {parrys_own}"));
         assert!(parse(&strike).is_err(), "a strike has no `{parrys_own}`");
     }

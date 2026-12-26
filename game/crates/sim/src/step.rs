@@ -74,11 +74,15 @@ fn apply(instance: &mut Instance, blows: &[Blow], misses: &[Option<f32>], params
         // The player's `hp` never ends, so it falls by its pushes alone.
         let out_of_hp = !is_player && creature.hp <= 0.0;
         // One of 0 is no push, as for a miss.
-        let pushed_back = by_it()
-            .filter_map(|blow| blow.pushed_back)
-            .filter(|push| *push != 0.0);
+        let parries = || {
+            by_it()
+                .filter_map(|blow| Some((blow.pushed_back?, blow.stumble)))
+                .filter(|(push, _)| *push != 0.0)
+        };
+        let pushed_back = parries().map(|(push, _)| push);
         let own: Vec<f32> = misses[i].into_iter().chain(pushed_back).collect();
-        creature.settle(&hits, &own, out_of_hp, map, params);
+        let stumble = parries().map(|(_, stumble)| stumble).max().unwrap_or(0);
+        creature.settle(&hits, &own, stumble, out_of_hp, map, params);
 
         if let Some(current) = &mut creature.current_move {
             let tick = current.tick;

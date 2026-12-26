@@ -32,16 +32,16 @@ An asset that the instance needs and that is missing or broken is a panic in `si
 
 ```
 $ cargo run -q -- --headless --ticks 120 2>/dev/null
-(scene:"first_scene",tick:120,digest:"a720c3b4e2dd902d",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:120,digest:"1a0be8b8c1c424a9",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
 ```
 
 Walking right, with a line every 10 ticks:
 
 ```
 $ cargo run -q -- --headless --ticks 20 --every 10 --hold right 2>/dev/null
-(scene:"first_scene",tick:0,digest:"8950406d259ea8f0",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
-(scene:"first_scene",tick:10,digest:"183db14ab4e73c5f",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
-(scene:"first_scene",tick:20,digest:"c7eb29bfddcd3ad8",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:0,digest:"c9a8adb9d0270aa0",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:10,digest:"b80d8ab8febfbc4f",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:20,digest:"e560782bfc0f1ce8",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
 ```
 
 A picture of the player against a wall, to look at:

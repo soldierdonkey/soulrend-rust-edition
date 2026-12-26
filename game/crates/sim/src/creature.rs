@@ -259,11 +259,13 @@ impl Creature {
 
     /// The end of a tick: takes its pushes, those of `hits` and its `own`, and keeps its
     /// balance or loses it. Both are as a move's file gives them, and positive to the
-    /// right. Each hit has the part that it met.
+    /// right. Each hit has the part that it met. `stumble` is how long a stumble lasts at
+    /// least by the parries whose pushes are in `own`.
     pub(crate) fn settle(
         &mut self,
         hits: &[(BodyPart, f32)],
         own: &[f32],
+        stumble: u32,
         out_of_hp: bool,
         scene_map: &SceneMap,
         params: &Params,
@@ -292,6 +294,7 @@ impl Creature {
             is_grounded: self.movement.is_grounded,
             reach,
             move_left,
+            stumble,
             is_lying: match &self.fallen {
                 Some(Fallen::Limp(limp)) => limp.lies(&params.fall),
                 _ => false,

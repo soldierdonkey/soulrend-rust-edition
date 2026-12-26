@@ -567,7 +567,13 @@ fn guard(push: f32) -> Option<Guard<'static>> {
         is_working: true,
         lines: &[Line::High, Line::Mid, Line::Low],
         push,
+        stumble: 0,
     })
+}
+
+/// One that also holds an attacker that it makes stumble for this many ticks.
+fn holding_guard(push: f32, stumble: u32) -> Option<Guard<'static>> {
+    guard(push).map(|guard| Guard { stumble, ..guard })
 }
 
 /// `flat`, with the player facing a dummy at 9, from the left or from the right. Both
@@ -631,7 +637,7 @@ fn the_same_parry_makes_a_light_attacker_stumble_and_a_heavy_one_only_step() {
             meet(
                 &mut instance,
                 &[None, pushing_strike(30.0, 1000.0)],
-                &[guard(push), None],
+                &[holding_guard(push, 90), None],
             );
             let attacker = &instance.dummies[0].creature;
             let expected = push / weight(attacker) * facing.sign();
@@ -651,10 +657,13 @@ fn the_same_parry_makes_a_light_attacker_stumble_and_a_heavy_one_only_step() {
             );
 
             let from = instance.dummies[0].creature.movement.position.x;
+            let mut ticks_held = 0;
             for _ in 0..120 {
+                ticks_held += u32::from(!instance.dummies[0].creature.can_act());
                 step(&mut instance, &Actions::new(), &params);
                 assert!(!instance.dummies[0].creature.balance.is_down());
             }
+            assert_eq!(ticks_held, if stumbles { 90 } else { 0 });
             let attacker = &instance.dummies[0].creature;
             assert_eq!(attacker.balance, Balance::default());
             let moved = attacker.movement.position.x - from;
@@ -714,7 +723,7 @@ fn a_parry_with_no_push_leaves_the_attacker_as_it_was() {
             ..Balance::default()
         };
         instance.dummies[0].creature.balance = slipping;
-        let guards = [guard(0.0).filter(|_| parries), None];
+        let guards = [holding_guard(0.0, 90).filter(|_| parries), None];
         meet(&mut instance, &[None, wide_strike(10.0)], &guards);
         assert_eq!(instance.dummies[0].creature.balance, slipping);
         assert_eq!(is_parried(&instance.dummies[0].creature), parries);
@@ -764,6 +773,35 @@ fn each_of_two_that_parry_one_strike_pushes_its_owner() {
     assert!(!player.balance.was_hit);
 }
 
+/// The longest of those that push it, in either order. It is in no move, which could last
+/// longer.
+#[test]
+fn of_the_parries_of_one_strike_the_longest_stumble_counts() {
+    assets::init();
+    let params = Params::for_tests();
+    for [(first, holds), (second, holds_too)] in [
+        [(1.0, 50), (1.0, 70)],
+        [(1.0, 70), (1.0, 50)],
+        // One that pushes nobody holds nobody.
+        [(1.0, 70), (0.0, 90)],
+        [(0.0, 90), (1.0, 70)],
+    ] {
+        let mut instance = face_to_face(Facing::Right, &params);
+        let third = with_a_dummy(vec2(12.0, 6.0), &params).dummies.remove(0);
+        instance.dummies.push(third);
+        instance.player.creature.current_move = None;
+        let push = heavy_miss(&instance.player.creature, &params);
+        let guards = [
+            None,
+            holding_guard(first * push, holds),
+            holding_guard(second * push, holds_too),
+        ];
+        meet(&mut instance, &[wide_strike(10.0), None, None], &guards);
+        let state = instance.player.creature.balance.state;
+        assert_eq!(state, BalanceState::Stumbling { left: 70 });
+    }
+}
+
 /// The hit alone is far too small for one. The one who parries has its back to the third,
 /// so it is hit too.
 #[test]
@@ -784,7 +822,8 @@ fn a_hit_in_the_tick_of_a_parry_makes_a_fall() {
     }
 }
 
-/// The push waits for the ground, where it still counts as the attacker's own.
+/// The push waits for the ground, where it still counts as the attacker's own. The ticks
+/// that the parry says count from there.
 #[test]
 fn an_attacker_parried_in_the_air_stumbles_as_it_lands() {
     assets::init();
@@ -794,7 +833,7 @@ fn an_attacker_parried_in_the_air_stumbles_as_it_lands() {
     step(&mut instance, &Actions::new(), &params);
     let push = heavy_miss(&instance.dummies[0].creature, &params);
     let strikes = [None, wide_strike(10.0)];
-    meet(&mut instance, &strikes, &[guard(push), None]);
+    meet(&mut instance, &strikes, &[holding_guard(push, 90), None]);
     let started = instance.dummies[0].creature.balance.push;
     assert!(started > 0.0);
     let mut in_the_air = 0;
@@ -809,7 +848,7 @@ fn an_attacker_parried_in_the_air_stumbles_as_it_lands() {
     }
     assert!(in_the_air > 5);
     let state = instance.dummies[0].creature.balance.state;
-    assert!(matches!(state, BalanceState::Stumbling { .. }), "{state:?}");
+    assert_eq!(state, BalanceState::Stumbling { left: 90 });
     assert_eq!(hps(&instance), [100.0, 100.0]);
 }
 
@@ -1181,7 +1220,7 @@ fn the_order_of_the_creatures_doesnt_matter() {
             in_a_move(&mut dummy.creature);
             instance.dummies.push(dummy);
             strikes.push(pushing_strike(damage, damage));
-            guards.push(guard(0.7).filter(|_| name == "b"));
+            guards.push(holding_guard(0.7, 90).filter(|_| name == "b"));
         }
         meet(&mut instance, &strikes, &guards);
 

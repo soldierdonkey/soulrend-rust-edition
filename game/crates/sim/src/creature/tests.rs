@@ -1058,7 +1058,7 @@ fn pushed_tick(creature: &mut Creature, map: &SceneMap, actions: &Actions, pushe
     let weight = Stability::of(creature, 1.0).weight;
     let hits: Vec<(BodyPart, f32)> = pushes.iter().map(|push| on_torso(push * weight)).collect();
     run(creature, map, actions, 1);
-    creature.settle(&hits, &[], false, map, &params);
+    creature.settle(&hits, &[], 0, false, map, &params);
 }
 
 /// A hit there, as a move's file gives its push.
@@ -1556,18 +1556,18 @@ fn a_step_under_way_goes_on_to_the_new_place() {
     let first = push_for(&creature, a_step(&creature)) * weight;
     let second = push_for(&creature, -0.3) * weight;
     creature.update(&map, DT, &params);
-    creature.settle(&[on_torso(first)], &[], false, &map, &params);
+    creature.settle(&[on_torso(first)], &[], 0, false, &map, &params);
     while creature.balance.state != BalanceState::Steady {
         creature.update(&map, DT, &params);
-        creature.settle(&[], &[], false, &map, &params);
+        creature.settle(&[], &[], 0, false, &map, &params);
     }
     assert!(creature.kinematics.leg_set.footing.is_some());
-    creature.settle(&[on_torso(second)], &[], false, &map, &params);
+    creature.settle(&[on_torso(second)], &[], 0, false, &map, &params);
     assert_eq!(creature.balance.state, BalanceState::Steady);
     for _ in 0..90 {
         let before = creature.clone();
         creature.update(&map, DT, &params);
-        creature.settle(&[], &[], false, &map, &params);
+        creature.settle(&[], &[], 0, false, &map, &params);
         assert!(furthest_step(&before, &creature) < 0.15);
     }
     assert_eq!(creature.kinematics.leg_set.footing, None);
@@ -1587,14 +1587,21 @@ fn a_move_leaves_less_of_a_step_to_catch_its_owner() {
         let limit = (body.feet + body.step * schedule.reach(tick)) * body.omega;
         for (push, falls) in [(limit - 0.01, false), (limit + 0.01, true)] {
             let mut hit = creature.clone();
-            hit.settle(&[on_torso(push * body.weight)], &[], false, &map, &params);
+            hit.settle(
+                &[on_torso(push * body.weight)],
+                &[],
+                0,
+                false,
+                &map,
+                &params,
+            );
             assert_eq!(hit.balance.is_down(), falls, "{tick}: {push}");
             // Nothing has ended its move yet.
             assert_eq!(move_tick(&hit), Some(tick));
         }
         let mut unsteady = creature.clone();
         let own = (limit + 0.01) * body.weight;
-        unsteady.settle(&[], &[own], false, &map, &params);
+        unsteady.settle(&[], &[own], 0, false, &map, &params);
         let left = strike_ticks() - tick;
         let stumbling = BalanceState::Stumbling { left };
         assert_eq!(unsteady.balance.state, stumbling, "{tick}");

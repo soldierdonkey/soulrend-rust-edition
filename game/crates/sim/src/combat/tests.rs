@@ -34,6 +34,7 @@ fn block() -> MoveKind {
     MoveKind::Parry {
         ticks: (3, 4),
         lines: vec![Line::High],
+        stumble: 0,
     }
 }
 
@@ -280,6 +281,7 @@ fn parry(phases: [u32; 3], ticks: (u32, u32)) -> MoveRegistryData {
         kind: MoveKind::Parry {
             ticks,
             lines: vec![Line::High],
+            stumble: 0,
         },
         ..strike(phases, &[])
     }
@@ -316,6 +318,33 @@ fn a_parry_works_from_its_first_tick_to_its_last_at_any_weight() {
     let chop = strike([2, 6, 4], &[]);
     let chop = Schedule::new(&chop, 1.0);
     assert!(!(0..20).any(|tick| chop.works(tick)));
+}
+
+/// It is rounded by itself, and can be longer than the move. 15 times 0.5 and 1.5 are 7.5
+/// and 22.5.
+#[test]
+fn a_weapons_weight_scales_the_stumble_of_a_parry() {
+    for (stumble, scaled) in [
+        (0, [0, 0, 0, 0]),
+        (15, [8, 15, 23, 33]),
+        (40, [20, 40, 60, 88]),
+    ] {
+        let data = MoveRegistryData {
+            kind: MoveKind::Parry {
+                ticks: (3, 8),
+                lines: vec![Line::High],
+                stumble,
+            },
+            ..strike([2, 6, 4], &[])
+        };
+        for (weight_index, expected) in [0.5, 1.0, 1.5, 2.2].into_iter().zip(scaled) {
+            let schedule = Schedule::new(&data, weight_index);
+            for tick in 1..=schedule.end() {
+                let guard = schedule.guard(tick).unwrap();
+                assert_eq!(guard.stumble, expected, "{stumble} at {weight_index}");
+            }
+        }
+    }
 }
 
 /// Upright, from the grip to a block below it.
@@ -496,6 +525,7 @@ fn guard() -> Guard<'static> {
         is_working: true,
         lines: &[Line::High, Line::Mid],
         push: 5.0,
+        stumble: 9,
     }
 }
 
@@ -520,6 +550,7 @@ fn each_rule_of_a_parry_fails_alone() {
         let parried = met_with(&attacker, &defender, guard());
         assert_eq!(parried.parry, Some(ParryResult::Parried));
         assert_eq!(parried.pushed_back, Some(5.0 * facing.sign()));
+        assert_eq!(parried.stumble, 9);
         assert!(!parried.is_hit());
 
         let sleeping = Guard {
@@ -554,7 +585,7 @@ fn each_rule_of_a_parry_fails_alone() {
             let hit = met_with(&attacker, defender, guard);
             assert_eq!(hit.parry, Some(result), "{facing:?}");
             assert!(hit.is_hit());
-            assert_eq!(hit.pushed_back, None);
+            assert_eq!((hit.pushed_back, hit.stumble), (None, 0));
         }
     }
 }

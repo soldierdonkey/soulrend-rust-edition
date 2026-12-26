@@ -480,7 +480,7 @@ const CHOP: &str = r#"(
     poses: [(tick: 9, pose: "a:up"), (tick: 14, pose: "a:down"), (tick: 20, pose: "a:rest")],
 )"#;
 const BLOCK: &str = r#"(
-    kind: Parry(ticks: (1, 4), lines: [High]), startup: 0, active: 4, recovery: 0,
+    kind: Parry(ticks: (1, 4), lines: [High], stumble: 0), startup: 0, active: 4, recovery: 0,
     walk: (0, 0, 0), push: 0, reach: (1, 1, 1),
     poses: [(tick: 4, pose: "a:rest")],
 )"#;

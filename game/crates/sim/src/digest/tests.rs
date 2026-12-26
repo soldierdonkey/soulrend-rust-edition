@@ -82,7 +82,7 @@ fn equal_runs_have_equal_digests() {
 #[test]
 fn any_change_to_the_state_changes_the_digest() {
     type Change = fn(&mut Instance);
-    let changes: [(&str, Change); 30] = [
+    let changes: [(&str, Change); 31] = [
         ("position", |i| {
             let x = &mut i.player.creature.movement.position.x;
             *x = x.next_up();
@@ -174,6 +174,9 @@ fn any_change_to_the_state_changes_the_digest() {
         }),
         ("that a push was a hit", |i| {
             i.player.creature.balance.was_hit = true;
+        }),
+        ("how long a stumble from it lasts", |i| {
+            i.player.creature.balance.stumble = 60;
         }),
         ("a push in the air", |i| {
             i.player.creature.balance.flight = Flight::Pushed { without_hits: 0.0 };

@@ -32,6 +32,9 @@ pub enum MoveKind {
         /// The first and the last tick in which it works. Both are in `active`.
         ticks: (u32, u32),
         lines: Vec<Line>, // Those it covers
+        /// How long a stumble that it causes lasts at least, in ticks. At 0 it lasts as
+        /// any other.
+        stumble: u32,
     },
 }
 

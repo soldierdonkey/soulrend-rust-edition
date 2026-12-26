@@ -11,17 +11,13 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 Those settled on 2026-12-25, before the work began, are rows in [decisions](../decisions.md#decisions), from Parries to Duck. Their details are in [combat](../spec/combat.md), [kinematics](../spec/kinematics.md#poses) and [items](../spec/items.md#the-weapon-in-hand). Change them there.
 
-An answer given while this todo is worked on goes in a table here first. It moves to [decisions](../decisions.md#decisions) in the commit that builds it.
-
-| Topic | Decision |
-| --- | --- |
-| Stumble after a parry | Each parry's file says how long a stumble that it causes lasts at least, 60 ticks for the axe's to begin with. Every other stumble keeps its length ([parries](../spec/combat.md#parries)). To build after step 12 and before step 13 |
+An answer given while this todo is worked on goes in a table here first. It moves to [decisions](../decisions.md#decisions) in the commit that builds it. None is waiting now.
 
 ## Design
 
-It is in the spec, marked **(planned)**: [combat](../spec/combat.md), [poses](../spec/kinematics.md#poses) and [the weapon in hand](../spec/items.md#the-weapon-in-hand). What no row in [decisions](../decisions.md#decisions) covers is the agent's proposal, names included: follow it unless it can't work, and then say so in the [notes](#notes).
+It is in the spec: [combat](../spec/combat.md), [poses](../spec/kinematics.md#poses) and [the weapon in hand](../spec/items.md#the-weapon-in-hand). What no row in [decisions](../decisions.md#decisions) covers is the agent's proposal, names included: follow it unless it can't work, and then say so in the [notes](#notes).
 
-Each step takes the mark off what it builds, and updates what else its change makes untrue. These describe what is built today, so they weren't changed ahead of the code:
+What wasn't built yet was marked **(planned)** there, and each step took the mark off what it built. None is left. Each also updates what else its change makes untrue. These describe what is built today, so they weren't changed ahead of the code:
 
 | Step | Docs it has to change |
 | --- | --- |

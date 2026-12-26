@@ -385,7 +385,8 @@ fn a_script_parries_the_dummys_swing() {
     let moveset = data::assets::movesets::get(axe.moveset.as_ref().unwrap()).unwrap();
     let [strike, parry] = [&moveset.strikes[0], &moveset.parries[0]]
         .map(|key| &data::assets::moves::get(key).unwrap().kind);
-    let (MoveKind::Strike { line, .. }, MoveKind::Parry { ticks, lines }) = (strike, parry) else {
+    let (MoveKind::Strike { line, .. }, MoveKind::Parry { ticks, lines, .. }) = (strike, parry)
+    else {
         panic!("a strike and a parry change places");
     };
     let middle = (ticks.0 + ticks.1) as f32 / 2.0;

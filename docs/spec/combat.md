@@ -4,7 +4,7 @@
 
 Creatures fight with moves, which are data files. Where the weapon goes, the rules of a parry and one number for balance decide what comes of a move.
 
-So far there is a dummy to fight, which can swing back, the axe's overhead swing, which takes `hp` from whom it hits and pushes them off their balance, and costs its owner some balance if it misses, and the axe's parry, which stops a swing and pushes the attacker off balance. What is marked **(planned)** isn't built yet ([todo](../todo/general-first-fight.md)). What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
+So far there is a dummy to fight, which can swing back, the axe's overhead swing, which takes `hp` from whom it hits and pushes them off their balance, and costs its owner some balance if it misses, and the axe's parry, which stops a swing and pushes the attacker off balance. What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
 
 ## Decisions
 
@@ -42,7 +42,7 @@ In `sim`:
 | | The weapon it holds |
 | | Its [pose](kinematics.md#poses) |
 | | The move it is in (`CurrentMove`): its key, its tick, the `weight_index` of the weapon it began with, and what became of its strike: where the weapon's edge has been (`swept`), each [hit](#hits) (`hits`): the creature, the part and the move's tick, and whether it was parried (`is_parried`). And what met its own parry (`met`): the creature, the parry's tick, and what [the rules](#parries) said |
-| | Its balance (`Balance`): its [`push`](#push), its [state](#the-states), and what that state needs to know of its last pushes: whether one of them was a hit (`was_hit`), and in the air whether any came since it left the ground, and what the push would be without the hits among them (`Flight`) |
+| | Its balance (`Balance`): its [`push`](#push), its [state](#the-states), and what that state needs to know of its last pushes: whether one of them was a hit (`was_hit`), how long a stumble from them lasts at least by the [parries](#parries) among them (`stumble`), and in the air whether any came since it left the ground, and what the push would be without the hits among them (`Flight`) |
 | | Its body while it is down (`Fallen`): the points of a [limp](#falls) one, each with its place and its velocity, or the place it [gets up](#getting-up) to |
 | The player only (`Player`) | The inventory and the picked slot |
 | | That `hp` stops at 1 |
@@ -76,12 +76,13 @@ A move is a RON file. Every field is needed:
 
 | Field | What it is |
 | --- | --- |
-| `kind` | A strike or a parry, such as `Strike(damage: 20.0, own_push: 100.0, line: High)` or `Parry(ticks: (3, 8), lines: [High, Mid])`. What only one of the two has is in it, so a parry can't have `damage` |
+| `kind` | A strike or a parry, such as `Strike(damage: 20.0, own_push: 100.0, line: High)` or `Parry(ticks: (3, 8), lines: [High, Mid], stumble: 40)`. What only one of the two has is in it, so a parry can't have `damage` |
 | `damage` | The `hp` that a [hit](#hits) takes, for a `weight_index` of 1. At 0 it takes none |
 | `own_push` | What a [miss](#hits) does to its owner's balance, for a `weight_index` of 1. A positive one pushes the way it faces, a negative one back |
 | `line` | Where a strike comes in: `High`, `Mid` or `Low` ([parries](#parries)) |
 | `ticks` | The first and the last tick in which a parry works. Both are in `active` |
 | `lines` | The lines that a parry covers, one or more |
+| `stumble` | How long a stumble that a parry causes lasts at least, in ticks, for a `weight_index` of 1. At 0 it lasts as any other ([parries](#parries)) |
 | `startup`, `active`, `recovery` | How long each phase is, in ticks. `active` is never 0, nor is a strike's `startup`: in its first tick a move can still turn the creature, and the weapon would sweep from the other side of its body |
 | `walk` | How much of the walk speed is left in each phase, from 0 to 1, such as `(0.4, 0.0, 0.2)` ([moving during a move](#moving-during-a-move)) |
 | `push` | How hard it pushes, for a `weight_index` of 1: a strike, the creature it hits; a parry, the attacker ([push](#push)) |
@@ -95,7 +96,7 @@ How a move goes:
 - **The buttons.** The left mouse button asks for a strike and the right one for a parry. Each is a press in `Actions` ([keys](main-loop.md#the-tick)).
 - **Ticks** count from 1, the tick that got the press. A move with a `startup` of 10 and an `active` of 4 is active in ticks 11 to 14. Key poses and a parry's ticks count the same way.
 - **The weapon's `weight_index`** multiplies every tick number of the move, its `damage`, its `push` and its `own_push`. So a heavier weapon is slower and hits harder, and damage times speed stays the same ([items](items.md#model)). At 1 the move is as written.
-- **Rounding.** What is scaled and rounded, a half up, is the last tick of each phase, not the phase's length, so a key pose on that tick stays on it. A phase that isn't 0 lasts at least one tick, and a key pose stays in its phase. If two key poses come to one tick, the later one counts. A parry works from the tick after `first - 1`, scaled, to `last`, scaled, and in one tick at least. So one that starts to work with its phase does so at any weight.
+- **Rounding.** What is scaled and rounded, a half up, is the last tick of each phase, not the phase's length, so a key pose on that tick stays on it. A phase that isn't 0 lasts at least one tick, and a key pose stays in its phase. If two key poses come to one tick, the later one counts. A parry works from the tick after `first - 1`, scaled, to `last`, scaled, and in one tick at least. So one that starts to work with its phase does so at any weight. Its `stumble` is scaled and rounded by itself, and can be longer than the move.
 - **From one key pose to the next** the body [blends](kinematics.md#poses) for the ticks between them, and from wherever it is to the first. After the last it holds that pose.
 - **Facing** is locked from the first tick to the last, so the body never flips in mid-swing. A held A or D still turns it in the first.
 - **It can't be cancelled.** A press during a move is dropped, and so is picking another hotbar slot. In a stumble or a fall every press is dropped too. A key still held counts again once the move, the stumble or the fall is over: a held W then jumps.
@@ -146,7 +147,7 @@ A parried strike does no damage and doesn't count as a miss. It is spent: it hit
 
 The attacker takes the parry's `push`, the way the defender faces, and [the states](#the-states) say what comes of it. Either it flinches or steps and its move goes on into `recovery`, or it stumbles and its move ends. The push counts as from its own swing, so a parry alone never makes it fall, except [into a wall](#push). A hit does, while it stumbles or in the tick the stumble would begin.
 
-**(planned)** ([todo](../todo/general-first-fight.md), before step 13) A parry's file also says how many ticks a stumble that it causes lasts at least, so that a strike started soon after the blow still meets the attacker in it and makes it fall. Every other stumble lasts as long as [the states](#the-states) say. A heavy attacker that only flinches or steps isn't held.
+A stumble that a parry causes lasts at least the parry's `stumble`, counted from the tick in which it begins. So a strike started soon after the blow still meets the attacker in it and makes it fall. If two parries cause one, the longer counts. An attacker that only flinches or steps isn't held, and every other stumble lasts as long as [the states](#the-states) say.
 
 ### Push
 
@@ -204,7 +205,7 @@ The state follows from how far the push would still carry the creature on the gr
 - **A hit on a `Stumbling` creature** makes it fall, however small it is and from whichever side. So a missed heavy swing is a real opening. By the sum alone, a hit from the front would cancel the push of the missed swing and steady the creature.
 - **A hit in the tick a stumble would begin** makes it fall too: if its own swing or a parry would have made it stumble without the hit, the hit doesn't cancel that.
 - **A hit after a miss** counts at least as much as it would alone: the state is read from the sum of the pushes, or from the tick's hits by themselves, whichever gives the greater `d`. So the push of a creature's own miss never softens a hit from the front, and neither does what is left of an earlier hit. The body still moves by the sum, so it can fall nearly on the spot, and a [wall](#push) meets only the sum. Hits from two sides in one tick still cancel. On a landing with no push since the ground, only the sum is left to read.
-- **A stumble ends,** in a tick with no hit, once `d` is at most `balance.leave` times the feet, but not before the move it ended would have been over.
+- **A stumble ends,** in a tick with no hit, once `d` is at most `balance.leave` times the feet, but not before the move it ended would have been over, nor before the `stumble` of a [parry](#parries) that caused it.
 - **In the air** there are no feet to stand on: a push is added, and the state stays as it is. It is read on landing, where the creature is after its move, and every push since the creature left the ground counts as that tick's. If there was none, what pushed it is every push of the last tick that had one. So a hit in the tick that it leaves the ground waits for the landing, and one in the tick that it lands counts at once. A wall in the air that ends a push leaves nothing of it to judge, but for a hit on a `Stumbling` creature: that still makes it fall as it lands. A wall and a dummy's `hp` at 0 don't wait for the landing.
 - **Walking, turning, jumping and landing** add no push, so they never leave `Steady`.
 
