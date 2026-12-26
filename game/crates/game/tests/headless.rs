@@ -59,6 +59,9 @@ enum Balance {
     Falling {
         left: u32,
     },
+    GettingUp {
+        left: u32,
+    },
 }
 
 #[derive(Debug, Deserialize, PartialEq)]

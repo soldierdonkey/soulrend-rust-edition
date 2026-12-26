@@ -57,6 +57,7 @@ These aren't free to change ([why](../spec/data.md#tunables)). What can be tuned
 
 ## Changes
 
+- 2026-12-25: the params file's `fall` has `get_up` ([combat](combat.md#changes)).
 - 2026-12-25: `--check assets` looks at a parry's `ticks` and `lines` ([combat](combat.md#changes)).
 - 2026-12-25: `--check assets` looks at a strike's `own_push` ([combat](combat.md#changes)).
 - 2026-12-25: the params file's `fall` has `settle`, `friction`, `drag` and `topple` ([combat](combat.md#changes)).

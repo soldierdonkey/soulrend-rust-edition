@@ -8,8 +8,10 @@ use serde::Deserialize;
 
 use crate::balance::{Balance, BalanceState, Now, Stability};
 use crate::combat::{CurrentMove, EdgePlace, asked_for};
+use crate::fall::{Fallen, Limp, Shape};
 use crate::helper::direction::Direction;
-use crate::kinematics::{Drawn, Facing, KinematicsData, parts};
+use crate::helper::sum::sum_in_order;
+use crate::kinematics::{BodyPart, Drawn, Facing, KinematicsData, parts};
 use crate::movement::{Movement, Walk};
 use crate::player::Actions;
 use crate::scene::SceneMap;
@@ -29,6 +31,8 @@ pub struct Creature {
     pub facing: Facing,
     pub current_move: Option<CurrentMove>,
     pub balance: Balance,
+    /// Its body while it is down (docs/spec/combat.md#falls).
+    pub fallen: Option<Fallen>,
 }
 
 impl Creature {
@@ -51,6 +55,7 @@ impl Creature {
             facing: Facing::Right,
             current_move: None,
             balance: Balance::default(),
+            fallen: None,
         }
     }
 
@@ -72,8 +77,13 @@ impl Creature {
     /// One step, by its `actions`: starts a move or goes on with one, moves the
     /// creature by its walk and by its push, turns it the way it is asked to go, takes
     /// it on towards its pose, puts its limbs there, and notes where a strike has its
-    /// weapon. One that has lost its balance does nothing that it is asked for.
+    /// weapon. One that has lost its balance does nothing that it is asked for, and one
+    /// that is down goes where its body does.
     pub fn update(&mut self, scene_map: &SceneMap, dt: f32, params: &Params) {
+        if self.balance.is_down() {
+            self.stay_down(scene_map, dt, params);
+            return;
+        }
         if self.balance.can_act() {
             self.next_move();
         } else {
@@ -81,6 +91,12 @@ impl Creature {
             self.current_move = None;
         }
         self.go(scene_map, dt, params);
+        if self.fallen.is_some() {
+            // At once, so it neither strikes nor parries in this tick. The body takes its
+            // first step in the next.
+            self.current_move = None;
+            return;
+        }
         match &self.current_move {
             Some(current) => {
                 if let Some((pose, ticks)) = current.schedule().next_pose(current.tick) {
@@ -135,9 +151,9 @@ impl Creature {
         };
         if pushed_into_it {
             self.balance.stop_at_wall(push, params);
-            if self.balance.is_falling() {
-                // At once, so it neither strikes nor parries in this tick.
-                self.current_move = None;
+            if self.balance.is_down() {
+                self.go_limp(scene_map, push);
+                return;
             }
         }
 
@@ -151,17 +167,89 @@ impl Creature {
         legs.follow_push(body.map_or(0.0, |body| body.carries(push)));
     }
 
+    /// One step of a creature that is down: its body falls or lies, or it gets up.
+    fn stay_down(&mut self, scene_map: &SceneMap, dt: f32, params: &Params) {
+        // Only now, as in `update`.
+        self.current_move = None;
+        if self.fallen.is_none() {
+            self.go_limp(scene_map, self.balance.push);
+        }
+        // The body has all of it.
+        self.balance.push = 0.0;
+
+        let shape = Shape::of(self);
+        if let (BalanceState::Falling { left: 0 }, Some(Fallen::Limp(limp))) =
+            (self.balance.state, &self.fallen)
+            && let Some(place) = limp.place_to_stand(&shape, scene_map, params.movement.skin)
+        {
+            let ticks = params.fall.get_up;
+            self.balance.state = BalanceState::GettingUp { left: ticks };
+            self.fallen = Some(Fallen::GettingUp { to: place.at });
+            self.movement.velocity = Vec2::ZERO;
+            self.movement.is_grounded = place.is_grounded;
+            let pose = self.rest_pose();
+            self.kinematics.pose.start(pose, ticks);
+        }
+
+        match &mut self.fallen {
+            Some(Fallen::Limp(limp)) => {
+                limp.step(&shape, scene_map, params.movement.gravity, dt, &params.fall);
+                let laid = limp.laid(&shape);
+                self.movement.position = laid.position;
+                self.movement.velocity = laid.velocity;
+                self.movement.is_grounded = limp.is_grounded;
+                self.kinematics.lay(laid.pose, &laid.ends, self.facing);
+            }
+            Some(Fallen::GettingUp { to }) => {
+                let position = &mut self.movement.position;
+                *position = match self.balance.state {
+                    BalanceState::GettingUp { left } if left > 1 => {
+                        *position + (*to - *position) / left as f32
+                    }
+                    _ => *to,
+                };
+                self.kinematics.pose.step();
+                self.kinematics
+                    .update(0.0, self.movement.size.y, self.facing, dt);
+            }
+            None => {}
+        }
+    }
+
+    /// Lets go of its pose, as it is now, with its walk and this push.
+    fn go_limp(&mut self, scene_map: &SceneMap, push: f32) {
+        // While it gets up, only the place it is on its way to is sure to be clear.
+        let clear = match self.fallen {
+            Some(Fallen::GettingUp { to }) => to,
+            _ => self.movement.position,
+        };
+        let velocity = self.movement.velocity + Vec2::new(push, 0.0);
+        let limp = Limp::new(self, &Shape::of(self), scene_map, velocity, clear);
+        self.fallen = Some(Fallen::Limp(limp));
+    }
+
     /// The end of a tick: takes its pushes, those of `hits` and its `own`, and keeps its
     /// balance or loses it. Both are as a move's file gives them, and positive to the
-    /// right.
-    pub(crate) fn settle(&mut self, hits: &[f32], own: &[f32], out_of_hp: bool, params: &Params) {
+    /// right. Each hit has the part that it met.
+    pub(crate) fn settle(
+        &mut self,
+        hits: &[(BodyPart, f32)],
+        own: &[f32],
+        out_of_hp: bool,
+        scene_map: &SceneMap,
+        params: &Params,
+    ) {
         let is_pushed = !hits.is_empty() || !own.is_empty();
         if !is_pushed && !out_of_hp && self.balance == Balance::default() {
             return;
         }
         let body = Stability::of(self, params.movement.gravity);
-        let by_weight =
-            |pushes: &[f32]| -> Vec<f32> { pushes.iter().map(|push| push / body.weight).collect() };
+        let hits: Vec<(BodyPart, f32)> = hits
+            .iter()
+            .map(|(part, push)| (*part, push / body.weight))
+            .collect();
+        let pushes: Vec<f32> = hits.iter().map(|(_, push)| *push).collect();
+        let own: Vec<f32> = own.iter().map(|push| push / body.weight).collect();
         let (reach, move_left) = match &self.current_move {
             Some(current) => {
                 let schedule = current.schedule();
@@ -175,10 +263,15 @@ impl Creature {
             is_grounded: self.movement.is_grounded,
             reach,
             move_left,
+            is_lying: match &self.fallen {
+                Some(Fallen::Limp(limp)) => limp.lies(&params.fall),
+                _ => false,
+            },
             out_of_hp,
             params,
         };
-        let is_judged = self.balance.settle(&by_weight(hits), &by_weight(own), &now);
+        let is_judged = self.balance.settle(&pushes, &own, &now);
+        self.settle_fall(&hits, scene_map);
 
         let legs = &mut self.kinematics.leg_set;
         let ticks = params.balance.step;
@@ -186,13 +279,42 @@ impl Creature {
             BalanceState::Perturbed => is_judged,
             // Only a step that is under way goes on, to the new place.
             BalanceState::Steady => is_judged && legs.footing.is_some(),
-            BalanceState::Stumbling { .. } | BalanceState::Falling { .. } => {
+            BalanceState::Stumbling { .. } => {
                 legs.stop_catching(ticks);
                 false
             }
+            BalanceState::Falling { .. } | BalanceState::GettingUp { .. } => false,
         };
         if catches {
             legs.catch(body.carries(self.balance.push), ticks);
+        }
+    }
+
+    /// What the state it is in now means for its body. `hits` are those of this tick, by
+    /// its weight.
+    fn settle_fall(&mut self, hits: &[(BodyPart, f32)], scene_map: &SceneMap) {
+        if !self.balance.is_down() {
+            self.fallen = None;
+        }
+        if !matches!(self.balance.state, BalanceState::Falling { .. }) {
+            return;
+        }
+        let was_limp = matches!(self.fallen, Some(Fallen::Limp(_)));
+        if !was_limp {
+            self.go_limp(scene_map, self.balance.push);
+        }
+        if hits.is_empty() {
+            return;
+        }
+        // The points of one that has just let go have the push already.
+        let all = if was_limp {
+            sum_in_order(hits.iter().map(|(_, push)| *push))
+        } else {
+            0.0
+        };
+        let shape = Shape::of(self);
+        if let Some(Fallen::Limp(limp)) = &mut self.fallen {
+            limp.hit(&shape, all, hits);
         }
     }
 
@@ -282,7 +404,7 @@ impl Creature {
                 duck_of(&self.movement, &self.actions)
             }
             BalanceState::Stumbling { .. } => body.stumble.as_deref(),
-            BalanceState::Falling { .. } => body.get_up.as_deref(),
+            BalanceState::Falling { .. } | BalanceState::GettingUp { .. } => body.get_up.as_deref(),
         };
         pose.or_else(|| {
             let (_, moveset) = self.weapon_and_moveset()?;

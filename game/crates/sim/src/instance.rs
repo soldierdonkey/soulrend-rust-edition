@@ -8,7 +8,7 @@ use crate::dummy::Dummy;
 use crate::environment::Environment;
 use crate::item::Item;
 use crate::player::Player;
-use crate::scene::Scene;
+use crate::scene::{Scene, SceneMap};
 use crate::test_scenes::TestScene;
 use crate::world::World;
 
@@ -85,10 +85,22 @@ impl Instance {
         iter::once(&self.player.creature).chain(dummies)
     }
 
-    /// The same, in the same order, to change them.
-    pub(crate) fn creatures_mut(&mut self) -> impl Iterator<Item = &mut Creature> {
-        let dummies = self.dummies.iter_mut().map(|dummy| &mut dummy.creature);
-        iter::once(&mut self.player.creature).chain(dummies)
+    /// The same, in the same order, to change them, each with the map it is on.
+    pub(crate) fn creatures_mut(&mut self) -> impl Iterator<Item = (&mut Creature, &SceneMap)> {
+        // Apart, since the scenes are read while the creatures change.
+        let Self {
+            player,
+            dummies,
+            environment,
+            ..
+        } = self;
+        let dummies = dummies.iter_mut().map(|dummy| &mut dummy.creature);
+        iter::once(&mut player.creature)
+            .chain(dummies)
+            .map(|creature| {
+                let scene = environment.scene_of(creature);
+                (creature, &scene.tiles)
+            })
     }
 
     /// The scene the player is in.

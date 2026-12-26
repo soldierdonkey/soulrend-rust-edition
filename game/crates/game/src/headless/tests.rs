@@ -143,9 +143,15 @@ fn a_dump_has_each_creatures_push_and_balance() {
         ),
         (
             0.0,
-            BalanceState::Falling { left: 60 },
+            BalanceState::Falling { left: 16 },
             "",
-            "balance:Falling(left:60),",
+            "balance:Falling(left:16),",
+        ),
+        (
+            0.0,
+            BalanceState::GettingUp { left: 9 },
+            "",
+            "balance:GettingUp(left:9),",
         ),
     ] {
         let player = &mut instance.player.creature;

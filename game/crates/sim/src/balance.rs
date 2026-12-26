@@ -39,8 +39,13 @@ pub enum BalanceState {
     Stumbling {
         left: u32,
     },
-    /// `left` is how many ticks it still lies.
+    /// `left` is how many ticks it still has to lie. At 0 it gets up as soon as it has
+    /// room.
     Falling {
+        left: u32,
+    },
+    /// `left` is how many ticks it still takes to get up.
+    GettingUp {
         left: u32,
     },
 }
@@ -79,6 +84,8 @@ pub struct Now<'a> {
     pub reach: f32,
     /// How many ticks its move has left.
     pub move_left: u32,
+    /// It has fallen, and its body has come to rest.
+    pub is_lying: bool,
     /// It has no `hp` left, and falls for that alone.
     pub out_of_hp: bool,
     pub params: &'a Params,
@@ -101,8 +108,12 @@ impl Balance {
         matches!(self.state, BalanceState::Steady | BalanceState::Perturbed)
     }
 
-    pub fn is_falling(&self) -> bool {
-        matches!(self.state, BalanceState::Falling { .. })
+    /// It has fallen, and isn't up yet.
+    pub fn is_down(&self) -> bool {
+        matches!(
+            self.state,
+            BalanceState::Falling { .. } | BalanceState::GettingUp { .. }
+        )
     }
 
     /// Neither pushed nor out of balance.
@@ -130,7 +141,7 @@ impl Balance {
         if let Flight::Pushed { .. } = self.flight {
             self.flight = Flight::Unpushed;
         }
-        if began.abs() >= params.balance.wall_speed && !self.is_falling() {
+        if began.abs() >= params.balance.wall_speed && !self.is_down() {
             self.fall(params);
         }
     }
@@ -157,19 +168,25 @@ impl Balance {
             assert!(self.push.is_finite(), "Balance Error: a push that is NaN");
         }
 
-        if now.out_of_hp && !self.is_falling() {
+        if now.out_of_hp && !self.is_down() {
             self.fall(now.params);
             return false;
         }
         match &mut self.state {
+            BalanceState::Falling { .. } | BalanceState::GettingUp { .. } if !hits.is_empty() => {
+                self.fall(now.params);
+                return false;
+            }
             BalanceState::Falling { left } => {
-                if !hits.is_empty() {
-                    *left = now.params.fall.wait;
-                } else if now.is_grounded {
+                if now.is_lying {
                     *left = left.saturating_sub(1);
-                    if *left == 0 {
-                        *self = Self::default();
-                    }
+                }
+                return false;
+            }
+            BalanceState::GettingUp { left } => {
+                *left = left.saturating_sub(1);
+                if *left == 0 {
+                    *self = Self::default();
                 }
                 return false;
             }
@@ -211,7 +228,9 @@ impl Balance {
         let can_steady = match self.state {
             BalanceState::Perturbed => true,
             BalanceState::Stumbling { left } => left == 0,
-            BalanceState::Steady | BalanceState::Falling { .. } => false,
+            BalanceState::Steady
+            | BalanceState::Falling { .. }
+            | BalanceState::GettingUp { .. } => false,
         };
         if can_steady && distance <= now.params.balance.leave * feet {
             self.state = BalanceState::Steady;

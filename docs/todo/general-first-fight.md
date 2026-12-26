@@ -337,3 +337,28 @@ Changed:
   - Inferred: the overlay shows the result on the `move` line, and the panel gets wider for it (mirrors `push`, which shares its line with the state)
   - Inferred: `InputState` chooses what each mouse button does (mirrors `InputState::key`)
   - Inferred: the axe's parry, its poses, and its lines `High` and `Mid` are first values (mirrors `game/assets/soulrend/moves/axe/overhead.ron`, and the example in the spec)
+- 2026-12-25: step 12's first part built the falls and the getting up. The crawl, and a test scene for it, are the second part: until then a creature with no room stays down. How later steps use it:
+  - A creature is down from the tick of the hit until it can act, `Balance::is_down`. `Falling(left: 0)` is one that has no room. A crawl moves the points of its `Limp`, before `Limp::step`, and `stay_down` asks for a place to stand in each tick already.
+  - The `fall` values are first values. `settle` is 26 so that a fall on flat ground stays under the axe's 69 ticks: 52 to 57 in play. The `wait` of 60 that was approved at step 9 is now that whole time. Making `settle`, `wait` or `get_up` longer lets one attacker hold a creature down once the three come to 59 or more together.
+  - Step 13: a script of a fall should go by `Falling`, `GettingUp` and the end, and never by a tick or a place, since tuning moves both.
+  - Step 14, to look at:
+    - whether a fall looks right, and not like a rag, and whether the body lies long enough to be seen;
+    - whether a second on the ground is as good as before, and a quarter of a second to get up isn't too quick;
+    - whether it is fair to be hit while getting up;
+    - in a fall at a wall or a step in the middle of a swing, the arm and the axe that were drawn in the wall are in front of it in the next tick, all at once;
+    - a hand goes through the ground for a few ticks as a body gets up from its front or its side, by up to a quarter of a block, and the head of an axe lies about 0.1 blocks in it;
+    - a body against a wall or a step sits up for a moment before it goes over the other way, and can still be sitting as it gets up;
+    - a body that hangs from a ledge by an arm or its axe lets go after its wait, gets up in the air and lands on its feet.
+- 2026-12-25: what step 12's first part left to infer, to review:
+  - Inferred: a body lies once its torso is still, and after `fall.settle` ticks on the ground in any case (follows from "lain still" in the spec, and the axe's 69 ticks)
+  - Inferred: there are points at the torso's edges and the weapon's tip too, and without them the torso and the axe sink into the ground (follows from "solid tiles stop the points" in the spec)
+  - Inferred: a limp torso is turned over until it lies, and one that is held up goes over the other way (follows from "lies" in the spec: without it bodies end sitting)
+  - Inferred: the legs hang from the middle of the hips along the map's axes (mirrors `Carriage` in `game/crates/sim/src/kinematics/parts.rs`)
+  - Inferred: a limb folds to 0.35 of its length at most (follows from the limits on knees and elbows)
+  - Inferred: `GettingUp` is a state of its own, and any hit in it makes a fall (mirrors `Stumbling` in `game/crates/sim/src/balance.rs`, and "a creature that isn't up yet" in the spec)
+  - Inferred: the points of the part that was hit get the push twice, as the spec says, and so does a body that is hit while it lies (mirrors "The start" in [falls](../spec/combat.md#falls))
+  - Inferred: the place to stand has the middle of the hips in it, and over a drop it may be in the air (follows from "where the body lies" in the spec)
+  - Inferred: the hitbox stands on the body's lowest point (mirrors `standing_drop` in `game/crates/sim/src/kinematics.rs`)
+  - Inferred: a body that only its weapon holds up is on the ground (follows from "it stays down until there is room": it would hang there for ever)
+  - Inferred: the push goes into the points as a fall starts, and is 0 while the creature is down (follows from "The start" in the spec)
+  - Inferred: the `fall` values are first values, to judge at step 14 (mirrors the `balance` values)

@@ -43,7 +43,7 @@ Positions aren't stored. They follow from the angles, the pose, the connection p
 
 Each registry type in the [model](#model) is its own file, in its own type folder (`kinematics/`, `torso/`, `limbs/` and so on; the accepted spellings are in `declare_registries!`). A file names the parts it uses by key, so creatures can share parts. A part can't be written inline in another's file. New files are RON ([data](data.md#from-json-to-ron)).
 
-A creature with no head leaves `head` out of its body, and one that can't duck leaves out `duck`. One that leaves out `stumble` or `get_up` keeps its [stance](#poses) while it [stumbles or lies](combat.md#the-states).
+A creature with no head leaves `head` out of its body, and one that can't duck leaves out `duck`. One that leaves out `stumble` keeps its [stance](#poses) while it [stumbles](combat.md#the-states), and one that leaves out `get_up` [gets up](combat.md#getting-up) into its stance.
 
 A pose is a file too, in `poses/`. All its fields can be left out, so one with a wrong name is an error.
 
@@ -148,7 +148,7 @@ A part that a pose leaves out does what it does without one, so the legs go on [
 - **Front and back.** A pose names its hands and feet `front` and `back`, never left and right. The front one is the one whose `connection_point` is further forward. Other legs than those two go on walking, and any arm pair after the first hangs. Facing left is the exact mirror: the two arms and the two legs swap as well as the offsets, so a swing reaches as far both ways.
 - **Turning.** A creature stores its lean and its weapon's angle as if it faced right, and they are mirrored when they are used. So a turn mirrors a blend that is under way.
 - **Blending.** A pose is blended from the last one by the ends of the limbs, never by their angles, as [between two ticks](#between-two-ticks). The lean and the weapon's angle go the short way round, and clockwise at exactly half a turn. A foot that goes from its walk to a place is part of the way between the two in every tick. A change that is cut short by another goes on from where the body is.
-- **How long a blend takes.** A pose has no time of its own. A [move](combat.md#moves) puts each of its key poses at a tick. Any other change, such as [a duck](#the-duck), a [stumble](combat.md#the-states) or the end of a move, takes `poses.blend` ticks.
+- **How long a blend takes.** A pose has no time of its own. A [move](combat.md#moves) puts each of its key poses at a tick. Any other change, such as [a duck](#the-duck), a [stumble](combat.md#the-states) or the end of a move, takes `poses.blend` ticks. [Getting up](combat.md#getting-up) takes `fall.get_up`.
 - **The weapon** is `ArmPair::weapon`, and is [drawn](items.md#a-weapons-sprite) in the front hand. The player's is what is in [the picked hotbar slot](items.md#the-weapon-in-hand). A hand that holds one turns with it, if its joint is `Controlled`. With no pose for the hands, the arms hang and the weapon points straight ahead.
 - **The stance.** A weapon's [moveset](combat.md#model) can name a `stance`, a pose for holding it ready. A creature with that weapon is in it whenever it has its balance and is in no move and no duck: standing, walking and in the air. Taking the weapon or putting it down changes the pose in `poses.blend` ticks, but a new instance's player and a new dummy are in it from the start. The axe has one, `soulrend:axe/ready`.
 - **Where the parts are** is worked out in `sim`, by `Creature::parts`, since [hits](combat.md#hits) need it, and [drawing](#drawing) reads it from there.
@@ -176,12 +176,18 @@ A [push](combat.md#push) shows in two ways, on top of the pose and the walk.
 | --- | --- |
 | `Steady` | They go along with the body, which slides over the ground a little. Steps that are under way go on, to the new place |
 | `Perturbed` | The foot on the side it is pushed to steps out, to where it will be below its hip once the push is over. Then the others follow. Each takes `balance.step` ticks, and stays where it lands while the body comes to rest over it |
-| `Stumbling`, `Falling` | [The walk's](#the-walk) own cycle, at the walk's velocity and the push together, so they take as many steps as it needs |
+| `Stumbling` | [The walk's](#the-walk) own cycle, at the walk's velocity and the push together, so they take as many steps as it needs |
 
 - **The foot on that side** is the one whose `connection_point` is furthest that way. So the legs don't cross, and a creature hit from the front steps back with its back leg.
 - **A catching step** has the curve of the walk's, and lifts as high as one of the walk that goes as far. It is added to the foot's place in the walk or in a pose, so a creature can walk on, or go on with its move, while it catches itself.
 - **It is called off** when a wall ends the push, in the air, and when the creature stumbles or falls. The feet then step back below the hips.
 - **A new push** starts the steps again, from where the feet are.
+
+### In a fall
+
+In a [fall](combat.md#falls) the body lets go of its pose, and its points say where everything is. They are written as a pose that no file has, from how far the hips are over the bottom of the hitbox to where each hand and foot is, so [hits](combat.md#hits) and drawing read the body as at any other time, and it is averaged [between two ticks](#between-two-ticks) as any pose is. The lean can be anything, up to half a turn either way. There is no walk, no flinch and no catching step.
+
+[Getting up](combat.md#getting-up) is a change of pose from there. Hands and feet go straight to where the pose has them, and tiles don't stop them, so a hand can go through the ground on the way.
 
 ### Drawing
 
@@ -227,7 +233,7 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 - **To change the pose:** `PoseBlend::aim`, with the pose's key and how many ticks the change takes. It does nothing if the body already goes there, so it can be asked for in every tick. `PoseBlend::start` always begins a change from where the body is, as a move's key pose does. Then comes `PoseBlend::step` once a tick, before `KinematicsData::update`. What needs the hips or an end reads it from `KinematicsData::held`, and what needs the lean from `KinematicsData::lean`, which adds the flinch.
 - **To show a push:** `KinematicsData::flinch`, and `LegSet::catch`, `stop_catching` and `follow_push`, before `KinematicsData::update`.
 - **Reads:** the registries ([data](data.md)), in `KinematicsData::new`, which `Creature::new` calls, in `KinematicsData::update`, and in `PoseBlend::aim`, `PoseBlend::start` and `PoseBlend::step`.
-- **Each update:** `Creature::update` moves the creature, sets `facing`, moves the pose on towards a move's next key pose, that of a stumble or a fall, the duck, the weapon's stance or no pose, then calls `KinematicsData::update` with the horizontal velocity (0 in the air), the hitbox's height, `facing` and the time step. The duck and a move slow the walk, and nothing else here changes [movement](movement.md). A creature that stumbles or falls gives the walk its velocity and its push together ([under a push](#under-a-push)).
+- **Each update:** `Creature::update` moves the creature, sets `facing`, moves the pose on towards a move's next key pose, that of a stumble or of getting up, the duck, the weapon's stance or no pose, then calls `KinematicsData::update` with the horizontal velocity (0 in the air), the hitbox's height, `facing` and the time step. The duck and a move slow the walk, and nothing else here changes [movement](movement.md). A creature that stumbles gives the walk its velocity and its push together ([under a push](#under-a-push)). For one that has [fallen](#in-a-fall), it calls `KinematicsData::lay` instead.
 - **Read by:** [movement](movement.md) for the size. `render::creature::draw_creature`, which [draws](#drawing) what `Creature::parts` gives and changes nothing.
 
 ## Tunables

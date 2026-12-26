@@ -11,7 +11,7 @@ Movement turns a creature's actions into velocity and position each step, and st
 
 ## Model
 
-- **`Walk`** (`sim`): what a creature's own feet can do in a tick: `Free`, or `InMove` during a [move](combat.md#moving-during-a-move), a stumble or a fall. Each has how much of the walk speed is left.
+- **`Walk`** (`sim`): what a creature's own feet can do in a tick: `Free`, or `InMove` during a [move](combat.md#moving-during-a-move) or a stumble. Each has how much of the walk speed is left.
 - **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `kinematics_id`.
 - **`Actions`** (`sim`): what a creature is asked for in one [tick](main-loop.md#the-tick): `direction` and `vertical` (`Up` jumps, `Down` [ducks](kinematics.md#the-duck)), which are held, and `jump`, `dash`, `strike`, `parry` and `pick`, which are presses and count for one tick. `strike` and `parry` ask for a [move](combat.md#moves). `pick` is a hotbar slot, counted from 0, and does something only for the player ([items](items.md#the-weapon-in-hand)). A [replay](debug-tools.md#replays) stores them by these names.
 - **`Creature`** (`sim`): what every creature has: its `name`, the `actions` it is asked for this tick, `hp` and `max_hp`, a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), the move it is in ([combat](combat.md#moves)), its [balance](combat.md#push), and which `world` and `scene` it is in. **`Player`** holds one, with what only the player has: `Inventory`, `Attributes` and `Stats`.
@@ -21,7 +21,7 @@ Movement turns a creature's actions into velocity and position each step, and st
 
 ### A step
 
-`Movement::update(actions, scene_map, dt, params, walk, push)`, where `dt` is always `TICK_TIME` in play, `params` is the `movement` group of [the params](data.md#the-params-file), and `walk` is a `Walk`: `Free` with `duck_walk` in [a duck](kinematics.md#the-duck) and otherwise 1, or `InMove` with what the move's phase leaves, and 0 in a stumble or a [fall](combat.md#the-states). `push` is the speed at which a [push](combat.md#push) moves the body in this step, and 0 without one.
+`Movement::update(actions, scene_map, dt, params, walk, push)`, where `dt` is always `TICK_TIME` in play, `params` is the `movement` group of [the params](data.md#the-params-file), and `walk` is a `Walk`: `Free` with `duck_walk` in [a duck](kinematics.md#the-duck) and otherwise 1, or `InMove` with what the move's phase leaves, and 0 in a [stumble](combat.md#the-states). `push` is the speed at which a [push](combat.md#push) moves the body in this step, and 0 without one.
 
 1. The horizontal velocity:
    - `Free`: left or right sets it to `walk_speed` times what is left, at once. With neither, `friction` brings it to zero.
@@ -30,6 +30,8 @@ Movement turns a creature's actions into velocity and position each step, and st
 2. Up or `jump` jumps, if grounded and `Free`: the vertical velocity is set to `jump_speed`.
 3. `gravity` adds to the vertical velocity.
 4. Move on x, by the velocity and `push` together, and resolve collisions. Then move on y and resolve them.
+
+A creature that has [fallen](combat.md#falls) makes no such step until it is up. Its hitbox follows its body, and doesn't collide.
 
 It gives the side of the wall that stopped it on x, if one did, so that its caller can tell what becomes of the push.
 

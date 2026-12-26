@@ -32,16 +32,16 @@ An asset that the instance needs and that is missing or broken is a panic in `si
 
 ```
 $ cargo run -q -- --headless --ticks 120 2>/dev/null
-(scene:"first_scene",tick:120,digest:"af1b303432e86a43",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:120,digest:"a720c3b4e2dd902d",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
 ```
 
 Walking right, with a line every 10 ticks:
 
 ```
 $ cargo run -q -- --headless --ticks 20 --every 10 --hold right 2>/dev/null
-(scene:"first_scene",tick:0,digest:"1dd6a71252eec7da",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
-(scene:"first_scene",tick:10,digest:"8e1149b9756166f5",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
-(scene:"first_scene",tick:20,digest:"c27905b87d0846c2",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:0,digest:"8950406d259ea8f0",creatures:[(name:"Player",position:(x:4.0,y:9.0),velocity:(x:0.0,y:0.0),is_grounded:false,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:10,digest:"183db14ab4e73c5f",creatures:[(name:"Player",position:(x:5.166668,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
+(scene:"first_scene",tick:20,digest:"c7eb29bfddcd3ad8",creatures:[(name:"Player",position:(x:6.333336,y:9.0),velocity:(x:7.0,y:0.0),is_grounded:true,hp:100.0,facing:Right,weapon:Some("test:iron_axe"))])
 ```
 
 A picture of the player against a wall, to look at:
@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-25: the digests in the examples are new, since `Creature` has a `fallen` ([combat](combat.md#changes)). A dump can say `GettingUp`, and `Falling(left: 0)` for a creature with no room to get up.
 - 2026-12-25: a dump says that a strike was parried, and what a parry met: `is_parried` and `met` in `move` ([combat](combat.md#changes)). Nothing parries yet, so no dump has either.
 - 2026-12-25: `--test-scene` takes `duel` too ([debug-tools](debug-tools.md#changes)).
 - 2026-12-25: the digests of runs with a dummy are new, since `Dummy` has a new field ([combat](combat.md#changes)). Those in the examples have none, and are the same.

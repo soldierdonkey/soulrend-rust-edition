@@ -725,6 +725,53 @@ fn a_recording_plays_back_to_the_same_state() {
     }
 }
 
+/// The dummy has so little `hp` that the first hit makes it fall. The recording goes on
+/// until it is up again, at uneven frame times.
+#[test]
+fn a_recording_of_a_fall_plays_back_to_the_same_state() {
+    assets::init();
+    let mut params = Params::for_tests();
+    params.player.attributes.max_hp = 1.0;
+    let mut runtime = Runtime {
+        recording: true,
+        ..Runtime::new(params.clone())
+    };
+    runtime.start(test_scenes::get("dummy"));
+    let GameState::InGame(state) = &mut runtime.current_state else {
+        panic!("play hasn't started");
+    };
+    let mut fell = false;
+    for number in 0..3000 {
+        let mut inputs = holding(if number < 8 { &[Key::D] } else { &[] });
+        inputs.mouse_pressed = number >= 8;
+        frame(
+            state,
+            &inputs,
+            [1.0 / 144.0, 1.0 / 25.0, 1.0 / 60.0][number % 3],
+        );
+        let is_down = state.instance.dummies[0].creature.balance.is_down();
+        if fell && !is_down {
+            break;
+        }
+        fell |= is_down;
+    }
+    assert!(fell && state.instance.dummies[0].creature.can_act());
+    let end = replay::digest(&state.instance);
+    runtime.open_instance_manager();
+    let replay = runtime.finished.take().unwrap();
+    let path = temporary("fall");
+    replay.save(&path).unwrap();
+    let text = fs::read_to_string(&path).unwrap();
+    fs::remove_dir_all(path.parent().unwrap()).unwrap();
+
+    let mut playback = Playback::of(&text);
+    let mut instance = playback.instance(&params);
+    while instance.tick < playback.end() {
+        playback.step(&mut instance, &params);
+    }
+    assert_eq!(replay::digest(&instance), end);
+}
+
 /// Keys held and pressed under the inventory, and slots swapped in it, the last two
 /// after the last tick. What is recorded is what the ticks were given, so the file asks for nothing there.
 #[test]

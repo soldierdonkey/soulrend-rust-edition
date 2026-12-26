@@ -8,6 +8,7 @@ use super::*;
 use crate::balance::{BalanceState, Flight};
 use crate::combat::{CurrentMove, EdgePlace, Hit, Met, ParryResult};
 use crate::dummy::{Dummy, DummyStart};
+use crate::fall::{Fallen, Limp, Point};
 use crate::helper::direction::Direction;
 use crate::kinematics::{BodyPart, Facing};
 use crate::player::Actions;
@@ -26,6 +27,22 @@ fn new_instance() -> Instance {
     };
     instance.dummies.push(Dummy::new(&start, &params));
     instance
+}
+
+/// With one point at `x`, and as calm as this.
+fn limp(x: f32, calm: u32) -> Fallen {
+    let point = Point {
+        at: vec2(x, 8.0),
+        velocity: vec2(1.0, 0.0),
+    };
+    Fallen::Limp(Limp {
+        points: vec![point],
+        topples: Facing::Left,
+        is_new: false,
+        is_grounded: true,
+        touched: 5,
+        calm,
+    })
 }
 
 /// The hash's published test values.
@@ -64,7 +81,7 @@ fn equal_runs_have_equal_digests() {
 #[test]
 fn any_change_to_the_state_changes_the_digest() {
     type Change = fn(&mut Instance);
-    let changes: [(&str, Change); 25] = [
+    let changes: [(&str, Change); 30] = [
         ("position", |i| {
             let x = &mut i.player.creature.movement.position.x;
             *x = x.next_up();
@@ -137,6 +154,22 @@ fn any_change_to_the_state_changes_the_digest() {
         }),
         ("how long it lasts", |i| {
             i.player.creature.balance.state = BalanceState::Falling { left: 4 };
+        }),
+        ("that it gets up", |i| {
+            i.player.creature.balance.state = BalanceState::GettingUp { left: 4 };
+        }),
+        ("a limp body", |i| {
+            i.player.creature.fallen = Some(limp(3.0, 0))
+        }),
+        ("where a point of it is", |i| {
+            i.player.creature.fallen = Some(limp(3.0_f32.next_up(), 0));
+        }),
+        ("for how long it is at rest", |i| {
+            i.player.creature.fallen = Some(limp(3.0, 1));
+        }),
+        ("where it gets up to", |i| {
+            let to = vec2(3.0, 8.0);
+            i.player.creature.fallen = Some(Fallen::GettingUp { to });
         }),
         ("that a push was a hit", |i| {
             i.player.creature.balance.was_hit = true;

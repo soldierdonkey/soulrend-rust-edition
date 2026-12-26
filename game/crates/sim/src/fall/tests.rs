@@ -5,6 +5,7 @@ use data::items::HeldWeapon;
 use data::params::Params;
 
 use super::*;
+use crate::balance::{Balance, BalanceState, Stability};
 use crate::kinematics::{Drawn, Limb};
 
 const DT: f32 = 1.0 / 60.0;
@@ -630,4 +631,312 @@ fn an_odd_body_falls_too() {
             assert!(body.depth() <= SLACK, "{gravity} {push}");
         }
     }
+}
+
+// From here on, a creature goes through its whole fall.
+
+/// Hits it as a tick does, by how fast it is pushed. A creature that stumbles falls from
+/// any hit.
+fn knock_down(creature: &mut Creature, map: &SceneMap, hit: (BodyPart, f32)) {
+    if !creature.balance.is_down() {
+        creature.balance.state = BalanceState::Stumbling { left: 1 };
+    }
+    let (part, push) = hit;
+    let push = push * Stability::of(creature, 1.0).weight;
+    creature.settle(&[(part, push)], &[], false, map, &PARAMS);
+}
+
+fn tick(creature: &mut Creature, map: &SceneMap) {
+    creature.update(map, DT, &PARAMS);
+    creature.settle(&[], &[], false, map, &PARAMS);
+}
+
+/// How many ticks it takes until it can act. `None` if it is still down after 600.
+fn ticks_down(creature: &mut Creature, map: &SceneMap) -> Option<u32> {
+    (0..600).find(|_| {
+        let is_up = creature.can_act();
+        if !is_up {
+            tick(creature, map);
+        }
+        is_up
+    })
+}
+
+/// Every point of its limp body is, but for `INSET`.
+fn is_out_of_tiles(creature: &Creature, map: &SceneMap) -> bool {
+    let shape = Shape::of(creature);
+    let points = limp_of(creature).points.iter().zip(&shape.sizes);
+    points
+        .map(|(point, half)| square(point.at, half - SLACK))
+        .all(|bounds| map.is_clear(bounds))
+}
+
+/// In the same places as the falls above. One that has no room lies there at the end, and
+/// each of the others stands where there is some.
+#[test]
+fn every_creature_gets_up_where_it_has_room() {
+    let mut without_room = 0;
+    // The last one is hit in a wall, on its way out of it as it gets up.
+    for seed in (1..=40).chain([507]) {
+        let mut random = Random(seed * 104_729);
+        let map = random.terrain();
+        let mut creature = random.creature(&map);
+        knock_down(&mut creature, &map, random.hit());
+        for _ in 0..random.whole(0, 3) {
+            (0..random.whole(1, 60)).for_each(|_| tick(&mut creature, &map));
+            knock_down(&mut creature, &map, random.hit());
+            // In the air one that was up again waits for the ground to fall.
+            if creature.balance.is_down() {
+                assert!(is_out_of_tiles(&creature, &map), "{seed}");
+            }
+        }
+        if ticks_down(&mut creature, &map).is_none() {
+            without_room += 1;
+            assert_eq!(creature.balance.state, BalanceState::Falling { left: 0 });
+            let shape = Shape::of(&creature);
+            let limp = limp_of(&creature);
+            assert_eq!(limp.place_to_stand(&shape, &map, SKIN), None, "{seed}");
+            continue;
+        }
+        assert_eq!(creature.balance, Balance::default(), "{seed}");
+        assert_eq!(creature.fallen, None);
+        assert!(has_room(&map, creature.movement.position, 2.0), "{seed}");
+        if creature.movement.is_grounded {
+            let was = creature.movement.position;
+            tick(&mut creature, &map);
+            assert!(creature.movement.is_grounded, "{seed}");
+            assert_eq!(creature.movement.position, was, "{seed}");
+        }
+    }
+    assert!(without_room < 8, "{without_room}");
+}
+
+fn limp_of(creature: &Creature) -> &Limp {
+    match &creature.fallen {
+        Some(Fallen::Limp(limp)) => limp,
+        other => panic!("it isn't limp: {other:?}"),
+    }
+}
+
+/// The time on the ground until it lies has an end, and a body on flat ground is hardly
+/// ever off it. So one attacker can't hold a creature down, as the comment on `wait` in the
+/// params file works out from it.
+#[test]
+fn a_fall_on_flat_ground_is_over_in_time() {
+    let fall = &PARAMS.fall;
+    let most = fall.settle + fall.wait + fall.get_up + 10;
+    let mut random = Random(5);
+    let map = flat();
+    for _ in 0..30 {
+        let mut creature = random.creature(&map);
+        creature.movement.position = vec2(random.between(7.0, 12.0), 6.0);
+        creature.movement.velocity = vec2(random.between(-7.0, 7.0), 0.0);
+        let hit = (BodyPart::Head, AXE * random.one_of(&[1.0, -1.0]));
+        knock_down(&mut creature, &map, hit);
+        let ticks = ticks_down(&mut creature, &map).unwrap();
+        assert!(ticks >= fall.wait + fall.get_up);
+        assert!(ticks <= most, "{ticks}");
+        assert_eq!(creature.movement.position.y, 6.0);
+    }
+}
+
+/// No part of the body, from the tick of the hit until it stands again, goes further in a
+/// tick than a fall can take it.
+#[test]
+fn nothing_jumps_from_the_hit_until_it_stands() {
+    let places = |creature: &Creature| -> Vec<Vec2> {
+        let mut parts: Vec<(String, Vec2)> = Vec::new();
+        for drawn in creature.parts() {
+            match drawn {
+                Drawn::Part(part) => parts.push((format!("{:?}", part.which), part.centre)),
+                Drawn::Weapon(held) => parts.push(("weapon".to_string(), held.grip)),
+            }
+        }
+        parts.sort_by(|a, b| a.0.cmp(&b.0));
+        let corner = creature.movement.position;
+        parts.into_iter().map(|(_, at)| corner + at).collect()
+    };
+    for facing in BOTH {
+        for push in [AXE, -AXE] {
+            let map = flat();
+            let mut creature = standing(vec2(9.0, 6.0), facing, true);
+            knock_down(&mut creature, &map, (BodyPart::Head, push));
+            for number in 0..90 {
+                let before = places(&creature);
+                tick(&mut creature, &map);
+                let gone = before.iter().zip(places(&creature));
+                let furthest = gone.map(|(a, b)| a.distance(b)).fold(0.0, f32::max);
+                assert!(furthest < 0.3, "{facing:?} {push} {number}: {furthest}");
+            }
+            assert!(creature.can_act());
+        }
+    }
+}
+
+/// Until it would get up, if it has the room.
+fn until_it_has_lain(creature: &mut Creature, map: &SceneMap) {
+    for _ in 0..300 {
+        if creature.balance.state == (BalanceState::Falling { left: 0 }) {
+            return;
+        }
+        tick(creature, map);
+    }
+    panic!("it never lies: {:?}", creature.balance);
+}
+
+/// A body that was knocked down on flat ground and lies there, on another map.
+fn lying_in(rows: &[impl AsRef<str>], x: f32, facing: Facing) -> (Creature, SceneMap) {
+    let mut creature = standing(vec2(9.0, 6.0), facing, false);
+    let map = flat();
+    knock_down(&mut creature, &map, (BodyPart::Head, 0.0));
+    until_it_has_lain(&mut creature, &map);
+    let shape = Shape::of(&creature);
+    let Some(Fallen::Limp(limp)) = &mut creature.fallen else {
+        panic!("it isn't limp");
+    };
+    let by = x - shape.frame(&limp.places()).0.x;
+    limp.points.iter_mut().for_each(|point| point.at.x += by);
+    creature.movement.position.x += by;
+    (creature, map_of(rows))
+}
+
+/// As in the params for tests.
+const SKIN: f32 = 0.02;
+
+/// Where a body on the ground at 8 with its hips at `x` would stand.
+fn place(rows: &[&str], x: f32, facing: Facing) -> Option<Place> {
+    let (creature, map) = lying_in(rows, x, facing);
+    limp_of(&creature).place_to_stand(&Shape::of(&creature), &map, SKIN)
+}
+
+#[test]
+fn the_nearest_place_with_room_counts() {
+    let assert_place = |rows: &[&str], x, expected: Option<f32>| {
+        for facing in BOTH {
+            let found = place(rows, x, facing);
+            assert_eq!(found.is_some(), expected.is_some(), "{rows:?} {x}");
+            if let (Some(found), Some(expected)) = (found, expected) {
+                assert!(found.is_grounded);
+                let at = vec2(expected, 6.0);
+                assert!(found.at.abs_diff_eq(at, 1e-4), "{rows:?} {x}: {}", found.at);
+            }
+        }
+    };
+    let open = "....................";
+    let floor = "####################";
+    let with = |row| [open, open, open, open, open, open, row, open, floor];
+    // Where it lies, or flush with what is at the height of its head.
+    assert_place(&with(open), 9.3, Some(8.8));
+    let on_the_right = with("..........#.........");
+    assert_place(&on_the_right, 9.3, Some(8.8));
+    assert_place(&on_the_right, 9.8, Some(9.0));
+    let on_the_left = with("........#...........");
+    assert_place(&on_the_left, 9.2, Some(9.0));
+    // A hole as wide as it is. Beside it there is room, but not where the hips are.
+    let hole = with("########.###########");
+    assert_place(&hole, 8.1, Some(8.0));
+    assert_place(&hole, 8.9, Some(8.0));
+    assert_place(&hole, 9.2, None);
+    assert_place(&hole, 7.8, None);
+    assert_place(&with(floor), 9.2, None);
+    // Its ground is up to a block below it.
+    for (above, is_grounded) in [(0.9, true), (1.1, false)] {
+        let (mut creature, map) = lying_in(&with(open), 9.3, Facing::Right);
+        let shape = Shape::of(&creature);
+        let Some(Fallen::Limp(limp)) = &mut creature.fallen else {
+            panic!("it isn't limp");
+        };
+        limp.points.iter_mut().for_each(|point| point.at.y -= above);
+        let found = limp.place_to_stand(&shape, &map, SKIN).unwrap();
+        assert_eq!(found.is_grounded, is_grounded, "{above}");
+        assert_eq!(found.at.y == 6.0, is_grounded, "{above}");
+    }
+    // A step up at 10.
+    let step = with(open);
+    let step = [&step[..7], &["..........##########", floor]].concat();
+    assert_place(&step, 9.4, Some(8.9));
+    assert_place(&step, 9.9, Some(9.0));
+}
+
+/// It stays down for as long as there is a roof over it, and is hit there as anywhere. How
+/// it crawls out isn't built yet.
+#[test]
+fn a_creature_with_no_room_stays_down() {
+    let mut rows = vec![".".repeat(20); 6];
+    rows.push("#".repeat(20));
+    rows.push(".".repeat(20));
+    rows.push("#".repeat(20));
+    for facing in BOTH {
+        let (mut creature, map) = lying_in(&rows, 9.0, facing);
+        let start = creature.clone();
+        assert_eq!(ticks_down(&mut creature, &map), None);
+        assert!(creature == start);
+        knock_down(&mut creature, &map, (BodyPart::Torso, AXE));
+        let wait = PARAMS.fall.wait;
+        assert_eq!(creature.balance.state, BalanceState::Falling { left: wait });
+        assert_eq!(ticks_down(&mut creature, &map), None);
+        assert!(creature != start);
+        // Until the roof is gone.
+        let ticks = ticks_down(&mut creature, &flat());
+        assert_eq!(ticks, Some(PARAMS.fall.get_up));
+    }
+}
+
+/// Beside a wall that its hitbox overlaps as it lies: it goes to the clear place in equal
+/// steps. Hit on the way, its points start from in there, and not from in the wall.
+#[test]
+fn a_creature_gets_up_clear_of_a_wall_in_equal_steps() {
+    let wall = "..........##########";
+    let rows = [[wall; 8].as_slice(), &["####################"]].concat();
+    let (mut creature, map) = lying_in(&rows, 9.9, Facing::Right);
+    let from = creature.movement.position;
+    let to = vec2(9.0, 6.0);
+    assert!(from.x > 9.3);
+    let ticks = PARAMS.fall.get_up;
+    for number in 1..=ticks {
+        tick(&mut creature, &map);
+        let expected = from.lerp(to, number as f32 / ticks as f32);
+        let at = creature.movement.position;
+        assert!(at.abs_diff_eq(expected, 1e-3), "{number}: {at}");
+
+        let mut hit = creature.clone();
+        knock_down(&mut hit, &map, (BodyPart::Head, AXE));
+        assert!(is_out_of_tiles(&hit, &map), "{number}");
+    }
+    assert_eq!(creature.movement.position, to);
+    assert!(creature.can_act());
+}
+
+/// By its axe, whose tip is on a ledge one block thick: it lets go, and falls on its
+/// feet.
+#[test]
+fn a_body_that_hangs_over_a_drop_lets_go() {
+    let mut rows = vec![".".repeat(20); 4];
+    rows.push(format!("{}##{}", ".".repeat(8), ".".repeat(10)));
+    rows.extend(vec![".".repeat(20); 6]);
+    rows.push("#".repeat(20));
+    let map = map_of(&rows);
+    let mut creature = standing(vec2(10.5, 4.5), Facing::Left, true);
+    knock_down(&mut creature, &map, (BodyPart::Head, 0.0));
+    let tip = Shape::of(&creature).weapons[0].tip;
+    let Some(Fallen::Limp(limp)) = &mut creature.fallen else {
+        panic!("it isn't limp");
+    };
+    // The weapon lies on the ledge, held there.
+    let by = vec2(9.0, 3.95) - limp.points[tip].at;
+    limp.points.iter_mut().for_each(|point| {
+        point.at += by;
+        point.velocity = Vec2::ZERO;
+    });
+    let shape = Shape::of(&creature);
+    until_it_has_lain(&mut creature, &map);
+    let lowest = limp_of(&creature).lowest(&shape);
+    assert!(lowest < 8.0, "it doesn't hang: {lowest}");
+    tick(&mut creature, &map);
+    assert!(!creature.movement.is_grounded);
+    let ticks = ticks_down(&mut creature, &map);
+    assert_eq!(ticks, Some(PARAMS.fall.get_up - 1));
+    (0..60).for_each(|_| tick(&mut creature, &map));
+    assert!(creature.movement.is_grounded && creature.can_act());
+    assert_eq!(creature.movement.position.y, 9.0);
 }

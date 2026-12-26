@@ -89,7 +89,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | combat | `game/crates/sim/src/combat.rs`, `game/crates/sim/src/combat/tests.rs` | Moves in play, what a strike hits, what a parry stops, and their tests |
 | combat | `game/crates/sim/src/combat/sweep.rs`, `game/crates/sim/src/combat/sweep/tests.rs` | Which part of a body a moving edge meets first, and its tests |
 | combat | `game/crates/sim/src/balance.rs`, `game/crates/sim/src/balance/tests.rs` | `push` and the states of balance, and their tests |
-| combat | `game/crates/sim/src/fall.rs`, `game/crates/sim/src/fall/tests.rs` | The limp body of a fall, and its tests |
+| combat | `game/crates/sim/src/fall.rs`, `game/crates/sim/src/fall/tests.rs` | The limp body of a fall, where it can get up, and their tests |
 | combat | `game/assets/soulrend/movesets/`, `game/assets/soulrend/moves/` | Movesets and moves |
 | items | `game/crates/data/src/items.rs` | `ItemRegistryData` and `ItemType` |
 | items | `game/crates/data/src/items/affixes.rs`, `game/crates/data/src/items/armor.rs`, `game/crates/data/src/items/rarity.rs`, `game/crates/data/src/items/weapons.rs` | Affixes, armour, rarity, and weapons |

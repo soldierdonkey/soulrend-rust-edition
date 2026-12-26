@@ -214,6 +214,7 @@ fn numbers_of(creature: &Creature) -> [String; 4] {
         BalanceState::Perturbed => "Perturbed".to_string(),
         BalanceState::Stumbling { left } => format!("Stumbling {left}"),
         BalanceState::Falling { left } => format!("Falling {left}"),
+        BalanceState::GettingUp { left } => format!("Getting up {left}"),
     };
     [
         format!("position: {:.3}, {:.3}", position.x, position.y),

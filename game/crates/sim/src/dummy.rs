@@ -61,7 +61,7 @@ impl Dummy {
     /// which it loses the last of it, it falls, so one that stands has just got up.
     pub(crate) fn recover(&mut self) {
         let creature = &mut self.creature;
-        if creature.hp <= 0.0 && !creature.balance.is_falling() {
+        if creature.hp <= 0.0 && !creature.balance.is_down() {
             creature.hp = creature.max_hp;
         }
     }

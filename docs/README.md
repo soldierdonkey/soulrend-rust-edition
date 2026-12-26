@@ -41,7 +41,8 @@ Use these words consistently in code, docs and commits.
 | hit | What a strike does to a creature that its weapon's edge goes through, at most once in a swing (`Hit`) ([combat](spec/combat.md#hits)) |
 | line | Where a strike comes in: high, mid or low (`Line`). A parry covers some of them ([combat](spec/combat.md#parries)) |
 | parry | A move that stops a strike, by rules ([combat](spec/combat.md#parries)) |
-| balance | How well a creature stands up to its pushes: it is steady, perturbed, stumbling or falling (`Balance`) ([combat](spec/combat.md#the-states)). A joint's `JointBalance` is something else |
+| balance | How well a creature stands up to its pushes: it is steady, perturbed, stumbling, falling or getting up (`Balance`) ([combat](spec/combat.md#the-states)). A joint's `JointBalance` is something else |
+| down | Of a creature that has fallen and isn't up yet (`Balance::is_down`). Its body is limp (`Limp`) until it gets up ([combat](spec/combat.md#falls)) |
 | push | The speed that hits and swings have given a creature, in blocks per second, apart from its walk. It dies away ([combat](spec/combat.md#push)). A move's file gives it before it is divided by the creature's weight |
 | tick | One fixed step of the simulation, a 60th of a second (`sim::step`). A frame runs none, one or several ([main-loop](spec/main-loop.md#the-tick)) |
 | replay | A file with the `Actions` of a run, to play back. A script is a replay written by hand ([debug-tools](spec/debug-tools.md#replays)) |

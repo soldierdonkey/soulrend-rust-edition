@@ -43,7 +43,7 @@ In `sim`:
 | | Its [pose](kinematics.md#poses) |
 | | The move it is in (`CurrentMove`): its key, its tick, the `weight_index` of the weapon it began with, and what became of its strike: where the weapon's edge has been (`swept`), each [hit](#hits) (`hits`): the creature, the part and the move's tick, and whether it was parried (`is_parried`). And what met its own parry (`met`): the creature, the parry's tick, and what [the rules](#parries) said |
 | | Its balance (`Balance`): its [`push`](#push), its [state](#the-states), and what that state needs to know of its last pushes: whether one of them was a hit (`was_hit`), and in the air whether any came since it left the ground, and what the push would be without the hits among them (`Flight`) |
-| | **(planned)** The points of its body in a [fall](#falls) |
+| | Its body while it is down (`Fallen`): the points of a [limp](#falls) one, each with its place and its velocity, or the place it [gets up](#getting-up) to |
 | The player only (`Player`) | The inventory and the picked slot |
 | | That `hp` stops at 1 |
 | The dummy only (`Dummy`) | That it gets up with full `hp`, and how often it asks for a strike (`swings_every`) |
@@ -56,13 +56,13 @@ Two creatures can hit each other only in the same world and scene, and none hits
 
 ### The hitbox leads
 
-The hitbox is in charge of where a creature is. Walking, jumping and [tile collision](movement.md#collision) work as without combat, and a pose never moves or resizes the hitbox. A [push](#push) moves it. Physics never drives a creature on its feet. **(planned)** In a [fall](#falls) the hitbox follows the body ([todo](../todo/general-first-fight.md), step 12).
+The hitbox is in charge of where a creature is. Walking, jumping and [tile collision](movement.md#collision) work as without combat, and a pose never moves or resizes the hitbox. A [push](#push) moves it. Physics never drives a creature on its feet. Only in a [fall](#falls) the hitbox follows the body.
 
 ### A tick
 
 Each tick goes in this order:
 
-1. Each creature in turn, the player first, takes its `Actions`, starts a move or goes on with one, moves by its walk and its push, and is posed. One that meets a [wall](#push) too fast falls here.
+1. Each creature in turn, the player first, takes its `Actions`, starts a move or goes on with one, moves by its walk and its push, and is posed. One that meets a [wall](#push) too fast falls here. One that is down goes where [its body](#falls) does, or gets up.
 2. Every strike in its `active` phase is swept against every other creature, all of them where step 1 left them. A strike that meets one is [parried](#parries) or is a [hit](#hits).
 3. All hits are applied together, and with them the parries, and what each strike that ended with nothing hit does to [its owner](#hits): first the hits take `hp`, then all of them add to `push`. Then each creature's [state](#the-states) is read once, from its `push` and from the hits in it.
 
@@ -127,7 +127,7 @@ In each tick of the `active` phase, the weapon's [edge](items.md#model) sweeps t
 - **Once.** A swing hits each creature at most once.
 - **Tiles** don't stop a weapon.
 - **What it does.** A hit takes `hp`: the move's `damage` times the weapon's `weight_index`. It adds to the target's [`push`](#push), the way the attacker faces.
-- **At 0 `hp`.** `hp` never goes below 0. The player's stops at 1. A dummy at 0 falls, however small the push, and has full `hp` when it gets up. It can still be hit meanwhile. One that fell with `hp` left keeps what it has.
+- **At 0 `hp`.** `hp` never goes below 0. The player's stops at 1. A dummy at 0 falls, however small the push, and has full `hp` once it is up. It can still be hit meanwhile. One that fell with `hp` left keeps what it has.
 - **A miss** is a strike whose `active` phase ends with nothing hit. In the last tick of that phase its `own_push` is added to its owner's [`push`](#push): a positive one goes the way the owner faces. An `own_push` of 0 is no push. A strike that hit anything in its swing, even a creature that lies, costs nothing. Neither does one that was [parried](#parries).
 
 ### Parries
@@ -176,10 +176,12 @@ stateDiagram-v2
     Steady --> Falling: beyond a step, by a hit
     Perturbed --> Falling: beyond a step, by a hit
     Stumbling --> Falling: any hit
-    Falling --> Steady: got up
+    Falling --> GettingUp: has lain, and has room
+    GettingUp --> Steady: is up
+    GettingUp --> Falling: any hit
 ```
 
-From any state, a [wall](#push) at `balance.wall_speed` or more makes a fall, and so does a dummy's `hp` at 0. A hit in the tick a stumble would begin makes one too, whatever the sum of the pushes.
+From any state in which it is on its feet, a [wall](#push) at `balance.wall_speed` or more makes a fall, and so does a dummy's `hp` at 0. A hit in the tick a stumble would begin makes one too, whatever the sum of the pushes.
 
 The state follows from how far the push would still carry the creature on the ground, `d = |push| / ω`, against two distances from the body's files. A hit can count for more, as said below. A larger body is harder to unbalance.
 
@@ -191,7 +193,8 @@ The state follows from how far the push would still carry the creature on the gr
 | `Steady` | Within the feet | Up to 0.369 blocks, a push of 1.9 | It flinches. It can do everything, and a move goes on |
 | `Perturbed` | Within a step | Up to 0.969 blocks, a push of 5.1 | One foot steps to catch it. It can do everything, and a move goes on |
 | `Stumbling` | Beyond a step, by its own swing or a parry | | Its move ends. It steps until it has caught itself, in its body's pose `stumble`. Its `Actions` are ignored, and its walk stops by `friction` |
-| `Falling` | Beyond a step, by a hit | | Its move ends, and it [falls](#falls). Its `Actions` are ignored |
+| `Falling` | Beyond a step, by a hit | | Its move ends, and it [falls](#falls) and lies. Its `Actions` are ignored |
+| `GettingUp` | | | It [gets up](#getting-up). Its `Actions` are ignored |
 
 - **It gets worse** only when a push is added, or on landing. A later phase with a shorter `reach` doesn't make a stumble by itself.
 - **It gets better** only once `d` is at most `balance.leave` times the feet, so a state doesn't flicker.
@@ -205,22 +208,27 @@ The state follows from how far the push would still carry the creature on the gr
 
 ### Falls
 
-So far, `Falling` is a long stumble: the creature stays on its feet, folded up in its body's pose `get_up`, and can't act for `fall.wait` ticks. Only ticks that end on the ground count, and the tick of a fall at a wall is the first of them. A hit starts them again, and a wall doesn't. Then it is `Steady`, with no push.
+A creature that falls lets go of its pose. From the next tick on its body is limp (`Limp`), a small simulation of our own, until it [gets up](#getting-up):
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 12). A `Falling` creature lets go of its pose until its body lies still. In between, the body is a small simulation of our own:
-
-- **The points.** There is one at each joint, with fixed lengths between them, and gravity. Limits keep knees and elbows from bending the wrong way, which is decided by the way the creature faced at the start.
-- **Tiles.** Solid tiles stop the points. Limbs pass through each other.
-- **The start.** Every point starts with the creature's velocity, its walk and its push together, the new hit's included. The points of the part that was hit get that hit's push once more, so the body turns about it. A fall at a wall starts with the push the creature had when it reached the wall.
-- **The hitbox** follows the body. It keeps its size, tiles don't stop it, and [the movement step](movement.md#a-step) doesn't run. The camera follows it, as always.
+- **The points.** The body is a point at each knee, elbow, foot and hand, one at the middle of the hips and at each shoulder, one for the head, eight around the edge of the torso, and one at the tip of a held weapon. Each is a small box with a weight, both from the body's files. Gravity pulls them down.
+- **The lengths.** Every segment and the weapon keep their length, and the hips, the torso, the head and the shoulders keep their shape between them. Knees and elbows can't bend the wrong way, which is decided by the way the creature faces, and a limb folds to about a third of its length at most. All of this is put right eight times in a tick, so a length can be a little off while a tile holds a joint back.
+- **Tiles** stop the points. At the end of a tick no point's box is ever further than 0.01 blocks in a solid tile. What is between two points isn't stopped, so an arm can lie across the corner of a tile. Limbs pass through each other and through other creatures.
+- **It goes over.** While something of the body touches the ground, a torso that isn't lying is turned about the hips by `fall.topple`, the way the body was pushed. With no push, that is the way it leans, and if it doesn't lean, backwards. One that is held up on that side, as by a step, goes over the other way. One that stands on its head is turned onto its side. Without this, a body would come to rest sitting on its wide torso.
+- **On the ground,** what slides over it is stopped by `fall.friction`, and what touches it loses `fall.drag` of its speed in each tick, the whole of the hips, torso and head together. Every point also loses a twentieth of its speed in each tick, and none is faster than 60 blocks per second.
+- **The start.** Every point starts where the body is posed, with the creature's velocity, its walk and its push together, the new hit's included. The points of the part that was hit get that hit's push once more, so the body turns about it. A fall at a wall starts with the push the creature had when it reached the wall. A pose can have a hand or a weapon in a wall: its points start in front of it.
+- **The hitbox** follows the body. It keeps its size, tiles don't stop it, and [the movement step](movement.md#a-step) doesn't run. The hips are in it from side to side where a standing body has them, and its bottom is at the lowest place of the body, its weapon left out. So a body that lies on flat ground keeps the hitbox on the ground, and the camera, which follows it as always, at its height. The creature's velocity is the mean of its points', and it counts as on the ground if anything of it, its weapon included, touches some.
+- **The push** goes into the points, so [`push`](#push) is 0 from the tick after the fall starts. Nothing else a creature does or is asked for has any effect while it is down: it neither walks, jumps, turns nor strikes, and its picks are dropped.
 
 ### Getting up
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 12). Once the body has lain still for `fall.wait` ticks, the creature gets up if there is room: a place for the whole hitbox, on the ground where the body lies and clear of solid tiles. The body's pose `get_up` brings it back, and the creature is `Steady`, with no push.
-
-- **Without room** it stays down and crawls at `fall.crawl_speed`, and gets up as soon as there is room. The player crawls towards the held A or D, and turns that way. A creature with no input crawls towards the nearest place it can stand; if two are as near, the way it faces.
-- **With no room anywhere** it stays down.
-- **A hit** on a creature that isn't up yet takes `hp`, pushes the body, and starts the wait again.
+- **When it lies.** A body lies once its hips, torso and head have moved slower than 0.5 blocks per second for 3 ticks in a row, on the ground, and in any case once it has been on the ground for `fall.settle` ticks, however it still moves. Its limbs can go on sinking while it lies.
+- **The wait.** It lies for `fall.wait` ticks. Only ticks in which it lies count, so time in the air doesn't.
+- **Room.** Then it gets up as soon as there is room: a place for the whole hitbox that is clear of solid tiles, on the ground under the body, at most a block below it. The middle of the hips has to be in that place, so there is never a wall between the two. It is centred on the hips, or flush with a tile beside or above them, and the nearest one counts. Where there is no such ground, as over a ledge that holds the body by an arm or by its axe, the place can be in the air: it lets go, gets up and falls on its feet.
+- **How it gets up.** In `fall.get_up` ticks the body goes from how it lies to its pose `get_up`, and the hitbox to that place. Then the creature is `Steady`, with no push and no speed, and goes on to its stance as from any [pose](kinematics.md#poses).
+- **How long it is down.** On flat ground that is `fall.settle`, `fall.wait` and `fall.get_up` together at most, and up to 10 ticks more in which a tumbling body is off the ground. It has to stay under the 69 ticks between two hits of an axe, or one attacker could hold a creature down. In play it is 52 to 57.
+- **Without room** it stays down until there is some.
+- **(planned)** ([todo](../todo/general-first-fight.md), step 12) Without room it crawls at `fall.crawl_speed`, and gets up as soon as there is room. The player crawls towards the held A or D, and turns that way. A creature with no input crawls towards the nearest place it can stand; if two are as near, the way it faces. With no room anywhere it stays down.
+- **A hit** on a creature that isn't up yet, one that is getting up included, takes `hp`, pushes the body as at the start of a fall, and starts the wait again. A hit that pushes nothing does too.
 
 ### The dummy
 
@@ -236,7 +244,8 @@ As it starts a swing, it turns to face the player: to the side of its own middle
 
 - **`CurrentMove`** (`Creature::current_move`): the move, its `phase` in this tick, and whether it `is_over`. It is there from its first tick until the tick after its last begins, so whatever comes after the creatures' own part of a tick still sees it in its last one. `Creature::is_in_a_move` says whether it has ticks left.
 - **`Schedule`**: when each phase and key pose of a move comes with a weapon's weight, how much of the walk is left in a tick, what a hit in it takes, and whether a parry works in it.
-- **`Balance`** (`Creature::balance`): the push and the state. `Creature::can_act` says whether a creature does what it is asked for in the next tick: it is in no move with ticks left, and neither stumbles nor lies.
+- **`Balance`** (`Creature::balance`): the push and the state. `Creature::can_act` says whether a creature does what it is asked for in the next tick: it is in no move with ticks left, and neither stumbles nor is down. `Balance::is_down` says whether it has fallen and isn't up yet.
+- **`Fallen`** (`Creature::fallen`): the body of a creature that is down, a `Limp` or on its way up. `None` for one that is up.
 - **`Stability`**: what a body's files say about its balance: its weight, `ω`, its feet and its step.
 - **`EdgePlace`**: where a weapon's edge is on the map, and `way`, the places it goes through to another.
 - **Reads:** the `Actions` of every creature; the registries of moves, movesets, items and bodies ([data](data.md)); `SceneMap`; [the params](data.md#the-params-file).
@@ -249,7 +258,7 @@ As it starts a swing, it turns to face the player: to the side of its own middle
 
 ## Tunables
 
-`fall.crawl_speed` is **(planned)**: it is chosen when the part that uses it is built. The other `fall` values but `fall.wait` are for a limp body, which no creature has yet.
+`fall.crawl_speed` is **(planned)**: it is chosen when the part that uses it is built.
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
@@ -259,7 +268,8 @@ As it starts a swing, it turns to face the player: to the side of its own middle
 | `balance.wall_speed` | same | The least push into a wall that makes a fall | blocks/s |
 | `balance.step` | same | How long each foot takes to step out and catch the creature | ticks |
 | `balance.flinch` | same | How far the torso leans for each block per second of push | rad per block/s |
-| `fall.wait` | same | How long a body lies still before it gets up | ticks |
+| `fall.wait` | same | How long a body lies before it gets up | ticks |
+| `fall.get_up` | same | How long it takes to get up | ticks |
 | `fall.settle` | same | How long a limp body is on the ground, at most, before it counts as lying | ticks |
 | `fall.friction` | same | How fast what slides over the ground in a fall stops | blocks/s² |
 | `fall.drag` | same | How much of its speed what touches the ground in a fall loses in each tick | fraction |
@@ -274,6 +284,8 @@ As it starts a swing, it turns to face the player: to the side of its own middle
 - **Hits that cancel** in one tick, from two sides, leave the creature `Steady`. For the state, a hit and the creature's own push don't cancel ([the states](#the-states)). The body still moves by their sum.
 - **A limb that crosses the place the edge has just left,** in the tick it moves, could be missed. A walk alone is too slow for that: it moves the player 0.12 blocks in a tick, and the player's thinnest part is 0.19 blocks thick. With a push on top, or a limb that swings, it can happen.
 - **A fallen body past the map's end** falls for ever, as a standing one does.
+- **With a `gravity` of 0 or less** a body that falls comes to no ground, and never gets up.
+- **A limb or a weapon that a tile holds** away from its body can stay stretched at rest, by up to its own length. It hardly ever happens. The limb is drawn as long as ever, towards where its end is.
 - **A click on a screen open over play** is the screen's and never a strike, even if it closes the screen. So is one in the frame in which E closes the screen.
 - **A move that a wrong file gives** key poses out of order, or past its end, only blends oddly. A move, a moveset or a pose that isn't registered panics when it is first used.
 - **A mouse button pressed in play and let go on a screen** that was opened meanwhile is both a strike and a click there.

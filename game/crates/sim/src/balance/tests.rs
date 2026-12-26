@@ -1,6 +1,6 @@
 use std::sync::LazyLock;
 
-use super::BalanceState::{Falling, Perturbed, Steady, Stumbling};
+use super::BalanceState::{Falling, GettingUp, Perturbed, Steady, Stumbling};
 use super::*;
 use crate::player::Player;
 
@@ -28,8 +28,17 @@ fn now(reach: f32) -> Now<'static> {
         is_grounded: true,
         reach,
         move_left: LEFT,
+        is_lying: false,
         out_of_hp: false,
         params: &PARAMS,
+    }
+}
+
+/// Fallen, with its body at rest.
+fn lying() -> Now<'static> {
+    Now {
+        is_lying: true,
+        ..now(1.0)
     }
 }
 
@@ -104,12 +113,13 @@ fn in_the_air_a_push_stays_as_it_is() {
 }
 
 /// Every state, with the push it can have beside no new one.
-fn states() -> [BalanceState; 4] {
+fn states() -> [BalanceState; 5] {
     [
         Steady,
         Perturbed,
         Stumbling { left: 5 },
         Falling { left: 5 },
+        GettingUp { left: 5 },
     ]
 }
 
@@ -159,14 +169,17 @@ fn its_own_push_makes_a_step_or_a_stumble_and_never_a_fall() {
                 assert_eq!(balance.push, push);
             }
         }
-        // One that stumbles goes on, and one that lies stays down.
+        // One that stumbles goes on, and one that lies or gets up does too.
         for push in [0.1, 50.0] {
             let mut balance = in_state(Stumbling { left: 5 });
             balance.settle(&[], &[push], &now(reach));
             assert_eq!(balance.state, Stumbling { left: 4 });
             let mut balance = in_state(Falling { left: 5 });
-            balance.settle(&[], &[push], &now(reach));
+            balance.settle(&[], &[push], &lying());
             assert_eq!(balance.state, Falling { left: 4 });
+            let mut balance = in_state(GettingUp { left: 5 });
+            balance.settle(&[], &[push], &now(reach));
+            assert_eq!(balance.state, GettingUp { left: 4 });
         }
     }
 }
@@ -315,27 +328,52 @@ fn a_stumble_lasts_as_long_as_its_move_and_as_its_push() {
     }
 }
 
-/// Those in the air don't count, and each hit starts them again.
+/// Only the ticks in which its body is at rest count, and each hit starts them again. At
+/// 0 it waits for room, which isn't for the balance to say.
 #[test]
-fn a_fall_lasts_its_wait_on_the_ground() {
+fn a_fall_lasts_until_the_body_has_lain_its_wait() {
     let mut balance = Balance::default();
     balance.settle(&[50.0], &[], &now(1.0));
-    assert_eq!(ticks_out_of_action(balance), wait());
-
-    for _ in 0..500 {
-        balance.settle(&[], &[], &in_the_air());
+    for now in [now(1.0), in_the_air()] {
+        for _ in 0..500 {
+            balance.settle(&[], &[], &now);
+            assert_eq!(balance.state, fallen());
+        }
     }
-    assert_eq!(ticks_out_of_action(balance), wait());
-
-    for _ in 0..wait() - 1 {
-        balance.settle(&[], &[], &now(1.0));
+    for left in (1..wait()).rev() {
+        balance.settle(&[], &[], &lying());
+        assert_eq!(balance.state, Falling { left });
     }
-    assert_eq!(balance.state, Falling { left: 1 });
     let mut hit = balance;
-    hit.settle(&[0.1], &[], &now(1.0));
-    assert_eq!(ticks_out_of_action(hit), wait());
-    // It gets up at rest, whatever is left of the push.
-    assert!(balance.push > 0.0);
+    hit.settle(&[0.1], &[], &lying());
+    assert_eq!(hit.state, fallen());
+    for _ in 0..3 {
+        balance.settle(&[], &[], &lying());
+        assert_eq!(balance.state, Falling { left: 0 });
+        assert!(balance.is_down() && !balance.can_act());
+    }
+}
+
+/// It ends at rest, whatever is left of the push. Any hit before that makes it fall again,
+/// even one with no push.
+#[test]
+fn getting_up_takes_its_ticks_and_ends_steady() {
+    for now in [now(1.0), in_the_air()] {
+        let mut balance = pushed(GettingUp { left: 3 }, 1.0);
+        balance.was_hit = true;
+        for left in [2, 1] {
+            balance.settle(&[], &[], &now);
+            assert_eq!(balance.state, GettingUp { left });
+            assert!(balance.is_down() && !balance.can_act());
+            let mut hit = balance;
+            hit.settle(&[0.0], &[], &now);
+            assert_eq!(hit.state, fallen());
+        }
+        balance.settle(&[], &[], &now);
+        assert_eq!(balance, Balance::default());
+    }
+    // One that takes no time is over in its first tick.
+    let mut balance = in_state(GettingUp { left: 0 });
     balance.settle(&[], &[], &now(1.0));
     assert_eq!(balance, Balance::default());
 }
@@ -435,7 +473,7 @@ fn a_fast_push_into_a_wall_makes_a_fall_from_any_state() {
                 assert_eq!(balance.push, 0.0);
                 // A wall doesn't start a wait again.
                 let expected = match state {
-                    Falling { .. } => state,
+                    Falling { .. } | GettingUp { .. } => state,
                     _ if falls => fallen(),
                     _ => state,
                 };
@@ -443,13 +481,6 @@ fn a_fast_push_into_a_wall_makes_a_fall_from_any_state() {
             }
         }
     }
-    // The tick at the wall is the first that it lies.
-    let mut balance = pushed(Steady, 50.0);
-    balance.stop_at_wall(50.0, &PARAMS);
-    balance.settle(&[], &[], &now(1.0));
-    let left = wait() - 1;
-    assert_eq!(balance.state, Falling { left });
-    assert_eq!(ticks_out_of_action(balance), left);
 }
 
 #[test]
@@ -477,7 +508,7 @@ fn a_wall_in_the_air_doesnt_undo_a_hit_on_a_stumbling_creature() {
 }
 
 /// The move would have been over by then wherever the creature is. A fall's wait counts
-/// only on the ground.
+/// only once the body lies.
 #[test]
 fn a_stumbles_ticks_count_in_the_air_too() {
     let mut balance = pushed(Stumbling { left: 5 }, 3.0);
@@ -502,16 +533,20 @@ fn a_creature_out_of_hp_falls_with_no_push() {
             };
             balance.settle(&[], &[], &now);
             assert_eq!(balance.state, fallen());
-            // And lies as any other.
-            balance.settle(
-                &[],
-                &[],
-                &Now {
-                    is_grounded: true,
-                    ..now
-                },
-            );
-            assert_eq!(balance.state, Falling { left: wait() - 1 });
+        }
+        // One that is down goes on, still with none.
+        for (state, expected) in [
+            (Falling { left: 3 }, Falling { left: 2 }),
+            (GettingUp { left: 3 }, GettingUp { left: 2 }),
+        ] {
+            let mut balance = in_state(state);
+            let now = Now {
+                out_of_hp: true,
+                is_lying: true,
+                ..now
+            };
+            balance.settle(&[], &[], &now);
+            assert_eq!(balance.state, expected);
         }
     }
 }

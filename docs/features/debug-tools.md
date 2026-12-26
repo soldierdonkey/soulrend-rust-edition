@@ -139,6 +139,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 
 ## Changes
 
+- 2026-12-25: the overlay says how long a [fallen](combat.md#changes) body still has to lie, and `Getting up` while it does.
 - 2026-12-25: the overlay's `move` line says what came of a [parry](combat.md#changes), or which rule failed, and of a strike that it was parried. Nothing parries yet, so no picture has either.
 - 2026-12-25: the dummy in `duel` turns to the player as it starts each swing ([combat](combat.md#changes)), so one that has passed them no longer goes on to the left wall by itself. The map is the same: a player can still lead or drive the dummy to either end in minutes.
 - 2026-12-25: added the test scene `duel`, where the dummy swings back every 120 ticks ([combat](combat.md#changes)). It is 160 blocks wide, since each miss takes the dummy 0.44 blocks on. Played headless for 12 minutes: with nobody in its way it is at the left wall after 7.5, and with a player who only stands there not before the end. The other scenes are the same.

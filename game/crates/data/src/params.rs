@@ -62,6 +62,7 @@ pub struct BalanceParams {
 #[serde(deny_unknown_fields)]
 pub struct FallParams {
     pub wait: u32,
+    pub get_up: u32,
     pub settle: u32,
     pub friction: f32,
     pub drag: f32,
@@ -192,6 +193,7 @@ impl Params {
             fall:
                 FallParams {
                     wait: _,
+                    get_up: _,
                     settle: _,
                     friction: fall_friction,
                     drag,

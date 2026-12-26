@@ -5,6 +5,8 @@
 #[cfg(test)]
 mod tests;
 
+use std::iter;
+
 use data::params::FallParams;
 use glam::{Vec2, vec2};
 use serde::Deserialize;
@@ -46,6 +48,8 @@ const KEPT: f32 = 0.95;
 const STILL: f32 = 0.5;
 /// For how many ticks in a row the torso has to be that slow.
 const CALM: u32 = 3;
+/// How far below a body its ground can be, in blocks.
+const REACH: f32 = 1.0;
 /// A torso that leans less than this, either way, isn't lying yet, in radians.
 const LYING: f32 = 1.3;
 /// One that has come to rest leaning less than this is sitting up. Between the two it can
@@ -53,6 +57,17 @@ const LYING: f32 = 1.3;
 const UPRIGHT: f32 = 0.9;
 /// One that leans more than this is on its head.
 const OVER: f32 = 2.3;
+
+/// The body of a creature that isn't up.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+pub enum Fallen {
+    Limp(Limp),
+    /// On its way to a pose, with its hitbox on the way to `to`, its top-left corner.
+    GettingUp {
+        #[serde(with = "Vec2Def")]
+        to: Vec2,
+    },
+}
 
 /// A body that has let go of its pose. Its points are the state, and the hitbox and the
 /// drawn body follow them.
@@ -141,6 +156,13 @@ pub struct Laid {
     pub pose: Pose,
     /// Each limb's hand or foot, from its hip or shoulder.
     pub ends: Vec<Vec2>,
+}
+
+/// Where a creature can stand up.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Place {
+    pub at: Vec2, // The hitbox's top-left corner
+    pub is_grounded: bool,
 }
 
 impl Shape {
@@ -580,6 +602,55 @@ impl Limp {
         }
     }
 
+    /// The nearest place for its hitbox with no tile in it, and with the middle of the hips
+    /// in it, so that no wall is between the two. It is on the ground under the body.
+    /// Where there is none, as over a ledge that holds the body by an arm, it can be in the
+    /// air. `None` if there is no room. `skin` is `movement.skin` in the params: ground
+    /// that is under less of the hitbox doesn't hold it.
+    pub fn place_to_stand(&self, shape: &Shape, map: &SceneMap, skin: f32) -> Option<Place> {
+        let (hips, _) = shape.frame(&self.places());
+        let size = shape.hitbox;
+        let is_over_ground = |x: f32, y: f32, height: f32| {
+            let under = Rect::new(x + skin, y, size.x - 2.0 * skin, height);
+            !map.is_clear(under)
+        };
+        // The top row of the ground under a hitbox whose left side is at `x`.
+        let rows = hips.y.ceil() as i32..=(self.lowest(shape) + REACH).floor() as i32;
+        let ground_at = |x: f32| {
+            let mut rows = rows.clone().map(|row| row as f32);
+            rows.find(|row| is_over_ground(x, *row, 1.0))
+        };
+        let mut places = Vec::new(); // Each with whether it is in the air
+        for x in near(hips.x, shape.hips.x, size.x) {
+            match ground_at(x) {
+                Some(row) => places.push((vec2(x, row - size.y), false)),
+                None => {
+                    let heights = near(hips.y, shape.hips.y, size.y);
+                    places.extend(heights.map(|y| (vec2(x, y), true)));
+                }
+            }
+        }
+        places
+            .into_iter()
+            .filter(|(at, _)| {
+                hips.cmpge(*at).all()
+                    && hips.cmple(*at + size).all()
+                    && map.is_clear(narrowed(Rect::new(at.x, at.y, size.x, size.y)))
+            })
+            // One on the ground before any in the air.
+            .map(|(at, is_in_the_air)| {
+                let way = (at + shape.hips - hips).abs();
+                let height = if is_in_the_air { way.y } else { 0.0 };
+                (is_in_the_air, way.x + height, at)
+            })
+            .min_by(|a, b| a.0.cmp(&b.0).then(a.1.total_cmp(&b.1)))
+            .map(|(.., at)| Place {
+                at,
+                // One in the air can be flush with ground that is further down.
+                is_grounded: is_over_ground(at.x, at.y + size.y, 0.001),
+            })
+    }
+
     fn places(&self) -> Vec<Vec2> {
         self.points.iter().map(|point| point.at).collect()
     }
@@ -669,6 +740,15 @@ impl Bones {
     }
 }
 
+/// On one axis, where the low edge of a hitbox can be: with the hips where they are, or
+/// flush with the edge of a tile near them. `own` is how far in it a standing body has its
+/// hips.
+fn near(hips: f32, own: f32, size: f32) -> impl Iterator<Item = f32> {
+    let tiles = (hips - size).floor() as i32..=(hips + size).ceil() as i32;
+    let flush = tiles.flat_map(move |tile| [tile as f32, tile as f32 - size]);
+    iter::once(hips - own).chain(flush)
+}
+
 /// No faster than a block in a tick.
 fn within(velocity: Vec2) -> Vec2 {
     velocity.clamp_length_max(MOST)
@@ -678,6 +758,16 @@ fn within(velocity: Vec2) -> Vec2 {
 fn square(at: Vec2, half: f32) -> Rect {
     let half = half.max(0.0);
     Rect::new(at.x - half, at.y - half, half * 2.0, half * 2.0)
+}
+
+/// A box that can touch tiles, and be in one by as much as a point can.
+fn narrowed(bounds: Rect) -> Rect {
+    Rect::new(
+        bounds.x + SLACK,
+        bounds.y + SLACK,
+        bounds.w - 2.0 * SLACK,
+        bounds.h - 2.0 * SLACK,
+    )
 }
 
 /// Moves a point's box from one place towards another, and stops it at the tiles in its

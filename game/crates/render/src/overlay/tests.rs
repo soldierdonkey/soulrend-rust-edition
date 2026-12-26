@@ -292,8 +292,13 @@ fn the_numbers_say_how_a_creature_is_pushed_and_how_it_stands() {
         ),
         (
             0.0,
-            BalanceState::Falling { left: 60 },
-            "push: 0.000, Falling 60",
+            BalanceState::Falling { left: 16 },
+            "push: 0.000, Falling 16",
+        ),
+        (
+            0.0,
+            BalanceState::GettingUp { left: 9 },
+            "push: 0.000, Getting up 9",
         ),
     ] {
         let balance = &mut instance.player.creature.balance;

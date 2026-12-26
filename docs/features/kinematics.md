@@ -31,11 +31,13 @@ The drawing is in [rendering](rendering.md#files)'s `creature.rs`.
 
 `solve_limb` works out the angles of a limb's two segments from where its end should be ([bending a limb](../spec/kinematics.md#bending-a-limb)). It is a pure function: its caller passes the lengths, and stores the angles.
 
-`Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. Before that it asks `rest_pose` for the pose of a stumble or a fall, the duck, by `duck_of`, or the stance of the weapon in hand, and gives it to `PoseBlend::aim`. It asks `duck_of` once before the step too, since a duck slows the walk. During a [move](combat.md#how-it-works) the key poses come from its `Schedule` instead. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms go through `ArmPair::hold`, which hangs those that the pose leaves out.
+`Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. Before that it asks `rest_pose` for the pose of a stumble, the duck, by `duck_of`, or the stance of the weapon in hand, and gives it to `PoseBlend::aim`. It asks `duck_of` once before the step too, since a duck slows the walk. During a [move](combat.md#how-it-works) the key poses come from its `Schedule` instead. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms go through `ArmPair::hold`, which hangs those that the pose leaves out.
 
 `KinematicsData::pose` is a `PoseBlend`. `aim` starts a change to another pose, and `step` moves it on by a tick. `now` is a `Pose` made of plain numbers. For each hand and foot it has a `share`: 0 leaves it to the walk or lets it hang, 1 puts it where the pose says, and `End::place` mixes the two. So a blend of two poses, or of a blend and a pose, is the average of their numbers, and a foot can go on walking under it. The pose is stored as if the creature faced right, and mirrored with `Facing::sign` where it is used.
 
 Under a [push](../spec/kinematics.md#under-a-push), `KinematicsData::flinch` is added to the pose's lean by `KinematicsData::lean`, which everything that leans reads. `LegSet::footing` is where the feet stand while they catch it. Its places are measured from where each foot would be without the push, and the body moves over them: `Footing::follow` takes what the body has moved from them in each tick, so a foot that has landed stays put on the map. `LegSet::update` adds the place to what the walk and the pose give. When the push is over the place is 0, and the `Footing` goes. `Creature::go` and `Creature::settle` set both ([combat](combat.md#how-it-works)).
+
+While a creature is [down](combat.md#how-it-works), `KinematicsData::lay` takes the place of all of this. It is given a `Pose` made from the points of the limp body, which `PoseBlend::set` leaves with no change under way, and where each hand and foot is.
 
 `Creature::hold` puts a weapon in the front hand and turns the hand with it, between two updates too.
 
@@ -61,7 +63,7 @@ The player's body, in `game/assets/soulrend/`. Only the sum of the weights has a
 | `length`, `width`, `weight` | `segments/test/*.ron`, `joints/test/*.ron` | per part, blocks | Half limbs, and the joints over them |
 | `hips`, `lean` | `poses/duck.ron` | 0.3 blocks, 0.5 radians | How deep the duck is. Deeper, a knee goes further into the ground in the walk |
 | `front_hand`, `back_hand` | `poses/duck.ron` | (0.35, -0.4), (0.2, -0.6) blocks | Where its hands are, forward and up from the shoulders. Left to hang, the front one would be in the ground |
-| all of it | `poses/stumble.ron`, `poses/get_up.ron` | In the files | How a creature looks that has lost its balance, and one that has fallen. No feet, so that they step |
+| all of it | `poses/stumble.ron`, `poses/get_up.ron` | In the files | How a creature looks that has lost its balance, and what one that has fallen gets up to. No feet, so that they step |
 | `poses.blend` | `game/assets/config/params.ron` | In the file | How many ticks a change of pose takes, such as into the duck |
 
 `movement.duck_walk` is in [movement](movement.md#config--tunables).
@@ -145,6 +147,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-25: a creature that has fallen is drawn where the points of its [limp body](combat.md#changes) are, by `KinematicsData::lay` and `PoseBlend::set`. `soulrend:get_up` is now only the pose that it gets up to. With no fall nothing is drawn differently.
 - 2026-12-25: added `KinematicsData::lay` and `PoseBlend::set`, which put a body where the points of a limp one are, and `Trunk`, in `parts.rs`, where the torso and the head of a body with no pose are ([combat](combat.md#changes)). Nothing uses the first two yet, and nothing is drawn differently.
 - 2026-12-25: added the poses `soulrend:axe/guard` and `soulrend:axe/shove`, for the axe's parry ([combat](combat.md#changes)).
 - 2026-12-25: a body that is hit leans and steps ([combat](combat.md#changes)), and goes to the pose `soulrend:get_up` when it falls. The weights are used. With no hit nothing is drawn differently.

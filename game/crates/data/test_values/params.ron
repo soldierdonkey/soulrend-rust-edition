@@ -19,7 +19,8 @@
         step: 6,
     ),
     fall: (
-        wait: 60,
+        wait: 16,
+        get_up: 16,
         settle: 26,
         friction: 60.0,
         drag: 0.4,

@@ -73,6 +73,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-25: a creature that has [fallen](combat.md#changes) makes no movement step: its hitbox follows its body. Nobody who hasn't fallen moves differently.
 - 2026-12-25: added `Creature::side_of`, on which side of a creature another is, for the dummy that [turns to the player](combat.md#changes). Nobody moves differently by it.
 - 2026-12-25: a [push](combat.md#changes) moves a creature on top of its walk. One that stumbles or has fallen doesn't walk, jump or turn. Nobody who isn't hit moves differently.
 - 2026-12-25: `Movement::update` takes the speed of a push, and gives the side of a wall that stopped the body, for [balance](combat.md). Nothing pushes yet: headless runs and pictures were the same before and after.

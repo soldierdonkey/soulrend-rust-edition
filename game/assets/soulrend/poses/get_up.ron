@@ -1,5 +1,5 @@
-// Folded over its knees, lower than a duck. A creature that has fallen is in it for
-// as long as it lies.
+// Folded over its knees, lower than a duck. A creature that has fallen gets up to it,
+// and goes on to its stance from there.
 (
     hips: 0.28,
     lean: 0.9,

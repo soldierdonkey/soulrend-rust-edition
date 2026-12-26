@@ -557,7 +557,7 @@ fn a_hit_in_the_tick_of_a_heavy_miss_makes_a_fall() {
     let body = Stability::of(&instance.player.creature, params.movement.gravity);
     assert!(hit / body.weight < body.most_caught());
     assert!(balance.push.abs() < body.most_caught());
-    assert!(balance.is_falling());
+    assert!(balance.is_down());
 }
 
 /// A parry that works and covers every line.
@@ -652,7 +652,7 @@ fn the_same_parry_makes_a_light_attacker_stumble_and_a_heavy_one_only_step() {
             let from = instance.dummies[0].creature.movement.position.x;
             for _ in 0..120 {
                 step(&mut instance, &Actions::new(), &params);
-                assert!(!instance.dummies[0].creature.balance.is_falling());
+                assert!(!instance.dummies[0].creature.balance.is_down());
             }
             let attacker = &instance.dummies[0].creature;
             assert_eq!(attacker.balance, Balance::default());
@@ -779,7 +779,7 @@ fn a_hit_in_the_tick_of_a_parry_makes_a_fall() {
         meet(&mut instance, &strikes, &guards);
         assert_eq!(instance.player.creature.hp, 99.0);
         let balance = &instance.player.creature.balance;
-        assert_eq!(balance.is_falling(), falls, "{balance:?}");
+        assert_eq!(balance.is_down(), falls, "{balance:?}");
     }
 }
 
@@ -832,15 +832,15 @@ fn a_parry_into_a_wall_makes_a_fall() {
         let push = 1.2 * params.balance.wall_speed * weight(&instance.dummies[0].creature);
         let strikes = [None, wide_strike(10.0)];
         meet(&mut instance, &strikes, &[guard(push), None]);
-        assert!(!instance.dummies[0].creature.balance.is_falling());
+        assert!(!instance.dummies[0].creature.balance.is_down());
         step(&mut instance, &Actions::new(), &params);
         let balance = &instance.dummies[0].creature.balance;
-        assert_eq!(balance.is_falling(), falls, "{scene}: {balance:?}");
+        assert_eq!(balance.is_down(), falls, "{scene}: {balance:?}");
     }
 }
 
-/// In `brink`: the first steps it to the edge, and the second carries it over, down
-/// two blocks and into the wall, whose face is at 12.
+/// In `brink`: the first steps it to the edge, and the second carries it over and down
+/// two blocks. It falls at the wall, whose face is at 12, and gets up in the pit.
 #[test]
 fn two_hits_send_a_dummy_over_the_edge_and_into_the_wall() {
     assets::init();
@@ -855,9 +855,9 @@ fn two_hits_send_a_dummy_over_the_edge_and_into_the_wall() {
     let mut hit = || {
         hit_with(&mut instance, &[pushing_strike(1.0, push), None]);
         let mut fell = false;
-        for _ in 0..params.fall.wait + 60 {
+        for _ in 0..200 {
             step(&mut instance, &Actions::new(), &params);
-            fell |= instance.dummies[0].creature.balance.is_falling();
+            fell |= instance.dummies[0].creature.balance.is_down();
         }
         let dummy = &instance.dummies[0].creature;
         assert_eq!(dummy.balance, Balance::default());
@@ -866,7 +866,21 @@ fn two_hits_send_a_dummy_over_the_edge_and_into_the_wall() {
     let (place, fell) = hit();
     assert!(place.abs_diff_eq(vec2(9.75, 6.0), 1e-3), "{place}");
     assert!(!fell);
-    assert_eq!(hit(), (vec2(11.0, 8.0), true));
+    let (place, fell) = hit();
+    assert_eq!(place.y, 8.0);
+    assert!((10.0..=11.0).contains(&place.x), "{place}");
+    assert!(fell);
+}
+
+/// Goes on until this creature is up again, and gives how many ticks that took.
+fn until_up(instance: &mut Instance, which: usize, params: &Params) -> u32 {
+    let mut ticks = 0;
+    while instance.creatures().nth(which).unwrap().balance.is_down() {
+        step(instance, &Actions::new(), params);
+        ticks += 1;
+        assert!(ticks < 300, "it never gets up");
+    }
+    ticks
 }
 
 /// Both hits still show in the tick that they land in, and no tick later. So hard a
@@ -881,14 +895,14 @@ fn in_a_trade_both_fall_and_lose_their_moves_a_tick_later() {
     in_a_move(&mut instance.dummies[0].creature);
     let strike = pushing_strike(1.0, 1000.0);
     hit_with(&mut instance, &[strike, strike]);
-    assert!(instance.creatures().all(|one| one.balance.is_falling()));
+    assert!(instance.creatures().all(|one| one.balance.is_down()));
     assert_eq!(has_hit(&instance.player.creature), [1]);
     assert_eq!(has_hit(&instance.dummies[0].creature), [0]);
     step(&mut instance, &Actions::new(), &params);
     assert!(instance.creatures().all(|one| one.current_move.is_none()));
 }
 
-/// It lies its whole wait, at 0, and then has all of it. The player has 1 left, and
+/// It has none until it is up, and then all of it. The player has 1 left, and
 /// only falls if it is pushed.
 #[test]
 fn a_dummy_out_of_hp_falls_and_gets_up_with_all_of_it() {
@@ -901,12 +915,18 @@ fn a_dummy_out_of_hp_falls_and_gets_up_with_all_of_it() {
     hit_with(&mut instance, &[deadly, deadly]);
     assert_eq!(hps(&instance), [1.0, 0.0]);
     assert_eq!(instance.player.creature.balance, Balance::default());
-    for _ in 1..params.fall.wait {
-        step(&mut instance, &Actions::new(), &params);
-        assert!(instance.dummies[0].creature.balance.is_falling());
+    let mut states = Vec::new();
+    while instance.dummies[0].creature.balance.is_down() {
         assert_eq!(hps(&instance), [1.0, 0.0]);
+        states.push(instance.dummies[0].creature.balance.state);
+        step(&mut instance, &Actions::new(), &params);
+        assert!(states.len() < 300, "it never gets up");
     }
-    step(&mut instance, &Actions::new(), &params);
+    // It doesn't fall again for having none while it gets up.
+    let gets_up = |state: &BalanceState| matches!(state, BalanceState::GettingUp { .. });
+    let first = states.iter().position(gets_up).unwrap();
+    assert!(states[first..].iter().all(gets_up));
+    assert_eq!(states.len() - first, params.fall.get_up as usize - 1);
     assert_eq!(hps(&instance), [1.0, 70.0]);
     let dummy = &instance.dummies[0].creature;
     assert_eq!(dummy.balance, Balance::default());
@@ -919,12 +939,125 @@ fn a_dummy_that_falls_with_hp_left_keeps_what_it_has() {
     let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
     step(&mut instance, &Actions::new(), &params);
     hit_with(&mut instance, &[pushing_strike(30.0, 1000.0), None]);
-    assert!(instance.dummies[0].creature.balance.is_falling());
-    for _ in 0..params.fall.wait {
-        step(&mut instance, &Actions::new(), &params);
-    }
-    assert!(!instance.dummies[0].creature.balance.is_falling());
+    assert!(instance.dummies[0].creature.balance.is_down());
+    until_up(&mut instance, 1, &params);
     assert_eq!(hps(&instance), [100.0, 70.0]);
+}
+
+/// As it lies, and as it gets up: the hit takes `hp`, moves the body and starts its fall
+/// again. One that pushes nothing does too.
+#[test]
+fn a_hit_on_a_creature_that_is_down_keeps_it_down() {
+    assets::init();
+    let params = Params::for_tests();
+    let wait = params.fall.wait;
+    type IsNow = fn(&BalanceState) -> bool;
+    let lies: IsNow = |state| *state == BalanceState::Falling { left: 1 };
+    let gets_up: IsNow = |state| matches!(state, BalanceState::GettingUp { left: 1 });
+    for is_now in [lies, gets_up] {
+        for push in [300.0, 0.0] {
+            let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+            step(&mut instance, &Actions::new(), &params);
+            hit_with(&mut instance, &[pushing_strike(30.0, 1000.0), None]);
+            while !is_now(&instance.dummies[0].creature.balance.state) {
+                step(&mut instance, &Actions::new(), &params);
+                assert!(instance.tick < 300, "it never gets up");
+            }
+            // As low as a body that lies.
+            let low = pushing_strike(30.0, push).map(|strike| Strike {
+                from: edge(0.0, 7.0),
+                to: edge(20.0, 7.0),
+                ..strike
+            });
+            hit_with(&mut instance, &[low, None]);
+            let dummy = &instance.dummies[0].creature;
+            assert_eq!(dummy.hp, 40.0);
+            assert_eq!(dummy.balance.state, BalanceState::Falling { left: wait });
+            let from = dummy.movement.position;
+            let ticks = until_up(&mut instance, 1, &params);
+            assert!(ticks > wait + params.fall.get_up, "{ticks}");
+            let to = instance.dummies[0].creature.movement.position;
+            // Further with a push, and the way of it.
+            assert_eq!(to.x > from.x + 0.05, push > 0.0, "{from} {to}");
+        }
+    }
+}
+
+/// Everybody falls, lies and gets up, some are hit again on the way, and one falls at a
+/// wall.
+#[test]
+fn the_same_falls_give_the_same_digests() {
+    assets::init();
+    let params = Params::for_tests();
+    let run = || {
+        let mut instance = Instance::starting_in(test_scenes::get("wall"), &params);
+        for x in [4.0, 10.0] {
+            let mut others = with_a_dummy(vec2(x, 6.0), &params).dummies;
+            instance.dummies.append(&mut others);
+        }
+        step(&mut instance, &Actions::new(), &params);
+        let mut digests = Vec::new();
+        let mut were_down = [false; 3];
+        for tick in 0..200 {
+            if [0, 25, 60].contains(&tick) {
+                let strikes = [1000.0, 800.0, 100.0].map(|push| pushing_strike(1.0, push));
+                hit_with(&mut instance, &strikes);
+            }
+            step(&mut instance, &Actions::new(), &params);
+            for (was, creature) in were_down.iter_mut().zip(instance.creatures()) {
+                *was |= creature.balance.is_down();
+            }
+            digests.push(instance.digest());
+        }
+        assert_eq!(were_down, [true; 3]);
+        assert!(instance.creatures().all(|creature| creature.can_act()));
+        digests
+    };
+    assert_eq!(run(), run());
+}
+
+/// Three that one swing knocks down, with the hits of two more on them, in every order,
+/// from the hit until they are up.
+#[test]
+fn creatures_that_fall_together_fall_the_same_in_any_order() {
+    assets::init();
+    let params = Params::for_tests();
+    let dummies = [("a", 7.0, 0.1), ("b", 10.0, 3.3), ("c", 13.0, 30.7)];
+    let orders = [
+        [0, 1, 2],
+        [0, 2, 1],
+        [1, 0, 2],
+        [1, 2, 0],
+        [2, 0, 1],
+        [2, 1, 0],
+    ];
+    let mut ends = orders.map(|order| {
+        let mut instance = Instance::starting_in(test_scenes::get("flat"), &params);
+        let mut strikes = vec![pushing_strike(1.0, 600.0)];
+        for (name, x, push) in order.map(|i| dummies[i]) {
+            let mut dummy = with_a_dummy(vec2(x, 6.0), &params).dummies.remove(0);
+            dummy.creature.name = name.to_string();
+            instance.dummies.push(dummy);
+            strikes.push(pushing_strike(1.0, push));
+        }
+        step(&mut instance, &Actions::new(), &params);
+        hit_with(&mut instance, &strikes);
+        let mut states = Vec::new();
+        while instance
+            .creatures()
+            .any(|creature| creature.balance.is_down())
+        {
+            step(&mut instance, &Actions::new(), &params);
+            let mut dummies = instance.dummies.clone();
+            dummies.sort_by(|a, b| a.creature.name.cmp(&b.creature.name));
+            states.push(dummies);
+            assert!(states.len() < 300, "they never get up");
+        }
+        states
+    });
+    let (first, others) = ends.split_first_mut().unwrap();
+    assert!(first.len() > 40);
+    assert!(others.iter().all(|end| end == first));
 }
 
 /// In every scene with a wall, a ledge or a roof, both ways, with an axe to swing at
@@ -1553,7 +1686,7 @@ fn the_axes_miss_recovers() {
                 let push = if has_missed { expected } else { 0.0 };
                 assert!((player.balance.push - push).abs() < 1e-5);
             }
-            assert!(!player.balance.is_falling());
+            assert!(!player.balance.is_down());
             step(&mut instance, &Actions::new(), &params);
         }
         assert!(has_missed);
@@ -1611,7 +1744,7 @@ fn the_axes_miss_doesnt_soften_a_hit_from_the_front() {
                 hit_with(&mut instance, &[None, pushing_strike(1.0, least * 1.01)]);
                 assert_eq!(has_hit(&instance.dummies[0].creature), [0]);
                 let now = &instance.player.creature.balance;
-                assert!(now.is_falling(), "{facing:?} {tick}, {balance:?}");
+                assert!(now.is_down(), "{facing:?} {tick}, {balance:?}");
             }
             instance.player.creature = player;
             step(&mut instance, &Actions::new(), &params);
@@ -1646,6 +1779,6 @@ fn a_fall_at_a_wall_in_the_last_active_tick_isnt_a_miss() {
     instance.player.creature.balance.push = 10.0;
     step(&mut instance, &Actions::new(), &params);
     let player = &instance.player.creature;
-    assert!(player.balance.is_falling());
+    assert!(player.balance.is_down());
     assert_eq!((player.balance.push, &player.current_move), (0.0, &None));
 }

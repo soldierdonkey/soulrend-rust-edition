@@ -42,10 +42,13 @@
         step: 6,
     ),
     fall: (
-        // How many ticks a fallen creature lies before it gets up. An axe can hit
-        // again after 69, so one that waits longer can be held down by one attacker.
-        wait: 60,
-        // The rest is for a limp body, which no creature has yet.
+        // How many ticks a fallen body lies before it gets up. A creature is down for
+        // this, `get_up` and at most `settle`, and up to 10 ticks more in which a tumbling
+        // body is off the ground. An axe can hit again after 69, so with the three at 59
+        // or more in all, one attacker could hold it down.
+        wait: 16,
+        // How many ticks it takes to get up.
+        get_up: 16,
         // How many ticks a limp body is on the ground, at most, before it counts as
         // lying, however it still moves.
         settle: 26,

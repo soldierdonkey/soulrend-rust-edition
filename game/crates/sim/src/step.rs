@@ -1,11 +1,10 @@
-use std::iter;
-
 use data::params::Params;
 
 use crate::combat::{Blow, Guard, Hit, Met, Strike, find_blows, find_misses};
 use crate::creature::Creature;
 use crate::helper::sum::sum_in_order;
 use crate::instance::Instance;
+use crate::kinematics::BodyPart;
 use crate::player::{Actions, Player};
 
 #[cfg(test)]
@@ -20,24 +19,16 @@ pub const TICK_TIME: f32 = 1.0 / 60.0;
 /// It reads no clock and nothing random, so the same instance and actions always
 /// give the same result, with the same params.
 pub fn step(instance: &mut Instance, actions: &Actions, params: &Params) {
-    // Apart, since the scenes are read while the creatures change.
-    let Instance {
-        player,
-        dummies,
-        environment,
-        tick,
-    } = instance;
+    let player = &mut instance.player;
     player.creature.actions = actions.clone();
     player.take_in_hand();
-    for dummy in dummies.iter_mut() {
-        dummy.ask(*tick + 1, &player.creature);
+    for dummy in &mut instance.dummies {
+        dummy.ask(instance.tick + 1, &player.creature);
     }
-    let dummies = dummies.iter_mut().map(|dummy| &mut dummy.creature);
-    for creature in iter::once(&mut player.creature).chain(dummies) {
-        let scene = environment.scene_of(creature);
-        creature.update(&scene.tiles, TICK_TIME, params);
+    for (creature, map) in instance.creatures_mut() {
+        creature.update(map, TICK_TIME, params);
     }
-    *tick += 1;
+    instance.tick += 1;
     hit(instance, params);
 }
 
@@ -72,13 +63,13 @@ fn land(
 /// The end of a tick. `blows` are all of its hits and parries, and `misses` what each
 /// creature does to itself.
 fn apply(instance: &mut Instance, blows: &[Blow], misses: &[Option<f32>], params: &Params) {
-    for (i, creature) in instance.creatures_mut().enumerate() {
+    for (i, (creature, map)) in instance.creatures_mut().enumerate() {
         let on_it = || blows.iter().filter(|blow| blow.on == i && blow.is_hit());
         let by_it = || blows.iter().filter(|blow| blow.by == i);
         let is_player = i == 0;
         let least = if is_player { Player::LEAST_HP } else { 0.0 };
         creature.lose_hp(sum_in_order(on_it().map(|blow| blow.damage)), least);
-        let pushes: Vec<f32> = on_it().map(|blow| blow.push).collect();
+        let hits: Vec<(BodyPart, f32)> = on_it().map(|blow| (blow.part, blow.push)).collect();
         // The player's `hp` never ends, so it falls by its pushes alone.
         let out_of_hp = !is_player && creature.hp <= 0.0;
         // One of 0 is no push, as for a miss.
@@ -86,7 +77,7 @@ fn apply(instance: &mut Instance, blows: &[Blow], misses: &[Option<f32>], params
             .filter_map(|blow| blow.pushed_back)
             .filter(|push| *push != 0.0);
         let own: Vec<f32> = misses[i].into_iter().chain(pushed_back).collect();
-        creature.settle(&pushes, &own, out_of_hp, params);
+        creature.settle(&hits, &own, out_of_hp, map, params);
 
         if let Some(current) = &mut creature.current_move {
             let tick = current.tick;

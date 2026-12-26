@@ -219,6 +219,7 @@ fn a_creature_off_its_balance_keeps_its_weapon_and_drops_picks() {
     for state in [
         BalanceState::Stumbling { left: 3 },
         BalanceState::Falling { left: 3 },
+        BalanceState::GettingUp { left: 3 },
     ] {
         let mut player = armed_player();
         player.creature.balance.state = state;
