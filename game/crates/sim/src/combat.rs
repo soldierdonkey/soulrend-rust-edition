@@ -1,5 +1,6 @@
 //! Moves in play: when each phase and each key pose of one comes
-//! (docs/spec/combat.md#moves), and what a strike hits (docs/spec/combat.md#hits).
+//! (docs/spec/combat.md#moves), what a strike hits (docs/spec/combat.md#hits), and
+//! what a parry stops (docs/spec/combat.md#parries).
 
 mod sweep;
 #[cfg(test)]
@@ -7,7 +8,7 @@ mod tests;
 pub use self::sweep::*;
 
 use data::assets;
-use data::moves::{KeyPose, MoveKind, MoveRegistryData, MovesetRegistryData, Phase};
+use data::moves::{KeyPose, Line, MoveKind, MoveRegistryData, MovesetRegistryData, Phase};
 use serde::{Deserialize, Serialize};
 
 use crate::creature::Creature;
@@ -26,6 +27,10 @@ pub struct CurrentMove {
     pub swept: Vec<EdgePlace>,
     /// What a strike has hit so far, in the order of the ticks.
     pub hits: Vec<Hit>,
+    /// Its strike was parried, so it neither hits nor misses any more.
+    pub is_parried: bool,
+    /// The strikes that a parry has met so far, in the order of the ticks.
+    pub met: Vec<Met>,
 }
 
 /// One creature that a strike has hit.
@@ -34,6 +39,24 @@ pub struct Hit {
     pub creature: usize, // Its place in `Instance::creatures`
     pub part: BodyPart,
     pub tick: u32, // Of the move
+}
+
+/// One strike that met a creature in a parry.
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Met {
+    pub creature: usize, // Whose strike it was: its place in `Instance::creatures`
+    pub tick: u32,       // Of the parry
+    pub result: ParryResult,
+}
+
+/// What the rules of a parry say of a strike: that it is parried, or the first of them
+/// that failed, in their order (docs/spec/combat.md#parries).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub enum ParryResult {
+    Parried,
+    NotWorking,
+    FacesAway,
+    LineNotCovered,
 }
 
 impl CurrentMove {
@@ -45,6 +68,8 @@ impl CurrentMove {
             weight_index,
             swept: Vec::new(),
             hits: Vec::new(),
+            is_parried: false,
+            met: Vec::new(),
         }
     }
 
@@ -65,15 +90,27 @@ impl CurrentMove {
 
     /// What it sweeps in this tick, if it is a strike in its `active` phase.
     pub(crate) fn strike(&self) -> Option<Strike> {
-        let damage = self.schedule().damage(self.tick)?;
+        let schedule = self.schedule();
+        let damage = schedule.damage(self.tick)?;
         let (to, before) = self.swept.split_last()?;
         Some(Strike {
             // With no `startup` there is no place before the first.
             from: *before.last().unwrap_or(to),
             to: *to,
             damage,
-            push: self.schedule().push(),
-            own_push: self.schedule().own_push(self.tick),
+            line: schedule.line()?,
+            push: schedule.push(),
+            own_push: schedule.own_push(self.tick),
+        })
+    }
+
+    /// How it guards its owner in this tick, if it is a parry.
+    pub(crate) fn guard(&self) -> Option<Guard> {
+        let schedule = self.schedule();
+        Some(Guard {
+            is_working: schedule.works(self.tick),
+            lines: schedule.lines()?,
+            push: schedule.push(),
         })
     }
 }
@@ -84,14 +121,24 @@ pub(crate) struct Strike {
     pub from: EdgePlace,
     pub to: EdgePlace,
     pub damage: f32,
+    pub line: Line,
     pub push: f32, // The way its owner faces
     /// What it does to its owner if it has hit nothing by the end of this tick, the way
     /// that faces. Only the last active tick of a strike has it.
     pub own_push: Option<f32>,
 }
 
-/// A hit that was found in this tick. The creatures are places in
-/// `Instance::creatures`.
+/// What a parry does in one tick. It is there in each phase, so that a strike that meets
+/// it too early or too late can be told from one that meets no parry.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct Guard {
+    pub is_working: bool,
+    pub lines: &'static [Line],
+    pub push: f32, // The way its owner faces
+}
+
+/// A strike that met a creature in this tick: a hit, unless that parried it. The
+/// creatures are places in `Instance::creatures`.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub(crate) struct Blow {
     pub by: usize,
@@ -100,41 +147,81 @@ pub(crate) struct Blow {
     pub damage: f32,
     /// To the right, before the weight of `on` divides it.
     pub push: f32,
+    /// What the rules said, if `on` is in a parry.
+    pub parry: Option<ParryResult>,
+    /// What the parry does to `by` if it stopped the strike: to the right, before the
+    /// weight of `by` divides it.
+    pub pushed_back: Option<f32>,
 }
 
-/// Every hit of a tick, with all creatures where they are after their own part of
-/// it. It changes nothing, so the order of the creatures doesn't matter. `strikes`
-/// are theirs, in the same order.
-pub(crate) fn find_blows(strikes: &[Option<Strike>], creatures: &[&Creature]) -> Vec<Blow> {
+impl Blow {
+    pub fn is_hit(&self) -> bool {
+        self.parry != Some(ParryResult::Parried)
+    }
+}
+
+/// The three rules, of which the first that fails is the result.
+fn ask(guard: &Guard, line: Line, defender: &Creature, attacker: &Creature) -> ParryResult {
+    let side = defender.side_of(attacker);
+    if !guard.is_working {
+        ParryResult::NotWorking
+    } else if side.is_some_and(|side| side != defender.facing) {
+        ParryResult::FacesAway
+    } else if !guard.lines.contains(&line) {
+        ParryResult::LineNotCovered
+    } else {
+        ParryResult::Parried
+    }
+}
+
+/// Every strike of a tick that meets a creature, with all of them where they are after
+/// their own part of it. It changes nothing, so the order of the creatures doesn't
+/// matter. `strikes` and `guards` are theirs, in the same order. One that was parried in
+/// an earlier tick is spent.
+pub(crate) fn find_blows(
+    strikes: &[Option<Strike>],
+    guards: &[Option<Guard>],
+    creatures: &[&Creature],
+) -> Vec<Blow> {
     let mut blows = Vec::new();
     for (by, (strike, attacker)) in strikes.iter().zip(creatures).enumerate() {
         let Some(strike) = strike else {
             continue;
         };
         let swing = attacker.current_move.as_ref();
+        if swing.is_some_and(|swing| swing.is_parried) {
+            continue;
+        }
         let was_hit =
             |on| swing.is_some_and(|swing| swing.hits.iter().any(|hit| hit.creature == on));
         for (on, target) in creatures.iter().enumerate() {
             if on == by || !attacker.shares_scene(target) || was_hit(on) {
                 continue;
             }
-            if let Some(part) = first_part(&strike.from, &strike.to, target) {
-                blows.push(Blow {
-                    by,
-                    on,
-                    part,
-                    damage: strike.damage,
-                    push: strike.push * attacker.facing.sign(),
-                });
-            }
+            let Some(part) = first_part(&strike.from, &strike.to, target) else {
+                continue;
+            };
+            let guard = guards[on].as_ref();
+            let parry = guard.map(|guard| ask(guard, strike.line, target, attacker));
+            blows.push(Blow {
+                by,
+                on,
+                part,
+                damage: strike.damage,
+                push: strike.push * attacker.facing.sign(),
+                parry,
+                pushed_back: guard
+                    .filter(|_| parry == Some(ParryResult::Parried))
+                    .map(|guard| guard.push * target.facing.sign()),
+            });
         }
     }
     blows
 }
 
 /// The push that each creature gives itself by a strike that ends in this tick with
-/// nothing hit: to the right, before its weight divides it. `strikes` are theirs, in the
-/// same order, and `blows` are all the hits of the tick.
+/// nothing hit and that nobody parried: to the right, before its weight divides it.
+/// `strikes` are theirs, in the same order, and `blows` are all that they met in the tick.
 pub(crate) fn find_misses(
     strikes: &[Option<Strike>],
     creatures: &[&Creature],
@@ -143,10 +230,10 @@ pub(crate) fn find_misses(
     let miss = |(by, (strike, owner)): (usize, (&Option<Strike>, &&Creature))| {
         let own_push = strike.as_ref()?.own_push?;
         let swing = owner.current_move.as_ref();
-        let has_hit = swing.is_some_and(|swing| !swing.hits.is_empty())
+        let has_met = swing.is_some_and(|swing| swing.is_parried || !swing.hits.is_empty())
             || blows.iter().any(|blow| blow.by == by);
         // One of 0 is no push, and would have an older one judged again.
-        (!has_hit && own_push != 0.0).then(|| own_push * owner.facing.sign())
+        (!has_met && own_push != 0.0).then(|| own_push * owner.facing.sign())
     };
     strikes
         .iter()
@@ -216,6 +303,40 @@ impl<'a> Schedule<'a> {
             }
             _ => None,
         }
+    }
+
+    /// Where a strike comes in.
+    fn line(&self) -> Option<Line> {
+        match self.data.kind {
+            MoveKind::Strike { line, .. } => Some(line),
+            MoveKind::Parry { .. } => None,
+        }
+    }
+
+    /// Those that a parry covers.
+    fn lines(&self) -> Option<&'a [Line]> {
+        match &self.data.kind {
+            MoveKind::Parry { lines, .. } => Some(lines),
+            MoveKind::Strike { .. } => None,
+        }
+    }
+
+    /// Whether a parry stops strikes in this tick. It does in one tick at least, and one
+    /// that starts to with its phase starts with it at any weight.
+    pub fn works(&self, tick: u32) -> bool {
+        let MoveKind::Parry {
+            ticks: (first, last),
+            ..
+        } = self.data.kind
+        else {
+            return false;
+        };
+        let last = self.scaled(last);
+        let first = match first {
+            0 | 1 => 1,
+            _ => self.scaled(first - 1).saturating_add(1).min(last),
+        };
+        (first..=last).contains(&tick)
     }
 
     /// How hard it pushes, before the weight of whoever takes it.

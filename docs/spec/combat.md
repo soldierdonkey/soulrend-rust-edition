@@ -41,7 +41,7 @@ In `sim`:
 | | What it is asked for this tick (`Actions`) |
 | | The weapon it holds |
 | | Its [pose](kinematics.md#poses) |
-| | The move it is in (`CurrentMove`): its key, its tick, the `weight_index` of the weapon it began with, and what became of its strike: where the weapon's edge has been (`swept`), and each [hit](#hits) (`hits`): the creature, the part and the move's tick. **(planned)** Which rule of a parry failed |
+| | The move it is in (`CurrentMove`): its key, its tick, the `weight_index` of the weapon it began with, and what became of its strike: where the weapon's edge has been (`swept`), each [hit](#hits) (`hits`): the creature, the part and the move's tick, and whether it was parried (`is_parried`). And what met its own parry (`met`): the creature, the parry's tick, and what [the rules](#parries) said |
 | | Its balance (`Balance`): its [`push`](#push), its [state](#the-states), and what that state needs to know of its last pushes: whether one of them was a hit (`was_hit`), and in the air whether any came since it left the ground, and what the push would be without the hits among them (`Flight`) |
 | | **(planned)** The points of its body in a [fall](#falls) |
 | The player only (`Player`) | The inventory and the picked slot |
@@ -63,14 +63,12 @@ The hitbox is in charge of where a creature is. Walking, jumping and [tile colli
 Each tick goes in this order:
 
 1. Each creature in turn, the player first, takes its `Actions`, starts a move or goes on with one, moves by its walk and its push, and is posed. One that meets a [wall](#push) too fast falls here.
-2. Every strike in its `active` phase is swept against every other creature, all of them where step 1 left them. A strike that meets one is a [hit](#hits).
-3. All hits are applied together, and with them what each strike that ended with nothing hit does to [its owner](#hits): first the hits take `hp`, then all of them add to `push`. Then each creature's [state](#the-states) is read once, from its `push` and from the hits in it.
+2. Every strike in its `active` phase is swept against every other creature, all of them where step 1 left them. A strike that meets one is [parried](#parries) or is a [hit](#hits).
+3. All hits are applied together, and with them the parries, and what each strike that ended with nothing hit does to [its owner](#hits): first the hits take `hp`, then all of them add to `push`. Then each creature's [state](#the-states) is read once, from its `push` and from the hits in it.
 
 So two swings can land in the same tick, and the order of the creatures never matters. What several hits take from one creature, and how they push it, is added up from the smallest to the largest, since sums in another order can round differently.
 
 A push given in one tick first moves the creature in the next, and first shows then.
-
-**(planned)** ([todo](../todo/general-first-fight.md), step 11). In the second part, a strike that meets a creature can be [parried](#parries). In the third, parries are applied with the hits and the misses.
 
 ### Moves
 
@@ -97,7 +95,7 @@ How a move goes:
 - **The buttons.** The left mouse button asks for a strike and the right one for a parry. Each is a press in `Actions` ([keys](main-loop.md#the-tick)).
 - **Ticks** count from 1, the tick that got the press. A move with a `startup` of 10 and an `active` of 4 is active in ticks 11 to 14. Key poses and a parry's ticks count the same way.
 - **The weapon's `weight_index`** multiplies every tick number of the move, its `damage`, its `push` and its `own_push`. So a heavier weapon is slower and hits harder, and damage times speed stays the same ([items](items.md#model)). At 1 the move is as written.
-- **Rounding.** What is scaled and rounded, a half up, is the last tick of each phase, not the phase's length, so a key pose on that tick stays on it. A phase that isn't 0 lasts at least one tick, and a key pose stays in its phase. If two key poses come to one tick, the later one counts.
+- **Rounding.** What is scaled and rounded, a half up, is the last tick of each phase, not the phase's length, so a key pose on that tick stays on it. A phase that isn't 0 lasts at least one tick, and a key pose stays in its phase. If two key poses come to one tick, the later one counts. A parry works from the tick after `first - 1`, scaled, to `last`, scaled, and in one tick at least. So one that starts to work with its phase does so at any weight.
 - **From one key pose to the next** the body [blends](kinematics.md#poses) for the ticks between them, and from wherever it is to the first. After the last it holds that pose.
 - **Facing** is locked from the first tick to the last, so the body never flips in mid-swing. A held A or D still turns it in the first.
 - **It can't be cancelled.** A press during a move is dropped, and so is picking another hotbar slot. In a stumble or a fall every press is dropped too. A key still held counts again once the move, the stumble or the fall is over: a held W then jumps.
@@ -130,17 +128,19 @@ In each tick of the `active` phase, the weapon's [edge](items.md#model) sweeps t
 - **Tiles** don't stop a weapon.
 - **What it does.** A hit takes `hp`: the move's `damage` times the weapon's `weight_index`. It adds to the target's [`push`](#push), the way the attacker faces.
 - **At 0 `hp`.** `hp` never goes below 0. The player's stops at 1. A dummy at 0 falls, however small the push, and has full `hp` when it gets up. It can still be hit meanwhile. One that fell with `hp` left keeps what it has.
-- **A miss** is a strike whose `active` phase ends with nothing hit. In the last tick of that phase its `own_push` is added to its owner's [`push`](#push): a positive one goes the way the owner faces. An `own_push` of 0 is no push. A strike that hit anything in its swing, even a creature that lies, costs nothing. **(planned)** ([todo](../todo/general-first-fight.md), step 11) Neither does one that was parried.
+- **A miss** is a strike whose `active` phase ends with nothing hit. In the last tick of that phase its `own_push` is added to its owner's [`push`](#push): a positive one goes the way the owner faces. An `own_push` of 0 is no push. A strike that hit anything in its swing, even a creature that lies, costs nothing. Neither does one that was [parried](#parries).
 
 ### Parries
 
-**(planned)** ([todo](../todo/general-first-fight.md), step 11). For each strike that would hit, these rules are checked in this order. It is parried if all of them hold, and is an ordinary hit if any doesn't:
+For each strike that would hit a creature in a parry, these rules are checked in this order. It is parried if all of them hold, and is an ordinary hit if any doesn't. The first that fails is the result (`ParryResult`), so a missed parry can be explained:
 
-1. The defender is in the working ticks of its parry.
-2. The defender faces the attacker: the middle of the attacker's hitbox is on the side the defender faces, or level with the middle of its own.
-3. The parry covers the strike's `line`. One that it doesn't cover has to be jumped, ducked or stepped away from.
+1. The defender is in the working ticks of its parry, its `ticks` (or `NotWorking`).
+2. The defender faces the attacker: the middle of the attacker's hitbox is on the side the defender faces, or level with the middle of its own (or `FacesAway`).
+3. The parry covers the strike's `line` (or `LineNotCovered`). One that it doesn't cover has to be jumped, ducked or stepped away from.
 
-The weapons don't have to touch. The state dump says which rule failed, so a missed parry can be explained.
+The weapons don't have to touch. Where both creatures are after their own part of [the tick](#a-tick) counts.
+
+A parry stops every strike that passes, in each of its working ticks, and one that doesn't pass still hits. It works the same in the air. It gives its owner no push, and one that meets nothing costs only its ticks: a creature hit in those that don't work is pushed off its balance by the `reach` of that phase, as in any move. A held A or D turns the creature in the first tick, so holding away from the attacker makes the parry fail.
 
 A parried strike does no damage and doesn't count as a miss. It is spent: it hits nothing in later ticks. In the same tick, it still hits the creatures that didn't parry it.
 
@@ -150,7 +150,7 @@ The attacker takes the parry's `push`, the way the defender faces, and [the stat
 
 In a side view, balance is one number for each creature. It counts what hits and swings add, and never walking or jumping, so moving about costs nothing.
 
-- **`push`** is in blocks per second, positive to the right. A hit adds the number in the move's file, times the weapon's `weight_index`, divided by the weight of the creature that takes it. So does a [miss](#hits), with its `own_push` and the weight of its owner. **(planned)** So does a parry. It is never more than 60, at which a creature moves a block in a tick, so that it can't pass through a tile.
+- **`push`** is in blocks per second, positive to the right. A hit adds the number in the move's file, times the weapon's `weight_index`, divided by the weight of the creature that takes it. So does a [miss](#hits), with its `own_push` and the weight of its owner, and a [parry](#parries), with its own `push` and `weight_index` and the weight of the attacker. It is never more than 60, at which a creature moves a block in a tick, so that it can't pass through a tile.
 - **Weight** is the sum of the weights of the torso, the head, and every segment and joint. What the creature holds or wears doesn't count. The player's is 65.
 - **It dies away** on the ground, as `e^(-ωt)`. `ω` is `√(gravity / h)`, and `h` is how high the hips are above the ground when the body stands, from its files. A pose doesn't change `h`. Below 0.01 blocks per second `push` becomes 0, so a creature comes fully to rest.
 - **How far it carries the creature** on the ground is `push / ω` in all. Each tick there moves it by the `push` before the tick less the `push` after it, divided by `ω`, so the ticks add up to exactly that. The player's `h` is 0.8 blocks and its `ω` 5.24 per second, so a push of 2 carries it 0.38 blocks. A hit of the axe is one of 3.9, and carries it 0.75. A miss of the axe is one of 2.3, and carries its owner 0.44.
@@ -163,7 +163,7 @@ In a side view, balance is one number for each creature. It counts what hits and
 
 ### The states
 
-The axe's own miss is a step. A heavier one makes a stumble. **(planned)** So does a parry ([todo](../todo/general-first-fight.md), step 11).
+The axe's own miss is a step. A heavier one makes a stumble, and so does a parry that pushes hard enough.
 
 ```mermaid
 stateDiagram-v2
@@ -235,7 +235,7 @@ As it starts a swing, it turns to face the player: to the side of its own middle
 ## Interfaces
 
 - **`CurrentMove`** (`Creature::current_move`): the move, its `phase` in this tick, and whether it `is_over`. It is there from its first tick until the tick after its last begins, so whatever comes after the creatures' own part of a tick still sees it in its last one. `Creature::is_in_a_move` says whether it has ticks left.
-- **`Schedule`**: when each phase and key pose of a move comes with a weapon's weight, how much of the walk is left in a tick, and what a hit in it takes.
+- **`Schedule`**: when each phase and key pose of a move comes with a weapon's weight, how much of the walk is left in a tick, what a hit in it takes, and whether a parry works in it.
 - **`Balance`** (`Creature::balance`): the push and the state. `Creature::can_act` says whether a creature does what it is asked for in the next tick: it is in no move with ticks left, and neither stumbles nor lies.
 - **`Stability`**: what a body's files say about its balance: its weight, `ω`, its feet and its step.
 - **`EdgePlace`**: where a weapon's edge is on the map, and `way`, the places it goes through to another.
@@ -266,6 +266,7 @@ As it starts a swing, it turns to face the player: to the side of its own middle
 
 - **A body with no legs** stands on its hitbox: its feet reach half the hitbox's width, its `h` is half the height, and it has no step.
 - **A `gravity` of 0 or less** has nothing to pull a body down to its feet: its `ω` is 0, a push never dies away, and any push is beyond a step.
+- **A parry with a `push` of 0** stops the strike and pushes nobody.
 - **Hits that cancel** in one tick, from two sides, leave the creature `Steady`. For the state, a hit and the creature's own push don't cancel ([the states](#the-states)). The body still moves by their sum.
 - **A limb that crosses the place the edge has just left,** in the tick it moves, could be missed. A walk alone is too slow for that: it moves the player 0.12 blocks in a tick, and the player's thinnest part is 0.19 blocks thick. With a push on top, or a limb that swings, it can happen.
 - **A fallen body past the map's end** falls for ever, as a standing one does.

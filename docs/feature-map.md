@@ -86,7 +86,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | kinematics | `game/assets/test/limbs/` | Limb textures |
 | combat | `game/crates/sim/src/dummy.rs`, `game/crates/sim/src/dummy/tests.rs` | `Dummy`, a creature with no mind, how a scene's starts, and its tests |
 | combat | `game/crates/data/src/moves.rs`, `game/crates/data/src/moves/tests.rs` | The types of a move's and a moveset's file, and their tests |
-| combat | `game/crates/sim/src/combat.rs`, `game/crates/sim/src/combat/tests.rs` | Moves in play, what a strike hits, and their tests. **(planned)** Parries |
+| combat | `game/crates/sim/src/combat.rs`, `game/crates/sim/src/combat/tests.rs` | Moves in play, what a strike hits, what a parry stops, and their tests |
 | combat | `game/crates/sim/src/combat/sweep.rs`, `game/crates/sim/src/combat/sweep/tests.rs` | Which part of a body a moving edge meets first, and its tests |
 | combat | `game/crates/sim/src/balance.rs`, `game/crates/sim/src/balance/tests.rs` | `push` and the states of balance, and their tests |
 | combat | `game/crates/sim/src/fall.rs` **(planned)**, `game/crates/sim/src/fall/tests.rs` **(planned)** | The fallen body and getting up, and their tests |

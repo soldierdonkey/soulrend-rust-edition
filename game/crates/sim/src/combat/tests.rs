@@ -274,6 +274,50 @@ fn each_phase_has_its_own_walk_and_reach() {
     }
 }
 
+/// By the phases, and the first and the last tick in which it works.
+fn parry(phases: [u32; 3], ticks: (u32, u32)) -> MoveRegistryData {
+    MoveRegistryData {
+        kind: MoveKind::Parry {
+            ticks,
+            lines: vec![Line::High],
+        },
+        ..strike(phases, &[])
+    }
+}
+
+/// The first is the tick after the one before it is over, and the last is scaled as every
+/// tick is. 4 times 1.5 and 2.5 are 6 and 10, and 7 times 2.2 is 15.4.
+#[test]
+fn a_parry_works_from_its_first_tick_to_its_last_at_any_weight() {
+    for (phases, ticks, working) in [
+        ([2, 6, 4], (3, 8), [(2, 4), (3, 8), (4, 12), (5, 18)]),
+        ([2, 6, 4], (4, 4), [(2, 2), (4, 4), (6, 6), (8, 9)]),
+        ([2, 6, 4], (5, 7), [(3, 4), (5, 7), (7, 11), (10, 15)]),
+        // It works from the press on.
+        ([0, 4, 2], (1, 4), [(1, 2), (1, 4), (1, 6), (1, 9)]),
+        // However light, one tick is left of it.
+        ([2, 6, 4], (8, 8), [(4, 4), (8, 8), (12, 12), (16, 18)]),
+    ] {
+        let data = parry(phases, ticks);
+        for (weight_index, (first, last)) in [0.5, 1.0, 1.5, 2.2].into_iter().zip(working) {
+            let schedule = Schedule::new(&data, weight_index);
+            for tick in 0..=schedule.end() + 2 {
+                let expected = (first..=last).contains(&tick);
+                let found = schedule.works(tick);
+                assert_eq!(found, expected, "{ticks:?} at {weight_index}: {tick}");
+                assert!(!found || schedule.phase(tick) == Phase::Active);
+            }
+        }
+    }
+    let data = parry([20, 1, 20], (21, 21));
+    let light = Schedule::new(&data, 0.1);
+    let works: Vec<u32> = (0..9).filter(|&tick| light.works(tick)).collect();
+    assert_eq!(works, [3]);
+    let chop = strike([2, 6, 4], &[]);
+    let chop = Schedule::new(&chop, 1.0);
+    assert!(!(0..20).any(|tick| chop.works(tick)));
+}
+
 /// Upright, from the grip to a block below it.
 fn edge(x: f32, y: f32) -> EdgePlace {
     EdgePlace {
@@ -335,6 +379,7 @@ fn wide_strike() -> Option<Strike> {
         from: edge(0.0, 0.4),
         to: edge(10.0, 0.4),
         damage: 7.0,
+        line: Line::Mid,
         push: 3.0,
         own_push: None,
     })
@@ -352,10 +397,12 @@ fn last_strike(own_push: f32) -> Option<Strike> {
 fn hit_by_the_first(creatures: &[&Creature]) -> Vec<(usize, usize)> {
     let mut strikes = vec![None; creatures.len()];
     strikes[0] = wide_strike();
-    let blows = find_blows(&strikes, creatures);
+    let blows = find_blows(&strikes, &vec![None; creatures.len()], creatures);
     let sign = creatures[0].facing.sign();
     for blow in &blows {
         assert_eq!((blow.damage, blow.push), (7.0, 3.0 * sign));
+        assert_eq!((blow.parry, blow.pushed_back), (None, None));
+        assert!(blow.is_hit());
     }
     blows.iter().map(|blow| (blow.by, blow.on)).collect()
 }
@@ -369,7 +416,7 @@ fn a_strike_hits_every_other_creature_in_its_way() {
     let mut left = me.clone();
     left.facing = Facing::Left;
     assert_eq!(hit_by_the_first(&[&left, &near]), [(0, 1)]);
-    assert_eq!(find_blows(&[None; 4], &all), []);
+    assert_eq!(find_blows(&[None; 4], &[None; 4], &all), []);
 }
 
 #[test]
@@ -396,7 +443,7 @@ fn a_swing_hits_each_creature_once() {
 
 /// Each creature's own push, with these strikes.
 fn missed(strikes: &[Option<Strike>], creatures: &[&Creature]) -> Vec<Option<f32>> {
-    let blows = find_blows(strikes, creatures);
+    let blows = find_blows(strikes, &vec![None; creatures.len()], creatures);
     find_misses(strikes, creatures, &blows)
 }
 
@@ -439,6 +486,128 @@ fn a_strike_that_has_hit_anything_is_no_miss() {
     });
     me.current_move = Some(swing);
     let creatures = [&me, &near, &away];
-    assert_eq!(find_blows(&strikes, &creatures), []);
+    assert_eq!(find_blows(&strikes, &[None; 3], &creatures), []);
     assert_eq!(missed(&strikes, &creatures), [None, None, Some(5.0)]);
+}
+
+/// One that stops `wide_strike`, for a creature that faces its owner.
+fn guard() -> Guard {
+    Guard {
+        is_working: true,
+        lines: &[Line::High, Line::Mid],
+        push: 5.0,
+    }
+}
+
+/// What comes of the strike of the first at the second, which guards itself like this.
+fn met_with(attacker: &Creature, defender: &Creature, guard: Guard) -> Blow {
+    let strikes = [wide_strike(), None];
+    let blows = find_blows(&strikes, &[None, Some(guard)], &[attacker, defender]);
+    let [blow] = blows[..] else {
+        panic!("{blows:?}");
+    };
+    assert_eq!((blow.by, blow.on, blow.damage), (0, 1, 7.0));
+    blow
+}
+
+/// From a parry that works, with one thing changed each time. The attacker comes from
+/// each side.
+#[test]
+fn each_rule_of_a_parry_fails_alone() {
+    for (x, facing) in [(2.0, Facing::Left), (6.0, Facing::Right)] {
+        let [attacker, mut defender] = [x, 4.0].map(creature);
+        defender.facing = facing;
+        let parried = met_with(&attacker, &defender, guard());
+        assert_eq!(parried.parry, Some(ParryResult::Parried));
+        assert_eq!(parried.pushed_back, Some(5.0 * facing.sign()));
+        assert!(!parried.is_hit());
+
+        let sleeping = Guard {
+            is_working: false,
+            ..guard()
+        };
+        let low = Guard {
+            lines: &[Line::Low, Line::High],
+            ..guard()
+        };
+        let mut away = defender.clone();
+        away.facing = match facing {
+            Facing::Left => Facing::Right,
+            Facing::Right => Facing::Left,
+        };
+        // The last three: of several, the first.
+        for (defender, guard, result) in [
+            (&defender, sleeping, ParryResult::NotWorking),
+            (&away, guard(), ParryResult::FacesAway),
+            (&defender, low, ParryResult::LineNotCovered),
+            (&away, sleeping, ParryResult::NotWorking),
+            (&away, low, ParryResult::FacesAway),
+            (
+                &defender,
+                Guard {
+                    is_working: false,
+                    ..low
+                },
+                ParryResult::NotWorking,
+            ),
+        ] {
+            let hit = met_with(&attacker, defender, guard);
+            assert_eq!(hit.parry, Some(result), "{facing:?}");
+            assert!(hit.is_hit());
+            assert_eq!(hit.pushed_back, None);
+        }
+    }
+}
+
+/// Neither side is behind it.
+#[test]
+fn a_parry_stops_the_strike_of_one_that_is_level() {
+    let [attacker, mut defender] = [4.0, 4.0].map(creature);
+    assert_eq!(defender.side_of(&attacker), None);
+    for facing in [Facing::Left, Facing::Right] {
+        defender.facing = facing;
+        let blow = met_with(&attacker, &defender, guard());
+        assert_eq!(blow.parry, Some(ParryResult::Parried));
+        assert_eq!(blow.pushed_back, Some(5.0 * facing.sign()));
+    }
+}
+
+/// In the tick of the parry and in each later one, with a third creature in its way.
+#[test]
+fn a_parried_strike_is_spent_and_no_miss() {
+    let [mut me, mut near, far] = [2.0, 4.0, 6.0].map(creature);
+    near.facing = Facing::Left;
+    let mut away = creature(6.0);
+    away.scene = 1;
+    let strikes = [last_strike(9.0), None, None];
+    let guards = [None, Some(guard()), None];
+    let two = [&me, &near, &away];
+    let blows = find_blows(&strikes, &guards, &two);
+    assert!(matches!(blows[..], [blow] if !blow.is_hit()));
+    assert_eq!(find_misses(&strikes, &two, &blows), [None; 3]);
+
+    let mut swing = CurrentMove::new("a:not registered", 1.0);
+    swing.is_parried = true;
+    me.current_move = Some(swing);
+    let all = [&me, &near, &far];
+    assert_eq!(find_blows(&strikes, &[None; 3], &all), []);
+    assert_eq!(missed(&strikes, &all), [None; 3]);
+}
+
+#[test]
+fn only_a_parry_covers_lines_and_only_a_strike_comes_in_one() {
+    let data = parry([2, 6, 4], (4, 7));
+    let schedule = Schedule::new(&data, 1.5);
+    assert_eq!(schedule.lines(), Some(&[Line::High][..]));
+    assert_eq!(schedule.line(), None);
+    let chop = strike([2, 6, 4], &[]);
+    let chop = Schedule::new(&chop, 1.5);
+    assert_eq!((chop.lines(), chop.line()), (None, Some(Line::High)));
+
+    assets::init();
+    let mut swing = CurrentMove::new("soulrend:axe/overhead", 1.5);
+    for tick in 1..=swing.schedule().end() {
+        swing.tick = tick;
+        assert_eq!(swing.guard(), None);
+    }
 }

@@ -6,7 +6,7 @@ use glam::vec2;
 
 use super::*;
 use crate::balance::{BalanceState, Flight};
-use crate::combat::{CurrentMove, EdgePlace, Hit};
+use crate::combat::{CurrentMove, EdgePlace, Hit, Met, ParryResult};
 use crate::dummy::{Dummy, DummyStart};
 use crate::helper::direction::Direction;
 use crate::kinematics::{BodyPart, Facing};
@@ -64,7 +64,7 @@ fn equal_runs_have_equal_digests() {
 #[test]
 fn any_change_to_the_state_changes_the_digest() {
     type Change = fn(&mut Instance);
-    let changes: [(&str, Change); 22] = [
+    let changes: [(&str, Change); 25] = [
         ("position", |i| {
             let x = &mut i.player.creature.movement.position.x;
             *x = x.next_up();
@@ -105,6 +105,29 @@ fn any_change_to_the_state_changes_the_digest() {
                 creature: 1,
                 part: BodyPart::Head,
                 tick: 3,
+            });
+            i.player.creature.current_move = Some(current);
+        }),
+        ("that a strike was parried", |i| {
+            let mut current = CurrentMove::new("a:x", 1.0);
+            current.is_parried = true;
+            i.player.creature.current_move = Some(current);
+        }),
+        ("what a parry has met", |i| {
+            let mut current = CurrentMove::new("a:x", 1.0);
+            current.met.push(Met {
+                creature: 1,
+                tick: 3,
+                result: ParryResult::Parried,
+            });
+            i.player.creature.current_move = Some(current);
+        }),
+        ("what came of it", |i| {
+            let mut current = CurrentMove::new("a:x", 1.0);
+            current.met.push(Met {
+                creature: 1,
+                tick: 3,
+                result: ParryResult::FacesAway,
             });
             i.player.creature.current_move = Some(current);
         }),
