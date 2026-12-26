@@ -143,7 +143,7 @@ fn only_the_dummy_in_duel_swings() {
         let Some(dummy) = &scene.dummy else {
             continue;
         };
-        let expected = (scene.name == "duel").then_some(120);
+        let expected = (scene.name == "duel").then_some(SWING_EVERY);
         assert_eq!(dummy.swings_every, expected, "{}", scene.name);
         if expected.is_some() {
             let weapon = &assets::items::get(dummy.weapon.unwrap()).unwrap().item_type;

@@ -391,7 +391,7 @@ Changed:
   - Inferred: of two parries the longer counts (follows from "at least" in the owner's answer)
   - Inferred: a parry with a `push` of 0 holds nobody (mirrors `apply` in `game/crates/sim/src/step.rs`, where one of 0 is no push)
   - Inferred: the decision is in the Length of a stumble row (mirrors the Swinging dummy row in [decisions](../decisions.md#decisions), which took Q7's answer)
-- 2026-12-26: step 13 built the scripts, listed in [combat](../features/combat.md#how-it-works). For step 14: they can be watched in the window. If the axe is tuned there, the tests of these four scripts can fail, and say what to change. All other tests should still pass.
+- 2026-12-26: step 13 built the scripts, listed in [combat](../features/combat.md#how-it-works). For step 14: they can be watched in the window. If the axe is tuned there, the tests of these four scripts can fail, and say what to change. All other tests should still pass. The same goes for another `SWING_EVERY`: from 60 to 240 only the tests of `axe_parry.ron` and `axe_fall.ron` fail, since their presses are timed for a blow in 152.
 - 2026-12-26: what step 13 left to infer, to review:
   - Inferred: a script's test fails once tuning makes the script show another outcome, and its message says what to change (mirrors `the_frame_log_script_stays_on_the_map_and_covers_it` in `game/crates/game/tests/headless.rs`)
   - Inferred: the fall is the one after a parry (follows from the owner's answer to Q8)

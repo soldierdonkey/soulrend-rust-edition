@@ -142,6 +142,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 
 ## Changes
 
+- 2026-12-26: the test of which dummy swings goes by `SWING_EVERY` ([combat](combat.md#changes)). The scenes are the same.
 - 2026-12-25: added the test scene `crawl`, a gap one block high with the player and a dummy lying in it, and `TestScene::starts_down` ([combat](combat.md#changes)). An axe never pushes a body into such a gap, so they start there. Played headless: the dummy is up at the right end after 138 ticks. The player is up at the left end after 161 with A held and at the right one after 361 with D, and lies still with no key. The other scenes are the same.
 - 2026-12-25: the overlay says how long a [fallen](combat.md#changes) body still has to lie, and `Getting up` while it does.
 - 2026-12-25: the overlay's `move` line says what came of a [parry](combat.md#changes), or which rule failed, and of a strike that it was parried. Nothing parries yet, so no picture has either.

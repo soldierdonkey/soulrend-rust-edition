@@ -566,7 +566,9 @@ fn a_dummy_hits_the_player_under_an_open_screen() {
     };
     let hit = (0..30).map(|tenths| tenths as f32 / 10.0).find_map(|gap| {
         let mut instance = with_a_gap_of(gap);
-        while instance.tick < 239 && !was_hit(&instance) {
+        // To the end of its first swing, or to where the next would start.
+        let every = instance.dummies[0].swings_every.unwrap();
+        while instance.tick < 2 * every - 1 && !was_hit(&instance) {
             sim::step(&mut instance, &Actions::new(), &params);
         }
         was_hit(&instance).then_some((gap, instance))
