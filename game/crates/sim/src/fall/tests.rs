@@ -277,6 +277,8 @@ fn random_falls_never_end_a_tick_in_a_tile_and_come_to_rest() {
             let before = body.limp.clone();
             body.step();
             assert!(body.depth() <= SLACK, "{seed}: {}", body.depth());
+            let speeds = body.limp.points.iter().map(|point| point.velocity.length());
+            assert!(speeds.fold(0.0, f32::max) <= MOST + 0.001, "{seed}");
             // It lies after this long on the ground, and is still after twice as long.
             let limp = &body.limp;
             let is_late = limp.is_grounded && limp.touched >= longest;
@@ -488,12 +490,14 @@ fn a_body_in_a_wall_starts_clear_of_it() {
     }
 }
 
-/// Each joint and the weapon, on the map, by what drawing and hits read.
+/// Each joint and the weapon, on the map, by what drawing and hits read. It leans from the
+/// hit as it falls.
 #[test]
 fn the_drawn_body_is_where_its_points_are() {
     for facing in BOTH {
         for push in [AXE, -AXE] {
             let mut creature = standing(vec2(9.0, 6.0), facing, true);
+            creature.kinematics.flinch = 0.3;
             let mut body = Body::of(&creature, flat(), (BodyPart::Head, push));
             for tick in 0..60 {
                 body.step();
@@ -507,6 +511,10 @@ fn the_drawn_body_is_where_its_points_are() {
 
                 let places = body.limp.places();
                 let near = body.off_its_lengths() * 2.0 + 0.001;
+                // The hand is turned with the weapon.
+                let hand = &creature.kinematics.arm_pairs[0].front_and_back(facing).0;
+                let weapon = creature.kinematics.pose.now.weapon * facing.sign();
+                assert_eq!(hand.connection.angle, weapon, "{facing:?} {push} {tick}");
                 for creature in [&creature, &posed] {
                     for drawn in creature.parts() {
                         let (at, point) = match drawn {
@@ -771,6 +779,34 @@ fn nothing_jumps_from_the_hit_until_it_stands() {
             assert!(creature.can_act());
         }
     }
+}
+
+/// By their weights, without the weapon's. The dump and the overlay show both.
+#[test]
+fn a_limp_creature_has_the_speed_and_the_ground_of_its_points() {
+    let map = flat();
+    let mut creature = standing(vec2(9.0, 4.0), Facing::Right, true);
+    creature.movement.is_grounded = true;
+    knock_down(&mut creature, &map, (BodyPart::Head, AXE));
+    let mut grounds = Vec::new();
+    while limp_of(&creature).calm == 0 {
+        tick(&mut creature, &map);
+        let shape = Shape::of(&creature);
+        let limp = limp_of(&creature);
+        let [mut sum, mut weight] = [Vec2::ZERO, Vec2::ZERO];
+        for (i, point) in limp.points.iter().enumerate() {
+            if shape.is_of_the_body(i) {
+                sum += point.velocity * shape.weights[i];
+                weight += shape.weights[i];
+            }
+        }
+        let movement = &creature.movement;
+        assert!(movement.velocity.abs_diff_eq(sum / weight, 1e-3));
+        assert_eq!(movement.is_grounded, limp.is_grounded);
+        grounds.push(movement.is_grounded);
+        assert!(grounds.len() < 300, "it never rests");
+    }
+    assert!(grounds.contains(&false) && grounds.contains(&true));
 }
 
 /// Until it would get up, if it has the room.
