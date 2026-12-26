@@ -1,6 +1,6 @@
 # kinematics
 
-A creature's body as segments and joints. A creature's limbs are built from its body's files, its legs step with its walk, and the player is drawn from them. Behaviour is in the spec: [kinematics](../spec/kinematics.md).
+A creature's body as segments and joints. A creature's limbs are built from its body's files, its legs step with its walk, and it is drawn from them. Behaviour is in the spec: [kinematics](../spec/kinematics.md).
 
 ## Files
 

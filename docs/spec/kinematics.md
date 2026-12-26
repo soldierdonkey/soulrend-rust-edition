@@ -257,11 +257,14 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 - **A `stride` longer than the leg reaches** leaves the leg straight towards the foot's place.
 - **A knee can go below the ground** if the leg is long for the height of its hip, and it is then drawn over the tiles. Without a pose, the player's can't: with a thigh straight down, the lowest corner of the knee's sprite is at most 83 canvas pixels below the hip, and the ground is 102 below it. In a duck the hips are lower: standing still, nothing goes into the ground, but in the walk the trailing knee does for most of each step, by up to 18 canvas pixels.
 - **A long step** can pass several landings in one update. Play never has one: its steps are all one [tick](main-loop.md#the-tick).
+- **A knee or an elbow can jump** as a fallen body [gets up](combat.md#getting-up), by up to 0.94 blocks in one tick, when its foot or hand passes close to the hip or shoulder and the limb turns round. It was so in 1 of 8,635 falls in `duel`, and in about 1 of 100 that began in any tick of a walk or a swing.
 - **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A pose that isn't registered panics when a creature first goes to it. A torso or head that isn't registered makes `Creature::parts` panic, and a sprite `draw_creature`, the first time the body is drawn.
 
 ## Deferred
 
 - **The legs in the air** gather below the hips [for now](#the-walk). To be revised: a jump holds the same pose as standing.
+- **Turning** will be revised later, the owner said on 2026-12-26. How isn't decided. Today a turn takes [one tick](#facing).
+- **A stumble after a parry** looked mostly frozen, or heavily slowed, to the owner on 2026-12-26. Nothing about it is decided. Once the body has caught itself, it holds the pose `soulrend:stumble` until [the parry's `stumble`](combat.md#parries) is over.
 
 ## Rationale
 
@@ -275,9 +278,11 @@ The player is twice its first size. Longer legs suit its speed.
 
 `friction` could have been drag, with 1 for a leg dragged behind. Grip is what the word means, and it covers a limp and a shuffle.
 
+The player's duck lowers the hips by 0.3 blocks and leans by 0.5, so that a thrust at the middle of a standing head passes over. The knee goes into the ground only a little, and only while walking. Lowering them by 0.2 and by 0.45 was considered too, and a rule that keeps knees above the ground, which would make a planted foot slide.
+
 ### The version before the rework
 
-It was deleted once the player was drawn, since nothing used it. It had three things that the rework began without. The first is [back](#poses):
+It was deleted once the player was drawn, since nothing used it. It had three things that the rework began without. The first is [back](#poses), and a [push](combat.md#push) and [hits](combat.md#hits) now do what the other two were for:
 
 - blending between poses (`transition_to`), with a standing, a walking and a prone pose;
 - knockback on the head, the torso or a single limb (`apply_impulse_force`);
