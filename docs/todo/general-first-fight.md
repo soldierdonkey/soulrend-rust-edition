@@ -4,7 +4,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 - **Feature:** `general` (movement, kinematics, items, debug-tools, and a new feature, `combat`)
 - **Added:** 2026-12-25
-- **Progress:** 14/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 15/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, steps or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
 
 ## Decisions
@@ -48,7 +48,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 - [x] 12. Falls and get-ups. Tests: a body comes to rest on flat ground, on a step and after a ledge, never ends inside a tile, and gets up, after a crawl if it lies in a gap one block high. A hit on a fallen body delays its getting up. The same run twice gives the same digest.
 - [x] 13. A script for each outcome (a hit, a miss, a parry, a fall), played by the headless tests.
 - [x] 14. Checked by the owner in the running game: hits, misses, parries, falls and get-ups, facing both ways, and beside walls and ledges.
-- [ ] 15. Update the feature docs, the specs, the map, the roadmap and CHANGELOG.md. The docs of steps 2 to 13 go in with each step; this is the last read through.
+- [x] 15. Update the feature docs, the specs, the map, the roadmap and CHANGELOG.md. The docs of steps 2 to 13 go in with each step; this is the last read through.
 
 ## Open questions
 

@@ -42,4 +42,4 @@ With no todo yet. All but the first are from the old readme:
 - A structure-based world generator in place of noise.
 - Static fluids.
 - Enemies with their own movesets.
-- Combat, death and the roguelite loop.
+- More of combat ([what the first fight left out](spec/combat.md#deferred)), death and the roguelite loop.
