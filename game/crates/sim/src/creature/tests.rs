@@ -506,6 +506,7 @@ fn the_head_is_lower_in_a_duck() {
 /// By the middles of the hitboxes: one of them is wider, so its corner lies elsewhere.
 #[test]
 fn a_creature_knows_on_which_side_another_is() {
+    assets::init();
     let params = Params::for_tests();
     let at = |x: f32, y: f32| Creature::new("", vec2(x, y), &params);
     let mut wide = at(4.0, 6.0);
@@ -1211,6 +1212,7 @@ fn a_push_carries_a_creature_off_a_ledge() {
 /// The wall's face is at 12, and in its mirror image at 8.
 #[test]
 fn a_wall_ends_a_slow_push_and_a_fast_one_makes_a_fall() {
+    assets::init();
     let params = Params::for_tests();
     for facing in [Facing::Right, Facing::Left] {
         for sign in [1.0, -1.0] {
