@@ -145,6 +145,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-25: added `KinematicsData::lay` and `PoseBlend::set`, which put a body where the points of a limp one are, and `Trunk`, in `parts.rs`, where the torso and the head of a body with no pose are ([combat](combat.md#changes)). Nothing uses the first two yet, and nothing is drawn differently.
 - 2026-12-25: added the poses `soulrend:axe/guard` and `soulrend:axe/shove`, for the axe's parry ([combat](combat.md#changes)).
 - 2026-12-25: a body that is hit leans and steps ([combat](combat.md#changes)), and goes to the pose `soulrend:get_up` when it falls. The weights are used. With no hit nothing is drawn differently.
 - 2026-12-25: a body can lean and step under a [push](combat.md), and has the poses `soulrend:stumble` and `soulrend:get_up`. Nothing pushes one yet: headless pictures were the same before and after, and runs differ only in their digests.

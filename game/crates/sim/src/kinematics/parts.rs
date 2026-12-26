@@ -1,6 +1,6 @@
 use data::assets;
 use data::items::WeaponType;
-use data::kinematics::TorsoRegistryData;
+use data::kinematics::{HeadRegistryData, TorsoRegistryData};
 use glam::{Vec2, vec2};
 use serde::{Deserialize, Serialize};
 
@@ -57,29 +57,21 @@ pub enum LimbPart {
 pub(crate) fn parts(creature: &Creature) -> Vec<Drawn<'_>> {
     let hitbox = creature.movement.size;
     let kinematics = &creature.kinematics;
-    let key = &creature.movement.kinematics_id;
-    let body =
-        assets::kinematics::get(key).unwrap_or_else(|| data::global_panic!(data kinematics key));
-
-    let key = &body.torso;
-    let torso = assets::torso::get(key).unwrap_or_else(|| data::global_panic!(data torso key));
-    let centre = torso_centre(torso, hitbox);
-    let size = vec2(torso.width, torso.height) * hitbox;
-    let carriage = Carriage::of(creature, centre + vec2(0.0, size.y / 2.0));
+    let trunk = Trunk::of(creature);
+    let carriage = Carriage::of(creature, trunk.pivot);
     let mut parts = vec![Drawn::Part(Part {
         which: BodyPart::Torso,
-        sprite: &torso.sprite,
-        centre: carriage.carry(centre),
-        size,
+        sprite: &trunk.torso.sprite,
+        centre: carriage.carry(trunk.centre),
+        size: trunk.size,
         angle: carriage.lean,
     })];
 
-    if let Some(key) = &body.head {
-        let head = assets::head::get(key).unwrap_or_else(|| data::global_panic!(data head key));
+    if let Some((head, centre)) = trunk.head {
         parts.push(Drawn::Part(Part {
             which: BodyPart::Head,
             sprite: &head.sprite,
-            centre: carriage.carry(centre - vec2(0.0, (size.y + head.height) / 2.0)),
+            centre: carriage.carry(centre),
             size: vec2(head.width, head.height),
             angle: carriage.lean,
         }));
@@ -119,35 +111,69 @@ pub(crate) fn parts(creature: &Creature) -> Vec<Drawn<'_>> {
     parts
 }
 
+/// The torso and the head of a body with no pose, from its files. Places are from the
+/// hitbox's top-left corner, in blocks.
+pub(crate) struct Trunk {
+    pub torso: &'static TorsoRegistryData,
+    pub centre: Vec2, // Of the torso
+    pub size: Vec2,
+    /// With its centre, if the body has one.
+    pub head: Option<(&'static HeadRegistryData, Vec2)>,
+    /// What a pose turns it about: the middle of the hips, or of the torso's bottom edge
+    /// if there are no legs.
+    pub pivot: Vec2,
+}
+
+impl Trunk {
+    pub fn of(creature: &Creature) -> Self {
+        let hitbox = creature.movement.size;
+        let key = &creature.movement.kinematics_id;
+        let body = assets::kinematics::get(key)
+            .unwrap_or_else(|| data::global_panic!(data kinematics key));
+        let key = &body.torso;
+        let torso = assets::torso::get(key).unwrap_or_else(|| data::global_panic!(data torso key));
+        let centre = torso_centre(torso, hitbox);
+        let size = vec2(torso.width, torso.height) * hitbox;
+        let head = body.head.as_ref().map(|key| {
+            let head = assets::head::get(key).unwrap_or_else(|| data::global_panic!(data head key));
+            (head, centre - vec2(0.0, (size.y + head.height) / 2.0))
+        });
+        let legs = &creature.kinematics.leg_set.legs;
+        let hips: Vec2 = legs.iter().map(|leg| joins_at(leg, hitbox)).sum();
+        let pivot = if legs.is_empty() {
+            centre + vec2(0.0, size.y / 2.0)
+        } else {
+            hips / legs.len() as f32
+        };
+        Self {
+            torso,
+            centre,
+            size,
+            head,
+            pivot,
+        }
+    }
+}
+
 /// How a pose moves all that isn't a leg: about the middle of the hips, and down
 /// with them.
-struct Carriage {
+pub(crate) struct Carriage {
     pivot: Vec2,
-    lean: f32, // As the creature faces, not as if it faced right
-    drop: Vec2,
+    pub lean: f32, // As the creature faces, not as if it faced right
+    pub drop: Vec2,
 }
 
 impl Carriage {
-    /// `without_legs` is the pivot of a body that has none.
-    fn of(creature: &Creature, without_legs: Vec2) -> Self {
-        let pose = creature.kinematics.held();
-        let legs = &creature.kinematics.leg_set.legs;
-        let hips: Vec2 = legs
-            .iter()
-            .map(|leg| joins_at(leg, creature.movement.size))
-            .sum();
+    pub fn of(creature: &Creature, pivot: Vec2) -> Self {
+        let kinematics = &creature.kinematics;
         Self {
-            pivot: if legs.is_empty() {
-                without_legs
-            } else {
-                hips / legs.len() as f32
-            },
-            lean: creature.kinematics.lean(creature.facing),
-            drop: vec2(0.0, pose.hips),
+            pivot,
+            lean: kinematics.lean(creature.facing),
+            drop: vec2(0.0, kinematics.held().hips),
         }
     }
 
-    fn carry(&self, point: Vec2) -> Vec2 {
+    pub fn carry(&self, point: Vec2) -> Vec2 {
         // Exactly where it is without a pose, with no rounding.
         if self.lean == 0.0 && self.drop.y == 0.0 {
             return point;
@@ -158,7 +184,7 @@ impl Carriage {
 }
 
 /// A limb's hip or shoulder, with no pose.
-fn joins_at(limb: &Limb, hitbox: Vec2) -> Vec2 {
+pub(crate) fn joins_at(limb: &Limb, hitbox: Vec2) -> Vec2 {
     Vec2::from(limb.blueprint().connection_point) * hitbox
 }
 
@@ -207,7 +233,7 @@ fn joint_part(which: BodyPart, joint: &Joint, centre: Vec2) -> Part<'_> {
 /// Which of these limbs is the front one and which is the back one, by where
 /// they join the body. With one limb there is only a front one, and with more
 /// than two the others are neither.
-pub(super) fn front_and_back<'a>(
+pub(crate) fn front_and_back<'a>(
     limbs: impl IntoIterator<Item = &'a Limb>,
     facing: Facing,
 ) -> (Option<usize>, Option<usize>) {

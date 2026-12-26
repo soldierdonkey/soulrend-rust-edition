@@ -45,6 +45,18 @@
         // How many ticks a fallen creature lies before it gets up. An axe can hit
         // again after 69, so one that waits longer can be held down by one attacker.
         wait: 60,
+        // The rest is for a limp body, which no creature has yet.
+        // How many ticks a limp body is on the ground, at most, before it counts as
+        // lying, however it still moves.
+        settle: 26,
+        // How fast what slides over the ground stops, in blocks per second, each
+        // second.
+        friction: 60.0,
+        // How much of its speed what touches the ground loses in each tick, from 0 to 1.
+        drag: 0.4,
+        // How hard a torso on the ground that sits up or stands on its head is turned
+        // over, in radians per second, each second. At 0 some come to rest sitting.
+        topple: 60.0,
     ),
     player: (
         // The hitbox's top-left corner in a new instance. It has to be clear of

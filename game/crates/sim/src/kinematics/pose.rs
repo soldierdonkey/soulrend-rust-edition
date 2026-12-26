@@ -115,6 +115,15 @@ impl End {
         }
     }
 
+    /// One that a limp body puts at `place`, measured as in `place` below.
+    pub(crate) fn at(place: Vec2, facing: Facing) -> Self {
+        Self {
+            share: 1.0,
+            forward: place.x * facing.sign(),
+            up: -place.y,
+        }
+    }
+
     /// Where the hand or foot is, when it would be at `own` without a pose. Both
     /// are measured from the same point, with y down.
     pub(super) fn place(self, own: Vec2, facing: Facing) -> Vec2 {
@@ -181,6 +190,15 @@ impl PoseBlend {
         if ticks == 0 {
             self.arrive();
         }
+    }
+
+    /// Puts the body in a pose that no file has, on the way to nowhere.
+    pub fn set(&mut self, pose: Pose) {
+        *self = Self {
+            now: pose,
+            from: pose,
+            ..Self::new()
+        };
     }
 
     /// One tick of the change.

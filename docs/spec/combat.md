@@ -249,7 +249,7 @@ As it starts a swing, it turns to face the player: to the side of its own middle
 
 ## Tunables
 
-`fall.crawl_speed` is **(planned)**: it is chosen when the part that uses it is built.
+`fall.crawl_speed` is **(planned)**: it is chosen when the part that uses it is built. The other `fall` values but `fall.wait` are for a limp body, which no creature has yet.
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
@@ -260,6 +260,10 @@ As it starts a swing, it turns to face the player: to the side of its own middle
 | `balance.step` | same | How long each foot takes to step out and catch the creature | ticks |
 | `balance.flinch` | same | How far the torso leans for each block per second of push | rad per block/s |
 | `fall.wait` | same | How long a body lies still before it gets up | ticks |
+| `fall.settle` | same | How long a limp body is on the ground, at most, before it counts as lying | ticks |
+| `fall.friction` | same | How fast what slides over the ground in a fall stops | blocks/s² |
+| `fall.drag` | same | How much of its speed what touches the ground in a fall loses in each tick | fraction |
+| `fall.topple` | same | How hard a torso that isn't lying is turned over | rad/s² |
 | `fall.crawl_speed` | same | How fast a fallen creature crawls | blocks/s |
 
 ## Edge cases

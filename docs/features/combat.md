@@ -1,6 +1,6 @@
 # combat
 
-Moves, hits, parries, balance and falls. Falls aren't built yet: the plan is in [the todo](../todo/general-first-fight.md). Behaviour is in the spec: [combat](../spec/combat.md).
+Moves, hits, parries, balance and falls. A limp body can fall, but no creature has one yet: the plan is in [the todo](../todo/general-first-fight.md). Behaviour is in the spec: [combat](../spec/combat.md).
 
 ## Files
 
@@ -15,8 +15,8 @@ Moves, hits, parries, balance and falls. Falls aren't built yet: the plan is in 
 - `game/crates/game/tests/scripts/axe_overhead.ron`: a script that walks up to the dummy and swings
 - `game/crates/sim/src/balance.rs`: `Balance`, a creature's `push` and its state of balance, and `Stability`, what its body's files say about them
 - `game/crates/sim/src/balance/tests.rs`: their tests
-- `game/crates/sim/src/fall.rs` **(planned)**: the fallen body and getting up
-- `game/crates/sim/src/fall/tests.rs` **(planned)**: their tests
+- `game/crates/sim/src/fall.rs`: `Limp`, a body that falls by its points, and `Shape`, what those are for a creature's body
+- `game/crates/sim/src/fall/tests.rs`: their tests
 - `game/assets/soulrend/movesets/`: the movesets
 - `game/assets/soulrend/moves/`: the moves, in a folder for each moveset
 - `game/assets/soulrend/poses/axe/`: the poses of the axe's moves (poses belong to [kinematics](kinematics.md))
@@ -96,6 +96,10 @@ The values are in the files, and only there. The planned ones are in [the spec](
 | `balance.flinch` | the same | How far a body leans for a push |
 | `balance.step` | the same | How many ticks each foot takes to step out and catch the body |
 | `fall.wait` | the same | How many ticks a fallen creature lies |
+| `fall.settle` | the same | How many ticks a limp body is on the ground, at most, before it counts as lying |
+| `fall.friction` | the same | How fast what slides over the ground stops |
+| `fall.drag` | the same | How much of its speed what touches the ground loses in each tick |
+| `fall.topple` | the same | How hard a torso that sits up is turned over |
 | `edge` | a weapon's own file ([items](items.md#config--tunables)) | Which stretch of it hits |
 | `stance` | a moveset's own file, such as `game/assets/soulrend/movesets/axe.ron` | The pose for holding the weapon outside a move |
 
@@ -106,6 +110,7 @@ The values are in the files, and only there. The planned ones are in [the spec](
 - `combat/tests.rs`: in which ticks a parry works, at four weights, tick by tick, and that it guards by those and not by its phase. From a parry that works, each rule failing alone, from each side, and of several the first; one that is level with its attacker; and that a parried strike meets nobody later and is no miss. How a weapon's weight scales phases, key poses, damage and pushes, on moves made in the test; which phase a tick is in, and the `walk` and `reach` it has; in which tick each key pose is started; in which ticks a strike sweeps, and from where; that only its last active tick has an `own_push`; which strikes are a miss, and which way each pushes; and whom a strike made in the test hits: not its owner, not one in another scene or world, and not one that it has hit already.
 - `combat/sweep/tests.rs`: when an edge touches a box, against numbers worked out by hand; 10,000 random fast swings, each past a box a thousandth of a block thick; random swings against points along the edge; touches at the end of a tick, and corners at the very end of the edge; which part of a standing body is met first from each side, and of several at once; a high thrust that hits a standing head and misses a duck; and that the target's weapon and the place on the map don't matter. The sweeps and the poses are made in the test.
 - `balance/tests.rs`: on numbers made in the test: how far a push carries on the ground and in the air; each state from the others, at its boundary and past it, by a hit and by an own push; that any hit on a stumbling creature makes it fall, and one in the tick a stumble would begin; that a miss never softens a hit, in its tick, in any later one and in the air, and that hits from two sides cancel only in one tick; how long a step, a stumble and a fall last; that a stumble's ticks count in the air too; what waits for a landing; walls, slow and fast, and one in the air after a hit on a stumbling creature; no `hp`; that the order of the pushes doesn't matter; and values that could give a NaN. And that `Stability::of` the player's body comes from its files.
+- `fall/tests.rs`: 200 falls in random terrain, from any pose, at up to a block in a tick and hit again on the way: no point ends a tick in a tile, and every body comes to rest. Bodies that rest on flat ground, on and against a step, and below a ledge. That each length holds and each knee and elbow stays on its side; which way a body goes over, that it ends lying, and that one held up by a step goes over the other way; that the part that is hit goes first; that a body posed with its axe in a wall starts clear of it; that what is drawn is where the points are; that the order of the hits doesn't matter; that a hit wakes a body at rest; and bodies with no legs, no arms or a third arm, no gravity, and pushes past any limit. They use poses and the axe from the files, and values made for tests.
 - `game/crates/sim/src/creature/tests.rs`: the axe's strike and its parry, facing each way: their ticks and phases, that the body is in each key pose at its tick, that the two facings mirror each other, the locked facing, keys held through them, that neither starts during the other, what goes first, and that nothing is left over. Of the strike, the slowed walk and the flight, that the axe swings forward and stays out of the ground, and that `swept` is where the axe was on the map in each tick. That `hp` stops at the least it is given. That a creature knows on which side another is, by the middles of their hitboxes. They read the ticks from the move's file, so tuning it breaks none of them. The two tests of the stance need the axe to have one.
 - The same file, on pushes, facing each way: how far a push carries a standing creature, that it leans the way of the push and no further than a limit, that each foot steps once and stays where it lands, and within reach, that nothing is left over, a push within the feet, a new one during a step, a step called off by a jump, a wall and a fall, a ledge, a wall slowly and fast, a push in a jump, and that a creature that catches itself walks, turns, jumps and strikes. In each tick of the axe's strike, what its `reach` leaves. A creature that stumbles or has fallen does nothing it is asked for, whatever is held and pressed, and one that falls at a wall doesn't strike in that tick.
 - `game/crates/sim/src/player/tests.rs`: a move, a stumble and a fall keep the weapon and drop picks, and a pick goes before a strike.
@@ -121,6 +126,7 @@ The values are in the files, and only there. The planned ones are in [the spec](
 
 ## Changes
 
+- 2026-12-25: added `Limp`, a body that falls by its points, and the `fall` values it goes by. No creature uses it yet: headless runs and pictures were the same before and after, digests included.
 - 2026-12-25: a test tells the ticks in which a parry works from its phase, and the test that plays a recording back also passes with an axe twice as heavy. The game is the same.
 - 2026-12-25: the right mouse button parries with the axe. Of its 18 ticks, 4 to 12 work, against a blow from the front that comes in `High` or `Mid`. In `duel`, from 0.2 to 1.6 blocks away, a press in the 9 ticks from 3 to 11 before the blow parries it. The player keeps their `hp` and their place, and the dummy stumbles for 36 ticks and goes 0.66 blocks back. The player can act again 7 to 15 ticks after the blow, and a click then hits: 30 `hp` and a step, since the dummy has caught itself by then. Pressed up to 6 ticks too early the player falls, and earlier or too late they step back. So close that the two overlap, the raised axe takes the body out of the blow's way, and it is a miss. Looked at in headless pictures, facing each way: the axe is a level bar over the head by the 3rd tick, unlike the stance and the wind-up. In the tick of the blow a parry looks like a hit. From the next one on the player stays upright and the dummy's arms fly out, where after a hit the player leans away and the dummy bends low over its axe. The blade is drawn through the guard and the head, since weapons don't meet. Runs and pictures with no parry are the same, digests included. All tests pass with 12 other sets of values. Not checked in the running game.
 - 2026-12-25: a creature in a parry can stop a strike, by the three rules, and pushes its attacker. No weapon has a parry yet, so nothing a player sees changed: headless runs and pictures were the same before and after, but for the digests, which cover the new `is_parried` and `met`, in the ticks of a move.

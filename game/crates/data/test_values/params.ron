@@ -20,6 +20,10 @@
     ),
     fall: (
         wait: 60,
+        settle: 26,
+        friction: 60.0,
+        drag: 0.4,
+        topple: 60.0,
     ),
     player: (
         start: (4.0, 9.0),

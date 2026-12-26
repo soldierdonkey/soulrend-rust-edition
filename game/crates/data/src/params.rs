@@ -62,6 +62,10 @@ pub struct BalanceParams {
 #[serde(deny_unknown_fields)]
 pub struct FallParams {
     pub wait: u32,
+    pub settle: u32,
+    pub friction: f32,
+    pub drag: f32,
+    pub topple: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -184,7 +188,15 @@ impl Params {
                     flinch,
                     step: _,
                 },
-            fall: FallParams { wait: _ },
+            // The same for these.
+            fall:
+                FallParams {
+                    wait: _,
+                    settle: _,
+                    friction: fall_friction,
+                    drag,
+                    topple,
+                },
             player:
                 PlayerParams {
                     start: (start_x, start_y),
@@ -236,6 +248,9 @@ impl Params {
             ("balance.leave", leave),
             ("balance.wall_speed", wall_speed),
             ("balance.flinch", flinch),
+            ("fall.friction", fall_friction),
+            ("fall.drag", drag),
+            ("fall.topple", topple),
             ("player.start", start_x),
             ("player.start", start_y),
             ("player.attributes.max_hp", max_hp),
@@ -295,6 +310,10 @@ impl Params {
             return Err(format!(
                 "`balance.leave` must be more than 0 and at most 1, not {leave}"
             ));
+        }
+        // More would throw a body back the way it came.
+        if !(0.0..=1.0).contains(&drag) {
+            return Err(format!("`fall.drag` must be from 0 to 1, not {drag}"));
         }
         if columns == 0 || rows == 0 {
             return Err(format!(

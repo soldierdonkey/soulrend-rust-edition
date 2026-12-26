@@ -1,0 +1,717 @@
+//! The body of a creature that has lost its balance: a point at each joint, fixed
+//! lengths between them, gravity, and solid tiles that stop the points
+//! (docs/spec/combat.md#falls).
+
+#[cfg(test)]
+mod tests;
+
+use data::params::FallParams;
+use glam::{Vec2, vec2};
+use serde::Deserialize;
+
+use crate::balance::MOST;
+use crate::creature::Creature;
+use crate::helper::Vec2Def;
+use crate::helper::approach::approach;
+use crate::helper::sum::sum_in_order;
+use crate::kinematics::{
+    Bend, BodyPart, Carriage, End, Ends, Facing, Joint, LimbPart, Pose, Segment, Trunk,
+    front_and_back, joins_at,
+};
+use crate::rect::Rect;
+use crate::scene::SceneMap;
+
+// These belong to the method and not to how a fall feels, which is `fall` in the params.
+
+/// How many times a tick the lengths are put right.
+const ROUNDS: usize = 8;
+/// A point's box is this much smaller on the axis that it doesn't move along, as a
+/// creature's is by `movement.skin`. So no point is ever further in a tile than this.
+const INSET: f32 = 0.01;
+/// That, and what is lost to rounding on a wide map.
+const SLACK: f32 = 0.011;
+/// Half the size of a point that isn't a joint.
+const SMALL: f32 = 0.04;
+/// The same, for the tip of a weapon.
+const TIP: f32 = 0.05;
+const TIP_WEIGHT: f32 = 1.0;
+/// Nothing weighs less, so that a file's 0 divides nothing.
+const LEAST_WEIGHT: f32 = 0.01;
+/// The least part of its length that a limb folds to. Less, and it could come out bent
+/// the wrong way.
+const FOLDED: f32 = 0.35;
+/// How much of its speed each point keeps in a tick.
+const KEPT: f32 = 0.95;
+/// What moves slower than this has come to rest, in blocks per second.
+const STILL: f32 = 0.5;
+/// For how many ticks in a row the torso has to be that slow.
+const CALM: u32 = 3;
+/// A torso that leans less than this, either way, isn't lying yet, in radians.
+const LYING: f32 = 1.3;
+/// One that has come to rest leaning less than this is sitting up. Between the two it can
+/// lie on an arm.
+const UPRIGHT: f32 = 0.9;
+/// One that leans more than this is on its head.
+const OVER: f32 = 2.3;
+
+/// A body that has let go of its pose. Its points are the state, and the hitbox and the
+/// drawn body follow them.
+#[derive(Debug, Clone, Deserialize, PartialEq)]
+pub struct Limp {
+    /// In the order of its `Shape`.
+    pub points: Vec<Point>,
+    /// The way it goes over. If something holds it up there, it turns round.
+    pub topples: Facing,
+    /// It hasn't had its first step.
+    pub is_new: bool,
+    /// Something of it touched the ground in the last step. Its weapon counts too: a body
+    /// can hang from one.
+    pub is_grounded: bool,
+    /// In how many steps something did, since the start or the last hit.
+    pub touched: u32,
+    /// For how many steps in a row the torso has hardly moved, on the ground.
+    pub calm: u32,
+}
+
+#[derive(Debug, Clone, Copy, Deserialize, PartialEq)]
+pub struct Point {
+    #[serde(with = "Vec2Def")]
+    pub at: Vec2, // On the map, in blocks
+    #[serde(with = "Vec2Def")]
+    pub velocity: Vec2,
+}
+
+/// What the points of a body are and how they hang together, from its files and what it
+/// holds. It isn't state: it is worked out again for each step.
+///
+/// The first points are the trunk, which keeps its shape: the middle of the hips, the
+/// torso's outline, the head, and the shoulder of each limb that isn't a leg. Then come
+/// the knee or elbow and the foot or hand of each limb, and then the tip of each weapon.
+#[derive(Debug, Clone)]
+pub struct Shape {
+    facing: Facing,
+    hitbox: Vec2,
+    /// Of the trunk's points, from the middle of the hips, as the body stands.
+    trunk: Vec<Vec2>,
+    outline: usize, // How many points come after the hips for the torso
+    head: Option<usize>,
+    limbs: Vec<Bones>,
+    weapons: Vec<Held>,
+    /// Half the size of each point, and its weight.
+    sizes: Vec<f32>,
+    weights: Vec<f32>,
+    /// The middle of the hips in the hitbox, as the body stands.
+    hips: Vec2,
+    /// The places in `limbs` of the front and the back foot and hand that a pose has.
+    feet: (Option<usize>, Option<usize>),
+    hands: (Option<usize>, Option<usize>),
+}
+
+/// One limb. All but the lengths are places among the points.
+#[derive(Debug, Clone, Copy)]
+struct Bones {
+    root: usize,
+    /// From the root to the hip or shoulder, along the map's axes. A pose doesn't turn
+    /// the hips with the torso either.
+    offset: Vec2,
+    bend: usize,
+    end: usize,
+    upper: f32,
+    lower: f32,
+    side: Bend,
+    /// How far below its hip a foot stands. 0 for a hand.
+    rest: f32,
+}
+
+/// A weapon: from the hand to its tip.
+#[derive(Debug, Clone, Copy)]
+struct Held {
+    hand: usize,
+    tip: usize,
+    length: f32,
+}
+
+/// Where a limp body has its hitbox, and how it is drawn there.
+#[derive(Debug, Clone, PartialEq)]
+pub struct Laid {
+    /// The hitbox's top-left corner.
+    pub position: Vec2,
+    /// Of the body as a whole.
+    pub velocity: Vec2,
+    pub pose: Pose,
+    /// Each limb's hand or foot, from its hip or shoulder.
+    pub ends: Vec<Vec2>,
+}
+
+impl Shape {
+    pub fn of(creature: &Creature) -> Self {
+        let kinematics = &creature.kinematics;
+        let (hitbox, facing) = (creature.movement.size, creature.facing);
+        let from_files = Trunk::of(creature);
+        let hips = from_files.pivot;
+        let legs = &kinematics.leg_set.legs;
+        let half = |segment: &Segment| segment.blueprint().weight / 2.0;
+        let whole = |joint: &Joint| joint.blueprint().weight;
+
+        let thighs = legs.iter().map(|leg| half(&leg.upper)).sum();
+        let mut trunk = vec![(Vec2::ZERO, SMALL, thighs)];
+        // The torso's corners and the middles of its sides, just inside its edges.
+        let reach = (from_files.size / 2.0 - SMALL).max(Vec2::ZERO);
+        let edges = (-1..=1).flat_map(|y| (-1..=1).map(move |x| (x, y)));
+        let edges: Vec<_> = edges.filter(|edge| *edge != (0, 0)).collect();
+        let outline = edges.len();
+        for (x, y) in edges {
+            let at = from_files.centre - hips + reach * vec2(x as f32, y as f32);
+            trunk.push((at, SMALL, from_files.torso.weight / outline as f32));
+        }
+        let head = from_files.head.map(|(head, centre)| {
+            let half = head.width.min(head.height) / 2.0;
+            trunk.push((centre - hips, half, head.weight));
+            trunk.len() - 1
+        });
+        let shoulders = trunk.len();
+        for limb in kinematics.limbs().skip(legs.len()) {
+            let at = joins_at(limb, hitbox) - hips;
+            trunk.push((at, SMALL, half(&limb.upper)));
+        }
+
+        let mut sizes: Vec<f32> = trunk.iter().map(|(_, half, _)| *half).collect();
+        let mut weights: Vec<f32> = trunk.iter().map(|(.., weight)| *weight).collect();
+        let mut limbs = Vec::new();
+        for (i, limb) in kinematics.limbs().enumerate() {
+            let is_leg = i < legs.len();
+            let bend = sizes.len();
+            for joint in [&limb.bend, &limb.connection] {
+                sizes.push(joint.blueprint().width / 2.0);
+            }
+            weights.push(whole(&limb.bend) + half(&limb.upper) + half(&limb.lower));
+            weights.push(whole(&limb.connection) + half(&limb.lower));
+            let (root, offset, side, rest) = if is_leg {
+                let offset = joins_at(limb, hitbox) - hips;
+                (0, offset, facing.knee(), limb.standing_drop(hitbox.y))
+            } else {
+                let shoulder = shoulders + i - legs.len();
+                (shoulder, Vec2::ZERO, facing.elbow(), 0.0)
+            };
+            limbs.push(Bones {
+                root,
+                offset,
+                bend,
+                end: bend + 1,
+                upper: limb.upper.length(),
+                lower: limb.lower.length(),
+                side,
+                rest,
+            });
+        }
+
+        let mut weapons = Vec::new();
+        let mut hands = (None, None);
+        for (i, pair) in kinematics.arm_pairs.iter().enumerate() {
+            let first = legs.len() + 2 * i;
+            let (front, back) = if pair.front_is_first(facing) {
+                (first, first + 1)
+            } else {
+                (first + 1, first)
+            };
+            // A pose places the hands of the first pair.
+            if i == 0 {
+                hands = (Some(front), Some(back));
+            }
+            if let Some(weapon) = pair.weapon_type() {
+                weapons.push(Held {
+                    hand: limbs[front].end,
+                    tip: sizes.len(),
+                    length: weapon.length,
+                });
+                sizes.push(TIP);
+                weights.push(TIP_WEIGHT);
+            }
+        }
+        for weight in &mut weights {
+            *weight = weight.max(LEAST_WEIGHT);
+        }
+        Self {
+            facing,
+            hitbox,
+            trunk: trunk.into_iter().map(|(at, ..)| at).collect(),
+            outline,
+            head,
+            limbs,
+            weapons,
+            sizes,
+            weights,
+            hips,
+            feet: front_and_back(legs, facing),
+            hands,
+        }
+    }
+
+    /// The points that a hit on a part pushes once more than the others.
+    fn points_of(&self, part: BodyPart) -> Vec<usize> {
+        match part {
+            BodyPart::Torso => (1..=self.outline).collect(),
+            BodyPart::Head => self.head.into_iter().collect(),
+            BodyPart::Limb(i, part) => match (self.limbs.get(i), part) {
+                (None, _) => Vec::new(),
+                (Some(limb), LimbPart::Upper | LimbPart::Bend) => vec![limb.bend],
+                (Some(limb), LimbPart::Lower) => vec![limb.bend, limb.end],
+                (Some(limb), LimbPart::Connection) => vec![limb.end],
+            },
+        }
+    }
+
+    fn is_of_the_trunk(&self, point: usize) -> bool {
+        point < self.trunk.len()
+    }
+
+    /// All but the tips of its weapons.
+    fn is_of_the_body(&self, point: usize) -> bool {
+        self.weapons.iter().all(|weapon| weapon.tip != point)
+    }
+
+    /// Where the middle of the hips is and how far the trunk leans, clockwise: the best
+    /// fit to these points, by their weights.
+    fn frame(&self, places: &[Vec2]) -> (Vec2, f32) {
+        let trunk = || self.trunk.iter().zip(places).zip(&self.weights);
+        let whole: f32 = trunk().map(|(_, weight)| weight).sum();
+        let mut middle = Vec2::ZERO; // As the body stands
+        let mut now = Vec2::ZERO;
+        for ((standing, place), weight) in trunk() {
+            middle += *standing * *weight / whole;
+            now += *place * *weight / whole;
+        }
+        let (mut along, mut across) = (0.0, 0.0);
+        for ((standing, place), weight) in trunk() {
+            let (from, to) = (*standing - middle, *place - now);
+            along += weight * from.dot(to);
+            across += weight * from.perp_dot(to);
+        }
+        let lean = across.atan2(along);
+        (now - Vec2::from_angle(lean).rotate(middle), lean)
+    }
+
+    /// Puts the trunk back in shape.
+    fn straighten(&self, places: &mut [Vec2]) {
+        let (hips, lean) = self.frame(places);
+        let turn = Vec2::from_angle(lean);
+        for (place, standing) in places.iter_mut().zip(&self.trunk) {
+            *place = hips + turn.rotate(*standing);
+        }
+    }
+
+    /// Moves two points along the line between them, each by its weight, until the
+    /// second is `length` from where the first has it. With `at_least` only if it is
+    /// nearer.
+    fn link(&self, places: &mut [Vec2], link: Link) {
+        let Link {
+            from,
+            offset,
+            to,
+            length,
+            at_least,
+        } = link;
+        let mut way = places[to] - places[from] - offset;
+        let mut distance = way.length();
+        if distance < 1e-6 {
+            // No way is as good as another. Down is where a limb hangs.
+            (way, distance) = (vec2(0.0, 1e-6), 1e-6);
+        }
+        if at_least && distance >= length {
+            return;
+        }
+        let [first, second] = [from, to].map(|point| 1.0 / self.weights[point]);
+        let step = way * ((distance - length) / distance / (first + second));
+        places[from] += step * first;
+        places[to] -= step * second;
+    }
+
+    /// Puts a knee or elbow that is on the wrong side of its limb back on the line from
+    /// the hip or shoulder to the foot or hand.
+    fn unbend(&self, places: &mut [Vec2], limb: &Bones) {
+        let from = places[limb.root] + limb.offset;
+        let way = places[limb.end] - from;
+        let Some(along) = way.try_normalize() else {
+            return;
+        };
+        let side = match limb.side {
+            Bend::Right => vec2(along.y, -along.x),
+            Bend::Left => vec2(-along.y, along.x),
+        };
+        let beyond = (places[limb.bend] - from).dot(side);
+        if beyond >= 0.0 {
+            return;
+        }
+        let [root, bend, end] =
+            [limb.root, limb.bend, limb.end].map(|point| 1.0 / self.weights[point]);
+        // The line goes half as far as the mean of its two ends.
+        let step = side * (-beyond / (bend + (root + end) / 4.0));
+        places[limb.bend] += step * bend;
+        places[limb.root] -= step * root / 2.0;
+        places[limb.end] -= step * end / 2.0;
+    }
+}
+
+/// One length to keep, between two places among the points.
+struct Link {
+    from: usize,
+    offset: Vec2,
+    to: usize,
+    length: f32,
+    at_least: bool,
+}
+
+impl Limp {
+    /// As the creature is posed now, with each point at `velocity`. `clear` is the
+    /// top-left corner of a place for its hitbox with no tile in it. A pose can have a
+    /// hand or a weapon in a wall, so each point is swept to its place: the trunk's from
+    /// in there, and each joint from the one before it.
+    pub fn new(
+        creature: &Creature,
+        shape: &Shape,
+        map: &SceneMap,
+        velocity: Vec2,
+        clear: Vec2,
+    ) -> Self {
+        let kinematics = &creature.kinematics;
+        let carriage = Carriage::of(creature, shape.hips);
+        let hips = creature.movement.position + shape.hips + carriage.drop;
+        let turn = Vec2::from_angle(carriage.lean);
+        // Well inside the hitbox, for a point of this size.
+        let start = |half: f32| {
+            let edge = Vec2::splat(half + 0.05);
+            hips.max(clear + edge).min(clear + shape.hitbox - edge)
+        };
+        let mut points: Vec<Vec2> = Vec::with_capacity(shape.sizes.len());
+        for (standing, half) in shape.trunk.iter().zip(&shape.sizes) {
+            let place = hips + turn.rotate(*standing);
+            points.push(sweep(map, start(*half), *half, place).0);
+        }
+        let hang = |points: &mut Vec<Vec2>, from: usize, to: Vec2| {
+            let half = shape.sizes[points.len()];
+            let from = points[from];
+            let is_clear = map.is_clear(square(from, half - SLACK));
+            let from = if is_clear { from } else { start(half) };
+            points.push(sweep(map, from, half, to).0);
+        };
+        for (limb, bones) in kinematics.limbs().zip(&shape.limbs) {
+            // Where the pose has it, and not where a wall let the root go.
+            let from = hips + bones.offset + turn.rotate(shape.trunk[bones.root]);
+            hang(&mut points, bones.root, limb.upper.end(from));
+            hang(&mut points, bones.bend, from + limb.end());
+        }
+        let weapon_angle = kinematics.held().weapon * shape.facing.sign();
+        for weapon in &shape.weapons {
+            let way = Vec2::from_angle(weapon_angle).rotate(vec2(0.0, weapon.length));
+            let hand = points[weapon.hand];
+            hang(&mut points, weapon.hand, hand + way);
+        }
+
+        let way = |side: f32| {
+            if side < -0.01 {
+                Some(Facing::Left)
+            } else if side > 0.01 {
+                Some(Facing::Right)
+            } else {
+                None
+            }
+        };
+        Self {
+            points: points
+                .into_iter()
+                .map(|at| Point { at, velocity })
+                .collect(),
+            topples: way(velocity.x)
+                .or(way(carriage.lean))
+                .unwrap_or(shape.facing.other()),
+            is_new: true,
+            is_grounded: false,
+            touched: 0,
+            calm: 0,
+        }
+    }
+
+    /// The hits of one tick, each a part and a push to the right, in blocks per second:
+    /// `all` pushes every point, and each hit the points of its part once more. The body
+    /// has to come to rest again.
+    pub fn hit(&mut self, shape: &Shape, all: f32, hits: &[(BodyPart, f32)]) {
+        let mut pushes = vec![vec![all]; self.points.len()];
+        for (part, push) in hits {
+            for point in shape.points_of(*part) {
+                pushes[point].push(*push);
+            }
+        }
+        for (point, pushes) in self.points.iter_mut().zip(pushes) {
+            let push = sum_in_order(pushes.into_iter().map(|push| push.clamp(-MOST, MOST)));
+            point.velocity.x += push;
+        }
+        self.touched = 0;
+        self.calm = 0;
+    }
+
+    /// Its torso has come to rest on the ground, or it has been on the ground for so
+    /// long that it counts as at rest.
+    pub fn lies(&self, params: &FallParams) -> bool {
+        self.is_grounded && (self.calm >= CALM || self.touched >= params.settle)
+    }
+
+    /// One tick. `gravity` is in blocks per second, each second.
+    pub fn step(
+        &mut self,
+        shape: &Shape,
+        map: &SceneMap,
+        gravity: f32,
+        dt: f32,
+        params: &FallParams,
+    ) {
+        let is_still = self.points.iter().all(|point| point.velocity == Vec2::ZERO);
+        if is_still && self.lies(params) {
+            return;
+        }
+        if self.is_grounded {
+            self.topple(shape, params.topple * dt);
+        }
+
+        let before: Vec<Vec2> = self.points.iter().map(|point| point.at).collect();
+        // Where each point is after the last sweep, and where the lengths would have it.
+        let mut places = before.clone();
+        let falls = vec2(0.0, gravity * dt);
+        let mut wanted: Vec<Vec2> = self
+            .points
+            .iter()
+            .map(|point| point.at + within(point.velocity + falls) * dt)
+            .collect();
+        let mut on_ground = vec![false; places.len()];
+        let mut go = |places: &mut [Vec2], wanted: &mut [Vec2]| {
+            for (i, half) in shape.sizes.iter().enumerate() {
+                let (place, landed) = sweep(map, places[i], *half, wanted[i]);
+                places[i] = place;
+                wanted[i] = place;
+                on_ground[i] |= landed;
+            }
+        };
+        go(&mut places, &mut wanted);
+        for _ in 0..ROUNDS {
+            for limb in &shape.limbs {
+                for link in limb.links() {
+                    shape.link(&mut wanted, link);
+                }
+                shape.unbend(&mut wanted, limb);
+            }
+            for weapon in &shape.weapons {
+                let link = Link {
+                    from: weapon.hand,
+                    offset: Vec2::ZERO,
+                    to: weapon.tip,
+                    length: weapon.length,
+                    at_least: false,
+                };
+                shape.link(&mut wanted, link);
+            }
+            shape.straighten(&mut wanted);
+            go(&mut places, &mut wanted);
+        }
+
+        self.is_grounded = on_ground.contains(&true);
+        let trunk_on_ground = (0..shape.trunk.len()).any(|i| on_ground[i]);
+        let mut fastest = 0.0_f32;
+        let mut fastest_of_trunk = 0.0_f32;
+        for (i, point) in self.points.iter_mut().enumerate() {
+            let is_of_the_trunk = shape.is_of_the_trunk(i);
+            let mut velocity = (places[i] - before[i]) / dt;
+            fastest = fastest.max(velocity.length());
+            if is_of_the_trunk {
+                fastest_of_trunk = fastest_of_trunk.max(velocity.length());
+            }
+            // One that a wall held away from its limb as the fall began isn't shot back.
+            let change = (velocity - point.velocity).abs().max_element();
+            if self.is_new && change > 1.0 {
+                velocity = point.velocity;
+            }
+            if on_ground[i] {
+                velocity.x = approach(velocity.x, 0.0, params.friction * dt);
+            }
+            let drags = if is_of_the_trunk {
+                trunk_on_ground
+            } else {
+                on_ground[i]
+            };
+            let kept = if drags { 1.0 - params.drag } else { 1.0 };
+            point.at = places[i];
+            point.velocity = within(velocity * KEPT * kept);
+        }
+        self.is_new = false;
+
+        if self.is_grounded {
+            self.touched += 1;
+        }
+        self.calm = if self.is_grounded && fastest_of_trunk < STILL {
+            self.calm + 1
+        } else {
+            0
+        };
+        // Something holds it up on this side, such as a step.
+        let (_, lean) = shape.frame(&places);
+        if self.calm >= CALM && lean.abs() < UPRIGHT {
+            self.topples = self.topples.other();
+            self.calm = 0;
+        }
+        let has_settled = self.touched >= params.settle.saturating_mul(2);
+        if self.lies(params) && (fastest < STILL || has_settled) {
+            for point in &mut self.points {
+                point.velocity = Vec2::ZERO;
+            }
+        }
+    }
+
+    /// Turns a torso that isn't lying over, by a speed in radians per second, so that
+    /// none comes to rest sitting up or on its head.
+    fn topple(&mut self, shape: &Shape, speed: f32) {
+        let (hips, lean) = shape.frame(&self.places());
+        let way = if lean.abs() < LYING {
+            self.topples.sign()
+        } else if lean.abs() < OVER {
+            return;
+        } else {
+            -lean.signum()
+        };
+        for point in &mut self.points[..shape.trunk.len()] {
+            point.velocity += (point.at - hips).perp() * way * speed;
+        }
+    }
+
+    fn places(&self) -> Vec<Vec2> {
+        self.points.iter().map(|point| point.at).collect()
+    }
+
+    /// The lowest place of the body, without its weapons.
+    fn lowest(&self, shape: &Shape) -> f32 {
+        let points = self.points.iter().zip(&shape.sizes).enumerate();
+        points
+            .filter(|(i, _)| shape.is_of_the_body(*i))
+            .map(|(_, (point, half))| point.at.y + half)
+            .fold(f32::NEG_INFINITY, f32::max)
+    }
+
+    /// The hitbox has the middle of the hips where a standing body does, and its bottom
+    /// at the lowest place of this one.
+    pub fn laid(&self, shape: &Shape) -> Laid {
+        let places = self.places();
+        let (hips, lean) = shape.frame(&places);
+        let position = vec2(hips.x - shape.hips.x, self.lowest(shape) - shape.hitbox.y);
+        let drop = hips.y - position.y - shape.hips.y;
+        let turn = Vec2::from_angle(lean);
+        let ends: Vec<Vec2> = shape
+            .limbs
+            .iter()
+            .map(|limb| {
+                let from = hips + turn.rotate(shape.trunk[limb.root]) + limb.offset;
+                places[limb.end] - from
+            })
+            .collect();
+        let held = |limb: Option<usize>, drop: f32| {
+            limb.map_or(End::FREE, |i| {
+                let own = vec2(0.0, shape.limbs[i].rest - drop);
+                End::at(ends[i] - own, shape.facing)
+            })
+        };
+        let sign = shape.facing.sign();
+        let weapon = shape.weapons.first().map(|weapon| {
+            let way = places[weapon.tip] - places[weapon.hand];
+            (-way.x).atan2(way.y) * sign
+        });
+
+        let mut velocity = Vec2::ZERO;
+        let mut whole = 0.0;
+        for (i, point) in self.points.iter().enumerate() {
+            if shape.is_of_the_body(i) {
+                velocity += point.velocity * shape.weights[i];
+                whole += shape.weights[i];
+            }
+        }
+        Laid {
+            position,
+            velocity: velocity / whole,
+            pose: Pose {
+                hips: drop,
+                lean: lean * sign,
+                hands: Ends {
+                    front: held(shape.hands.0, 0.0),
+                    back: held(shape.hands.1, 0.0),
+                },
+                weapon: weapon.unwrap_or(Pose::NONE.weapon),
+                feet: Ends {
+                    front: held(shape.feet.0, drop),
+                    back: held(shape.feet.1, drop),
+                },
+            },
+            ends,
+        }
+    }
+}
+
+impl Bones {
+    /// Its two lengths, and the least that it folds to.
+    fn links(&self) -> [Link; 3] {
+        let link = |from, offset, to, length, at_least| Link {
+            from,
+            offset,
+            to,
+            length,
+            at_least,
+        };
+        let folded = (self.upper + self.lower) * FOLDED;
+        [
+            link(self.root, self.offset, self.bend, self.upper, false),
+            link(self.bend, Vec2::ZERO, self.end, self.lower, false),
+            link(self.root, self.offset, self.end, folded, true),
+        ]
+    }
+}
+
+/// No faster than a block in a tick.
+fn within(velocity: Vec2) -> Vec2 {
+    velocity.clamp_length_max(MOST)
+}
+
+/// The box of a point, by half its size.
+fn square(at: Vec2, half: f32) -> Rect {
+    let half = half.max(0.0);
+    Rect::new(at.x - half, at.y - half, half * 2.0, half * 2.0)
+}
+
+/// Moves a point's box from one place towards another, and stops it at the tiles in its
+/// way. Gives where it is then, and whether it came down on one. If it was clear of them,
+/// it still is, but for `INSET`.
+fn sweep(map: &SceneMap, from: Vec2, half: f32, to: Vec2) -> (Vec2, bool) {
+    let way = to - from;
+    let (low, high) = (from.min(to) - half, from.max(to) + half);
+    if map.is_clear(Rect::new(low.x, low.y, high.x - low.x, high.y - low.y)) {
+        return (to, false);
+    }
+    // So short that a box can't get past the middle of a tile in one.
+    let steps = (way.abs().max_element() / 0.5).ceil().max(1.0);
+    let mut landed = false;
+    let mut bounds = square(from, half);
+    for _ in 0..steps as u32 {
+        for checking_x in [true, false] {
+            let before = bounds;
+            let mut velocity = way / steps;
+            if checking_x {
+                bounds.x += velocity.x;
+            } else {
+                bounds.y += velocity.y;
+            }
+            let landed = Some(&mut landed);
+            map.handle_collisions(
+                &mut bounds,
+                before,
+                &mut velocity,
+                checking_x,
+                landed,
+                INSET,
+            );
+        }
+    }
+    (vec2(bounds.x + half, bounds.y + half), landed)
+}

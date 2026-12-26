@@ -41,6 +41,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Changes
 
+- 2026-12-25: added `SceneMap::is_clear`, whether a box is out of every solid tile ([combat](combat.md#changes)).
 - 2026-12-25: added `Instance::creatures_mut`, for what changes every creature after all have acted, such as hits ([combat](combat.md#changes)).
 - 2026-12-25: `Instance::in_test_scene` puts the scene's dummy in the instance ([debug-tools](debug-tools.md#changes)).
 - 2026-12-25: `Instance` has `dummies`, and `creatures`, which gives every creature ([combat](combat.md#changes)).

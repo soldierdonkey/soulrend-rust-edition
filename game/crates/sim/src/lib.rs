@@ -8,6 +8,7 @@ pub mod creature;
 pub mod digest;
 pub mod dummy;
 pub mod environment;
+pub mod fall;
 pub mod helper;
 pub mod instance;
 pub mod item;

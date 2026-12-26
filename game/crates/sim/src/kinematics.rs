@@ -1,4 +1,5 @@
 use std::f32::consts::PI;
+use std::iter;
 
 use data::assets;
 use data::items::{HeldWeapon, ItemType, WeaponType};
@@ -111,6 +112,32 @@ impl KinematicsData {
         }
     }
 
+    /// Puts a limp body where its points are, with nothing left of a walk, a flinch or a
+    /// blend. `ends` has each limb's hand or foot, in the order of `limbs`, from its hip
+    /// or shoulder.
+    pub fn lay(&mut self, pose: Pose, ends: &[Vec2], facing: Facing) {
+        self.pose.set(pose);
+        self.flinch = 0.0;
+        self.leg_set.rest();
+        let arms = self
+            .arm_pairs
+            .iter_mut()
+            .flat_map(|pair| [&mut pair.arms.0, &mut pair.arms.1]);
+        let legs = self
+            .leg_set
+            .legs
+            .iter_mut()
+            .zip(iter::repeat(facing.knee()));
+        let others = arms.chain(&mut self.other_limbs);
+        let limbs = legs.chain(others.zip(iter::repeat(facing.elbow())));
+        for ((limb, bend), end) in limbs.zip(ends) {
+            limb.pose(*end, bend);
+        }
+        for (i, pair) in self.arm_pairs.iter_mut().enumerate() {
+            pair.turn_hands(&pose_of_pair(&pose, i), facing);
+        }
+    }
+
     /// Puts the lean, the hips, and every hand and foot `t` of the way here from
     /// where `previous`, the same body one tick ago, has them.
     pub fn move_back(&mut self, previous: &KinematicsData, facing: Facing, t: f32) {
@@ -181,6 +208,14 @@ impl LegSet {
         {
             footing.go(0.0, footing.towards, ticks);
         }
+    }
+
+    /// Nothing is left of the walk or of a catching step.
+    fn rest(&mut self) {
+        self.current_leg = 0;
+        self.time_until_next_leg = self.blueprint().walk_speed;
+        self.pace = 0.0;
+        self.footing = None;
     }
 
     /// One tick of those steps, before `update`. `left` is how far the push still
@@ -339,7 +374,7 @@ impl ArmPair {
         }
     }
 
-    fn front_is_first(&self, facing: Facing) -> bool {
+    pub(crate) fn front_is_first(&self, facing: Facing) -> bool {
         let (front, _) = front_and_back([&self.arms.0, &self.arms.1], facing);
         front == Some(0)
     }
@@ -417,7 +452,7 @@ impl Limb {
     }
 
     /// Where the hand or foot is, measured from the shoulder or hip.
-    fn end(&self) -> Vec2 {
+    pub(crate) fn end(&self) -> Vec2 {
         self.lower.end(self.upper.end(Vec2::ZERO))
     }
 
@@ -438,7 +473,7 @@ impl Limb {
 
     /// How far below its hip a leg ends when it stands with its sole on the
     /// bottom of the hitbox. The limb ends at the middle of the foot.
-    fn standing_drop(&self, hitbox_height: f32) -> f32 {
+    pub(crate) fn standing_drop(&self, hitbox_height: f32) -> f32 {
         (1.0 - self.blueprint().connection_point.1) * hitbox_height - self.connection.length() / 2.0
     }
 }
@@ -472,7 +507,7 @@ impl Segment {
         start + self.length() * vec2(-sin, cos)
     }
 
-    fn length(&self) -> f32 {
+    pub(crate) fn length(&self) -> f32 {
         self.blueprint().length
     }
 }
@@ -534,6 +569,13 @@ impl Facing {
         match self {
             Facing::Left => -1.0,
             Facing::Right => 1.0,
+        }
+    }
+
+    pub fn other(self) -> Self {
+        match self {
+            Facing::Left => Facing::Right,
+            Facing::Right => Facing::Left,
         }
     }
 

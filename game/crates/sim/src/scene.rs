@@ -143,6 +143,15 @@ impl SceneMap {
         }
     }
 
+    /// Whether no solid tile is in the box. One that only touches it isn't.
+    pub fn is_clear(&self, bounds: Rect) -> bool {
+        // Off the map there are no tiles. `as` makes a number below 0 a 0.
+        let end = |edge: f32, last: u32| (edge.ceil() as usize).min(last as usize);
+        let columns = bounds.left().floor() as usize..end(bounds.right(), self.width);
+        let mut rows = bounds.top().floor() as usize..end(bounds.bottom(), self.height);
+        !rows.any(|y| columns.clone().any(|x| self.tiles[y][x].tile_data.is_solid))
+    }
+
     /// The solid tiles that one pass of `handle_collisions` looks at for a body
     /// at `bounds`, by row: those in its box and up to a block around it.
     pub fn solid_tiles_near(

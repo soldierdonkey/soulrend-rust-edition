@@ -14,7 +14,7 @@ use crate::kinematics::Limb;
 
 /// No push is more, in blocks per second. At a block in a tick no body can miss a
 /// tile.
-const MOST: f32 = 60.0;
+pub(crate) const MOST: f32 = 60.0;
 /// A push that dies away counts as none below this, so that a creature comes fully
 /// to rest.
 const LEAST: f32 = 0.01;
