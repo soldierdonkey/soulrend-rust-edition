@@ -61,7 +61,7 @@ One row per feature. Name = doc filename = CHANGELOG and commit prefix. Paths an
 | movement | [features/movement.md](features/movement.md) | `game/crates/sim/src/movement.rs` |
 | world | [features/world.md](features/world.md) | `game/crates/sim/src/scene.rs`, `game/crates/sim/src/terrain/` |
 | kinematics | [features/kinematics.md](features/kinematics.md) | `game/crates/sim/src/kinematics.rs`, `game/crates/data/src/kinematics.rs` |
-| combat | [features/combat.md](features/combat.md) | `game/crates/sim/src/dummy.rs`, `game/crates/sim/src/combat.rs`, `game/crates/sim/src/balance.rs`, `game/crates/data/src/moves.rs` |
+| combat | [features/combat.md](features/combat.md) | `game/crates/sim/src/dummy.rs`, `game/crates/sim/src/combat.rs`, `game/crates/sim/src/balance.rs`, `game/crates/sim/src/fall.rs`, `game/crates/data/src/moves.rs` |
 | items | [features/items.md](features/items.md) | `game/crates/data/src/items/`, `game/crates/sim/src/player/inventory.rs` |
 | menus | [features/menus.md](features/menus.md) | `game/crates/game/src/menu/`, `game/crates/data/src/ui.rs` |
 | rendering | [features/rendering.md](features/rendering.md) | `game/crates/render/` |

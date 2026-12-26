@@ -10,6 +10,8 @@ Moves, hits, parries, balance and falls. Behaviour is in the spec: [combat](../s
 - `game/crates/data/src/moves/tests.rs`: their tests
 - `game/crates/sim/src/combat.rs`: `CurrentMove`, the move a creature is in, `Schedule`, when each part of one comes, `find_blows`, what the strikes of a tick meet, how hard they hit and what the rules of a parry say of them, and `find_misses`, what those that meet nothing do to their owners
 - `game/crates/sim/src/combat/tests.rs`: their tests
+- `game/crates/sim/src/step.rs`: `land` and `apply`, which find and apply what the strikes of a tick do (it belongs to [main-loop](main-loop.md))
+- `game/crates/sim/src/creature.rs`: `Creature::update`, `go`, `settle` and `stay_down`, a creature's move, push and fall (it belongs to [movement](movement.md))
 - `game/crates/sim/src/combat/sweep.rs`: `EdgePlace`, where a weapon's edge is, and `first_part`, the part of a body that it meets first on its way
 - `game/crates/sim/src/combat/sweep/tests.rs`: their tests
 - `game/crates/game/tests/scripts/axe_overhead.ron`: a script of a hit
@@ -58,7 +60,7 @@ $ cargo run -q -- --headless --script crates/game/tests/scripts/axe_fall.ron --e
 $ cargo run -- --script crates/game/tests/scripts/axe_fall.ron --overlay
 ```
 
-Other numbers in the axe's files can take a script's outcome away. Then its test in `game/crates/game/tests/headless.rs` fails, and says which tick to change in the script, or which number in the axe's files.
+Other numbers in the axe's files can take a script's outcome away. Then its test in `game/crates/game/tests/headless.rs` fails, and says which tick to change in the script, or which number in the axe's files. All other tests pass with a `length` of the axe from 0.4 to 1.4, and with a `SWING_EVERY` from 60 to 240. With a shorter axe, one or both of two tests that are made for its size fail: `a_weapon_is_over_the_torso_and_under_the_hand` and `the_weapon_of_the_one_that_is_hit_doesnt_count`. With one of 1.5, `the_axe_swings_forward_and_stays_out_of_the_ground` fails, and is right: the axe goes into the ground.
 
 To see the axe's swing, at its 32nd tick (add `--overlay` for the area it has swept, and what it hit from the 33rd on):
 
@@ -68,7 +70,7 @@ $ sed 's/ticks: 90/ticks: 42/' crates/game/tests/scripts/axe_overhead.ron > targ
 $ cargo run -q -- --headless --script target/headless/swing.ron --out target/headless/swing.png
 ```
 
-In a strike's active ticks, and in the one before them, `Creature::update` ends by adding the `EdgePlace` of its weapon to `CurrentMove::swept`. Once every creature has acted, `sim::step` does the rest. `CurrentMove::strike` gives what a strike sweeps in this tick, from the last place to this one, its damage and its push, and in its last active tick its `own_push`. `CurrentMove::guard` gives the `Guard` of a creature in a parry: whether that works in this tick, the lines it covers, its push and its `stumble`. `land` finds what comes of them, and changes nothing yet: `find_blows` tries each strike against every other creature, and asks the rules of a parry (`ask`) where that has a `Guard`. A `Blow` is one strike that met one creature, with what the rules said, and it `is_hit` unless they said `Parried`. `find_misses` gives the `own_push` of the strikes that have met nobody, now or earlier in their move. Then `apply` takes the `hp` of the hits, lets each creature `settle` its pushes, those of the parries among its own, and adds each `Hit` to its attacker's move, which is how a swing knows whom it has already hit. It marks a parried strike in its move (`is_parried`), which `find_blows` and `find_misses` then skip, and adds what the rules said to the defender's move (`met`). All of this goes when the move does. At the end, `Dummy::recover` gives a dummy that got up at 0 its `hp` back. What a later step adds to a hit goes in `Strike` and `Blow`, beside `damage`.
+In a strike's active ticks, and in the one before them, `Creature::update` ends by adding the `EdgePlace` of its weapon to `CurrentMove::swept`. Once every creature has acted, `sim::step` does the rest. `CurrentMove::strike` gives what a strike sweeps in this tick, from the last place to this one, its damage and its push, and in its last active tick its `own_push`. `CurrentMove::guard` gives the `Guard` of a creature in a parry: whether that works in this tick, the lines it covers, its push and its `stumble`. `land` finds what comes of them, and changes nothing yet: `find_blows` tries each strike against every other creature, and asks the rules of a parry (`ask`) where that has a `Guard`. A `Blow` is one strike that met one creature, with what the rules said, and it `is_hit` unless they said `Parried`. `find_misses` gives the `own_push` of the strikes that have met nobody, now or earlier in their move. Then `apply` takes the `hp` of the hits, lets each creature `settle` its pushes, those of the parries among its own, and adds each `Hit` to its attacker's move, which is how a swing knows whom it has already hit. It marks a parried strike in its move (`is_parried`), which `find_blows` and `find_misses` then skip, and adds what the rules said to the defender's move (`met`). All of this goes when the move does. At the end, `Dummy::recover` gives a dummy that got up at 0 its `hp` back. What else a hit is to do goes in `Strike` and `Blow`, beside `damage`.
 
 `first_part` finds what an edge meets on its way from one `EdgePlace` to another. `EdgePlace::way` cuts a turn into pieces small enough for the edge's ends to go straight in each. In a piece, two shapes that meet do so with a corner of one on the other, so `touch` solves for three things: when an end of the edge enters the box (`entry`), when the edge passes over a corner of it (`pass`), and whether they touch at the start. It takes no samples, so how thin a part is and how fast the weapon goes don't matter. The times of all parts are compared, and of those within `AT_ONCE` of the first the last in `Creature::parts` is the one hit. Nothing there knows a facing: what it is given is already mirrored.
 
@@ -144,7 +146,7 @@ The values are in the files, and only there.
 | `fall.drag` | the same | How much of its speed what touches the ground loses in each tick |
 | `fall.topple` | the same | How hard a torso that sits up is turned over |
 | `fall.crawl_speed` | the same | How fast the torso of a body with no room to stand crawls |
-| `edge` | a weapon's own file ([items](items.md#config--tunables)) | Which stretch of it hits |
+| `weight_index`, `length`, `edge` | a weapon's own file ([items](items.md#config--tunables)) | How slow and hard its moves are, how far it reaches, and which stretch of it hits |
 | `stance` | a moveset's own file, such as `game/assets/soulrend/movesets/axe.ron` | The pose for holding the weapon outside a move |
 
 ## Tests
@@ -218,3 +220,4 @@ The values are in the files, and only there.
 - `CurrentMove::guard` is there in every phase of a parry, not only while it works, so that a wrong tick can be told from no parry at all.
 - `Controlled` is a `JointBalance`, for a hand locked to a weapon ([kinematics](../spec/kinematics.md#model)). It isn't a state of balance: the state of a creature that nothing has unbalanced is `Steady`.
 - The ticks in a move's file, a parry's working ticks and its `stumble` included, are for a `weight_index` of 1. In play they are multiplied by the weapon's ([moves](../spec/combat.md#moves)).
+- The axe comes down in front of its owner, so it misses a creature that stands inside its owner's body. The poses of the swing decide that, not the `edge`.

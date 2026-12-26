@@ -4,7 +4,7 @@
 
 Creatures fight with moves, which are data files. Where the weapon goes, the rules of a parry and one number for balance decide what comes of a move.
 
-So far there is a dummy to fight, which can swing back, the axe's overhead swing, which takes `hp` from whom it hits and pushes them off their balance, and costs its owner some balance if it misses, and the axe's parry, which stops a swing and pushes the attacker off balance. What no row in [decisions](../decisions.md#decisions) covers is only proposed, names included: follow it unless it can't work.
+So far there is a dummy to fight, which can swing back, the axe's overhead swing, which takes `hp` from whom it hits and pushes them off their balance, and costs its owner some balance if it misses, and the axe's parry, which stops a swing and pushes the attacker off balance. What no row in [decisions](../decisions.md#decisions) covers, names included, was worked out as it was built. The owner has played it, but hasn't settled it.
 
 ## Decisions
 
@@ -18,6 +18,8 @@ So far there is a dummy to fight, which can swing back, the axe's overhead swing
 - The Hits on a fallen creature row in [decisions](../decisions.md#decisions).
 - The Creature weight row in [decisions](../decisions.md#decisions).
 - The Length of a stumble row in [decisions](../decisions.md#decisions).
+- The Cause of a stumble row in [decisions](../decisions.md#decisions).
+- The A hit soon after a miss row in [decisions](../decisions.md#decisions).
 - The Moving during a move row in [decisions](../decisions.md#decisions).
 - The Flight during a move row in [decisions](../decisions.md#decisions).
 - The Fight buttons row in [decisions](../decisions.md#decisions).
@@ -295,12 +297,25 @@ As it starts a swing, it turns to face the player: to the side of its own middle
 
 ## Deferred
 
-- What the first fight leaves out, such as picking between parries, dodges and stamina costs, is in [the todo's notes](../todo/general-first-fight.md#notes).
+Left out of the first fight, for later: picking between several parry moves, enemies that decide, dodges and rolls, stamina costs, more moves and follow-ups, wounds to single limbs, learning an enemy's moves, bodies that aren't humanoid, a hitbox that shrinks in a duck, and sound.
+
+The owner played the fight on 2026-12-26, and said this of it. Nothing about it is decided:
+
+- **The time to press a parry** looks fine, and may be made longer later. In the axe's file that means a longer `active`, with the last of its `ticks` and the last two key poses moved by as much.
+- **Getting up** is maybe slightly too fast. `fall.wait` and `fall.get_up` set it, and [how long a creature may be down](#getting-up) limits both.
+- **The crawl** looks like sliding, which is fine since it should be rare.
 
 ## Rationale
 
 - **Parries by rules,** and not by weapons that touch: contact needs weapons and arms that are simulated all the time, and in a side view they would clash by accident. A rule is also easier to learn, so the player can see why a parry failed.
 - **A parry pushes,** and doesn't always make a stumble: a heavy attacker resists it with no special case.
 - **Our own falls,** and not a physics library or authored falls: the state is plain data, which replays and the digest need, and authored falls look wrong on the ledges and walls that a push sends bodies to.
-
-The rest of what was considered is in [the todo's notes](../todo/general-first-fight.md#notes).
+- **The hitbox leads,** and no force drives the body. The design follows the owner's other project, *A Tally of Those Who Died*, where one does. Here the walk reaches its speed at once, and a force would make platforming slow to answer.
+- **A push moves the hitbox,** and doesn't only pose the body, or move it only in a stumble or a fall. What is seen then matches the rule, and ledges and walls matter in a fight.
+- **The weapon decides which lines a parry covers,** and not the mouse, and a parry doesn't cover every line just by being one. So strikes are told apart from the start, and there is room for more parries to pick from. In a side view a horizontal slash can't be told from a thrust, so strikes are overheads, thrusts, rising cuts and sweeps.
+- **A move slows the walk,** and neither stops it nor leaves it free: a swing is a commitment without a dead stop, and a move can still root its owner. In the air A and D do nothing, for the same commitment.
+- **A stumble lasts as long as the move it ended,** at least: a heavy miss never frees its owner sooner, and the move's file sets the opening. By balance alone a stumble is about 14 to 21 ticks.
+- **A parry's file has a least time for its stumble,** so that a parry is the best opening there is, with time to see it and answer. Without one the axe's next hit came after the stumble. A strike kept pressed during the parry would need a click too fast to be an answer, and a longer `recovery` for the overhead would slow the player's own swing.
+- **A hit alone never makes a stumble.** So a stumble always means that its owner made a mistake, and always means "strike now".
+- **A miss never softens a hit.** A hit in the `recovery` then always does the same, so the player can see why it happened.
+- **The swinging dummy turns** as it starts a swing. One that never turned got stuck facing away from the player, and a second scene, the mirror of `duel`, would have been needed to practise both sides.
