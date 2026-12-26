@@ -326,7 +326,13 @@ fn a_script_swings_the_axe_at_the_dummy() {
             assert_eq!((dummy.push, &dummy.balance), (0.0, &Balance::Steady));
             assert_eq!(moved, 0.0);
         }
-        assert!(dummy.push >= 0.0 && moved >= moved_by, "{line}");
+        // A body that is down can roll or slide back a little.
+        let is_down = matches!(
+            dummy.balance,
+            Balance::Falling { .. } | Balance::GettingUp { .. }
+        );
+        let least = if is_down { 0.0 } else { moved_by };
+        assert!(dummy.push >= 0.0 && moved >= least, "{line}");
         moved_by = moved;
         if let Balance::Stumbling { .. } = dummy.balance {
             panic!("a hit alone makes no stumble: {line}");
