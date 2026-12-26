@@ -1685,6 +1685,58 @@ fn a_parry_pressed_just_before_the_blow_stops_it() {
     }
 }
 
+/// Counted from the blow: as long as the file says, or as its swing had left if that is more.
+/// To the last tick of it any hit makes the dummy fall. If the files make it only step, it
+/// goes on.
+#[test]
+fn the_axes_parry_holds_the_dummy_as_long_as_its_file_says() {
+    assets::init();
+    let params = Params::for_tests();
+    let MoveKind::Parry { stumble, .. } = assets::moves::get(axes_moves()[1]).unwrap().kind else {
+        panic!("the axe's parry is a strike");
+    };
+    let stumble = (stumble as f32 * axe().weight_index).round() as u32;
+    for facing in [Facing::Right, Facing::Left] {
+        let blow = tick_of_the_blow(facing, &params);
+        let mut instance = before_the_swing(facing, &params);
+        while instance.tick < blow - 1 {
+            step(&mut instance, &Actions::new(), &params);
+        }
+        let mut parry = axes_parry();
+        let works = (2..=parry.schedule().end()).find(|&tick| parry.schedule().works(tick));
+        parry.tick = works.expect("a tick after the first") - 1;
+        instance.player.creature.current_move = Some(parry);
+        step(&mut instance, &Actions::new(), &params);
+
+        let dummy = &instance.dummies[0].creature;
+        let swing = dummy.current_move.as_ref().unwrap();
+        let rest = swing.schedule().end() - swing.tick;
+        let BalanceState::Stumbling { left } = dummy.balance.state else {
+            assert!(dummy.balance.can_act(), "{:?}", dummy.balance);
+            continue;
+        };
+        assert_eq!(left, stumble.max(rest), "{facing:?}");
+        let mut last = dummy.clone();
+        let mut ticks = 0;
+        while !instance.dummies[0].creature.balance.can_act() {
+            last = instance.dummies[0].creature.clone();
+            step(&mut instance, &Actions::new(), &params);
+            ticks += 1;
+        }
+        assert!(ticks >= left, "{facing:?}: {ticks}");
+        let at = last.movement.position;
+        let strike = pushing_strike(1.0, 0.1).map(|strike| Strike {
+            from: edge(at.x - 1.0, at.y + 0.4),
+            to: edge(at.x + 2.0, at.y + 0.4),
+            ..strike
+        });
+        instance.dummies[0].creature = last;
+        in_a_move(&mut instance.player.creature);
+        hit_with(&mut instance, &[strike, None]);
+        assert!(instance.dummies[0].creature.balance.is_down(), "{facing:?}");
+    }
+}
+
 /// Once both are at rest again, a swing hits as it does without one.
 #[test]
 fn a_swing_after_a_parry_hits() {
@@ -1706,15 +1758,14 @@ fn a_swing_after_a_parry_hits() {
         // Not to swing again.
         instance.dummies[0].swings_every = None;
         instance.dummies[0].creature.actions.strike = false;
-        for _ in 0..end + 200 {
+        step(&mut instance, &Actions::new(), &params);
+        let is_over = |one: &Creature| one.can_act() && one.balance == Balance::default();
+        let mut ticks = 0;
+        while !instance.creatures().all(is_over) {
             step(&mut instance, &Actions::new(), &params);
+            ticks += 1;
+            assert!(ticks < 10_000, "a stumble never ends");
         }
-        assert!(
-            instance
-                .creatures()
-                .all(|one| one.balance == Balance::default())
-        );
-        assert!(instance.creatures().all(Creature::can_act));
 
         let hp = instance.dummies[0].creature.hp;
         let x = place(&instance.dummies[0].creature) + apart;

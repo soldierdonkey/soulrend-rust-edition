@@ -265,7 +265,7 @@ Changed:
   - Inferred: the cap of 60 can still hide a hit, only in the air, if a push stops at the cap and the creature's own push then takes it back in a later tick (follows from the cap in the spec). A push of 60 is 15 times the axe's hit on the player
 - 2026-12-25: step 10 built the dummy that swings, in the scene `duel`. The ticks here are of a dump, and k is the number of the swing. How later steps use it:
   - Step 11, the ticks: the dummy's press is in tick 120k, and its blow in 120k + 30 to 120k + 35. A player who stands is hit in 120k + 32 from up to 1.0 blocks between the hitboxes, and in 120k + 33 to + 35 from up to 1.7. From further, or overlapping it by 0.3 or more, the swing misses, in 120k + 35. So from 1.0 blocks, a parry with `ticks: (3, 8)` and the axe's weight, which works in its ticks 4 to 12, has to be pressed in 141 to 149.
-  - Step 11, the reward: a parry in tick 152 that makes the dummy stumble holds it to about tick 188, when its swing would have been over. The player's axe needs 31 to 36 ticks from the click to its blow. So it only hits in the stumble if the parry itself is over within about 5 ticks of the blow. Look at that when choosing the parry's `recovery`.
+  - Step 11, the reward: a parry in tick 152 that makes the dummy stumble holds it to about tick 188, when its swing would have been over (to 212 since Q8 was built, and a click up to 178 makes a fall). The player's axe needs 31 to 36 ticks from the click to its blow. So it only hits in the stumble if the parry itself is over within about 5 ticks of the blow. Look at that when choosing the parry's `recovery`.
   - Step 11: a parried strike isn't a miss, so the dummy doesn't step forward, and the parry pushes it back. Parrying keeps it in the map. To test the rule about facing, let the player turn away.
   - Step 12: falls to look at are those of a hit right after a miss, late in a swing, from behind, in the air, and in a trade, where both fall. In a step under a duck, and in a fall from behind, a foot goes a little into the ground.
   - Step 13: from 1.0 blocks away, the player is hit in 152 if they stand. Both are hit in 153 if the player clicks in 120, the player falls in 152 or 153 if they click in 121 or 122, and the dummy falls if they click from 123 to about 151. A click in 89 to 117 hits the dummy in its wind-up, and the player falls in 153 to 155.
@@ -301,12 +301,12 @@ Changed:
   - Inferred: the map of `duel` stays 160 wide, since a player can still lead or drive the dummy to either end in minutes (follows from the miss's step in the spec)
   - Inferred: the decision is in the Swinging dummy row (mirrors the Weapon in hand row in [decisions](../decisions.md#decisions), which holds several choices on one thing)
 - 2026-12-25: step 11 built the parries, and one for the axe. The ticks here are of a dump, for the dummy's first swing in `duel`, and the next ones are 120 later. The distances are between the two hitboxes. How later steps use it:
-  - What a player sees of a parry is in [combat's changes](../features/combat.md#changes). From 0.2 to 1.6 blocks, a press in 141 to 149 parries the blow of 152. At 0.1 it is 142 to 149, and at 1.7 141 to 150, with the blow in 152 or 153. The dummy is `Stumbling` from the blow to 188. The player acts from 159 for the first of those presses and from 167 for the last.
-  - A click after it hits 32 to 35 ticks later, with nothing held from up to 1.0 blocks before the parry. From further away the player has to walk up first: 6 ticks of D are enough from 1.4. Clicks up to 204 hit before the dummy's next swing starts in 240, so there are 37 to 45 ticks of room.
+  - What a player sees of a parry is in [combat's changes](../features/combat.md#changes). From 0.2 to 1.6 blocks, a press in 141 to 149 parries the blow of 152. At 0.1 it is 142 to 149, and at 1.7 141 to 150, with the blow in 152 or 153. The dummy is `Stumbling` from the blow to 188 (to 212 since Q8 was built). The player acts from 159 for the first of those presses and from 167 for the last.
+  - A click after it hits 32 to 35 ticks later, with nothing held from up to 1.0 blocks before the parry. From further away the player has to walk up first: 6 ticks of D are enough from 1.4. (Since Q8 was built, a click up to 178 makes a fall, and one hits from up to 1.4 blocks with nothing held: the axe meets the outstretched hand.) Clicks up to 204 hit before the dummy's next swing starts in 240, so there are 37 to 45 ticks of room.
   - The parry pressed again and again for 15 seconds, at any of nine rhythms, stopped none or one of the four blows that came.
   - From a `push` of 139 in the parry's file the dummy stumbles, and below that it only steps and swings on, through the player. At 150 there is 8% to spare. More also moves it out of reach.
   - Step 12: a parry makes the attacker fall at a wall, with the push it had there. A press up to 6 ticks too early is an easy way to make the player fall. A creature that lies is in no move, so it never parries.
-  - Step 13: `met` is there until the parry's last tick, unless the player falls, and `is_parried` only in the tick of the blow if the attacker stumbles. So a script's test has to dump every tick, and should go by `met` and not by 152. With option C of Q8, a swing in 166 after a press in 146 makes a fall.
+  - Step 13: `met` is there until the parry's last tick, unless the player falls, and `is_parried` only in the tick of the blow if the attacker stumbles. So a script's test has to dump every tick, and should go by `met` and not by 152. Since Q8 was built, a swing in 166 after a press in 146 makes a fall in 200.
   - Step 14, to look at in `duel`, with Comma for `hp` and the rule that failed:
     - that the right mouse button parries, on a mouse and on a trackpad: only the line in `app.rs` that hands the button on has no test;
     - whether 9 ticks, 0.15 seconds, is a fair window, and the moment can be read from the wind-up;
@@ -314,7 +314,7 @@ Changed:
     - whether it bothers that the blade is drawn through the guard and the head;
     - whether the pose reads as a parry, from both sides;
     - whether falling for a press a little too early is too hard;
-    - whether the free hit after it is reward enough (Q8);
+    - whether the knockdown after it is a good reward, and there is time for it (Q8);
     - whether it feels like a fault that holding A or D away from the dummy as you press turns your back to it, and the parry fails;
     - whether it is odd that a parry pressed inside the dummy's body makes the blow miss.
 - 2026-12-25: what step 11 left to infer, to review:
@@ -369,4 +369,25 @@ Changed:
   - Inferred: knees and elbows follow the facing when a crawl turns it (mirrors a turn in `docs/spec/kinematics.md`)
   - Inferred: the scene `crawl` starts its creatures down, by `starts_down` (mirrors `swings_every` in `game/crates/sim/src/dummy.rs`), with a wall at each end of its map (mirrors `duel`)
   - Inferred: `fall.crawl_speed` 2.0 is a first value, to judge at step 14 (mirrors the other `fall` values)
-- 2026-12-25: whether a parry opens the attacker long enough for an axe to knock it down (Q8). It didn't as built in step 11: the axe's next hit came after the stumble. Considered leaving it so; keeping a strike pressed during a parry that worked; a least time for the stumble in the parry's file; and a longer `recovery` for the axe's overhead. The owner chose the third: the parry is then the best opening there is, and there is time to see it and answer. The first is no better than stepping back from the blow, the second needs a click too fast to be an answer, and the fourth slows the player's own swing, which feels right. It adds to the first answer on stumbles (Q1), for parries only.
+- 2026-12-25: whether a parry opens the attacker long enough for an axe to knock it down (Q8). It didn't as built in step 11: the axe's next hit came after the stumble. Considered leaving it so; keeping a strike pressed during a parry that worked; a least time for the stumble in the parry's file; and a longer `recovery` for the axe's overhead. The owner chose the third: the parry is then the best opening there is, and there is time to see it and answer. The first is no better than stepping back from the blow, the second needs a click too fast to be an answer, and the fourth slows the player's own swing, which feels right. It adds to the first answer on stumbles (Q1), for parries only. Built before step 13, with 40 in the axe's file, which is 60 in play.
+- 2026-12-25: Q8 is built, before step 13. The ticks here are of a dump, for the dummy's first swing in `duel` and its blow in 152. How later steps use it:
+  - The dummy stumbles in 152 to 211, and can act from 213. A hit in 152 to 212 makes it fall. The axe hits 34 ticks after the click from 0.7 to 1.4 blocks, and 32 or 33 from nearer. So clicks up to 178 or 179 make a fall, from 159, 163 or 167 on, for a press in 141, 145 or 149. From 1.1 blocks on a click only a few ticks later misses.
+  - 60 ticks are enough to see the parry and answer it, but not by much: it is plain by about 157, which leaves 21 or 22 ticks, 0.35 seconds. If it is too tight, the next values for the file are 46 (69 in play) and 50 (75). Over 58 the dummy would still stumble at its next press, in 240.
+  - After the knockdown the dummy is up in 246 to 268, so its press in 240 is dropped and its next swing starts in 360.
+  - Step 13: a script with a press in 146 and a click in 166 has a parry and its reward: `met` says `Parried`, and then the dummy is `Falling`. Go by those and not by ticks, and don't count on the dummy's swing of 240. If the owner tunes `stumble` down, the hit is only a step: expect the fall only if the hit met `Stumbling`.
+  - Step 14, to look at in `duel`:
+    - whether there is time to see a parry and click for the knockdown, also after a late press;
+    - whether a click before the parry is over, which is dropped, feels like a button that doesn't work;
+    - whether the dummy looks frozen: from about 177 to 212 it hardly moves, with its arms out. A deeper pose in `game/assets/soulrend/poses/stumble.ron` is the smallest cure;
+    - whether a knockdown after every parry is too much. The dummy then misses its next swing, so it is 4 seconds from one swing to the next;
+    - whether it feels unfair that the axe misses if D is held after a parry, since the player walks into the dummy;
+    - whether it is odd that an axe on the outstretched hand knocks the dummy down.
+- 2026-12-25: what Q8 left to infer, to review:
+  - Inferred: `stumble` is scaled by the weight of the weapon that parries, so the axe's file says 40 for the owner's 60 (follows from "multiplies every tick number of the move" in the spec)
+  - Inferred: the field is `stumble`, only a parry has it, and it is needed (mirrors `own_push` in `game/crates/data/src/moves.rs`)
+  - Inferred: 0 is allowed, and holds nobody longer than the move it ended (mirrors a `push` of 0 there)
+  - Inferred: it counts from the tick in which the stumble begins, so from the landing for an attacker parried in the air (mirrors `move_left` in `game/crates/sim/src/balance.rs`)
+  - Inferred: the parries that count are those among what pushed the creature, of the tick or of the whole flight (mirrors `was_hit` there)
+  - Inferred: of two parries the longer counts (follows from "at least" in the owner's answer)
+  - Inferred: a parry with a `push` of 0 holds nobody (mirrors `apply` in `game/crates/sim/src/step.rs`, where one of 0 is no push)
+  - Inferred: the decision is in the Length of a stumble row (mirrors the Swinging dummy row in [decisions](../decisions.md#decisions), which took Q7's answer)

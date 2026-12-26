@@ -2,8 +2,10 @@
 // weight_index of 1: the iron axe's 1.5 makes each of them half as long again.
 (
     // It works from the tick after startup to the end of active. `stumble` is how long an
-    // attacker that it makes stumble is held at least.
-    kind: Parry(ticks: (3, 8), lines: [High, Mid], stumble: 0),
+    // attacker that it makes stumble is held at least: 60 ticks with the iron axe, enough
+    // for a swing begun within 26 ticks of the blow to knock it down. Over 58 here, the
+    // dummy in `duel` would miss its next swing.
+    kind: Parry(ticks: (3, 8), lines: [High, Mid], stumble: 40),
     startup: 2,
     active: 6,
     // What a press at the wrong moment costs.
