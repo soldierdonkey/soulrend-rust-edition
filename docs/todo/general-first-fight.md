@@ -343,7 +343,9 @@ Changed:
     - in a fall at a wall or a step in the middle of a swing, the arm and the axe that were drawn in the wall are in front of it in the next tick, all at once;
     - a hand goes through the ground for a few ticks as a body gets up from its front or its side, by up to a quarter of a block, and the head of an axe lies about 0.1 blocks in it;
     - a body against a wall or a step sits up for a moment before it goes over the other way, and can still be sitting as it gets up;
-    - a body that hangs from a ledge by an arm or its axe lets go after its wait, gets up in the air and lands on its feet.
+    - a body that hangs from a ledge by an arm or its axe lets go after its wait, gets up in the air and lands on its feet;
+    - an elbow or a knee can jump by 0.4 to 0.94 blocks for one tick as a body gets up, when its hand or foot passes close to the shoulder or hip and the limb turns round. It was so in 1 of 8,635 falls in `duel`, and in about 1 of 100 from any tick of a walk or a swing;
+    - the axe can go through the ground or a wall on the way up.
 - 2026-12-25: what step 12's first part left to infer, to review:
   - Inferred: a body lies once its torso is still, and after `fall.settle` ticks on the ground in any case (follows from "lain still" in the spec, and the 64 to 69 ticks between two hits of an axe)
   - Inferred: there are points at the torso's edges and the weapon's tip too, and without them the torso and the axe sink into the ground (follows from "solid tiles stop the points" in the spec)
