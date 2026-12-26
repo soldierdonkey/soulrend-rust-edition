@@ -93,14 +93,14 @@ To add a row, add its name to `ROWS` and its time to the array in `FrameLog::add
 | `PANEL_WIDTH` | `game/crates/render/src/overlay.rs` | 600 canvas pixels | The panel's least width, so it keeps still while the numbers change. What came of a parry can make it wider |
 | `PADDING` | `game/crates/render/src/overlay.rs` | 10 canvas pixels | The space around the numbers |
 | `SKIPPED` | `game/crates/game/src/frame_log.rs` | 1 s | How much of a run's start the frame log leaves out |
-| `SWING_EVERY` | `game/crates/sim/src/test_scenes.rs` | 120 ticks | How long from one swing of the dummy in `duel` to the next |
+| `SWING_EVERY` | `game/crates/sim/src/test_scenes.rs` | 120 ticks | How long from one swing of the dummy in `duel` and in `pen` to the next |
 
 The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the replay format's version. The maps are sized from the player's body and [movement](movement.md#config--tunables)'s numbers.
 
 ## Tests
 
-- `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, the player starts clear of solid tiles, on the ground except in `corner` and `crawl`, and a scene's dummy stands clear of them too, in view and facing the player. Only the one in `duel` swings, and what it holds has a strike. Its map and that of `crawl` have a wall at each end. In `crawl` the dummy gets out by itself, the player by A or D and not without a key, and a run twice gives the same digests.
-- [movement](movement.md#tests)'s tests answer each scene's question, and [combat](combat.md#tests)'s those of `dummy`, `brink` and `duel`. That of `crawl` is in `test_scenes/tests.rs`.
+- `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, the player starts clear of solid tiles, on the ground except in `corner` and `crawl`, and a scene's dummy stands clear of them too, in view and facing the player. Only those in `duel` and `pen` swing, and what they hold has a strike. Their maps and that of `crawl` have a wall at each end. In `crawl` the dummy gets out by itself, the player by A or D and not without a key, and a run twice gives the same digests.
+- [movement](movement.md#tests)'s tests answer each scene's question, and [combat](combat.md#tests)'s those of `dummy`, `brink`, `duel` and `pen`. That of `crawl` is in `test_scenes/tests.rs`.
 - [headless-render](headless-render.md#tests)'s and [main-loop](main-loop.md#tests)'s cover `--test-scene`: the parsing, a headless run, and the window's first state.
 - `replay/tests.rs`: what may be left out, how long an input and a press last, a pick among them, the end of a replay, another version, another build, a different end, when a swap is made, what a recording is written as, that it reads back the same, and the message for each kind of bad file.
 - `game/crates/game/tests/headless.rs`: `jump_the_gap.ron` lands on the far side, and without its jump falls in; `frame_log.ron` stays on the map, crosses at least 30 blocks of it and is longer than 30 seconds; a file that can't be read is named, with exit code 1.
@@ -142,6 +142,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 
 ## Changes
 
+- 2026-12-26: added the test scene `pen`, with a wall close behind the player and a ledge close behind a dummy that swings ([combat](combat.md#changes)). Played headless, and looked at in pictures. The first swing sends a player who stands still into the wall, and they fall. With D held for 21 to 33 ticks they stop past the dummy, near the ledge, and one hit or two take them into the pit. They get out by a jump. A swing, a parry, a swing and a parry from there take the dummy to the wall, where the last parry makes it fall, 4.6 seconds after the start. From the other side a swing and three parries take it over the ledge, after 7. With a made-up player who looks before each press, it was at the wall in 34 of 40 runs, half of the times within 9 seconds, and over the ledge in all 40, half within 6. With the ground a block shorter there was hardly room to turn to the dummy from the ledge. The other scenes are the same. Not checked in the running game.
 - 2026-12-26: the test of which dummy swings goes by `SWING_EVERY` ([combat](combat.md#changes)). The scenes are the same.
 - 2026-12-25: added the test scene `crawl`, a gap one block high with the player and a dummy lying in it, and `TestScene::starts_down` ([combat](combat.md#changes)). An axe never pushes a body into such a gap, so they start there. Played headless: the dummy is up at the right end after 138 ticks. The player is up at the left end after 161 with A held and at the right one after 361 with D, and lies still with no key. The other scenes are the same.
 - 2026-12-25: the overlay says how long a [fallen](combat.md#changes) body still has to lie, and `Getting up` while it does.

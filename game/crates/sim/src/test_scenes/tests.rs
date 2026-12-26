@@ -53,7 +53,7 @@ fn a_scene_is_found_by_its_name() {
     assert_eq!(get("nope"), None);
     assert_eq!(
         names(),
-        "flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel, crawl"
+        "flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel, pen, crawl"
     );
 }
 
@@ -132,18 +132,19 @@ fn a_scenes_dummy_stands_across_from_the_player() {
         assert!(movement.is_grounded, "{name}");
         assert_eq!(movement.position, start.start, "{name}");
     }
-    assert_eq!(with_a_dummy, ["dummy", "brink", "duel", "crawl"]);
+    assert_eq!(with_a_dummy, ["dummy", "brink", "duel", "pen", "crawl"]);
 }
 
 /// With a weapon that has a strike, or it would ask for one in vain.
 #[test]
-fn only_the_dummy_in_duel_swings() {
+fn only_the_dummies_in_duel_and_pen_swing() {
     assets::init();
     for scene in &TEST_SCENES {
         let Some(dummy) = &scene.dummy else {
             continue;
         };
-        let expected = (scene.name == "duel").then_some(SWING_EVERY);
+        let swings = ["duel", "pen"].contains(&scene.name);
+        let expected = swings.then_some(SWING_EVERY);
         assert_eq!(dummy.swings_every, expected, "{}", scene.name);
         if expected.is_some() {
             let weapon = &assets::items::get(dummy.weapon.unwrap()).unwrap().item_type;
@@ -156,12 +157,13 @@ fn only_the_dummy_in_duel_swings() {
     }
 }
 
-/// The swinging dummy goes a long way in a few minutes, and would walk off the map. So would
-/// a player who still holds the key that they crawled out with.
+/// The dummy in `duel` goes a long way in a few minutes, and would walk off the map. So would
+/// a player who still holds the key that they crawled out with. In `pen` the wall is part of
+/// the question.
 #[test]
-fn duel_and_crawl_have_a_wall_at_each_end() {
+fn duel_pen_and_crawl_have_a_wall_at_each_end() {
     assets::init();
-    for name in ["duel", "crawl"] {
+    for name in ["duel", "pen", "crawl"] {
         for row in &get(name).unwrap().map().tiles {
             for end in [row.first(), row.last()] {
                 assert!(end.unwrap().tile_data.is_solid, "{name}");

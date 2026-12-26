@@ -398,3 +398,10 @@ Changed:
   - Inferred: the miss is in the scene `dummy`, from its start (mirrors `game/crates/game/tests/scripts/axe_overhead.ron`)
   - Inferred: `axe_overhead.ron` stays the script of the hit, and the new names start with `axe_` too (mirrors its name)
   - Inferred: being hit and falling as the player get no script (follows from the step, which names four outcomes)
+- 2026-12-26: between steps 13 and 14, what stood in the way of tuning was mended, and the test scene `pen` was added, since no scene showed a hit on the player or a parry with a wall or a ledge close behind. For step 14: all four can be tried in it by hand ([test scenes](../spec/debug-tools.md#test-scenes)).
+- 2026-12-26: what that left to infer, to review:
+  - Inferred: the name `pen`, and that it is a scene of its own (mirrors `brink` in `game/crates/sim/src/test_scenes.rs`)
+  - Inferred: its dummy swings every `SWING_EVERY` ticks, as in `duel`, so one number sets the pace of both (mirrors `duel`)
+  - Inferred: its ground is 5 blocks wide with the dummy about halfway, so that two hits and two parries take it to either end and there is room to turn to it at the ledge, and its pit is that of `brink` (follows from the axe's pushes, 0.75 and 0.66 blocks)
+  - Inferred: its test uses pushes made in the test, so tuning the axe can't break it (mirrors `two_hits_send_a_dummy_over_the_edge_and_into_the_wall` in `game/crates/sim/src/step/tests.rs`)
+  - Inferred: no line in CHANGELOG.md, as for the other test scenes (mirrors `brink` and `crawl`)

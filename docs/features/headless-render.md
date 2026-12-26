@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-26: `--test-scene` takes `pen` too ([debug-tools](debug-tools.md#changes)).
 - 2026-12-26: the tests play a script of a miss, a parry and a fall too ([combat](combat.md#changes)). The one of a parry was written in its test before.
 - 2026-12-25: `--test-scene` takes `crawl` too ([debug-tools](debug-tools.md#changes)). The help goes on in a new line for it.
 - 2026-12-25: the digest covers whether a fallen body [crawls](combat.md#changes). The examples have nobody down, so theirs are the same.

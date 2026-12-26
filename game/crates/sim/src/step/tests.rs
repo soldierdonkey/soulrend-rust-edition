@@ -912,6 +912,77 @@ fn two_hits_send_a_dummy_over_the_edge_and_into_the_wall() {
     assert!(fell);
 }
 
+/// `pen` with a dummy that doesn't swing. The player is where it starts, near the wall, or has
+/// walked past the dummy to the ledge. The two face each other.
+fn in_pen(near_the_ledge: bool, params: &Params) -> Instance {
+    let mut instance = Instance::starting_in(test_scenes::get("pen"), params);
+    instance.dummies[0].swings_every = None;
+    if near_the_ledge {
+        let player = &mut instance.player.creature;
+        player.movement.position.x = 5.5;
+        player.facing = Facing::Left;
+        instance.dummies[0].creature.facing = Facing::Right;
+    }
+    step(&mut instance, &Actions::new(), params);
+    instance
+}
+
+/// The question of `pen`, with pushes made in the test, so that tuning the axe breaks none of
+/// it. A wall close behind makes a fall, and a ledge a drop into the pit. One hit is enough for
+/// the player at either end. The dummy starts between them, and a swing, a parry, a swing and a
+/// parry take it to the end that the player isn't at.
+#[test]
+fn a_hit_or_a_parry_in_pen_ends_at_the_wall_or_in_the_pit() {
+    assets::init();
+    let params = Params::for_tests();
+    // Once all is at rest: where this one is, and whether it fell.
+    let rest = |instance: &mut Instance, which: usize| {
+        let mut fell = false;
+        for _ in 0..200 {
+            step(instance, &Actions::new(), &params);
+            fell |= instance.creatures().nth(which).unwrap().balance.is_down();
+        }
+        let creature = instance.creatures().nth(which).unwrap();
+        assert_eq!(creature.balance, Balance::default());
+        (creature.movement.position, fell)
+    };
+    let at_the_wall = |(at, fell): (Vec2, bool)| fell && at.y == 6.0 && (1.0..2.0).contains(&at.x);
+    let in_the_pit = |(at, _): (Vec2, bool)| at.y == 8.0 && (6.0..=7.0).contains(&at.x);
+
+    for near_the_ledge in [false, true] {
+        let mut instance = in_pen(near_the_ledge, &params);
+        let gravity = params.movement.gravity;
+        let body = Stability::of(&instance.player.creature, gravity);
+        // What carries a body this far, in blocks.
+        let push = |blocks: f32| blocks * body.omega * body.weight;
+        hit_with(&mut instance, &[None, pushing_strike(1.0, push(0.75))]);
+        let mut end = rest(&mut instance, 0);
+        let is_there = if near_the_ledge {
+            in_the_pit(end)
+        } else {
+            at_the_wall(end)
+        };
+        assert!(is_there, "the player: {end:?}");
+
+        let mut instance = in_pen(near_the_ledge, &params);
+        for _ in 0..2 {
+            hit_with(&mut instance, &[pushing_strike(1.0, push(0.75)), None]);
+            end = rest(&mut instance, 1);
+            assert!(!at_the_wall(end) && !in_the_pit(end), "too soon: {end:?}");
+            let strikes = [None, wide_strike(1.0)];
+            meet(&mut instance, &strikes, &[guard(push(0.66)), None]);
+            end = rest(&mut instance, 1);
+        }
+        let is_there = if near_the_ledge {
+            at_the_wall(end)
+        } else {
+            in_the_pit(end)
+        };
+        assert!(is_there, "the dummy: {end:?}");
+        assert_eq!(instance.player.creature.hp, 100.0);
+    }
+}
+
 /// Goes on until this creature is up again, and gives how many ticks that took.
 fn until_up(instance: &mut Instance, which: usize, params: &Params) -> u32 {
     let mut ticks = 0;

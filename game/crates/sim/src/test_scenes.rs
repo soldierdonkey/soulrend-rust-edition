@@ -27,7 +27,7 @@ pub struct TestScene {
 
 /// The player is 1 x 2 blocks, so it stands on row 8 at y = 6. Its jump rises
 /// 2.66 blocks and carries a walk 6.9 blocks, which these are sized from.
-pub static TEST_SCENES: [TestScene; 11] = [
+pub static TEST_SCENES: [TestScene; 12] = [
     TestScene {
         name: "flat",
         question: "Does a body stay put, and how high and far does it jump?",
@@ -196,6 +196,35 @@ pub static TEST_SCENES: [TestScene; 11] = [
         rows: &LONG_GROUND,
     },
     TestScene {
+        name: "pen",
+        question: "What does a hit or a parry do with a wall or a ledge close behind?",
+        // The wall is just behind the player.
+        start: vec2(1.2, 6.0),
+        // In reach of the player, and about halfway between the wall and the ledge.
+        dummy: Some(DummyStart {
+            start: vec2(3.3, 6.0),
+            facing: Facing::Left,
+            weapon: Some("test:iron_axe"),
+            swings_every: Some(SWING_EVERY),
+        }),
+        starts_down: false,
+        // The pit is the one in `brink`.
+        rows: &[
+            "#.......############",
+            "#.......############",
+            "#.......############",
+            "#.......############",
+            "#.......############",
+            "#.......############",
+            "#.......############",
+            "#.......############",
+            "######..############",
+            "######..############",
+            "####################",
+            "####################",
+        ],
+    },
+    TestScene {
         name: "crawl",
         question: "Does a fallen creature crawl out of a gap one block high?",
         start: vec2(8.5, 6.0),
@@ -223,7 +252,7 @@ pub static TEST_SCENES: [TestScene; 11] = [
     },
 ];
 
-/// How long from one swing of the dummy in `duel` to the next, in ticks.
+/// How long from one swing of the dummy in `duel` and in `pen` to the next, in ticks.
 const SWING_EVERY: u64 = 120;
 
 const LEVEL_GROUND: [&str; 10] = [
