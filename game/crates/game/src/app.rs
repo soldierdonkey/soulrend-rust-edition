@@ -20,7 +20,7 @@ use render::painter::{Painter, Sprite};
 use render::sprites;
 use render::window_surface::WindowSurface;
 use winit::application::ApplicationHandler;
-use winit::event::{ElementState, MouseButton, StartCause, WindowEvent};
+use winit::event::{StartCause, WindowEvent};
 use winit::event_loop::{ActiveEventLoop, ControlFlow, EventLoop};
 use winit::keyboard::PhysicalKey;
 use winit::window::{Window, WindowId};
@@ -291,16 +291,9 @@ impl ApplicationHandler for App {
                 let cursor = vec2(position.x as f32, position.y as f32);
                 game.input.mouse_moved(cursor);
             }
-            WindowEvent::MouseInput {
-                state,
-                button: MouseButton::Left,
-                ..
-            } => game.input.mouse_button(state.is_pressed()),
-            WindowEvent::MouseInput {
-                state: ElementState::Pressed,
-                button: MouseButton::Right,
-                ..
-            } => game.input.right_button_pressed(),
+            WindowEvent::MouseInput { state, button, .. } => {
+                game.input.mouse_input(button, state.is_pressed());
+            }
             WindowEvent::Focused(false) => game.input.let_go(),
             _ => {}
         }

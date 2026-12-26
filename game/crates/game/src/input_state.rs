@@ -5,6 +5,7 @@
 mod tests;
 
 use glam::Vec2;
+use winit::event::MouseButton;
 use winit::keyboard::KeyCode;
 
 use crate::runtime::{Inputs, key_from_code, window_to_canvas};
@@ -41,6 +42,15 @@ impl InputState {
     /// In the window's pixels.
     pub fn mouse_moved(&mut self, cursor: Vec2) {
         self.cursor = cursor;
+    }
+
+    /// A mouse button went down or up. One that the game has no use for does nothing.
+    pub fn mouse_input(&mut self, button: MouseButton, down: bool) {
+        match button {
+            MouseButton::Left => self.mouse_button(down),
+            MouseButton::Right if down => self.right_button_pressed(),
+            _ => {}
+        }
     }
 
     /// The left button. Letting go counts only if the press is still held, so

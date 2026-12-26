@@ -74,6 +74,28 @@ fn each_mouse_button_is_pressed_for_one_frame() {
     assert_eq!(presses(&state.frame(WINDOW)), (false, false));
 }
 
+/// Left strikes and right parries, once `controls` has turned the presses into `Actions`.
+#[test]
+fn each_mouse_button_asks_for_its_own() {
+    let mut state = InputState::default();
+    let mut frame = |button, down| {
+        state.mouse_input(button, down);
+        let inputs = state.frame(WINDOW);
+        let is_a_click = inputs.mouse_released.is_some();
+        (inputs.mouse_pressed, inputs.right_pressed, is_a_click)
+    };
+    assert_eq!(frame(MouseButton::Left, true), (true, false, false));
+    assert_eq!(frame(MouseButton::Left, false), (false, false, true));
+    assert_eq!(frame(MouseButton::Right, true), (false, true, false));
+    assert_eq!(frame(MouseButton::Right, false), (false, false, false));
+    use MouseButton::{Back, Forward, Middle, Other};
+    for button in [Middle, Back, Forward, Other(7)] {
+        for down in [true, false] {
+            assert_eq!(frame(button, down), (false, false, false), "{button:?}");
+        }
+    }
+}
+
 #[test]
 fn losing_focus_lets_go_of_everything_and_is_not_a_click() {
     let mut state = InputState::default();

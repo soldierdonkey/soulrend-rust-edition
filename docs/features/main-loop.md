@@ -52,7 +52,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 - `controls/tests.rs`: which keys give which `Actions`, that a press of a key or a mouse button stays until a tick has had it, and which of two number keys counts.
 - `tick_clock/tests.rs`: 60 ticks a second at any frame rate, a stall cut short, and how far it is to the next tick.
 - `in_game/tests.rs`, with no graphics device: the same keys give equal states at five frame times, a stall of 100 ms doesn't pass the player through a tile, a dash waits for a tick and counts once, a tap on W between two ticks jumps once, a mouse button between two ticks counts once, a held W jumps as it did without the press, a script in play ends as it does headless, what is shown of each creature between two ticks, that the next tick starts from the last one, and the keys while a screen is open ([menus](menus.md#tests)).
-- `input_state/tests.rs`: presses, repeats, taps between two frames, losing focus, and a resize with the mouse still.
+- `input_state/tests.rs`: presses, repeats, what each mouse button asks for, taps between two frames, losing focus, and a resize with the mouse still.
 - `frame/tests.rs`: every state draws with no window; the main menu's background reaches the corners; how high the instance manager's text is; the play button's place, its looks and its click; Space and Escape through the states; that W or a mouse button pressed in a menu does nothing in the new instance; a test scene, from its first frame to Escape; a script, which only Escape gets out of; walking only when time passes; the player drawn between two ticks; where a tile is drawn; that the player is drawn in play, over a dummy, that a dummy is drawn where it stands and not from another scene or world, and that the view follows the player and not a dummy; the debug overlay ([debug-tools](debug-tools.md#tests)); the inventory screen's axe and its tooltip; a screen open over play, and play's hotbar ([menus](menus.md#tests)); and the canvas upright between black bars. They need a GPU or a software graphics driver.
 - `game/crates/sim/src/step/tests.rs`: 600 ticks twice give equal states, one different tick doesn't, a step moves the player by one tick, and dummies too ([combat](combat.md#tests)), each movement value changes a run, and a picked slot stays picked.
 - `app/tests.rs`: the frame time, and what the window starts in: the menu, a test scene or a script; and when `--seconds` are up.
@@ -60,6 +60,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-25: `InputState::mouse_input` chooses what each mouse button does, where `app.rs` did, so that a test covers it. Nothing a player sees changed: headless pictures and runs were the same before and after, digests included.
 - 2026-12-25: `sim::step` hands the player to each dummy that asks for its swing, so that it can [turn to them](combat.md#changes).
 - 2026-12-25: `sim::step` lets each dummy ask for its swing before the creatures act ([combat](combat.md#changes)).
 - 2026-12-25: the test of a click that swings allows for a [miss](combat.md#changes) that ends the swing.
