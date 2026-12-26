@@ -604,7 +604,7 @@ impl Limp {
 
     /// The nearest place for its hitbox with no tile in it, and with the middle of the hips
     /// in it, so that no wall is between the two. It is on the ground under the body.
-    /// Where there is none, as over a ledge that holds the body by an arm, it can be in the
+    /// Where there is none, as for one that hangs from a ledge by an arm, it can be in the
     /// air. `None` if there is no room. `skin` is `movement.skin` in the params: ground
     /// that is under less of the hitbox doesn't hold it.
     pub fn place_to_stand(&self, shape: &Shape, map: &SceneMap, skin: f32) -> Option<Place> {
@@ -622,13 +622,10 @@ impl Limp {
         };
         let mut places = Vec::new(); // Each with whether it is in the air
         for x in near(hips.x, shape.hips.x, size.x) {
-            match ground_at(x) {
-                Some(row) => places.push((vec2(x, row - size.y), false)),
-                None => {
-                    let heights = near(hips.y, shape.hips.y, size.y);
-                    places.extend(heights.map(|y| (vec2(x, y), true)));
-                }
-            }
+            let on_ground = ground_at(x).map(|row| (vec2(x, row - size.y), false));
+            places.extend(on_ground);
+            let heights = near(hips.y, shape.hips.y, size.y);
+            places.extend(heights.map(|y| (vec2(x, y), true)));
         }
         places
             .into_iter()

@@ -858,6 +858,37 @@ fn the_nearest_place_with_room_counts() {
     assert_place(&step, 9.9, Some(9.0));
 }
 
+/// Upside down, as one that hangs from a ledge by its feet: its head is less than a block
+/// over the ground, and its hips can be more than a hitbox over it.
+#[test]
+fn a_place_on_the_ground_goes_before_one_in_the_air() {
+    let map = flat();
+    for facing in BOTH {
+        let creature = standing(vec2(9.0, 1.0), facing, false);
+        let shape = Shape::of(&creature);
+        // The hips over the ground, and whether a hitbox on it still has them in it.
+        for (over, is_grounded) in [(2.1, false), (1.9, true)] {
+            let mut limp = Limp::new(&creature, &shape, &map, Vec2::ZERO, vec2(9.0, 1.0));
+            let hips = shape.frame(&limp.places()).0;
+            let to = vec2(hips.x, 8.0 - over);
+            for point in &mut limp.points {
+                point.at = to - (point.at - hips);
+            }
+            let above = 8.0 - limp.lowest(&shape);
+            assert!((0.0..REACH).contains(&above), "{above}");
+            let found = limp.place_to_stand(&shape, &map, SKIN).unwrap();
+            assert_eq!(found.is_grounded, is_grounded, "{over}");
+            // In the air the nearest is where the hips are, and on the ground it is lower.
+            let y = if is_grounded {
+                6.0
+            } else {
+                to.y - shape.hips.y
+            };
+            assert!((found.at.y - y).abs() < 1e-4, "{over}: {}", found.at);
+        }
+    }
+}
+
 /// It stays down for as long as there is a roof over it, and is hit there as anywhere. How
 /// it crawls out isn't built yet.
 #[test]
