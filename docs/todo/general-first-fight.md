@@ -4,7 +4,7 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 - **Feature:** `general` (movement, kinematics, items, debug-tools, and a new feature, `combat`)
 - **Added:** 2026-12-25
-- **Progress:** 13/15 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 14/15 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player hits a dummy with an overhead axe swing and it flinches, steps or falls by how hard it was hit; the player parries the dummy's own swing, or is hit by it; and the owner says it feels right.
 
 ## Decisions
@@ -47,7 +47,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 - [x] 11. Parries, by [the rules](../spec/combat.md#parries), with a parry for the axe. Tests: the same parry makes a light attacker stumble and a heavy one only step, each rule failing alone, and the first and last working ticks and the ones just outside them.
 - [x] 12. Falls and get-ups. Tests: a body comes to rest on flat ground, on a step and after a ledge, never ends inside a tile, and gets up, after a crawl if it lies in a gap one block high. A hit on a fallen body delays its getting up. The same run twice gives the same digest.
 - [x] 13. A script for each outcome (a hit, a miss, a parry, a fall), played by the headless tests.
-- [ ] 14. Checked by the owner in the running game: hits, misses, parries, falls and get-ups, facing both ways, and beside walls and ledges.
+- [x] 14. Checked by the owner in the running game: hits, misses, parries, falls and get-ups, facing both ways, and beside walls and ledges.
 - [ ] 15. Update the feature docs, the specs, the map, the roadmap and CHANGELOG.md. The docs of steps 2 to 13 go in with each step; this is the last read through.
 
 ## Open questions
@@ -405,3 +405,12 @@ Changed:
   - Inferred: its ground is 5 blocks wide with the dummy about halfway, so that two hits and two parries take it to either end and there is room to turn to it at the ledge, and its pit is that of `brink` (follows from the axe's pushes, 0.75 and 0.66 blocks)
   - Inferred: its test uses pushes made in the test, so tuning the axe can't break it (mirrors `two_hits_send_a_dummy_over_the_edge_and_into_the_wall` in `game/crates/sim/src/step/tests.rs`)
   - Inferred: no line in CHANGELOG.md, as for the other test scenes (mirrors `brink` and `crawl`)
+- 2026-12-26: step 14: the owner played the fight, in `duel`, `pen`, `brink`, `wall`, `step` and `crawl`, and watched the four scripts. The fight feels somewhat right, and the todo is done but for step 15. No number was changed. The four outcomes can be told apart, the blow can be seen coming, a fall looks like a body and not a rag, and the falls at walls and ledges are fair.
+- 2026-12-26: what the owner noticed or may change later. None of it holds this todo up:
+  - the dummy looks mostly frozen, or heavily slowed, while it stumbles after a parry (`game/assets/soulrend/poses/stumble.ron`);
+  - the time to press a parry looks fine, and may be made longer (`game/assets/soulrend/moves/axe/parry.ron`);
+  - getting up is maybe slightly too fast (`wait` and `get_up` under `fall` in `game/assets/config/params.ron`);
+  - the height of a jump may be tweaked;
+  - how creatures collide with each other may be tweaked;
+  - turning will be revised;
+  - the crawl looks like sliding, which is fine since it should be rare.
