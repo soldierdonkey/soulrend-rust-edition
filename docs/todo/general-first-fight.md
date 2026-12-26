@@ -11,7 +11,11 @@ Build the first fight: the player swings an axe at a dummy, and the dummy swings
 
 Those settled on 2026-12-25, before the work began, are rows in [decisions](../decisions.md#decisions), from Parries to Duck. Their details are in [combat](../spec/combat.md), [kinematics](../spec/kinematics.md#poses) and [items](../spec/items.md#the-weapon-in-hand). Change them there.
 
-An answer given while this todo is worked on goes in a table here first. It moves to [decisions](../decisions.md#decisions) in the commit that builds it. None is waiting now.
+An answer given while this todo is worked on goes in a table here first. It moves to [decisions](../decisions.md#decisions) in the commit that builds it.
+
+| Topic | Decision |
+| --- | --- |
+| Stumble after a parry | Each parry's file says how long a stumble that it causes lasts at least, 60 ticks for the axe's to begin with. Every other stumble keeps its length ([parries](../spec/combat.md#parries)). To build after step 12 and before step 13 |
 
 ## Design
 
@@ -52,16 +56,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 
 ## Open questions
 
-Q1 to Q7 were settled on 2026-12-25. Give a new question the next free number, Q9: the Q-numbers in the older [notes](#notes) are of earlier questions.
-
-**Q8. Should a parry open the attacker long enough for an axe to knock it down?** It is built as A. It blocks no step, but is best answered before step 13, whose script of a parry would show it, and step 14.
-
-After a parry the dummy stumbles for 36 ticks. A hit in them would make a fall. But the player is free only 7 to 15 ticks after the blow, and the axe hits 32 to 35 ticks after the click. So it comes too late, and is a step and 30 `hp` like any other hit. No numbers in the parry's file change that, without making a mistimed parry the best one, or a parry at nothing free. The options, with the clicks that end in a fall, in ticks after the blow, for a press in the middle of the window:
-
-- **A. No, as built.** No click does. A parry saves 30 `hp` and gives a hit for nothing. As an opening it is no better than stepping back from the blow and hitting the dummy in its `recovery`, which makes a fall already.
-- **B. A strike pressed during a parry that worked is kept, and starts at once in place of the parry's rest.** Clicks up to 1 to 4 ticks after the blow, by the distance. A fixed rhythm, right then left, too fast to be an answer to what is seen. It breaks "it can't be cancelled" ([moves](../spec/combat.md#moves)).
-- **C. A parry's file says how long its stumble lasts at least.** At 60 ticks: clicks from when the player is free to 26 ticks after the blow. That is 12 to 20 ticks to see it and answer. At 51: up to 17, which is 3 to 11 ticks. A light weapon can have a shorter one. **Recommended:** it makes the parry the best opening there is, and earns it by timing. It costs one field and a few lines. It touches the Length of a stumble row in [decisions](../decisions.md#decisions): in Q1 the owner chose no least time for every stumble. This one would be for parries only.
-- **D. A longer `recovery` for the axe's overhead**, by 16 of its ticks. No new rule, and the same clicks as C at 60, since a stumble lasts as long as the move it ended. But the player's own swing gets 24 ticks slower too, and the owner said that it feels right.
+None. Q1 to Q8 were settled on 2026-12-25. Give a new question the next free number, Q9: the Q-numbers in the older [notes](#notes) are of earlier questions.
 
 ## Files
 
@@ -362,3 +357,4 @@ Changed:
   - Inferred: a body that only its weapon holds up is on the ground (follows from "it stays down until there is room": it would hang there for ever)
   - Inferred: the push goes into the points as a fall starts, and is 0 while the creature is down (follows from "The start" in the spec)
   - Inferred: the `fall` values are first values, to judge at step 14 (mirrors the `balance` values)
+- 2026-12-25: whether a parry opens the attacker long enough for an axe to knock it down (Q8). It didn't as built in step 11: the axe's next hit came after the stumble. Considered leaving it so; keeping a strike pressed during a parry that worked; a least time for the stumble in the parry's file; and a longer `recovery` for the axe's overhead. The owner chose the third: the parry is then the best opening there is, and there is time to see it and answer. The first is no better than stepping back from the blow, the second needs a click too fast to be an answer, and the fourth slows the player's own swing, which feels right. It adds to the first answer on stumbles (Q1), for parries only.

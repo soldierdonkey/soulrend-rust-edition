@@ -146,6 +146,8 @@ A parried strike does no damage and doesn't count as a miss. It is spent: it hit
 
 The attacker takes the parry's `push`, the way the defender faces, and [the states](#the-states) say what comes of it. Either it flinches or steps and its move goes on into `recovery`, or it stumbles and its move ends. The push counts as from its own swing, so a parry alone never makes it fall, except [into a wall](#push). A hit does, while it stumbles or in the tick the stumble would begin.
 
+**(planned)** ([todo](../todo/general-first-fight.md), before step 13) A parry's file also says how many ticks a stumble that it causes lasts at least, so that a strike started soon after the blow still meets the attacker in it and makes it fall. Every other stumble lasts as long as [the states](#the-states) say. A heavy attacker that only flinches or steps isn't held.
+
 ### Push
 
 In a side view, balance is one number for each creature. It counts what hits and swings add, and never walking or jumping, so moving about costs nothing.
