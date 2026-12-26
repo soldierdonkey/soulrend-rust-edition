@@ -72,7 +72,7 @@ Every field is needed. These are errors that name the field:
 
 - One that is missing, misspelt or given twice.
 - A number that isn't finite.
-- A value that can't work: `movement.jump_speed` of 0 or more, since up is negative; `movement.skin` below 0, or 0.5 or more; `balance.leave` of 0 or less, or more than 1; `terrain.octaves` outside 1 to 32; and 0 or less for a part of `terrain.size`, `text.size`, `text.line_height`, `tooltip.max_width` or `prompts.size`.
+- A value that can't work: `movement.jump_speed` of 0 or more, since up is negative; `movement.skin` below 0, or 0.5 or more; `balance.leave` of 0 or less, or more than 1; `fall.drag` outside 0 to 1; `terrain.octaves` outside 1 to 32; and 0 or less for a part of `terrain.size`, `text.size`, `text.line_height`, `tooltip.max_width` or `prompts.size`.
 
 Any other value is taken, however odd.
 

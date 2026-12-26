@@ -29,7 +29,8 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 | Key | File | Effect |
 | --- | --- | --- |
 | `tooltip.max_width` | `game/assets/config/params.ron` | Where a tooltip's lines wrap |
-| `length` | a weapon's own file, such as `game/assets/test/items/iron_axe.ron` | How long it is from its grip to its tip, in blocks. It scales the sprite |
+| `weight_index` | a weapon's own file, such as `game/assets/test/items/iron_axe.ron` | How heavy it is: a heavier one is slower and hits harder ([moves](../spec/combat.md#moves)) |
+| `length` | the same | How long it is from its grip to its tip, in blocks. It scales the sprite |
 | `edge` | the same | Which stretch of it [hits](../spec/combat.md#hits) |
 
 ## Tests

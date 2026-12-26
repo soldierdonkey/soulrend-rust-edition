@@ -12,7 +12,7 @@ The game is a Cargo workspace of four crates, in `game/`. The split keeps the ru
 ## Model
 
 - **`data`**: the embedded assets, the serde types they parse into, the registries, `global_panic!`, and the constants more than one crate uses.
-- **`sim`**: the world and its rules: the instance, scenes, tiles, movement, the player, items held, kinematics state. Its `Rect` is the one `render` and `game` use too.
+- **`sim`**: the world and its rules: the instance, scenes, tiles, creatures and the player, movement, combat, items held, kinematics state. Its `Rect` is the one `render` and `game` use too.
 - **`render`**: the graphics device, textures, the font, and drawing that doesn't know about menus or game states.
 - **`game`**: the binary. The window, input, game states, menus and the main loop.
 

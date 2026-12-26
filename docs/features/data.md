@@ -44,7 +44,7 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 | `TILE_SIZE` | `game/crates/data/src/consts.rs` | 128 | Canvas pixels per block |
 | `HOTBAR_SLOTS`, `INVENTORY_SLOTS` | `game/crates/data/src/consts.rs` | 9, 18 | The player's slots of each kind |
 
-These aren't free to change ([why](../spec/data.md#tunables)). What can be tuned is in `game/assets/config/params.ron`, and each of its values is in the table of the feature that owns it: [movement](movement.md#config--tunables), [kinematics](kinematics.md#config--tunables), [world](world.md#config--tunables), [rendering](rendering.md#config--tunables), [menus](menus.md#config--tunables) and [items](items.md#config--tunables).
+These aren't free to change ([why](../spec/data.md#tunables)). What can be tuned is in `game/assets/config/params.ron`, and each of its values is in the table of the feature that owns it: [movement](movement.md#config--tunables), [kinematics](kinematics.md#config--tunables), [combat](combat.md#config--tunables), [world](world.md#config--tunables), [rendering](rendering.md#config--tunables), [menus](menus.md#config--tunables) and [items](items.md#config--tunables).
 
 ## Tests
 
@@ -57,10 +57,11 @@ These aren't free to change ([why](../spec/data.md#tunables)). What can be tuned
 
 ## Changes
 
+- 2026-12-25: the params file's `fall` has `crawl_speed` ([combat](combat.md#changes)).
 - 2026-12-25: the params file's `fall` has `get_up` ([combat](combat.md#changes)).
+- 2026-12-25: the params file's `fall` has `settle`, `friction`, `drag` and `topple` ([combat](combat.md#changes)).
 - 2026-12-25: `--check assets` looks at a parry's `ticks` and `lines` ([combat](combat.md#changes)).
 - 2026-12-25: `--check assets` looks at a strike's `own_push` ([combat](combat.md#changes)).
-- 2026-12-25: the params file's `fall` has `settle`, `friction`, `drag` and `topple` ([combat](combat.md#changes)).
 - 2026-12-25: the params file has the groups `balance` and `fall` ([combat](combat.md#changes)).
 - 2026-12-25: `--check assets` looks at a move's `push` and `reach` ([combat](combat.md#changes)).
 - 2026-12-25: `--check assets` looks at the `weight` of each part of a body, and at how high a leg's hip is ([kinematics](kinematics.md#changes)).
@@ -68,6 +69,8 @@ These aren't free to change ([why](../spec/data.md#tunables)). What can be tuned
 - 2026-12-25: `--check assets` looks at a weapon's `moveset` and `weight_index`, and at movesets and moves ([combat](combat.md#changes)). A registry's `get` gives a value for the whole run, not only for as long as the key it was asked by.
 - 2026-12-25: `--check assets` reports a slot number that isn't there, such as `Hotbar(9)`, which stopped play when it was drawn. How many slots there are moved from `sim`'s `Inventory` to `consts.rs`, so that the check knows it.
 - 2026-12-25: `--check assets` looks at the `picked` three-patch of a `SlotGrid` ([menus](menus.md)).
+- 2026-12-25: the params file has the group `poses`, and `movement` has `duck_walk` ([kinematics](kinematics.md#changes)).
+- 2026-12-25: poses are data files, in the new registry `pose`, and `--check assets` looks at them ([kinematics](kinematics.md#changes)).
 - 2026-12-25: `prompts.x` and `prompts.line_height` are gone from the params file: the instance screens have their text's places in their own files ([menus](menus.md)).
 - 2026-12-25: `--check assets` looks at a screen's `keys`: the screens they open, and that neither is Escape or E ([menus](menus.md)).
 - 2026-12-25: `--check assets` looks at the skin of a `SlotGrid`, and reports one with no slots or no room for them ([menus](menus.md)).

@@ -34,7 +34,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 | List the menu screens | `cargo run -- --headless --list-screens` | no | built ([a menu screen](#a-menu-screen)) |
 | Draw the debug overlay | the frame's, with `--overlay` | as a frame | built ([debug-tools](debug-tools.md#the-overlay)) |
 | Try other params | a run, a frame, a script or a menu screen, with `--data DIR` | no, but as a frame with `--out` | built ([data](data.md#trying-other-values)) |
-| Measure the frame time | `cargo run --release -- --script PATH --seconds N`, with `--no-vsync` | **yes**: it isn't headless, and takes over the screen | built, but not tried in a window yet ([debug-tools](debug-tools.md#the-frame-log)) |
+| Measure the frame time | `cargo run --release -- --script PATH --seconds N`, with `--no-vsync` | **yes**: it isn't headless, and takes over the screen | built ([debug-tools](debug-tools.md#the-frame-log)) |
 
 ### Checking the assets
 

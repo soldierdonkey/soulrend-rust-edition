@@ -14,7 +14,7 @@ Movement turns a creature's actions into velocity and position each step, and st
 - **`Walk`** (`sim`): what a creature's own feet can do in a tick: `Free`, or `InMove` during a [move](combat.md#moving-during-a-move) or a stumble. Each has how much of the walk speed is left.
 - **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `kinematics_id`.
 - **`Actions`** (`sim`): what a creature is asked for in one [tick](main-loop.md#the-tick): `direction` and `vertical` (`Up` jumps, `Down` [ducks](kinematics.md#the-duck)), which are held, and `jump`, `dash`, `strike`, `parry` and `pick`, which are presses and count for one tick. `strike` and `parry` ask for a [move](combat.md#moves). `pick` is a hotbar slot, counted from 0, and does something only for the player ([items](items.md#the-weapon-in-hand)). A [replay](debug-tools.md#replays) stores them by these names.
-- **`Creature`** (`sim`): what every creature has: its `name`, the `actions` it is asked for this tick, `hp` and `max_hp`, a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), the move it is in ([combat](combat.md#moves)), its [balance](combat.md#push), and which `world` and `scene` it is in. **`Player`** holds one, with what only the player has: `Inventory`, `Attributes` and `Stats`.
+- **`Creature`** (`sim`): what every creature has: its `name`, the `actions` it is asked for this tick, `hp` and `max_hp`, a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), the move it is in ([combat](combat.md#moves)), its [balance](combat.md#push), its body while it is [down](combat.md#falls), and which `world` and `scene` it is in. **`Player`** holds one, with what only the player has: `Inventory`, `Attributes` and `Stats`.
 - **`Rect`** (`sim`): an axis-aligned box. Touching edges count as overlapping. A point on the left or top edge is inside; one on the right or bottom edge isn't.
 
 ## Behaviour
@@ -31,9 +31,9 @@ Movement turns a creature's actions into velocity and position each step, and st
 3. `gravity` adds to the vertical velocity.
 4. Move on x, by the velocity and `push` together, and resolve collisions. Then move on y and resolve them.
 
-A creature that has [fallen](combat.md#falls) makes no such step until it is up. Its hitbox follows its body, and doesn't collide.
+The step gives the side of the wall that stopped the body on x, if one did, so that its caller can tell what becomes of the push.
 
-It gives the side of the wall that stopped it on x, if one did, so that its caller can tell what becomes of the push.
+A creature that has [fallen](combat.md#falls) makes no such step until it is up. Its hitbox follows its body, and doesn't collide.
 
 A and D together stand still. A held Up jumps again on each landing. A `jump` in the air does nothing, and isn't kept for the landing. `dash` is read from the keyboard and does nothing yet.
 
@@ -93,7 +93,10 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 
 ## Deferred
 
-None.
+The owner played the first fight on 2026-12-26, and may change these later. Nothing about them is decided:
+
+- **The height of a jump** may be tweaked. `movement.jump_speed` and `movement.gravity` set it.
+- **How creatures collide with each other** may be tweaked. Today they pass through each other (the Physics row in [decisions](../decisions.md#decisions)).
 
 ## Rationale
 

@@ -1,6 +1,6 @@
 # rendering
 
-Textures, the font, and drawing scenes, windows and text. Behaviour is in the spec: [rendering](../spec/rendering.md).
+Textures, the font, and drawing scenes, creatures, windows and text. Behaviour is in the spec: [rendering](../spec/rendering.md).
 
 ## Files
 
@@ -72,7 +72,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 - `creature/tests.rs`: a creature's body, the player's. What each test checks, and what none of them can catch, is in [kinematics](kinematics.md#tests).
 - `pixels/tests.rs`: each PNG colour type becomes RGBA, and a broken file is an error. An image encoded as a PNG comes back the same, and the PNG names no colour profile. Interlaced files aren't tested.
 - `sprites/tests.rs`: a baked sprite's exact pixels, each layer in its own palette, and its panics. Baked sprites are added to the PNGs, and replace one with the same key. Every PNG in `game/assets/` is loaded under its key, and draws its own pixels with `Canvas`. No asset has a modular sprite, so the tests make their own; that `load` passes on the ones in the registry isn't tested. The baking tests use `soulrend:crimson`, so a change to its thresholds changes them.
-- The scene, the menus and the prompts are drawn by [main-loop](main-loop.md#tests)'s `frame/tests.rs`. The magenta square for a missing sprite isn't tested. The inventory screen and the rest of a tooltip aren't tested either, and no key opens them in game.
+- The scene, the menus and the prompts are drawn by [main-loop](main-loop.md#tests)'s `frame/tests.rs`. So are the inventory screen and the axe's tooltip. The magenta square for a missing sprite isn't tested.
 
 ## Changes
 

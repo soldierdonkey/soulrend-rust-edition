@@ -62,7 +62,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | movement | `game/crates/sim/src/movement/tests.rs` | Its tests |
 | movement | `game/crates/sim/src/rect.rs` | `Rect` |
 | movement | `game/crates/sim/src/rect/tests.rs` | Its tests |
-| movement | `game/crates/sim/src/creature.rs` | `Creature`, what every creature has: name, `Actions`, `hp`, movement, kinematics, facing, move and place |
+| movement | `game/crates/sim/src/creature.rs` | `Creature`, what every creature has: name, `Actions`, `hp`, movement, kinematics, facing, move, balance and place |
 | movement | `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/actions.rs`, `game/crates/sim/src/player/attributes.rs`, `game/crates/sim/src/player/stats.rs` | `Player`, its `Actions`, `Attributes` and `Stats` |
 | movement | `game/crates/sim/src/player/tests.rs` | Its tests |
 | movement | `game/crates/sim/src/helper.rs`, `game/crates/sim/src/helper/approach.rs`, `game/crates/sim/src/helper/direction.rs`, `game/crates/sim/src/helper/sum.rs` | `Vec2` for serde, `approach`, `Direction`, and `sum_in_order`, a sum that the order of its numbers doesn't change |
@@ -79,7 +79,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | kinematics | `game/crates/sim/src/kinematics.rs`, `game/crates/sim/src/kinematics/tests.rs` | The per-creature state, the limb solver, the walk, and their tests |
 | kinematics | `game/crates/sim/src/kinematics/pose.rs`, `game/crates/sim/src/kinematics/pose/tests.rs` | A creature's pose, the blend from one to another, and their tests |
 | kinematics | `game/crates/sim/src/kinematics/footing.rs`, `game/crates/sim/src/kinematics/footing/tests.rs` | The steps that catch a push, and their tests |
-| kinematics | `game/crates/sim/src/kinematics/parts.rs`, `game/crates/sim/src/kinematics/parts/tests.rs` | Where every part of a body and its weapon is, for drawing, and its tests |
+| kinematics | `game/crates/sim/src/kinematics/parts.rs`, `game/crates/sim/src/kinematics/parts/tests.rs` | Where every part of a body and its weapon is, for drawing and for hits, and its tests |
 | kinematics | `game/crates/sim/src/creature/tests.rs` | A whole creature's walk, facing, arms and moves |
 | kinematics | `game/assets/soulrend/kinematics/`, `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/` | The player's body and its parts |
 | kinematics | `game/assets/soulrend/poses/` | Poses |

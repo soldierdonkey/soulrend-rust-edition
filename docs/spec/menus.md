@@ -112,3 +112,4 @@ Until a screen needs them: moving through a screen with the keyboard or a gamepa
 
 - **A stack,** and not one screen that replaces another or a state for each menu: going back always works, so one screen, such as settings, can be opened from both the main menu and play.
 - **Escape is in code,** and the other keys are in a list on the screen: no screen can forget Escape, or go back twice in play.
+- **Play's hotbar isn't drawn under a screen,** since the inventory has the same nine slots: they would show twice, and only one row can be clicked. Keeping it under every screen was considered, and leaving it out only under one with hotbar slots of its own.

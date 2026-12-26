@@ -9,7 +9,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 - `game/crates/sim/src/scene.rs`, `game/crates/sim/src/scene/tests.rs`: `SceneMap::handle_collisions`, which finds the tiles and snaps the box to them, and its tests (`scene.rs` belongs to [world](world.md))
 - `game/crates/sim/src/rect.rs`: `Rect`
 - `game/crates/sim/src/rect/tests.rs`: its tests
-- `game/crates/sim/src/creature.rs`: `Creature`: what every creature has: name, `Actions`, `hp`, movement, kinematics, facing, move and place
+- `game/crates/sim/src/creature.rs`: `Creature`: what every creature has: name, `Actions`, `hp`, movement, kinematics, facing, move, balance and place
 - `game/crates/sim/src/creature/tests.rs`: its tests, which are about [kinematics](kinematics.md#tests) and [combat](combat.md#tests)
 - `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/actions.rs`, `game/crates/sim/src/player/attributes.rs`, `game/crates/sim/src/player/stats.rs`: `Player`, its `Actions`, `Attributes` and `Stats`
 - `game/crates/sim/src/player/tests.rs`: its tests
