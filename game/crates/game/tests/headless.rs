@@ -248,7 +248,7 @@ fn an_unknown_test_scene_lists_the_ones_there_are() {
     assert_eq!(output.status.code(), Some(2));
     assert_eq!(text(&output.stdout), "");
     let scenes = "The scenes are: flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel, \
-                  pen, crawl.";
+                  pen, crawl, rough.";
     let stderr = text(&output.stderr);
     assert!(stderr.contains("'nope'") && stderr.contains(scenes));
 }
@@ -594,7 +594,7 @@ fn a_script_jumps_the_gap() {
 }
 
 /// It has to give every frame a scene to draw, and not the same one: the map is
-/// 200 blocks by 100. It plays with the game's own params, as it does when frames
+/// 400 blocks by 100. It plays with the game's own params, as it does when frames
 /// are measured. If it fails after tuning, change the ticks in the script.
 #[test]
 fn the_frame_log_script_stays_on_the_map_and_covers_it() {
@@ -604,7 +604,7 @@ fn the_frame_log_script_stays_on_the_map_and_covers_it() {
     let end = states.last().unwrap().tick;
     assert!(end > 30 * 60, "--seconds 30 ends after the script: {end}");
     let places = states.iter().map(|state| &state.creatures[0].position);
-    assert!(places.clone().all(|at| (0.0..198.0).contains(&at.x)));
+    assert!(places.clone().all(|at| (0.0..398.0).contains(&at.x)));
     assert!(places.clone().all(|at| (0.0..96.0).contains(&at.y)));
     let left = places.clone().map(|at| at.x).fold(f32::MAX, f32::min);
     let right = places.map(|at| at.x).fold(f32::MIN, f32::max);

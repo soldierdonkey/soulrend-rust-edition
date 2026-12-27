@@ -59,7 +59,7 @@ fn a_scene_is_found_by_its_name() {
     assert_eq!(get("nope"), None);
     assert_eq!(
         names(),
-        "flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel, pen, crawl"
+        "flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel, pen, crawl, rough"
     );
 }
 
@@ -167,9 +167,9 @@ fn only_the_dummies_in_duel_and_pen_swing() {
 /// a player who still holds the key that they crawled out with. In `pen` the wall is part of
 /// the question.
 #[test]
-fn duel_pen_and_crawl_have_a_wall_at_each_end() {
+fn duel_pen_crawl_and_rough_have_a_wall_at_each_end() {
     assets::init();
-    for name in ["duel", "pen", "crawl"] {
+    for name in ["duel", "pen", "crawl", "rough"] {
         for row in &get(name).unwrap().map().tiles {
             for end in [row.first(), row.last()] {
                 assert!(end.unwrap().tile_data.is_solid, "{name}");
