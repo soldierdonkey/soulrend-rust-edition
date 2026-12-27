@@ -16,6 +16,9 @@ pub struct Actions {
     /// on the ground.
     #[serde(skip_serializing_if = "Direction::is_none")]
     pub vertical: Direction,
+    /// Holds on to what the hands reach, for as long as it is held.
+    #[serde(skip_serializing_if = "Not::not")]
+    pub grab: bool,
     /// The jump key went down. It jumps even if the key is up again by now.
     #[serde(skip_serializing_if = "Not::not")]
     pub jump: bool,
@@ -38,7 +41,7 @@ impl Actions {
     }
 
     /// For after a tick has had these: a press counts for one tick. Directions
-    /// are held, so they stay.
+    /// and `grab` are held, so they stay.
     pub fn clear_presses(&mut self) {
         self.jump = false;
         self.dash = false;

@@ -30,8 +30,8 @@ Options:
   --ticks N       How many ticks to run, 60 a second. The default is 60. Needs --headless
                   or --script.
   --every N       Print the state at each Nth tick too, from tick 0. Needs --headless.
-  --hold KEYS     Hold directions all through the run: left, right, up (which jumps)
-                  or down, with commas between them. Needs --headless.
+  --hold KEYS     Hold keys all through the run: left, right, up (which jumps), down or
+                  grab, with commas between them. Needs --headless.
   --out PATH      Save what a player would see at the last tick as a PNG. Needs --headless,
                   and a GPU or a software graphics driver.
   --camera X,Y    What the picture is centred on, in blocks from the map's top left,
@@ -388,7 +388,7 @@ fn test_scene(name: &str) -> Result<&'static TestScene, ArgsError> {
     })
 }
 
-/// Directions with commas between them. A dash isn't one: it is a press, which
+/// Directions and `grab`, with commas between them. A dash isn't one: it is a press, which
 /// counts for one tick.
 fn held(names: &str) -> Result<Actions, ArgsError> {
     let mut actions = Actions::new();
@@ -398,9 +398,14 @@ fn held(names: &str) -> Result<Actions, ArgsError> {
             "right" => (&mut actions.direction, Direction::Right),
             "up" => (&mut actions.vertical, Direction::Up),
             "down" => (&mut actions.vertical, Direction::Down),
+            "grab" => {
+                actions.grab = true;
+                continue;
+            }
             _ => {
                 return Err(ArgsError(format!(
-                    "'--hold' can't hold '{name}', only 'left', 'right', 'up' and 'down'."
+                    "'--hold' can't hold '{name}', only 'left', 'right', 'up', 'down' \
+                     and 'grab'."
                 )));
             }
         };

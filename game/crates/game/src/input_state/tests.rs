@@ -125,6 +125,7 @@ fn keys_go_by_their_place_on_a_us_keyboard() {
         (KeyCode::Escape, Key::Escape),
         (KeyCode::Comma, Key::Comma),
         (KeyCode::Period, Key::Period),
+        (KeyCode::ShiftLeft, Key::ShiftLeft),
         (KeyCode::Digit1, Key::Digit1),
         (KeyCode::Digit2, Key::Digit2),
         (KeyCode::Digit3, Key::Digit3),

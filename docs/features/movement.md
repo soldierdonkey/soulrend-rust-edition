@@ -82,6 +82,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-26: `Actions` has `grab`, held with left Shift. Nothing acts on it yet.
 - 2026-12-26: every creature on the ground goes up and down one-block steps by itself, in a walk, in a move and when pushed, and stays on the ground. The drawn body and the view follow the hitbox over about 6 ticks. A wall is now two blocks high or more. Looked at in headless pictures of a walk up the first steps of `rough`. Not checked in the running game.
 - 2026-12-26: a walk takes 6 ticks to its full speed and 12 to turn round, on the ground and in the air, where it was at full speed at once. A press of the jump key counts up to 6 ticks before a landing and after leaving a ledge.
 - 2026-12-26: a walk of 9 blocks/s, a `gravity` of 71 and a `jump_speed` of -28. A jump rises 5.29 blocks, is in the air for 0.8 s and carries a walk 7.1 blocks. It clears a rise of 5 and not of 6. At -27, the first value in the plan, it would have risen 4.9. In one tick a body falls 0.0197 blocks from rest, just under `skin`: with a higher `gravity` a walk could fall into a gap as wide as the body. The gap in the test scene `gap` is 7 blocks wide, where it was 10.

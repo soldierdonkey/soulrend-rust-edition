@@ -49,7 +49,7 @@ Update this table in the commit that builds each part. Commands run from `game/`
 
 With `--every N`, each tick that N divides is dumped as well, starting with tick 0, so a path can be followed. The last tick is always the last line, once.
 
-`--hold` takes `left`, `right`, `up` (which jumps) and `down`, with commas between them, and holds them from the first tick to the last. Opposite directions are an error. A dash, a strike, a parry or a pick can't be held: it is a press, so it takes a script.
+`--hold` takes `left`, `right`, `up` (which jumps), `down` and `grab`, with commas between them, and holds them from the first tick to the last. Opposite directions are an error. A dash, a strike, a parry or a pick can't be held: it is a press, so it takes a script.
 
 `--ticks 0` prints the new instance as it is made. `--script PATH` plays a [replay file](debug-tools.md#replays), which has its own scene and input, so it can't go with `--test-scene` or `--hold`. The run ends with it, or at `--ticks` if that is later.
 

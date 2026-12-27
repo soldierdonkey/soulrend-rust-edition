@@ -33,7 +33,7 @@ fn an_input_lasts_until_the_next_and_a_press_for_one_tick() {
     assets::init();
     let text = "(version: 1, scene: \"flat\", ticks: 6, inputs: [
         (tick: 2, actions: (direction: Right)),
-        (tick: 3, actions: (direction: Right, vertical: Up, jump: true, dash: true, pick: 2,
+        (tick: 3, actions: (direction: Right, vertical: Up, grab: true, jump: true, dash: true, pick: 2,
             strike: true, parry: true)),
         (tick: 6),
     ])";
@@ -48,6 +48,7 @@ fn an_input_lasts_until_the_next_and_a_press_for_one_tick() {
     let right = walking(Direction::Right);
     let held = Actions {
         vertical: Direction::Up,
+        grab: true,
         ..right.clone()
     };
     let pressed = Actions {
@@ -130,8 +131,8 @@ fn a_recording_is_written_as_a_script_is() {
 fn a_replay_reads_back_as_it_was_written() {
     let text = "(version: 1, build: \"b\", scene: \"gap\", ticks: 9, digest: \"d\",
     swaps: [(after: 0, slot: Armor(Head)), (after: 4, slot: Mouse)], inputs: [
-        (tick: 1, actions: (direction: Left, vertical: Down, jump: true, dash: true, strike: true,
-            parry: true, pick: 8)),
+        (tick: 1, actions: (direction: Left, vertical: Down, grab: true, jump: true, dash: true,
+            strike: true, parry: true, pick: 8)),
         (tick: 4),
     ])";
     let replay = Replay::parse(text).unwrap();

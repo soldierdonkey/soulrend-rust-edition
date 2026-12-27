@@ -333,7 +333,15 @@ fn e_closes_only_the_screen_on_top() {
 }
 
 /// Every key that asks the player for something.
-const PLAYER_KEYS: [Key; 6] = [Key::W, Key::A, Key::S, Key::D, Key::R, Key::Digit2];
+const PLAYER_KEYS: [Key; 7] = [
+    Key::W,
+    Key::A,
+    Key::S,
+    Key::D,
+    Key::R,
+    Key::Digit2,
+    Key::ShiftLeft,
+];
 
 #[test]
 fn the_keys_for_the_player_are_ignored_under_a_screen() {

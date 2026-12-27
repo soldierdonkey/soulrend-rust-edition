@@ -60,6 +60,7 @@ winit reports keys and the mouse as events. `InputState` collects them, and make
 
 ## Changes
 
+- 2026-12-26: left Shift, `Key::ShiftLeft`, is held as `Actions::grab`, for the ledge climb. Not checked in the running game.
 - 2026-12-25: `InputState::mouse_input` chooses what each mouse button does, where `app.rs` did, so that a test covers it. Nothing a player sees changed: headless pictures and runs were the same before and after, digests included.
 - 2026-12-25: `sim::step` hands the player to each dummy that asks for its swing, so that it can [turn to them](combat.md#changes).
 - 2026-12-25: `sim::step` lets each dummy ask for its swing before the creatures act ([combat](combat.md#changes)).

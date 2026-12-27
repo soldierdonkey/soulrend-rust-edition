@@ -27,6 +27,7 @@ keys! {
     Escape,
     Comma,
     Period,
+    ShiftLeft,
     Digit1,
     Digit2,
     Digit3,

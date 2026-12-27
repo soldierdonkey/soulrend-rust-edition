@@ -30,6 +30,7 @@ fn after_600_ticks() -> Instance {
         let actions = Actions {
             direction,
             vertical,
+            grab: false,
             jump: false,
             dash,
             strike: false,
@@ -514,6 +515,7 @@ fn a_hit_during_the_stumble_of_a_miss_makes_a_fall() {
     let everything = Actions {
         direction: Direction::Left,
         vertical: Direction::Up,
+        grab: true,
         jump: true,
         dash: true,
         strike: true,

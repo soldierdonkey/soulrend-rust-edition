@@ -32,6 +32,20 @@ fn a_and_d_cancel_out() {
 }
 
 #[test]
+fn left_shift_grabs_while_it_is_held() {
+    let mut actions = holding(&[Key::ShiftLeft, Key::D]);
+    assert!(actions.grab);
+    assert_eq!(actions.direction, Direction::Right);
+    actions.clear_presses();
+    assert!(actions.grab);
+    update_controls(&mut actions, &inputs(&[], &[]));
+    assert_eq!(actions, Actions::new());
+    // Down and up again between two frames is nothing to hold on with.
+    update_controls(&mut actions, &inputs(&[], &[Key::ShiftLeft]));
+    assert_eq!(actions, Actions::new());
+}
+
+#[test]
 fn r_dashes_once_for_each_press() {
     let mut actions = Actions::new();
     update_controls(&mut actions, &inputs(&[Key::R], &[Key::R]));

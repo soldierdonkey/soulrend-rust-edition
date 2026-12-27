@@ -68,17 +68,20 @@ fn every_is_understood() {
 fn hold_is_understood() {
     use Direction::{Down, Left, None, Right, Up};
     let cases = [
-        ("left", Left, None),
-        ("right", Right, None),
-        ("up", None, Up),
-        ("down", None, Down),
-        ("left,up", Left, Up),
-        ("down,right", Right, Down),
+        ("left", Left, None, false),
+        ("right", Right, None, false),
+        ("up", None, Up, false),
+        ("down", None, Down, false),
+        ("left,up", Left, Up, false),
+        ("down,right", Right, Down, false),
+        ("grab", None, None, true),
+        ("up,grab,right", Right, Up, true),
     ];
-    for (names, direction, vertical) in cases {
+    for (names, direction, vertical, grab) in cases {
         let hold = Actions {
             direction,
             vertical,
+            grab,
             ..Actions::new()
         };
         let expected = Args {
@@ -567,11 +570,11 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
         (&["--headless", "--hold"], "'--hold' needs a value."),
         (
             &["--headless", "--hold", "dash"],
-            "'--hold' can't hold 'dash', only 'left', 'right', 'up' and 'down'.",
+            "'--hold' can't hold 'dash', only 'left', 'right', 'up', 'down' and 'grab'.",
         ),
         (
             &["--headless", "--hold", "left,"],
-            "'--hold' can't hold '', only 'left', 'right', 'up' and 'down'.",
+            "'--hold' can't hold '', only 'left', 'right', 'up', 'down' and 'grab'.",
         ),
         (
             &["--headless", "--hold", "left,right"],

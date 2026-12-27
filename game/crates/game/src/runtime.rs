@@ -130,6 +130,7 @@ fn place_of(key: Key) -> KeyCode {
         Key::Escape => KeyCode::Escape,
         Key::Comma => KeyCode::Comma,
         Key::Period => KeyCode::Period,
+        Key::ShiftLeft => KeyCode::ShiftLeft,
         Key::Digit1 => KeyCode::Digit1,
         Key::Digit2 => KeyCode::Digit2,
         Key::Digit3 => KeyCode::Digit3,
