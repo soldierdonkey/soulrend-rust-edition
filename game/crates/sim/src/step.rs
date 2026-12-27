@@ -102,6 +102,7 @@ fn apply(instance: &mut Instance, blows: &[Blow], misses: &[Option<f32>], params
                 })
             }));
         }
+        creature.recover_stamina(TICK_TIME, params);
     }
     for dummy in &mut instance.dummies {
         dummy.recover();

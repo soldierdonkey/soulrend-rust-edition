@@ -100,6 +100,12 @@ fn a_value_that_cant_work_is_named() {
         ),
         ("max_width: 960.0", "max_width: -1.0", "`tooltip.max_width`"),
         ("size: 64.0", "size: 0.0", "`prompts.size`"),
+        (
+            "stamina_regen: 40.0",
+            "stamina_regen: inf",
+            "stamina_regen`",
+        ),
+        ("gap: 12.0", "gap: NaN", "`bars.gap`"),
     ] {
         let error = error_with(from, to);
         assert!(error.contains(expected), "{to}: {error}");

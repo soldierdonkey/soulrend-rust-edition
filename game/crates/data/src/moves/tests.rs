@@ -11,7 +11,7 @@ fn parse_moveset(text: &str) -> Result<MovesetRegistryData, String> {
 }
 
 const CHOP: &str = r#"(
-    kind: Strike(damage: 20, own_push: 80, line: High), startup: 20, active: 4, recovery: 22,
+    kind: Strike(damage: 20, own_push: 80, line: High), cost: 17, startup: 20, active: 4, recovery: 22,
     walk: (0.4, 0, 1), push: 170, reach: (0.8, 0.4, 0),
     poses: [(tick: 11, pose: "a:up"), (tick: 24, pose: "a:down")],
 )"#;
@@ -30,6 +30,7 @@ fn a_move_has_a_kind_three_phases_and_key_poses() {
             own_push: 80.0,
             line: Line::High,
         },
+        cost: 17.0,
         startup: 20,
         active: 4,
         recovery: 22,
@@ -61,6 +62,7 @@ fn what_a_move_doesnt_have_is_an_error() {
         // It is a field of the move, not of its kind.
         ("damage: 20", "damage: 20, push: 1", "push"),
         ("active: 4,", "", "active"),
+        ("cost: 17,", "", "cost"),
         (" push: 170,", "", "push"),
         ("reach: (0.8, 0.4, 0),", "", "reach"),
     ] {

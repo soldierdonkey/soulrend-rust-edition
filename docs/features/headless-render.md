@@ -85,6 +85,7 @@ To add an option, add a field to `Args`, an arm to the `match` in `Args::parse`,
 
 ## Changes
 
+- 2026-12-27: a state dump has `stamina` and `is_refused` ([combat](combat.md#changes)).
 - 2026-12-27: a state dump has `turn` ([kinematics](kinematics.md#changes)).
 - 2026-12-26: a state dump has `ledge`.
 - 2026-12-26: `--hold` takes `grab`.

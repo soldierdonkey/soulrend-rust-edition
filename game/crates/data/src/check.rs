@@ -600,6 +600,7 @@ impl<'a> Checker<'a> {
                 } => self.strike(&from, data, *damage, *own_push),
                 MoveKind::Parry { ticks, lines, .. } => self.parry(&from, data, *ticks, lines),
             }
+            self.not_below_0(&from, "cost", data.cost);
             self.not_below_0(&from, "push", data.push);
             for (field, (startup, active, recovery)) in [("walk", data.walk), ("reach", data.reach)]
             {

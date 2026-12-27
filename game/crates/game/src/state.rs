@@ -31,12 +31,16 @@ pub struct InGameState {
     /// aren't part of the instance, since the simulation doesn't know about
     /// screens.
     pub open_screens: Vec<String>,
+    /// How many ticks ago the player last had no stamina for a press, if they ever had
+    /// none. Only for drawing.
+    pub refused: Option<u32>,
 }
 
 impl InGameState {
     pub fn new(instance: Instance) -> Self {
         Self {
             previous: instance.creatures().cloned().collect(),
+            refused: instance.player.creature.is_refused.then_some(0),
             instance,
             clock: TickClock::default(),
             actions: Actions::new(),

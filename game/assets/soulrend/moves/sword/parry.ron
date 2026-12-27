@@ -5,6 +5,7 @@
     // long an attacker that it makes stumble is held at least: enough for a slash begun
     // within 20 ticks of the blow to knock it down.
     kind: Parry(ticks: (2, 9), lines: [High, Mid], stumble: 36),
+    cost: 10.0,
     startup: 1,
     active: 8,
     // What a press at the wrong moment costs.

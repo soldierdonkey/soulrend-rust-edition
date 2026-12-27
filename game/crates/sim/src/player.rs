@@ -28,6 +28,7 @@ impl Player {
     pub fn new(params: &Params) -> Self {
         let mut creature = Creature::new("Player", params.player.start.into(), params);
         creature.hp = params.player.stats.hp;
+        creature.stamina = params.player.stats.stamina;
         Self {
             stats: Stats::new(&params.player.stats),
             attributes: Attributes::new(&params.player.attributes),

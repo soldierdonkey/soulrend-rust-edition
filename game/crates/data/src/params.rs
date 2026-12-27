@@ -30,6 +30,7 @@ pub struct Params {
     pub text: TextParams,
     pub tooltip: TooltipParams,
     pub prompts: PromptParams,
+    pub bars: BarParams,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -94,6 +95,7 @@ pub struct AttributeParams {
     pub max_mp: f32,
     pub max_stamina: f32,
     pub stamina_regen: f32,
+    pub stamina_pause: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -139,6 +141,17 @@ pub struct PromptParams {
     pub size: f32,
     pub play_x: f32,
     pub y: f32,
+}
+
+#[derive(Debug, Clone, PartialEq, Deserialize)]
+#[serde(deny_unknown_fields)]
+pub struct BarParams {
+    pub x: f32,
+    pub y: f32,
+    pub width: f32,
+    pub height: f32,
+    pub gap: f32,
+    pub flash: u32,
 }
 
 impl Params {
@@ -229,6 +242,8 @@ impl Params {
                             max_mp,
                             max_stamina,
                             stamina_regen,
+                            // Any number of ticks works.
+                            stamina_pause: _,
                         },
                     stats: StatParams { hp, mp, stamina },
                 },
@@ -257,6 +272,16 @@ impl Params {
                     size: prompt_size,
                     play_x,
                     y,
+                },
+            bars:
+                BarParams {
+                    x: bars_x,
+                    y: bars_y,
+                    width: bar_width,
+                    height: bar_height,
+                    gap: bar_gap,
+                    // Any number of ticks works.
+                    flash: _,
                 },
         } = *self;
 
@@ -303,6 +328,11 @@ impl Params {
             ("prompts.size", prompt_size),
             ("prompts.play_x", play_x),
             ("prompts.y", y),
+            ("bars.x", bars_x),
+            ("bars.y", bars_y),
+            ("bars.width", bar_width),
+            ("bars.height", bar_height),
+            ("bars.gap", bar_gap),
         ];
         for (field, number) in numbers {
             if !number.is_finite() {

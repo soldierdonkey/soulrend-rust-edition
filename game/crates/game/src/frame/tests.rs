@@ -109,11 +109,15 @@ fn open_inventory(game: &mut Runtime) {
     assert_eq!(state.open_screens, ["soulrend:inventory"]);
 }
 
-fn inventory(game: &mut Runtime) -> &mut Inventory {
+fn in_game(game: &mut Runtime) -> &mut InGameState {
     let GameState::InGame(state) = &mut game.current_state else {
         panic!("not in play");
     };
-    &mut state.instance.player.inventory
+    state
+}
+
+fn inventory(game: &mut Runtime) -> &mut Inventory {
+    &mut in_game(game).instance.player.inventory
 }
 
 /// The key of the screen on top, over play.
@@ -755,6 +759,37 @@ fn play_shows_the_hotbar_and_marks_the_picked_slot() {
     }
     let closed = frame(&mut game, &pressing(Key::E));
     assert_eq!(borders(&closed), marked(1));
+}
+
+/// By a point near the left end of each bar and one near the right.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn play_shows_how_much_hp_and_stamina_is_left() {
+    let mut game = playing();
+    let points = |picture: &Pixels| {
+        [(20, 1020), (404, 1020), (20, 1056), (404, 1056)].map(|(x, y)| picture.get(x, y))
+    };
+    let full = points(&frame(&mut game, &Inputs::default()));
+    assert_eq!((full[0], full[2]), (full[1], full[3]));
+    assert_ne!(full[0], full[2]);
+    let player = &mut in_game(&mut game).instance.player.creature;
+    (player.hp, player.stamina) = (50.0, 50.0);
+    let half = points(&frame(&mut game, &Inputs::default()));
+    assert_eq!((half[0], half[2]), (full[0], full[2]));
+    assert!(half[1] != full[1] && half[3] != full[3]);
+
+    // A press with none left lights up the whole of the stamina's.
+    in_game(&mut game).refused = Some(0);
+    let lit = points(&frame(&mut game, &Inputs::default()));
+    assert_eq!(lit[..2], half[..2]);
+    let is_bright = |colour: &[u8; 4]| colour.iter().all(|part| *part > 220);
+    assert!(lit[2..].iter().all(is_bright), "{lit:?}");
+    in_game(&mut game).refused = Some(1000);
+    assert_eq!(points(&frame(&mut game, &Inputs::default())), half);
+
+    // Not under a screen.
+    let open = points(&frame(&mut game, &pressing(Key::E)));
+    assert!(open[0] != half[0] && open[2] != half[2]);
 }
 
 /// By the bottom borders of the first two hotbar slots.

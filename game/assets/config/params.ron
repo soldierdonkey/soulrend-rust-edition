@@ -98,16 +98,20 @@
         attributes: (
             // Of every creature.
             max_hp: 100.0,
-            // Nothing uses these yet.
+            // Nothing uses this yet.
             max_mp: 100.0,
+            // Of every creature, and so are the two below. What a swing or a parry takes of
+            // it is in the move's file.
             max_stamina: 100.0,
-            // Points per second.
-            stamina_regen: 5.0,
+            // How fast it comes back, in points per second.
+            stamina_regen: 40.0,
+            // For how many ticks after the end of a swing or a parry none comes back.
+            stamina_pause: 45,
         ),
         // What a new player has.
         stats: (
             hp: 100.0,
-            // Nothing uses these yet.
+            // Nothing uses this yet.
             mp: 100.0,
             stamina: 100.0,
         ),
@@ -156,5 +160,18 @@
         play_x: 10.0,
         // Its baseline.
         y: 72.0,
+    ),
+    // The player's `hp` in play, and their stamina under it.
+    bars: (
+        // The top-left corner of the first. They end as far from the bottom as the hotbar.
+        x: 12.0,
+        y: 1008.0,
+        // Of each, when it is full.
+        width: 400.0,
+        height: 24.0,
+        // Between the two.
+        gap: 12.0,
+        // For how many ticks the stamina's lights up at a press for which none is left.
+        flash: 18,
     ),
 )

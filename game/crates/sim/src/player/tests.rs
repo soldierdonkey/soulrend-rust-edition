@@ -283,6 +283,7 @@ fn a_new_player_has_what_the_params_say() {
             max_mp: 5.0,
             max_stamina: 6.0,
             stamina_regen: 7.0,
+            stamina_pause: 11,
         },
         stats: StatParams {
             hp: 8.0,
@@ -297,10 +298,7 @@ fn a_new_player_has_what_the_params_say() {
     let creature = &player.creature;
     assert_eq!(creature.name, "Player");
     assert_eq!((creature.hp, creature.max_hp), (8.0, 4.0));
-    let attributes = player.attributes;
-    assert_eq!(attributes.max_mp, 5.0);
-    assert_eq!(attributes.max_stamina, 6.0);
-    assert_eq!(attributes.stamina_regen, 7.0);
-    let stats = player.stats;
-    assert_eq!((stats.mp, stats.stamina), (9.0, 10.0));
+    assert_eq!((creature.stamina, creature.max_stamina), (10.0, 6.0));
+    assert_eq!(player.attributes.max_mp, 5.0);
+    assert_eq!(player.stats.mp, 9.0);
 }

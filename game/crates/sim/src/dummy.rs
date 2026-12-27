@@ -47,9 +47,10 @@ impl Dummy {
     }
 
     /// The start of a tick: asks for a strike in each tick that `swings_every` divides, and
-    /// takes it back in every other. As a swing starts, it turns to the player. After that
-    /// the move locks its facing. `tick` is what `Instance::tick` will be after it. One that
-    /// is down asks to go to the nearest room on its `map`.
+    /// takes it back in every other. As a swing starts, it turns to the player, but not if it
+    /// has no stamina for one. After that the move locks its facing. `tick` is what
+    /// `Instance::tick` will be after it. One that is down asks to go to the nearest room on
+    /// its `map`.
     pub(crate) fn ask(&mut self, tick: u64, player: &Creature, map: &SceneMap) {
         let creature = &mut self.creature;
         if creature.balance.is_down() {
@@ -63,7 +64,11 @@ impl Dummy {
             return;
         };
         creature.actions.strike = tick.is_multiple_of(every);
-        if creature.actions.strike && creature.can_act() && creature.shares_scene(player) {
+        if creature.actions.strike
+            && creature.can_act()
+            && creature.shares_scene(player)
+            && creature.stamina > 0.0
+        {
             creature.facing = creature.side_of(player).unwrap_or(creature.facing);
         }
     }

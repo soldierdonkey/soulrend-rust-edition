@@ -1,0 +1,20 @@
+// Four swings of the axe take all of the player's stamina, so the fifth click does nothing.
+// A second later some is back, and a click swings again.
+(
+    version: 1,
+    scene: "flat",
+    ticks: 420,
+    inputs: [
+        (tick: 1, actions: (strike: true)),
+        (tick: 2),
+        (tick: 70, actions: (strike: true)),
+        (tick: 71),
+        (tick: 139, actions: (strike: true)),
+        (tick: 140),
+        (tick: 208, actions: (strike: true)),
+        (tick: 209),
+        (tick: 277, actions: (strike: true)), // Refused.
+        (tick: 278),
+        (tick: 345, actions: (strike: true)),
+    ],
+)

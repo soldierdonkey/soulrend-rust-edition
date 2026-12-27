@@ -60,7 +60,7 @@ A screen's `keys` are written `keys: [(Space, StartInstance)]`. A press carries 
 
 - **E** opens the inventory. If any screen is open, E closes the one on top. Holding E does nothing more.
 
-- **Drawing.** The top screen is over the scene, every creature in it, the debug overlay and the prompt. [Play's hotbar](#the-hotbar-in-play) isn't drawn.
+- **Drawing.** The top screen is over the scene, every creature in it, the debug overlay and the prompt. [Play's hotbar](#the-hotbar-in-play) and [bars](#the-bars-in-play) aren't drawn.
 - **Play goes on** under it: ticks run. The keys for the player (W, A, S, D, R and 1 to 9) and the mouse buttons' strike and parry are ignored, so the player falls, and slows down by friction.
 - **Which ticks.** E is read before the ticks of its frame, so all of them go by what it leaves open. W, R, a number or a mouse button pressed before that, and not yet had by a tick, is dropped. So is a press while a screen is open. A held W, A, S, D or left Shift counts again when the screen closes: at once with E, and from the next frame with Close or Escape. A held W then jumps, as it does on each landing. R and the numbers are presses only, so one held through the closing does nothing. A mouse button pressed in the frame in which E closes the screen is dropped too, since the picture that was clicked had the screen in it.
 - **Comma and Period** work as with no screen.
@@ -78,6 +78,13 @@ While a screen is open they aren't drawn. The inventory has the same nine slots,
 
 Their places are in a screen's file, `soulrend:hotbar`, which nothing opens.
 
+### The bars in play
+
+With no screen open, two bars are at the bottom left, beside the hotbar: the player's `hp` in red, and their [stamina](combat.md#stamina) in green under it. Each is as full as what is left of the maximum. No other creature has one.
+
+- **A press for which there is no stamina** lights up the whole of the stamina's bar in white, which fades over `bars.flash` ticks. Another such press starts it again. How long ago the last one was is in `InGameState::refused`.
+- **They show the last tick,** and not a point between two, as bodies do.
+
 ### Screens today
 
 `soulrend:background/main_menu` is the main menu. `soulrend:inventory` has the armour slots, the 18 inventory slots in 3 rows of 6, the hotbar slots, with the picked one marked by a white frame, and a Close button. E opens it in play ([above](#a-screen-over-play)). `soulrend:instance_manager` and `soulrend:instance_creator` are two lines of red text and two buttons each. `soulrend:hotbar` is [play's hotbar](#the-hotbar-in-play). In the manager, Space and "New instance" open the creator. In the creator, Space and "Create" start an instance. "Back" does what Escape does.
@@ -90,13 +97,14 @@ Any screen can be seen without the game: a headless run saves it as a picture ([
 
 - **Reads:** the screen, item and three-patch registries, the frame's [`Inputs`](main-loop.md#model) for the mouse, E and Escape, and the player's inventory for slots.
 - **Writes:** `Runtime::current_state` with the stack in it, and the inventory on a swap. `update_screen` returns the actions it carried out.
-- **Called by:** `draw_state`, in every state ([main-loop](main-loop.md#interfaces)). It calls `draw_hotbar` too, in play with no screen open.
+- **Called by:** `draw_state`, in every state ([main-loop](main-loop.md#interfaces)). It calls `draw_hotbar` and `draw_bars` too, in play with no screen open.
 
 ## Tunables
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
 | `prompts` | [the params file](data.md#the-params-file) | The size and place of the red line in play | canvas pixels |
+| `bars` | same | The size and place of [the bars](#the-bars-in-play), and how long a flash lasts | canvas pixels, ticks |
 
 ## Edge cases
 
@@ -110,6 +118,7 @@ Until a screen needs them: moving through a screen with the keyboard or a gamepa
 
 ## Rationale
 
+- **Bars in a corner,** and not one beside each creature or only its pose: what the player weighs before every swing is exact, and always in one place.
 - **A stack,** and not one screen that replaces another or a state for each menu: going back always works, so one screen, such as settings, can be opened from both the main menu and play.
 - **Escape is in code,** and the other keys are in a list on the screen: no screen can forget Escape, or go back twice in play.
 - **Play's hotbar isn't drawn under a screen,** since the inventory has the same nine slots: they would show twice, and only one row can be clicked. Keeping it under every screen was considered, and leaving it out only under one with hotbar slots of its own.

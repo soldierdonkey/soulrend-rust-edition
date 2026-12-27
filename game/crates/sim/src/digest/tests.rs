@@ -91,7 +91,7 @@ fn equal_runs_have_equal_digests() {
 #[test]
 fn any_change_to_the_state_changes_the_digest() {
     type Change = fn(&mut Instance);
-    let changes: [(&str, Change); 37] = [
+    let changes: [(&str, Change); 40] = [
         ("position", |i| {
             let x = &mut i.player.creature.movement.position.x;
             *x = x.next_up();
@@ -198,6 +198,13 @@ fn any_change_to_the_state_changes_the_digest() {
         }),
         ("that it was thrown off one", |i| {
             i.player.creature.thrown_off = true;
+        }),
+        ("stamina", |i| i.player.creature.stamina -= 1.0),
+        ("how long until it comes back", |i| {
+            i.player.creature.stamina_pause = 3;
+        }),
+        ("that a press found none", |i| {
+            i.player.creature.is_refused = true;
         }),
         ("a flinch", |i| i.player.creature.kinematics.flinch = 0.1),
         ("a turn", |i| {

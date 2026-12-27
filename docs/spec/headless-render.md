@@ -76,7 +76,8 @@ One line, with these fields:
 | `position`, `velocity` | In blocks, and in blocks per second |
 | `push` | What its [pushes](combat.md#push) add to the `velocity`, in blocks per second, positive to the right. Left out at 0 |
 | `is_grounded` | Whether it stands on something |
-| `hp` | How much it has left |
+| `hp`, `stamina` | How much it has left of each |
+| `is_refused` | That it was asked for a [move](combat.md#moves) in this tick, and had no [stamina](combat.md#stamina) for it. Left out unless it was |
 | `balance` | Its [state of balance](combat.md#the-states): `Perturbed`, or `Stumbling(left: 33)`, `Falling(left: 16)` or `GettingUp(left: 16)`, with the ticks that it lasts at least. For `Falling` those are the ticks that the body still has to [lie](combat.md#getting-up), and 0 is one that has no room to get up. The points of the body aren't in the dump, but `velocity` is theirs and the digest covers them. Left out while it is `Steady` |
 | `ledge` | What it does on [a ledge](movement.md#a-ledge): `Hanging`, or `Climbing(left: 12)`, with the ticks that the climb still takes. Left out without one |
 | `facing` | `Left` or `Right`. A [move](combat.md#moves) locks it |
@@ -96,7 +97,7 @@ Two runs that end in the same state have the same digest, on the same source, to
 
 ### The frame
 
-`--out PATH` saves what a player would see at the last tick, the prompt and [the hotbar](menus.md#the-hotbar-in-play) included, as a PNG. `draw_frame` draws it by the same code as the player's frames ([main-loop](main-loop.md#interfaces)). With `--every N` there is still one picture, of the last tick.
+`--out PATH` saves what a player would see at the last tick, the prompt, [the hotbar](menus.md#the-hotbar-in-play) and [the bars](menus.md#the-bars-in-play) included, as a PNG. `draw_frame` draws it by the same code as the player's frames ([main-loop](main-loop.md#interfaces)). With `--every N` there is still one picture, of the last tick.
 
 - **The picture is the canvas:** 1920x1080 whatever the display is, with the canvas's own numbers and no colour profile. A wide-gamut screen on macOS shows the game's window more vivid ([rendering](rendering.md#the-window)).
 - **It is of the tick itself.** The window draws between two ticks, up to one tick behind.
@@ -112,7 +113,7 @@ The same command gives the same picture on the same machine. Another GPU can dif
 
 `--screen KEY` draws a [screen](menus.md) and saves it at `--out`, in place of a run: no tick runs, and no state is dumped. stdout is empty, except for what [a click](#a-click) did. The picture is of the canvas, as [a frame](#the-frame) is, and needs a graphics driver too. The game's own code draws the screen, so it looks as it would in the window.
 
-- **What it is over.** A screen that uses the inventory ([`needs_instance`](menus.md#screens-today)) is drawn over a new instance, at tick 0, with the prompt of play and without its hotbar. Any other is drawn by itself, opened from the main menu, which is where going back from it leads.
+- **What it is over.** A screen that uses the inventory ([`needs_instance`](menus.md#screens-today)) is drawn over a new instance, at tick 0, with the prompt of play and without its hotbar and bars. Any other is drawn by itself, opened from the main menu, which is where going back from it leads.
 - **The mouse** is at `--mouse X,Y`, in canvas pixels, and at 0,0 without it. What is under it looks hovered, and an item there shows its tooltip. A point off the canvas is an error.
 - **`--press`** holds the left button down at `--mouse`, which it needs, so a button there has its pressed look. Nothing is clicked. A slot has no pressed look.
 - **`--click`** clicks at `--mouse`, which it needs ([below](#a-click)). It can't go with `--press`: a click lets go of the button, and a press holds it.

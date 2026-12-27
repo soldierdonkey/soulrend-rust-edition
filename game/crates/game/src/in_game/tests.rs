@@ -45,6 +45,21 @@ fn frame(state: &mut InGameState, inputs: &Inputs, frame_time: f32) {
     state.advance(frame_time, &Params::for_tests());
 }
 
+/// Counted in ticks from the last one, and still there after the press is gone.
+#[test]
+fn a_press_with_no_stamina_is_remembered_for_the_bar() {
+    let mut state = new_game();
+    let tick = 1.0 / 60.0;
+    state.advance(tick, &Params::for_tests());
+    assert_eq!(state.refused, None);
+    state.instance.player.creature.stamina = 0.0;
+    for expected in [Some(0), Some(1), Some(2)] {
+        state.actions.strike = expected == Some(0);
+        state.advance(tick, &Params::for_tests());
+        assert_eq!(state.refused, expected);
+    }
+}
+
 fn holding(keys: &[Key]) -> Inputs {
     Inputs {
         keys_down: keys.iter().copied().collect(),

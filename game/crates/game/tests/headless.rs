@@ -39,6 +39,9 @@ struct Creature {
     push: f32,
     is_grounded: bool,
     hp: f32,
+    stamina: f32,
+    #[serde(default)]
+    is_refused: bool,
     #[serde(default)]
     balance: Balance,
     #[serde(default)]
@@ -326,6 +329,32 @@ fn a_script_turns_back_and_forth() {
     for (turn, expected) in turns.iter().zip(expected) {
         assert_eq!((turn.1, turn.2), expected);
         assert_eq!(turn.0, turns[0].0);
+    }
+}
+
+/// Swings until none is left, clicks in vain, and swings again once some is back.
+#[test]
+fn a_script_runs_out_of_stamina() {
+    let states = play("out_of_stamina.ron");
+    let player = |tick: usize| &states[tick].creatures[0];
+    let refused: Vec<usize> = (0..states.len())
+        .filter(|&tick| player(tick).is_refused)
+        .collect();
+    let [refused] = refused[..] else {
+        panic!("scripts/out_of_stamina.ron: one press is refused, not {refused:?}");
+    };
+    assert_eq!(player(refused).stamina, 0.0);
+    assert!(player(refused).r#move.is_none());
+    let starts = |tick: &usize| {
+        let current = player(*tick).r#move.as_ref();
+        current.is_some_and(|current| current.tick == 1)
+    };
+    let swings: Vec<usize> = (0..states.len()).filter(starts).collect();
+    let (before, after): (Vec<usize>, Vec<usize>) =
+        swings.iter().partition(|&&tick| tick < refused);
+    assert!(before.len() > 1 && after.len() == 1, "{swings:?}");
+    for tick in swings {
+        assert!(player(tick).stamina < player(tick - 1).stamina);
     }
 }
 
@@ -894,9 +923,10 @@ fn a_screen_with_slots_is_drawn_over_a_new_instance() {
     let path = folder("inventory").join("a.png");
     let (printed, away) = screen("soulrend:inventory", &[], &path);
     assert_eq!(printed, "");
-    // Beside the screen's window, which starts at 310, is play.
+    // Beside the screen's window, which starts at 310, is play, without its bars.
     let (_, play) = picture(&["--ticks", "0"], &path);
-    assert_eq!(differences(&away, &play, 0..310, 0..1080), 0);
+    assert_eq!(differences(&away, &play, 0..310, 0..1000), 0);
+    assert_ne!(differences(&away, &play, 0..310, 1000..1080), 0);
     assert_ne!(differences(&away, &play, 310..1610, 120..960), 0);
     // The tooltip reaches out of the slot, to the right of the mouse.
     let (_, over) = screen("soulrend:inventory", &["--mouse", "400,870"], &path);

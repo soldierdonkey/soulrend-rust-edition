@@ -66,8 +66,14 @@ fn a_dump_has_each_creatures_hp_and_what_its_strike_has_hit() {
     instance.player.creature.current_move = Some(swing.clone());
     let start = format!(r#"move:Some((key:"soulrend:axe/overhead",tick:{end},phase:Recovery"#);
     let line = dump(&instance).unwrap();
-    assert!(line.contains(",is_grounded:false,hp:12.5,"), "{line}");
-    assert!(line.contains(",is_grounded:false,hp:100.0,"), "{line}");
+    assert!(
+        line.contains(",is_grounded:false,hp:12.5,stamina:100.0,"),
+        "{line}"
+    );
+    assert!(
+        line.contains(",is_grounded:false,hp:100.0,stamina:100.0,"),
+        "{line}"
+    );
     assert!(line.contains(&format!("{start}))")), "{line}");
 
     let hit = |creature, part, tick| Hit {
@@ -127,7 +133,7 @@ fn a_dump_has_each_creatures_push_and_balance() {
     assets::init();
     let scene = test_scenes::get("dummy");
     let mut instance = Instance::starting_in(scene, &Params::for_tests());
-    let at_rest = "velocity:(x:0.0,y:0.0),is_grounded:false,hp:100.0,facing:";
+    let at_rest = "velocity:(x:0.0,y:0.0),is_grounded:false,hp:100.0,stamina:100.0,facing:";
     assert_eq!(dump(&instance).unwrap().matches(at_rest).count(), 2);
     for (push, state, pushed, balance) in [
         (-0.25, BalanceState::Steady, "push:-0.25,", ""),
@@ -160,7 +166,9 @@ fn a_dump_has_each_creatures_push_and_balance() {
         player.balance.push = push;
         player.balance.state = state;
         let line = dump(&instance).unwrap();
-        let expected = format!("(x:0.0,y:0.0),{pushed}is_grounded:false,hp:100.0,{balance}facing:");
+        let expected = format!(
+            "(x:0.0,y:0.0),{pushed}is_grounded:false,hp:100.0,stamina:100.0,{balance}facing:"
+        );
         assert!(line.contains(&expected), "{line}");
         assert_eq!(line.matches(at_rest).count(), 1, "{line}");
     }

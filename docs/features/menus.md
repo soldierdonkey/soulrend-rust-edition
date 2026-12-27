@@ -13,6 +13,7 @@ Data-driven screens, their widgets and actions, and the stack that they open on.
 - `game/crates/game/src/menu/widget.rs`: drawing what is on a screen
 - `game/crates/game/src/menu/prompt.rs`: `draw_prompt`, the red line of play
 - `game/crates/game/src/menu/hotbar.rs`, `game/crates/game/src/menu/hotbar/tests.rs`: `draw_hotbar`, the hotbar of play, and its tests
+- `game/crates/game/src/menu/bars.rs`, `game/crates/game/src/menu/bars/tests.rs`: `draw_bars`, the player's `hp` and stamina in play, and its tests
 - `game/assets/soulrend/window/picked/`: the mark of the picked hotbar slot, a three-patch (the folder belongs to [rendering](rendering.md))
 - `game/assets/soulrend/gui/`, `game/assets/menu/`: screens and button textures
 
@@ -35,12 +36,14 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 | `prompts.size` | `game/assets/config/params.ron` | The red line in play |
 | `prompts.play_x` | `game/assets/config/params.ron` | Where it starts |
 | `prompts.y` | `game/assets/config/params.ron` | Its baseline |
+| `bars.x`, `bars.y`, `bars.width`, `bars.height`, `bars.gap` | `game/assets/config/params.ron` | Where the bars of play are, and how large |
+| `bars.flash` | `game/assets/config/params.ron` | How many ticks the stamina's lights up at a press that finds none left |
 
 ## Tests
 
 [main-loop](main-loop.md#tests)'s `frame/tests.rs` draws the three menus outside play with no window. It tests that the main menu's background reaches the corners, where the play button is drawn, its looks under the mouse, its click, how high the instance manager's text is, that each button of the instance screens does what its key does, that the screens below the top one aren't drawn or clicked, and that a click on Close and Escape in one frame close one screen, and that a click on Close is never a strike in play. `each_prompt_and_tooltip_size_changes_a_picture` changes each value of `prompts` and `tooltip`. It tests a screen open over play too: E shows and hides the inventory, with another prompt while it is open; a click on Close closes it and leaves the instance as it was; Escape closes it before it leaves, alone and in the frame of a click, in play and in a script; and Comma works under it. `the_inventory_marks_the_picked_slot` reads the borders of two hotbar slots, and `play_shows_the_hotbar_and_marks_the_picked_slot` those of all nine in play, with a click on one and with the inventory open.
 
-With no graphics device, `hotbar/tests.rs` tests which slots play's hotbar has, and where.
+With no graphics device, `hotbar/tests.rs` tests which slots play's hotbar has, and where. `bars/tests.rs` tests where the bars are, how full, and how a flash fades, `in_game/tests.rs` that a refused press is remembered, and `play_shows_how_much_hp_and_stamina_is_left` in `frame/tests.rs`, which draws, their pixels, and that they aren't under a screen.
 
 With no graphics device, `in_game/tests.rs` tests that E toggles once for each press, that each key for the player is ignored from the first tick of E's frame, that a waiting press is dropped, that a mouse button pressed under a screen, or in E's frame, isn't the player's, that a held key counts again, that the player falls and stops, that a script ends the same with E pressed in it, and that a recording made with the inventory open, slot swaps included, plays back to the same digest. It tests that E closes only the screen on top too. `runtime/tests.rs` tests the stack: going back by Escape and by Close, in play and outside it, a screen that needs an instance and one that isn't there, and that `StartInstance` in play ends a recording.
 
@@ -52,6 +55,7 @@ To look at a screen without the game, save it with `--screen` ([headless-render]
 
 ## Changes
 
+- 2026-12-27: play shows the player's `hp` and stamina in two bars at the bottom left ([combat](combat.md#changes)). Looked at in headless pictures: full, partly empty and flashing. Not checked in the running game.
 - 2026-12-25: the mouse buttons, which strike and parry in play, are the screen's while one is open, and in the frame in which E closes it ([main-loop](main-loop.md#changes)). Nothing on a screen works differently.
 - 2026-12-25: play shows the hotbar, by a screen's file and the slot widget. Headless pictures were looked at: play with each of two slots picked, a duck, the overlay by a wall, and the inventory. Pictures of play differ from before only in the slots, and those of the menus and the inventory, and the runs, are the same to the byte. Not checked in the running game.
 - 2026-12-25: the inventory marks the picked hotbar slot with a white frame, by the new `picked` of a `SlotGrid`. Looked at in a headless picture. The rest of the inventory, 21 other pictures and 20 runs are the same to the byte. Not checked in the running game.

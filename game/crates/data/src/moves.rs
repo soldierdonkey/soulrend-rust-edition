@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 #[serde(deny_unknown_fields)]
 pub struct MoveRegistryData {
     pub kind: MoveKind,
+    pub cost: f32,    // The stamina that it takes, for a `weight_index` of 1
     pub startup: u32, // How long each phase is, in ticks
     pub active: u32,
     pub recovery: u32,

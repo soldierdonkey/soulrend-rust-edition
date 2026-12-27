@@ -357,6 +357,11 @@ impl<'a> Schedule<'a> {
         })
     }
 
+    /// The stamina that it takes from its owner as it starts.
+    pub fn cost(&self) -> f32 {
+        self.data.cost * self.weight_index
+    }
+
     /// How hard it pushes, before the weight of whoever takes it.
     pub fn push(&self) -> f32 {
         self.data.push * self.weight_index

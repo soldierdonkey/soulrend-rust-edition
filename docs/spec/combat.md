@@ -2,7 +2,7 @@
 
 ## Summary
 
-Creatures fight with moves, which are data files. Where the weapon goes, the rules of a parry and one number for balance decide what comes of a move.
+Creatures fight with moves, which are data files. Where the weapon goes, the rules of a parry and one number for balance decide what comes of a move. Stamina limits how many can come in a row.
 
 So far there is a dummy to fight, which can swing back, the axe's overhead swing, which takes `hp` from whom it hits and pushes them off their balance, and costs its owner some balance if it misses, and the axe's parry, which stops a swing and pushes the attacker off balance. A sword has a quicker slash and parry of its own. What no row in [decisions](../decisions.md#decisions) covers, names included, was worked out as it was built. The owner has played it, but hasn't settled it.
 
@@ -42,6 +42,7 @@ In `sim`:
 | Belongs to | What |
 | --- | --- |
 | Every creature (`Creature`) | `hp` and `max_hp`, its maximum. A [hit](#hits) takes `hp` |
+| | `stamina` and `max_stamina`, how many ticks it takes until some comes back (`stamina_pause`), and whether a press in the last tick found none left (`is_refused`) ([stamina](#stamina)) |
 | | What it is asked for this tick (`Actions`) |
 | | The weapon it holds |
 | | Its [pose](kinematics.md#poses) |
@@ -87,6 +88,7 @@ A move is a RON file. Every field is needed:
 | `ticks` | The first and the last tick in which a parry works. Both are in `active` |
 | `lines` | The lines that a parry covers, one or more |
 | `stumble` | How long a stumble that a parry causes lasts at least, in ticks, for a `weight_index` of 1. At 0 it lasts as any other ([parries](#parries)) |
+| `cost` | The [stamina](#stamina) that it takes, for a `weight_index` of 1. At 0 it takes none |
 | `startup`, `active`, `recovery` | How long each phase is, in ticks. `active` is never 0, nor is a strike's `startup`: in its first tick a move can still turn the creature, and the weapon would sweep from the other side of its body |
 | `walk` | How much of the walk speed is left in each phase, from 0 to 1, such as `(0.4, 0.0, 0.2)` ([moving during a move](#moving-during-a-move)) |
 | `push` | How hard it pushes, for a `weight_index` of 1: a strike, the creature it hits; a parry, the attacker ([push](#push)) |
@@ -99,17 +101,33 @@ How a move goes:
 
 - **The buttons.** The left mouse button asks for a strike and the right one for a parry. Each is a press in `Actions` ([keys](main-loop.md#the-tick)).
 - **Ticks** count from 1, the tick that got the press. A move with a `startup` of 10 and an `active` of 4 is active in ticks 11 to 14. Key poses and a parry's ticks count the same way.
-- **The weapon's `weight_index`** multiplies every tick number of the move, its `damage`, its `push` and its `own_push`. So a heavier weapon is slower and hits harder, and damage times speed stays the same ([items](items.md#model)). At 1 the move is as written.
+- **The weapon's `weight_index`** multiplies every tick number of the move, its `cost`, its `damage`, its `push` and its `own_push`. So a heavier weapon is slower and hits harder, and damage times speed stays the same ([items](items.md#model)). At 1 the move is as written.
 - **Rounding.** What is scaled and rounded, a half up, is the last tick of each phase, not the phase's length, so a key pose on that tick stays on it. A phase that isn't 0 lasts at least one tick, and a key pose stays in its phase. If two key poses come to one tick, the later one counts. A parry works from the tick after `first - 1`, scaled, to `last`, scaled, and in one tick at least. So one that starts to work with its phase does so at any weight. Its `stumble` is scaled and rounded by itself, and can be longer than the move.
 - **From one key pose to the next** the body [blends](kinematics.md#poses) for the ticks between them, and from wherever it is to the first. After the last it holds that pose.
 - **Facing** is locked from the first tick to the last, so the body never flips in mid-swing. A held A or D still turns it in the first. The body is then still on [its way round](kinematics.md#the-turn), and is there before a strike's `active` ticks. A parry can work before that.
 - **It can't be cancelled.** A press during a move is dropped, and so is picking another hotbar slot. In a stumble or a fall every press is dropped too. A key still held counts again once the move, the stumble or the fall is over: a held W then jumps.
-- **Several presses in one tick:** picking a slot comes first. Then a parry goes before a strike, and either goes before a jump. A press that starts nothing stops nothing: a parry with a weapon that has none lets a strike start, and a jump.
+- **Several presses in one tick:** picking a slot comes first. Then a parry goes before a strike, and either goes before a jump. A press that starts nothing stops nothing: a parry with a weapon that has none lets a strike start, and a jump. So does a press for which there is [no stamina](#stamina), but then no other move starts.
 - **The weapon** stays the one the move began with, even if the inventory changes under it.
 - **It ends** with its last tick. In the next one another can start. If none does, the body goes to the pose it has without a move, in `poses.blend` ticks: [the duck](kinematics.md#the-duck) if S is held, or [the stance](kinematics.md#poses) of its weapon. The axe's last key pose is its stance, so nothing moves then.
 - **A stumble or a fall ends it too.** It goes as the next tick begins, so what it hit in its last tick still shows. Only a fall at a [wall](#push) ends it at once.
-- **With no weapon,** or a weapon with no moveset, nothing starts.
+- **With no weapon,** or a weapon with no moveset, nothing starts, and so with no [stamina](#stamina) left.
 - **A moveset's** `strikes` and `parries` are lists, so that there can be more later. For now the first of each is used.
+
+### Stamina
+
+Strikes and parries take stamina from every creature that starts one, the dummy too. Nothing else does: walking, jumping, ducking and [the ledge climb](movement.md#a-ledge) are free.
+
+- **What it takes** is the move's `cost` times the weapon's `weight_index`, in the tick of the press, whatever comes of the move. Of the 100 that a creature has:
+
+| | Iron axe | Iron sword |
+| --- | --- | --- |
+| Swing | 25.5 | 12 |
+| Parry | 10.5 | 10 |
+
+- **Any stamina that is left is enough.** The move starts and takes it to 0 at the least. So nobody has to count, and the last swing is never lost.
+- **At 0 nothing starts.** The press is dropped, `is_refused` is set for that tick, and the player's [bar](menus.md#the-bars-in-play) flashes. A jump in the same tick still starts. A dummy that has none for its swing doesn't turn for it either.
+- **It comes back** at `player.attributes.stamina_regen`, up to the maximum, once `player.attributes.stamina_pause` ticks have gone by since the end of the last move, its `recovery` included. A stumble or a fall that ends the move counts as its end. After that it comes back whatever the creature does, in the air, in a stumble and while it is down too. Another move starts the pause again.
+- **In a row,** the axe swings four times and the sword nine. From 0, all of it is back 195 ticks after the last move, a little over three seconds.
 
 ### Moving during a move
 
@@ -254,11 +272,11 @@ A creature that falls lets go of its pose. From the next tick on its body is lim
 
 ### The dummy
 
-A second creature with the player's body, `soulrend:test`, and no mind: its `Actions` ask for nothing but the swings below, and for the way out if it lies where it has [no room to get up](#getting-up). Its `max_hp` is the player's, `player.attributes.max_hp`, and it starts with full `hp`. It has no inventory: its scene says where it stands, which way it faces, what it holds and whether it swings (`DummyStart`).
+A second creature with the player's body, `soulrend:test`, and no mind: its `Actions` ask for nothing but the swings below, and for the way out if it lies where it has [no room to get up](#getting-up). Its `max_hp` is the player's, `player.attributes.max_hp`, and it starts with full `hp` and [stamina](#stamina). It has no inventory: its scene says where it stands, which way it faces, what it holds and whether it swings (`DummyStart`).
 
 It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played with `--test-scene`. It stands across from the player and faces it. In the scenes `dummy` and `brink` it stands, with nothing in its hand, and in `crawl` it starts [down](#falls) in a gap two blocks high.
 
-In the scenes `duel` and `pen` it holds an axe and starts the same swing every 120 ticks, so that being hit and parrying can be practised and tested. It asks for a strike in each tick whose number 120 divides. A tick's number is the `tick` of [a state dump](headless-render.md#the-state-dump) after it, so the first swing starts in tick 120. If the dummy can't act then, the strike is dropped like any press, and the next comes 120 ticks later. The 120 is a constant beside the scenes. Each miss takes the dummy a step forward, so the map of `duel` is long, with a wall at each end. `pen` is small instead: a wall is close behind one of the two, and a ledge behind the other.
+In the scenes `duel` and `pen` it holds an axe and starts the same swing every 120 ticks, so that being hit and parrying can be practised and tested. It asks for a strike in each tick whose number 120 divides. A tick's number is the `tick` of [a state dump](headless-render.md#the-state-dump) after it, so the first swing starts in tick 120. If the dummy can't act then, the strike is dropped like any press, and the next comes 120 ticks later. The 120 is a constant beside the scenes. That leaves it 6 ticks in which stamina comes back, about 4 points of the 25 that a swing takes, so it is nearly out after a few swings. It always has a little left, and never misses one. Each miss takes the dummy a step forward, so the map of `duel` is long, with a wall at each end. `pen` is small instead: a wall is close behind one of the two, and a ledge behind the other.
 
 As it starts a swing, it turns to face the player: to the side of its own middle on which the middle of the player's hitbox is, where both are as the tick begins. If the two are level, it stays as it faces. It turns on the spot, as [any body does](kinematics.md#the-turn), and doesn't walk. From then on its [facing is locked](#moves), as in any swing, so the player can still walk through it. If it can't act in that tick it doesn't turn either, and if the player is in another scene it swings the way it faces. At any other time it turns only in a crawl, and so does a dummy that doesn't swing.
 
@@ -282,7 +300,10 @@ As it starts a swing, it turns to face the player: to the side of its own middle
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
-| A move's fields | its file, in `game/assets/soulrend/moves/` | [Moves](#moves) | ticks; points for `damage`; weight x blocks/s for `push` and `own_push`; fractions for `walk` and `reach` |
+| A move's fields | its file, in `game/assets/soulrend/moves/` | [Moves](#moves) | ticks; points for `damage` and `cost`; weight x blocks/s for `push` and `own_push`; fractions for `walk` and `reach` |
+| `player.attributes.max_stamina` | [the params file](data.md#the-params-file) | The most [stamina](#stamina) of every creature | points |
+| `player.attributes.stamina_regen` | same | How fast it comes back | points/s |
+| `player.attributes.stamina_pause` | same | How long after a move none comes back | ticks |
 | `weight_index`, `length`, `edge` | a weapon's file ([items](items.md#model)) | How slow and hard its moves are, and how far and with which stretch it hits | the last two in blocks and fractions |
 | `balance.leave` | [the params file](data.md#the-params-file) | How far inside a boundary a state gets better | fraction |
 | `balance.wall_speed` | same | The least push into a wall that makes a fall | blocks/s |
@@ -314,7 +335,7 @@ As it starts a swing, it turns to face the player: to the side of its own middle
 
 ## Deferred
 
-**(planned)** Stamina costs, and giants, which are fought a limb at a time beside enemies the player's size. What is settled is in the Stamina row and the rows from Kinds of enemy to Turning in [decisions](../decisions.md#decisions), and the reasoning is in [giants](../notes/giants.md). What it costs and how it comes back are settled in [general-player-body](../todo/general-player-body.md#decisions). Giants have no todo yet.
+**(planned)** Giants, which are fought a limb at a time beside enemies the player's size, and the stamina that holding on to one costs. What is settled is in the Stamina row and the rows from Kinds of enemy to Turning in [decisions](../decisions.md#decisions), and the reasoning is in [giants](../notes/giants.md). Giants have no todo yet.
 
 Left out of the first fight, for later: picking between several parry moves, enemies that decide, dodges and rolls, more moves and follow-ups, wounds to single limbs of creatures that aren't giants, learning an enemy's moves, bodies that aren't humanoid, a hitbox that shrinks in a duck, and sound.
 
@@ -337,4 +358,5 @@ The owner played the fight on 2026-12-26, and said this of it. Nothing about it 
 - **A parry's file has a least time for its stumble,** so that a parry is the best opening there is, with time to see it and answer. Without one the axe's next hit came after the stumble. A strike kept pressed during the parry would need a click too fast to be an answer, and a longer `recovery` for the overhead would slow the player's own swing.
 - **A hit alone never makes a stumble.** So a stumble always means that its owner made a mistake, and always means "strike now".
 - **A miss never softens a hit.** A hit in the `recovery` then always does the same, so the player can see why it happened.
+- **Everyone pays stamina, and it comes back quickly after a pause.** One rule holds for both sides of a duel, and stopping to breathe is a choice. A steady return, and stamina for the player alone, were considered.
 - **The swinging dummy turns** as it starts a swing. One that never turned got stuck facing away from the player, and a second scene, the mirror of `duel`, would have been needed to practise both sides.

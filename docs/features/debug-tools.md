@@ -19,6 +19,7 @@ Tools that show what the simulation is doing. Behaviour and what is built are in
 - `game/crates/game/tests/scripts/axe_miss.ron`: a script of a miss (it belongs to [combat](combat.md))
 - `game/crates/game/tests/scripts/axe_parry.ron`: a script of a parry (it belongs to [combat](combat.md))
 - `game/crates/game/tests/scripts/axe_fall.ron`: a script of a fall (it belongs to [combat](combat.md))
+- `game/crates/game/tests/scripts/out_of_stamina.ron`: a script of swings until no stamina is left (it belongs to [combat](combat.md))
 - `game/crates/game/tests/scripts/turn.ron`: a script of turns (it belongs to [kinematics](kinematics.md))
 - `game/crates/game/tests/scripts/frame_log.ron`: a script to measure the frame time with
 - `game/crates/game/src/frame_log.rs`: `FrameLog`, the frame times of a run and their summary
@@ -158,6 +159,7 @@ On 2026-12-26, at `0aaa588`, with tiles of 32 pixels and about 15 times as many 
 
 ## Changes
 
+- 2026-12-27: the overlay shows each creature's stamina, on a panel 448 pixels wide where it was 320. Added the script `out_of_stamina.ron` ([combat](combat.md#changes)).
 - 2026-12-27: added the script `turn.ron` ([kinematics](kinematics.md#changes)).
 - 2026-12-26: added the test scene `ledge`, and the script `climb_a_ledge.ron` in it.
 - 2026-12-26: scripts and recordings have the held `grab`.

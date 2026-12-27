@@ -28,6 +28,13 @@ pub struct Creature {
     pub actions: Actions,
     pub hp: f32,
     pub max_hp: f32,
+    /// What swings and parries take (docs/spec/combat.md#stamina).
+    pub stamina: f32,
+    pub max_stamina: f32,
+    /// How many ticks it still takes until stamina comes back.
+    pub stamina_pause: u32,
+    /// It was asked for a move in its last tick, and had no stamina left for it.
+    pub is_refused: bool,
     pub movement: Movement,
     pub world: usize,
     pub scene: usize,
@@ -44,18 +51,23 @@ pub struct Creature {
 }
 
 impl Creature {
-    /// With the player's body and its full `hp`. `start` is its hitbox's top-left
+    /// With the player's body, and its full `hp` and stamina. `start` is its hitbox's top-left
     /// corner, in blocks.
     pub fn new(name: &str, start: Vec2, params: &Params) -> Self {
         let friction = params.movement.friction;
         let movement = Movement::new(start.x, start.y, "soulrend:test", friction);
         let kinematics = KinematicsData::new(&movement.kinematics_id);
         let max_hp = params.player.attributes.max_hp;
+        let max_stamina = params.player.attributes.max_stamina;
         Self {
             name: name.to_string(),
             actions: Actions::new(),
             hp: max_hp,
             max_hp,
+            stamina: max_stamina,
+            max_stamina,
+            stamina_pause: 0,
+            is_refused: false,
             movement,
             world: 0,
             scene: 0,
@@ -98,6 +110,7 @@ impl Creature {
     /// weapon. One that has lost its balance does nothing that it is asked for, and one
     /// that is down goes where its body does.
     pub fn update(&mut self, scene_map: &SceneMap, dt: f32, params: &Params) {
+        self.is_refused = false;
         if self.balance.is_down() {
             self.stay_down(scene_map, dt, params);
             return;
@@ -567,9 +580,31 @@ impl Creature {
             return;
         }
         self.current_move = self.new_move();
+        let Some(current) = &self.current_move else {
+            return;
+        };
+        if self.stamina <= 0.0 {
+            self.is_refused = true;
+            self.current_move = None;
+            return;
+        }
+        // One that has too little starts all the same.
+        self.stamina = (self.stamina - current.schedule().cost()).max(0.0);
+        // The last time until it ends.
+        self.turn();
+    }
+
+    /// The end of a tick: stamina comes back, but not during a move, nor for a while after
+    /// it. `dt` is the tick's length.
+    pub(crate) fn recover_stamina(&mut self, dt: f32, params: &Params) {
+        let attributes = &params.player.attributes;
         if self.current_move.is_some() {
-            // The last time until it ends.
-            self.turn();
+            self.stamina_pause = attributes.stamina_pause;
+        } else if self.stamina_pause > 0 {
+            self.stamina_pause -= 1;
+        } else if self.stamina < self.max_stamina {
+            let more = self.stamina + attributes.stamina_regen * dt;
+            self.stamina = more.min(self.max_stamina);
         }
     }
 

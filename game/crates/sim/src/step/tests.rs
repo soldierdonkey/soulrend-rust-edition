@@ -2075,3 +2075,205 @@ fn a_fall_at_a_wall_in_the_last_active_tick_isnt_a_miss() {
     assert!(player.balance.is_down());
     assert_eq!((player.balance.push, &player.current_move), (0.0, &None));
 }
+
+fn press(strike: bool, parry: bool) -> Actions {
+    Actions {
+        strike,
+        parry,
+        ..Actions::new()
+    }
+}
+
+/// `flat`, with the weapon of this hotbar slot in the player's hand.
+fn armed(slot: usize, params: &Params) -> Instance {
+    let mut instance = Instance::starting_in(test_scenes::get("flat"), params);
+    let pick = Actions {
+        pick: Some(slot),
+        ..Actions::new()
+    };
+    step(&mut instance, &pick, params);
+    instance
+}
+
+/// Runs the move that the player is in to its last tick.
+fn finish_move(instance: &mut Instance, params: &Params) {
+    while instance.player.creature.is_in_a_move() {
+        step(instance, &Actions::new(), params);
+    }
+}
+
+/// By its file and its weapon's weight, in the tick of the press and in no other.
+#[test]
+fn a_swing_and_a_parry_take_stamina_as_they_start() {
+    assets::init();
+    let params = Params::for_tests();
+    for slot in [0, 1] {
+        for actions in [press(true, false), press(false, true)] {
+            let mut instance = armed(slot, &params);
+            step(&mut instance, &actions, &params);
+            let player = &instance.player.creature;
+            let current = player.current_move.as_ref().unwrap();
+            let file = assets::moves::get(&current.key).unwrap();
+            let expected = 100.0 - file.cost * current.weight_index;
+            assert!(expected < 100.0, "{slot}: it is free");
+            assert_eq!(player.stamina, expected);
+            finish_move(&mut instance, &params);
+            assert_eq!(instance.player.creature.stamina, expected);
+        }
+    }
+}
+
+/// Then it takes what there is. At 0 the press is refused, for a strike and for a parry, and
+/// stops nothing else.
+#[test]
+fn a_swing_works_with_any_stamina_left_and_not_at_0() {
+    assets::init();
+    let params = Params::for_tests();
+    for actions in [press(true, false), press(false, true)] {
+        let mut instance = armed(0, &params);
+        instance.player.creature.stamina = 0.5;
+        step(&mut instance, &actions, &params);
+        assert!(instance.player.creature.is_in_a_move());
+        assert_eq!(instance.player.creature.stamina, 0.0);
+        assert!(!instance.player.creature.is_refused);
+        // A press during a move is dropped, as with stamina left.
+        step(&mut instance, &actions, &params);
+        assert!(!instance.player.creature.is_refused);
+        finish_move(&mut instance, &params);
+
+        let with_a_jump = Actions {
+            jump: true,
+            ..actions.clone()
+        };
+        step(&mut instance, &with_a_jump, &params);
+        let player = &instance.player.creature;
+        assert_eq!(player.current_move, None);
+        assert!(player.is_refused && !player.movement.is_grounded);
+        step(&mut instance, &Actions::new(), &params);
+        assert!(!instance.player.creature.is_refused);
+    }
+    // With nothing to swing there is nothing to refuse.
+    let mut instance = armed(4, &params);
+    instance.player.creature.stamina = 0.0;
+    step(&mut instance, &press(true, true), &params);
+    assert!(!instance.player.creature.is_refused);
+}
+
+/// The pause counts from the tick after the move's last, its recovery included.
+#[test]
+fn stamina_comes_back_after_a_pause_and_stops_at_its_most() {
+    assets::init();
+    let mut params = Params::for_tests();
+    params.player.attributes.stamina_pause = 20;
+    params.player.attributes.stamina_regen = 90.0;
+    let mut instance = armed(1, &params);
+    step(&mut instance, &press(true, false), &params);
+    finish_move(&mut instance, &params);
+    let left = instance.player.creature.stamina;
+    for _ in 0..20 {
+        step(&mut instance, &Actions::new(), &params);
+        assert_eq!(instance.player.creature.stamina, left);
+    }
+    for tick in 1..=8_u8 {
+        step(&mut instance, &Actions::new(), &params);
+        let expected = (left + 1.5 * f32::from(tick)).min(100.0);
+        let now = instance.player.creature.stamina;
+        assert!((now - expected).abs() < 1e-3, "{tick}: {now}");
+    }
+    assert_eq!(instance.player.creature.stamina, 100.0);
+}
+
+/// Another swing before the pause is over starts it again.
+#[test]
+fn swings_in_a_row_empty_the_stamina() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = armed(0, &params);
+    let mut swings = 0;
+    loop {
+        step(&mut instance, &press(true, false), &params);
+        if instance.player.creature.is_refused {
+            break;
+        }
+        swings += 1;
+        assert!(swings < 100, "it never runs out");
+        finish_move(&mut instance, &params);
+    }
+    let axe = CurrentMove::new(axes_moves()[0], axe().weight_index);
+    assert_eq!(swings, (100.0 / axe.schedule().cost()).ceil() as u32);
+}
+
+#[test]
+fn walking_ducking_and_jumping_are_free() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = armed(0, &params);
+    for (direction, vertical) in [
+        (Direction::Right, Direction::Up),
+        (Direction::Left, Direction::None),
+        (Direction::Left, Direction::Down),
+    ] {
+        let actions = Actions {
+            direction,
+            vertical,
+            ..Actions::new()
+        };
+        for _ in 0..60 {
+            step(&mut instance, &actions, &params);
+            assert_eq!(instance.player.creature.stamina, 100.0);
+        }
+    }
+}
+
+/// The dummy pays as the player does. By the game's own values it is nearly out after a few
+/// swings, and still never misses one. With a move that costs too much it stands still, and
+/// doesn't turn to the player either.
+#[test]
+fn a_dummy_pays_for_its_swings() {
+    assets::init();
+    let params = Params::embedded().unwrap();
+    let mut instance = Instance::starting_in(test_scenes::get("duel"), &params);
+    // Out of its way.
+    instance.player.creature.movement.position.x -= 4.0;
+    let every = instance.dummies[0].swings_every.unwrap();
+    for swing in 1..=8 {
+        while instance.tick < swing * every {
+            step(&mut instance, &Actions::new(), &params);
+        }
+        let dummy = &instance.dummies[0].creature;
+        assert!(dummy.is_in_a_move() && !dummy.is_refused, "{swing}");
+        assert!(dummy.stamina < 80.0);
+    }
+
+    let mut instance = Instance::starting_in(test_scenes::get("duel"), &params);
+    let dummy = &mut instance.dummies[0].creature;
+    dummy.stamina = 0.0;
+    dummy.stamina_pause = 1000;
+    dummy.face(Facing::Right);
+    while instance.tick < every {
+        step(&mut instance, &Actions::new(), &params);
+    }
+    let dummy = &instance.dummies[0].creature;
+    assert!(dummy.is_refused && !dummy.is_in_a_move());
+    assert_eq!(dummy.facing, Facing::Right);
+}
+
+/// A stumble ends the move, and the pause counts from there.
+#[test]
+fn stamina_comes_back_in_a_stumble() {
+    assets::init();
+    let params = Params::for_tests();
+    let mut instance = armed(0, &params);
+    step(&mut instance, &press(true, false), &params);
+    let player = &mut instance.player.creature;
+    player.balance.state = BalanceState::Stumbling { left: 200 };
+    player.stamina = 10.0;
+    let pause = params.player.attributes.stamina_pause;
+    for _ in 0..pause {
+        step(&mut instance, &Actions::new(), &params);
+        assert_eq!(instance.player.creature.stamina, 10.0);
+    }
+    step(&mut instance, &Actions::new(), &params);
+    assert!(instance.player.creature.stamina > 10.0);
+    assert!(!instance.player.creature.balance.can_act());
+}

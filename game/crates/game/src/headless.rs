@@ -296,6 +296,10 @@ struct CreatureDump<'a> {
     push: f32,
     is_grounded: bool,
     hp: f32,
+    stamina: f32,
+    /// Left out unless it was asked for a move and had no stamina for it.
+    #[serde(skip_serializing_if = "is_false")]
+    is_refused: bool,
     #[serde(skip_serializing_if = "is_steady")]
     balance: BalanceState,
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -353,6 +357,8 @@ impl<'a> CreatureDump<'a> {
             push: creature.balance.push,
             is_grounded: creature.movement.is_grounded,
             hp: creature.hp,
+            stamina: creature.stamina,
+            is_refused: creature.is_refused,
             balance: creature.balance.state,
             ledge: creature.hold.map(|hold| hold.state()),
             facing: creature.facing,

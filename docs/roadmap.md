@@ -39,7 +39,7 @@ They let an agent run the game, see it and check it without a person at the keyb
 
 ## Then: the player's kind of body
 
-`general-player-body`: the player and creatures of their size turn without snapping, and their swings and parries cost stamina ([todo](todo/general-player-body.md)). It comes before giants, which need stamina for holding on, and before enemies the player's size, which use the same body.
+`general-player-body`: the player and creatures of their size turn without snapping, and their swings and parries cost stamina ([todo](todo/general-player-body.md)). It comes before giants, which need stamina for holding on, and before enemies the player's size, which use the same body. Built, and waits for the owner to check it in the running game.
 
 ## Later
 

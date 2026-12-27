@@ -18,7 +18,7 @@ Movement turns a creature's actions into velocity and position each step, and st
 - **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `kinematics_id`, and for how many ticks a [jump](#a-jump) can still come of a press (`press_left`) and of a ledge it left (`ledge_left`), and whether Up has been held since a climb (`up_climbed`).
 - **`Hold`** (`sim`): the [ledge](#a-ledge) that a creature holds: its `edge`, the corner that the hand is on, on which `side` it is, and the `Climb` under way, if there is one. It is `Creature::hold`.
 - **`Actions`** (`sim`): what a creature is asked for in one [tick](main-loop.md#the-tick): `direction` and `vertical` (`Up` jumps, `Down` [ducks](kinematics.md#the-duck)), and `grab` ([a ledge](#a-ledge)), which are held, and `jump`, `dash`, `strike`, `parry` and `pick`, which are presses and count for one tick. `strike` and `parry` ask for a [move](combat.md#moves). `pick` is a hotbar slot, counted from 0, and does something only for the player ([items](items.md#the-weapon-in-hand)). A [replay](debug-tools.md#replays) stores them by these names.
-- **`Creature`** (`sim`): what every creature has: its `name`, the `actions` it is asked for this tick, `hp` and `max_hp`, a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), the move it is in ([combat](combat.md#moves)), its [balance](combat.md#push), its body while it is [down](combat.md#falls), and which `world` and `scene` it is in. **`Player`** holds one, with what only the player has: `Inventory`, `Attributes` and `Stats`.
+- **`Creature`** (`sim`): what every creature has: its `name`, the `actions` it is asked for this tick, `hp` and `max_hp`, `stamina` and `max_stamina`, a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), the move it is in ([combat](combat.md#moves)), its [balance](combat.md#push), its body while it is [down](combat.md#falls), and which `world` and `scene` it is in. **`Player`** holds one, with what only the player has: `Inventory`, `Attributes` and `Stats`.
 - **`Rect`** (`sim`): an axis-aligned box. Touching edges count as overlapping. A point on the left or top edge is inside; one on the right or bottom edge isn't.
 
 ## Behaviour
@@ -124,7 +124,7 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 | `movement.grab_reach` | same | How far away the side of a ledge can be. Only the nearest column of tiles counts, so more than 1 does no more | blocks |
 | `movement.climb` | same | How long a climb takes. 0 counts as 1 | ticks |
 | `movement.step_rise` | same | How fast the drawn body follows its hitbox [over a step](kinematics.md#over-a-step) | blocks/s |
-| `player.attributes`, `player.stats` | same | A new player's `hp`, its `Attributes` and `Stats`, and the `max_hp` of every creature. Only `hp` and `max_hp` are used yet ([combat](combat.md#hits)) | points, points/s |
+| `player.attributes`, `player.stats` | same | A new player's `hp` and `stamina`, and the `max_hp` and `max_stamina` of every creature ([hits](combat.md#hits), [stamina](combat.md#stamina)). `mp` and `max_mp` aren't used yet | points, points/s, ticks |
 
 ## Edge cases
 

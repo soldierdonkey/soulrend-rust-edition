@@ -235,12 +235,12 @@ fn a_dummys_numbers_come_after_the_players_under_its_name() {
     assert_eq!(
         numbers(&instance),
         [
-            "tick: 0, hp: 100.0",
+            "tick: 0, hp: 100.0, stamina: 100.0",
             "position: 8.000, 12.000",
             "velocity: 0.000, 0.000",
             "push: 0.000, Steady",
             "move: none",
-            "Dummy, hp: 69.5",
+            "Dummy, hp: 69.5, stamina: 100.0",
             "position: 20.000, 11.000",
             "velocity: 0.000, 0.250",
             "push: 0.000, Steady",
@@ -258,7 +258,7 @@ fn the_numbers_are_the_ticks() {
     assert_eq!(
         numbers(&instance),
         [
-            "tick: 42, hp: 1.0",
+            "tick: 42, hp: 1.0, stamina: 100.0",
             "position: 8.247, 12.000",
             "velocity: -14.000, 0.733",
             "push: 0.000, Steady",
@@ -501,7 +501,7 @@ fn the_panel_grows_with_each_creature() {
     let mut instance = standing("flat", Vec2::new(8.0, 12.0));
     add_dummy(&mut instance, Vec2::new(20.0, 12.0));
     let picture = draw(&instance, &all(&instance));
-    assert_eq!(bounds(&picture, PANEL_COLOR), Some([0, 96, 319, 315]));
+    assert_eq!(bounds(&picture, PANEL_COLOR), Some([0, 96, 447, 315]));
 }
 
 /// The prompt's last row is 87. The panel is as wide for a fast fall, a long stumble
@@ -523,12 +523,12 @@ fn the_numbers_are_on_a_panel_under_the_prompt() {
     instance.tick = 99_999;
     let picture = draw(&instance, &all(&instance));
     let panel = bounds(&picture, PANEL_COLOR).unwrap();
-    assert_eq!(panel, [0, 96, 319, 215]);
+    assert_eq!(panel, [0, 96, 447, 215]);
     let [left, top, right, bottom] = bounds(&picture, WHITE).unwrap();
-    assert!(left >= 10 && right < 310, "{left} to {right}");
+    assert!(left >= 10 && right < 438, "{left} to {right}");
     assert!(top >= 106 && bottom < 206, "{top} to {bottom}");
 
-    // What came of a parry can make it wider, up to less than half the canvas.
+    // What came of a parry makes the longest line, and it fits too.
     let current = instance.player.creature.current_move.as_mut().unwrap();
     current.met.push(Met {
         creature: 1,
@@ -536,7 +536,7 @@ fn the_numbers_are_on_a_panel_under_the_prompt() {
         result: ParryResult::LineNotCovered,
     });
     let picture = draw(&instance, &all(&instance));
-    let [left, top, right, bottom] = bounds(&picture, PANEL_COLOR).unwrap();
-    assert_eq!([left, top, bottom], [0, 96, 215]);
-    assert!(right > 319 && right < 960, "{right}");
+    assert_eq!(bounds(&picture, PANEL_COLOR), Some([0, 96, 447, 215]));
+    let [_, _, right, _] = bounds(&picture, WHITE).unwrap();
+    assert!(right < 438, "{right}");
 }

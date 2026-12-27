@@ -4,7 +4,7 @@ Finish the player's kind of body as the notes describe it: it turns without snap
 
 - **Feature:** `general` (kinematics, combat, rendering, menus, data, debug-tools)
 - **Added:** 2026-12-26
-- **Progress:** 5/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 9/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player turns back and forth with the axe in hand, at a walk and in the air, and the turn can be seen while the controls feel no later than now. Swings and parries use up stamina, which comes back. The owner says that both feel right.
 
 ## Decisions
@@ -41,14 +41,14 @@ Turning:
 
 Stamina:
 
-- [ ] Write it into the [combat spec](../spec/combat.md#moves), then build it in `sim`: a move's file has its cost, which `weight_index` multiplies, and a swing or parry starts if any stamina is left and takes it to 0 at the least. It comes back as the Decisions say (Q26), for every creature. Jumps and the ledge climb are free. Tests for each
-- [ ] Show it in play, in a bar under one for `hp` (Q27) that flashes at a refused press, and in the state dump and the overlay
+- [x] Write it into the [combat spec](../spec/combat.md#moves), then build it in `sim`: a move's file has its cost, which `weight_index` multiplies, and a swing or parry starts if any stamina is left and takes it to 0 at the least. It comes back as the Decisions say (Q26), for every creature. Jumps and the ledge climb are free. Tests for each
+- [x] Show it in play, in a bar under one for `hp` (Q27) that flashes at a refused press, and in the state dump and the overlay
 
 Both:
 
-- [ ] A script for each, played by a test, and headless pictures of a turn tick by tick, with the axe and with the sword
+- [x] A script for each, played by a test, and headless pictures of a turn tick by tick, with the axe and with the sword
 - [ ] Checked in the running game by the owner: turning at a walk and in the air, and `duel` with both weapons
-- [ ] Update the feature docs, the specs, the feature map, [decisions](../decisions.md), [roadmap](../roadmap.md) and CHANGELOG.md
+- [x] Update the feature docs, the specs, the feature map, [decisions](../decisions.md), [roadmap](../roadmap.md) and CHANGELOG.md
 
 ## Not in this todo
 
@@ -79,3 +79,5 @@ Both:
 - 2026-12-26: Showing stamina (Q27). Considered bars in a corner, a small bar by each creature while it isn't full, and the pose alone. The first won: what the player weighs before every swing is exact and always in one place.
 - 2026-12-26: A parry during a turn (Q25). Considered that it works at once, waits for the turn, or hurries it. The first won: the controls stay instant, and the picture is behind the rule for a tenth of a second at most.
 - 2026-12-26: the dummy swings every 120 ticks, and the axe's overhead takes 69. After the pause of 45 that leaves 6 ticks to refill, about 4 points of the 25 spent. So it is nearly out after a few swings, but by these values it always has a little left, and never misses a swing.
+- 2026-12-27: everything but the owner's check is built. To play it, from `game/`: `cargo run -- --test-scene flat` for turning, and `cargo run -- --test-scene duel` for a fight, with 1 for the axe and 2 for the sword. `poses.turn`, `player.attributes.stamina_regen` and `player.attributes.stamina_pause` in the params file, and `cost` in a move's file, are the numbers to tune.
+- 2026-12-27: an axe swing really takes 25.5 and its parry 10.5: 17 and 7 times the `weight_index` of 1.5. So four swings empty a full bar.

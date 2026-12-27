@@ -4,6 +4,8 @@
     // For its length it takes as much as the axe's overhead: 13 in 30 ticks, against 30 in
     // 69. A miss only leans its owner forward.
     kind: Strike(damage: 13.0, own_push: 120.0, line: Mid),
+    // The stamina it takes. Nine in a row empty a full bar.
+    cost: 12.0,
     startup: 10,
     active: 4,
     recovery: 16,

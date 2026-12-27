@@ -67,6 +67,11 @@ impl InGameState {
                     self.actions.clear_presses();
                 }
             }
+            self.refused = if self.instance.player.creature.is_refused {
+                Some(0)
+            } else {
+                self.refused.map(|ticks| ticks.saturating_add(1))
+            };
         }
     }
 

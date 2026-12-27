@@ -14,7 +14,7 @@ Every file under `game/assets/` is embedded in the binary and parsed at start in
 - **`Registry<T>`** (`data`): a map from key to `T`, set once.
 - **`AssetError`** (`data`): the key, path and message of a data file that didn't parse. Files of different types can share a key, so the path says which one.
 - **`AssetProblem`** (`data`): one thing wrong with one file: its key, path, the problem, and the closest keys to a missing one.
-- **`Params`** (`data`): the numbers in [the params file](#the-params-file), in groups: `movement`, `poses`, `balance`, `fall`, `player`, `terrain`, `text`, `tooltip` and `prompts`.
+- **`Params`** (`data`): the numbers in [the params file](#the-params-file), in groups: `movement`, `poses`, `balance`, `fall`, `player`, `terrain`, `text`, `tooltip`, `prompts` and `bars`.
 - One type per asset kind, all in `data`: `TileRegistryData`, `ItemRegistryData`, `UiScreenRegistryData`, `ThreePatchRegistryData`, `Palette`, `HexColor`, `ModularSprite`, `ModularSpriteLayer`, `SoundRegistryData`, `MoveRegistryData` and `MovesetRegistryData` ([combat](combat.md#moves)), and the kinematics types, `PoseRegistryData` among them ([kinematics](kinematics.md#model)).
 
 ## Behaviour
@@ -115,7 +115,7 @@ $ cargo run -q -- --headless --test-scene flat --hold right --data target/tuning
 - A part of a body whose `weight` isn't more than 0, and a leg whose hip isn't above the bottom of the hitbox: how soon a [push](combat.md#push) dies away comes from both.
 - A pose with a number that isn't finite.
 - A parry in a moveset's `strikes`, or a strike in its `parries`.
-- A [move](combat.md#moves) with an `active` of 0, a `push` below 0 or not finite, a `walk` or a `reach` that isn't from 0 to 1, or no key poses.
+- A [move](combat.md#moves) with an `active` of 0, a `cost` or a `push` below 0 or not finite, a `walk` or a `reach` that isn't from 0 to 1, or no key poses.
 - A strike with a `startup` of 0, a `damage` below 0 or not finite, or an `own_push` that isn't finite.
 - A parry whose `ticks` aren't two ticks of its `active`, the earlier first, or with no `lines`.
 - A move's key pose at tick 0, not after the one before it, past the move's end, or with the weapon half a turn or more from the one before it. A pose that leaves the weapon out has it straight ahead.
@@ -138,7 +138,7 @@ It doesn't decode PNGs or the font: one that is broken still stops the game at s
 
 | Key | Where | What it controls | Unit |
 | --- | --- | --- | --- |
-| `movement`, `poses`, `balance`, `fall`, `player`, `terrain`, `text`, `tooltip`, `prompts` | [the params file](#the-params-file) | How the game plays and how its text is laid out. Each is in its own system's table | in the file |
+| `movement`, `poses`, `balance`, `fall`, `player`, `terrain`, `text`, `tooltip`, `prompts`, `bars` | [the params file](#the-params-file) | How the game plays and how its text is laid out. Each is in its own system's table | in the file |
 | `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `game/crates/data/src/consts.rs` | The canvas | canvas pixels |
 | `TILE_SIZE` | same | One block on the canvas | canvas pixels |
 | `HOTBAR_SLOTS`, `INVENTORY_SLOTS` | same | How many [slots](items.md#the-inventory) a player has of each kind | slots |

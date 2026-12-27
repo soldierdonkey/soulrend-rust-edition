@@ -42,7 +42,8 @@
             max_hp: 100.0,
             max_mp: 100.0,
             max_stamina: 100.0,
-            stamina_regen: 5.0,
+            stamina_regen: 40.0,
+            stamina_pause: 45,
         ),
         stats: (
             hp: 100.0,
@@ -74,5 +75,13 @@
         size: 64.0,
         play_x: 10.0,
         y: 72.0,
+    ),
+    bars: (
+        x: 12.0,
+        y: 1008.0,
+        width: 400.0,
+        height: 24.0,
+        gap: 12.0,
+        flash: 18,
     ),
 )

@@ -6,6 +6,8 @@
     // for a swing begun within 26 ticks of the blow to knock it down. Over 58 here, the
     // dummy in `duel` would miss its next swing.
     kind: Parry(ticks: (3, 8), lines: [High, Mid], stumble: 40),
+    // The weight_index makes it about 10, as the sword's.
+    cost: 7.0,
     startup: 2,
     active: 6,
     // What a press at the wrong moment costs.

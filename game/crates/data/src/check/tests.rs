@@ -478,12 +478,12 @@ fn a_poses_numbers_have_to_be_finite() {
 
 /// A strike and a parry with no problem, and the poses they name.
 const CHOP: &str = r#"(
-    kind: Strike(damage: 5, own_push: 80, line: High), startup: 10, active: 4, recovery: 6,
+    kind: Strike(damage: 5, own_push: 80, line: High), cost: 5, startup: 10, active: 4, recovery: 6,
     walk: (0.4, 0, 1), push: 100, reach: (0.9, 0.5, 0),
     poses: [(tick: 9, pose: "a:up"), (tick: 14, pose: "a:down"), (tick: 20, pose: "a:rest")],
 )"#;
 const BLOCK: &str = r#"(
-    kind: Parry(ticks: (1, 4), lines: [High], stumble: 0), startup: 0, active: 4, recovery: 0,
+    kind: Parry(ticks: (1, 4), lines: [High], stumble: 0), cost: 0, startup: 0, active: 4, recovery: 0,
     walk: (0, 0, 0), push: 0, reach: (1, 1, 1),
     poses: [(tick: 4, pose: "a:rest")],
 )"#;
@@ -608,6 +608,17 @@ fn a_strikes_damage_and_startup_are_checked() {
     let sudden = CHOP.replace("startup: 10, active: 4", "startup: 0, active: 14");
     let message = "`startup` is 0, and a strike needs a tick for its weapon to start from";
     assert_eq!(move_problems(&sudden), [message]);
+}
+
+/// One of 0 is free.
+#[test]
+fn what_a_move_costs_is_checked() {
+    for (cost, sound) in [("0", true), ("-1", false), ("inf", false), ("NaN", false)] {
+        let chop = CHOP.replace("cost: 5", &format!("cost: {cost}"));
+        let message = format!("`cost` must be 0 or more, not {cost}");
+        let expected = if sound { vec![] } else { vec![message] };
+        assert_eq!(move_problems(&chop), expected);
+    }
 }
 
 /// One below 0 pushes its owner back.

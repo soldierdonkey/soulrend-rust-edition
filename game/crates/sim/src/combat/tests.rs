@@ -19,6 +19,7 @@ fn strike(phases: [u32; 3], ticks: &[u32]) -> MoveRegistryData {
             own_push: 80.0,
             line: Line::High,
         },
+        cost: 10.0,
         startup,
         active,
         recovery,

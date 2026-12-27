@@ -4,6 +4,9 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
+- combat: swings and parries cost stamina, the dummy's too. It comes back quickly once the player holds off for a moment. With none left a click does nothing.
+- menus: play shows the player's `hp` and stamina in two bars at the bottom left. The stamina's flashes at a click for which none is left.
+- debug-tools: Comma also shows each creature's stamina.
 - kinematics: the player and the dummy turn round part by part, the head first and the weapon last, where they snapped to the other side. The controls answer as fast as before.
 - items: a new player has an iron sword in the second hotbar slot, beside the axe.
 - combat: the sword slashes in half a second, without stopping the player's walk. It takes less `hp` than the axe and hardly pushes. It has a quick parry too.

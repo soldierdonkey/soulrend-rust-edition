@@ -849,7 +849,8 @@ fn a_press_that_starts_nothing_stops_nothing() {
     }
 }
 
-/// Neither a key turned by the player nor a blend of the last pose is left over.
+/// Neither a key turned by the player nor a blend of the last pose is left over. What it
+/// took is.
 #[test]
 fn after_a_move_the_body_goes_back_to_what_it_did() {
     for press in presses() {
@@ -859,6 +860,8 @@ fn after_a_move_the_body_goes_back_to_what_it_did() {
         let blend = Params::for_tests().poses.blend;
         let after = move_ticks(&press) - 1 + blend;
         run(&mut creature, &map, &Actions::new(), after as usize);
+        assert!(creature.stamina < before.stamina);
+        creature.stamina = before.stamina;
         assert!(creature == before);
     }
 }

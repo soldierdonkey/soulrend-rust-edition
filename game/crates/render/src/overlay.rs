@@ -38,9 +38,9 @@ const VELOCITY_LINE_TIME: f32 = 0.2;
 /// The top-left corner of the panel that holds the numbers, in canvas pixels:
 /// under the prompt of play.
 const PANEL: Vec2 = Vec2::new(0.0, 96.0);
-/// The panel's least width, so that it keeps still while the numbers change. What came
-/// of a parry can be wider.
-const PANEL_WIDTH: f32 = 320.0;
+/// The panel's least width, so that it keeps still while the numbers change. A line
+/// that is longer makes it wider.
+const PANEL_WIDTH: f32 = 448.0;
 /// The numbers are this much smaller than other text, so that the panel stays clear of
 /// the bodies in the test scenes.
 const TEXT_SCALE: f32 = 0.5;
@@ -187,11 +187,13 @@ fn outline(canvas: &mut Canvas, rect: Rect, color: Color) {
 /// bodies.
 fn numbers(instance: &Instance) -> Vec<String> {
     let player = &instance.player.creature;
-    let mut lines = vec![format!("tick: {}, hp: {:.1}", instance.tick, player.hp)];
+    let left =
+        |creature: &Creature| format!("hp: {:.1}, stamina: {:.1}", creature.hp, creature.stamina);
+    let mut lines = vec![format!("tick: {}, {}", instance.tick, left(player))];
     lines.extend(numbers_of(player));
     for creature in instance.creatures().skip(1) {
         if creature.shares_scene(player) {
-            lines.push(format!("{}, hp: {:.1}", creature.name, creature.hp));
+            lines.push(format!("{}, {}", creature.name, left(creature)));
             lines.extend(numbers_of(creature));
         }
     }

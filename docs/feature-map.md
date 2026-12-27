@@ -64,7 +64,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | movement | `game/crates/sim/src/movement/tests.rs` | Its tests |
 | movement | `game/crates/sim/src/rect.rs` | `Rect` |
 | movement | `game/crates/sim/src/rect/tests.rs` | Its tests |
-| movement | `game/crates/sim/src/creature.rs` | `Creature`, what every creature has: name, `Actions`, `hp`, movement, kinematics, facing, move, balance and place |
+| movement | `game/crates/sim/src/creature.rs` | `Creature`, what every creature has: name, `Actions`, `hp`, stamina, movement, kinematics, facing, move, balance and place |
 | movement | `game/crates/sim/src/player.rs`, `game/crates/sim/src/player/actions.rs`, `game/crates/sim/src/player/attributes.rs`, `game/crates/sim/src/player/stats.rs` | `Player`, its `Actions`, `Attributes` and `Stats` |
 | movement | `game/crates/sim/src/player/tests.rs` | Its tests |
 | movement | `game/crates/sim/src/helper.rs`, `game/crates/sim/src/helper/approach.rs`, `game/crates/sim/src/helper/direction.rs`, `game/crates/sim/src/helper/sum.rs` | `Vec2` for serde, `approach`, `Direction`, and `sum_in_order`, a sum that the order of its numbers doesn't change |
@@ -107,6 +107,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | menus | `game/crates/game/src/menu/interact.rs`, `game/crates/game/src/menu/interact/tests.rs` | `interact`: what the mouse is on and what a click does, and its tests |
 | menus | `game/crates/game/src/menu/widget.rs` | Drawing what is on a screen |
 | menus | `game/crates/game/src/menu/prompt.rs` | `draw_prompt`: the red line of play |
+| menus | `game/crates/game/src/menu/bars.rs`, `game/crates/game/src/menu/bars/tests.rs` | `draw_bars`: the player's `hp` and stamina in play, and its tests |
 | menus | `game/crates/game/src/menu/hotbar.rs`, `game/crates/game/src/menu/hotbar/tests.rs` | `draw_hotbar`: the hotbar of play, and its tests |
 | menus | `game/assets/soulrend/gui/`, `game/assets/menu/` | Screens and button textures |
 | rendering | `game/crates/render/src/sprites.rs` | Textures from the PNGs, baked modular sprites |

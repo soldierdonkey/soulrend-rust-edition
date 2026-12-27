@@ -49,7 +49,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 | `movement.friction` | `game/assets/config/params.ron` | How fast a walk stops, and changes during a move |
 | `movement.skin` | `game/assets/config/params.ron` | The collision inset |
 | `movement.duck_walk` | `game/assets/config/params.ron` | How much of the walk speed is left while S is held |
-| `player.attributes`, `player.stats` | `game/assets/config/params.ron` | A new player's `hp`, its `Attributes` and `Stats`, and the `max_hp` of every creature. Only `hp` and `max_hp` are used yet |
+| `player.attributes`, `player.stats` | `game/assets/config/params.ron` | A new player's `hp` and `stamina`, the `max_hp` and `max_stamina` of every creature, and how stamina comes back ([combat](combat.md#config--tunables)). `mp` and `max_mp` aren't used yet |
 
 ## Tests
 
@@ -91,7 +91,7 @@ The other tests:
 
 - `a_new_player_is_one_block_wide_and_two_tall`: `Player::new` works.
 - `a_new_player_starts_on_the_ground_and_not_in_it`: in the instance creator's scene, with no key, D and A. It uses the game's own params on purpose: `player.start` has to fit `terrain`. If it fails after tuning, move the start.
-- `a_new_player_has_what_the_params_say`: each number of `player`, `hp` and `max_hp` in the creature, and `friction`.
+- `a_new_player_has_what_the_params_say`: each number of `player`, `hp`, `stamina` and their maximums in the creature, and `friction`.
 - `step/tests.rs` ([main-loop](main-loop.md#tests)): `each_movement_value_changes_a_run`, so that no number is left in the code.
 - `moving_the_player_moves_only_as_movement_does`: the player's `Creature::update` moves exactly as `Movement::update` does alone, so posing the limbs changes nothing here. The duck, which slows the walk, is tested in [kinematics](kinematics.md#tests)'s `creature/tests.rs`.
 - `scene/tests.rs`: which tiles each pass looks at, beside the ground, a little into the next column, and at and past the map's edges.
@@ -99,6 +99,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-27: `stamina` and `max_stamina` moved from `Stats` and `Attributes` to `Creature`, and `stamina_regen` is read from the params ([combat](combat.md#changes)). `Stats::update` is gone.
 - 2026-12-27: a creature that is down has `KinematicsData::is_down`, and one that crawls the other way keeps its front hand in front ([kinematics](kinematics.md#changes)).
 - 2026-12-26: the new scale and movement (`general-scale-and-movement`) is finished. The owner played it in the running game: `rough`, the ledge climb, `duel` with the axe and the sword, and a new instance. It feels right, and no number was changed. What is left for later is in [the spec](../spec/movement.md#deferred).
 - 2026-12-26: the ledge climb. With left Shift held the player catches a ledge of up to 8 blocks out of a jump, hangs, and climbs it with a press of W in 30 ticks. Looked at in headless pictures of `climb_a_ledge.ron`, from the catch to standing on top. Not checked in the running game.
@@ -140,4 +141,3 @@ The other tests:
 
 - **Which face a slow body snaps to depends on `before`** in `SceneMap::handle_collisions`. Without it, a body that overlaps a tile by less than `skin` and moves slowly away from it (under about 1.2 blocks/s) goes through to the far side. The game's values don't reach that, but near ones do: before the fix, walks off the ledge in `gap`, let go near the edge, went 2 blocks back with `movement.friction` 20 and `movement.walk_speed` 7.03. So after changing the collision code, try other values with `--data` too, not only the game's.
 - **A body deeper in a tile than `skin` still goes where its velocity leads**, which can be the far side ([edge cases](../spec/movement.md#edge-cases)). Code that places a body or changes its size has to keep it clear of solid tiles.
-- `Stats::update` (stamina regeneration) is never called.

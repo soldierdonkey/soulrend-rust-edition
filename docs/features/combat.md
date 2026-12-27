@@ -19,6 +19,7 @@ Moves, hits, parries, balance and falls. Behaviour is in the spec: [combat](../s
 - `game/crates/game/tests/scripts/axe_parry.ron`: a script of a parry
 - `game/crates/game/tests/scripts/axe_fall.ron`: a script of a fall, after a parry
 - `game/crates/game/tests/scripts/sword_slash.ron`, `game/crates/game/tests/scripts/sword_fall.ron`: scripts of the sword: a hit on the move, and a parry and a fall
+- `game/crates/game/tests/scripts/out_of_stamina.ron`: a script of swings until no stamina is left
 - `game/crates/sim/src/balance.rs`: `Balance`, a creature's `push` and its state of balance, and `Stability`, what its body's files say about them
 - `game/crates/sim/src/balance/tests.rs`: their tests
 - `game/crates/sim/src/fall.rs`: `Fallen`, the body of a creature that is down, `Limp`, one that falls by its points, with where it can stand up and which way it crawls there, and `Shape`, what those points are for a creature's body
@@ -54,6 +55,7 @@ Each outcome of a swing has a script in `game/crates/game/tests/scripts/`:
 | `axe_parry.ron` | `duel` | A parry: the dummy's blow meets it in tick 152, and the dummy stumbles until 211 |
 | `axe_fall.ron` | `duel` | A fall: the same parry, and a strike that hits the stumbling dummy in tick 202. It falls, gets up from 238 on and stands in 253 |
 | `sword_slash.ron` | `dummy` | A slash with the sword on the way up to the dummy, which takes 13 `hp` and leaves it on its feet |
+| `out_of_stamina.ron` | `flat` | Four swings of the axe leave no stamina, the click in tick 277 is refused, and one in tick 345 swings again |
 | `sword_fall.ron` | `duel` | A fall with the sword: a parry of the blow in tick 152, and a slash that hits the stumbling dummy |
 
 To read one tick by tick, or to watch it in the window, which closes at its end:
@@ -122,6 +124,12 @@ To add a move:
 3. Name it in its moveset's `strikes` or `parries`, and the moveset in the weapon's `moveset`.
 4. Run `cargo run -- --check assets`.
 
+[Stamina](../spec/combat.md#stamina) is in `Creature`. `next_move` takes the `Schedule::cost` of a move that starts, or sets `is_refused` and starts nothing. `Creature::recover_stamina` gives it back: `sim::step` calls it at the end of a tick, after the hits. To see it tick by tick:
+
+```
+$ cargo run -q -- --headless --script crates/game/tests/scripts/out_of_stamina.ron --every 1
+```
+
 ## Config / tunables
 
 The values are in the files, and only there.
@@ -129,7 +137,9 @@ The values are in the files, and only there.
 | Key | File | Effect |
 | --- | --- | --- |
 | `startup`, `active`, `recovery` | a move's own file, such as `game/assets/soulrend/moves/axe/overhead.ron` | How long each phase is, in ticks |
-| `walk` | the same | How much of the walk speed is left in each phase |
+| `cost` | the same | The stamina it takes, before the weapon's weight |
+| `player.attributes.max_stamina`, `player.attributes.stamina_regen`, `player.attributes.stamina_pause` | `game/assets/config/params.ron` | How much stamina a creature has, how fast it comes back, and how long after a move |
+| `walk` | a move's own file | How much of the walk speed is left in each phase |
 | `push` | the same | How hard it pushes, before the weapon's weight and that of the creature that takes it |
 | `reach` | the same | How much of a step can catch its owner in each phase |
 | `own_push` | a strike's own file | What a miss does to its owner's balance, before the weapon's weight and its owner's |
@@ -174,6 +184,7 @@ The values are in the files, and only there.
   - A miss pushes its owner the way it faces, by its own weight, and nobody else; a swing that hits costs nothing, now or earlier in its move; a hit during the stumble of a miss makes a fall, and so does a small one in the tick of a miss that would make a stumble. Walking, turning, jumping, landing and ducking in every test scene never cost balance, and swinging only by a miss.
   - With parries made in the test: the same one makes a light attacker stumble and a heavy one only step, facing each way; a parried strike takes no `hp`, still hits another in its tick, and is spent after it; one parry stops the strike in front and not the one behind; an attacker that stumbles is held for exactly as long as the parry says, and one that steps isn't; two that parry one strike both push, and the longer `stumble` counts; a hit on the attacker in that tick makes a fall, and so does a wall; in the air the stumble waits for the landing; and one with no push changes nothing.
   - With the axe, facing each way: a swing takes the `hp` once and the next one again, one behind the player's back or in another scene keeps its own, and a dummy's swing hits the player. A miss pushes the player as the files say, never makes a fall in the open, and leaves nothing behind; in each tick from the miss to the end of the swing, the least hit from the front that makes a fall without the miss makes one with it; a fall at a wall in the last active tick isn't one. In `duel`, from each side, the dummy's swing meets every tick of the axe's parry: it is parried in exactly those that the files say work, so in the first and the last and not just outside them. With the button, pressed in each tick from too early to too late, each parry does what the rules say of the tick it was met in, and the dummy goes the way the player faces. The dummy stumbles for as long as the parry's file says, or as its swing had left, and the least hit in the last tick of that makes a fall. A swing after a parry hits. The dummy is put where a swing at nothing went, and back there after a hit, and the damage comes from the files, so tuning the axe breaks none of them.
+- On stamina, `game/crates/sim/src/step/tests.rs` has: what each weapon's strike and parry take, and when; that one with too little starts and one at 0 doesn't, and lets a jump go; the pause and the return, to the tick, in a stumble too; swings in a row; that walking, ducking and jumping are free; and that the dummy of `duel` pays and still never misses a swing, by the game's own values. `out_of_stamina.ron` is played by `game/crates/game/tests/headless.rs`.
 - On falls, `game/crates/sim/src/step/tests.rs` has: a hit on a creature that lies and on one that gets up, with a push and without; that the same falls give the same digest in every tick; and three creatures that fall in one tick, in every order, and three that crawl. A dummy at 0 has its `hp` only once it is up.
 - `game/crates/sim/src/digest/tests.rs`: a dummy's place, its `hp`, its `swings_every` and its absence each change the digest, and so do where a strike has been, what it has hit, that it was parried, what a parry has met, each part of a creature's balance, how long a parry holds it included, and a fallen body: its points, how long it has been calm and where it gets up to.
 - `game/crates/sim/src/test_scenes/tests.rs`: a scene's dummy stands on the ground, in view, and faces the player; and in `crawl`, that each has its whole wait to come, who gets out, and where.
@@ -182,6 +193,7 @@ The values are in the files, and only there.
 
 ## Changes
 
+- 2026-12-27: swings and parries [cost stamina](../spec/combat.md#stamina), for every creature, by the new `cost` in a move's file. It comes back 45 ticks after the last one, at 40 points a second. At 0 a press does nothing. `stamina_regen` was 5 before, and unused. The six scripts of before end as they did, tick by tick, but for the stamina in their dumps. Looked at in headless pictures: the bars after a fight, and the flash. Not checked in the running game.
 - 2026-12-27: a creature's body takes 8 ticks to [turn round](kinematics.md#changes). A strike or a parry begun during a turn goes the new way at once, and the turn is over before the first blow.
 - 2026-12-26: the iron sword is checked by the owner in the running game, in `duel` beside the axe ([movement](movement.md#changes)).
 - 2026-12-26: the iron sword: a slash of 30 ticks that keeps 60% of the walk, and a parry. In `dummy` a slash takes 13 `hp` and moves the dummy 0.6 blocks. In `duel` a parry holds the dummy for 36 ticks, and a slash right after it knocks it down for 53. Looked at in headless pictures of `sword_slash.ron` and `sword_fall.ron`. Slashing without a pause can hold a fallen creature down: in 45 runs with other timings and distances most were down for 57 ticks or less, and the longest was down for 270, hit 8 times. The axe never held one for more than 57 in 45 runs. The owner keeps it so for now (the Hits on a fallen creature row in [decisions](../decisions.md#decisions)). Not checked in the running game.
