@@ -32,7 +32,7 @@ Everything is drawn with wgpu onto a fixed canvas, which is then scaled to the w
 
 A 1920x1080 texture. The window shows it scaled by the largest factor that fits, centred, with black bars. The canvas and every sprite are drawn with nearest filtering, so pixels keep their hard edges. The canvas is drawn by the same code whether a window shows it or a test reads it back.
 
-A block is `TILE_SIZE` canvas pixels, so the view is 15 x 8.4 blocks. **(planned)** With a `TILE_SIZE` of 32 it becomes 60 x 33.75 (the Scale row in [decisions](../decisions.md#decisions)). It has no todo yet.
+A block is `TILE_SIZE` canvas pixels, so the view is 15 x 8.4 blocks. **(planned)** With a `TILE_SIZE` of 32 it becomes 60 x 33.75 (the Scale row in [decisions](../decisions.md#decisions)). The todo is [general-scale-and-movement](../todo/general-scale-and-movement.md).
 
 ### The graphics device
 

@@ -117,7 +117,7 @@ On the ground, the walk goes towards the phase's `walk` times the walk speed, th
 
 No jump can start until the move ends.
 
-**(planned)** A light weapon's swing gets shorter and keeps more of the walk, and a heavy one stays slower (the Player's swings row in [decisions](../decisions.md#decisions)). It has no todo yet. The first values are in [scale-and-movement](../notes/scale-and-movement.md#the-players-own-attacks).
+**(planned)** A light weapon's swing gets shorter and keeps more of the walk, and a heavy one stays slower (the Player's swings row in [decisions](../decisions.md#decisions)). The todo is [general-scale-and-movement](../todo/general-scale-and-movement.md). The first values are in [scale-and-movement](../notes/scale-and-movement.md#the-players-own-attacks).
 
 A move begun in the air keeps its flight: `walk` counts for nothing there, and the horizontal speed stays as it was, whatever is held. A wall still stops it.
 

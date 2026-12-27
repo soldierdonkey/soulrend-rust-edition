@@ -77,9 +77,9 @@ A row says only what was chosen, and links the spec section. The details go in t
 
 ## Open questions
 
-Give a new question the next free number, Q16, and a recommendation. It isn't settled until the owner answers it. The reasoning behind the answers of 2026-12-26 is in [notes/](notes/).
+Give a new question the next free number, Q21, and a recommendation. It isn't settled until the owner answers it. The reasoning behind the answers of 2026-12-26 is in [notes/](notes/).
 
-None.
+None here. Q16 to Q20 are in [general-scale-and-movement](todo/general-scale-and-movement.md#open-questions).
 
 ## Notes
 

@@ -96,7 +96,7 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 
 ## Deferred
 
-**(planned)** The player's new walk and jump, one-block steps walked up with no key, and a ledge climb with left Shift held. They are settled in the rows [above](#decisions), and have no todo yet. The first values, and what each height of terrain asks for, are in [scale-and-movement](../notes/scale-and-movement.md#scale).
+**(planned)** The player's new walk and jump, one-block steps walked up with no key, and a ledge climb with left Shift held. They are settled in the rows [above](#decisions), and the todo is [general-scale-and-movement](../todo/general-scale-and-movement.md). The first values, and what each height of terrain asks for, are in [scale-and-movement](../notes/scale-and-movement.md#scale).
 
 The owner played the first fight on 2026-12-26, and may change these later. What isn't in a row isn't decided:
 

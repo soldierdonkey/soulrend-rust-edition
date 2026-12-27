@@ -6,6 +6,7 @@ Progress = done steps / total steps in the todo file (rough).
 
 | Todo | Added | Progress | File |
 | --- | --- | --- | --- |
+| Finer tiles, a 2 x 4 player, walking up steps, a ledge climb and light swings | 2026-12-26 | 0/13 | [todo/general-scale-and-movement.md](todo/general-scale-and-movement.md) |
 
 <!--
 Row template (copy below the header row):

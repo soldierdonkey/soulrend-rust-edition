@@ -53,7 +53,7 @@ Sizes and lengths are in blocks, except those the types give as a fraction of th
 
 What each arm pair holds is the creature's own state, not in its body's files, so creatures can share a body and carry different weapons.
 
-The player's body is `soulrend:test`. Its hitbox is 1 block wide and 2 tall, so the player doesn't fit under a ceiling one block high. **(planned)** It becomes 2 wide and 4 tall, with the new [scale](rendering.md#the-canvas) (the Player's size row in [decisions](../decisions.md#decisions)). It has no todo yet. The body's torso, head, leg set and arm pair have the same key, each in its own type folder. Its poses are `soulrend:duck`, `soulrend:stumble` and `soulrend:get_up`. Its limbs, segments and joints are under `soulrend:test/`, such as `soulrend:test/arm_left`; both arms share their segments and joints, and so do both legs.
+The player's body is `soulrend:test`. Its hitbox is 1 block wide and 2 tall, so the player doesn't fit under a ceiling one block high. **(planned)** It becomes 2 wide and 4 tall, with the new [scale](rendering.md#the-canvas) (the Player's size row in [decisions](../decisions.md#decisions)). The todo is [general-scale-and-movement](../todo/general-scale-and-movement.md). The body's torso, head, leg set and arm pair have the same key, each in its own type folder. Its poses are `soulrend:duck`, `soulrend:stumble` and `soulrend:get_up`. Its limbs, segments and joints are under `soulrend:test/`, such as `soulrend:test/arm_left`; both arms share their segments and joints, and so do both legs.
 
 ### Angles
 

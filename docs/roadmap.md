@@ -33,9 +33,13 @@ They let an agent run the game, see it and check it without a person at the keyb
 
 `general-first-fight`: the player and a dummy trade blows, with moves as data, balance, parries by rules, and falls ([combat](features/combat.md)). Done. It comes before enemies, which will use the same moves.
 
+## Then: the new scale and movement
+
+[general-scale-and-movement](todo/general-scale-and-movement.md): finer tiles, a player of 2 x 4 blocks, steps walked up, a ledge climb and light swings. It comes before giants, which need the wider view and ground that is a defence.
+
 ## Later
 
-With no todo yet. All but the first and the last two are from the old readme:
+With no todo yet. All but the first and the last are from the old readme:
 
 - A revised inventory, beyond the grid above.
 - Items defined by data alone, with conditionals in the data for special behaviour.
@@ -43,5 +47,4 @@ With no todo yet. All but the first and the last two are from the old readme:
 - Static fluids.
 - Enemies with their own movesets.
 - More of combat ([what the first fight left out](spec/combat.md#deferred)), death and the roguelite loop.
-- The new scale and movement: finer tiles, a player of 2 x 4 blocks, a ledge climb and shorter swings ([scale-and-movement](notes/scale-and-movement.md)).
-- Giants, and turning without snapping ([giants](notes/giants.md), [turning](notes/turning.md)).
+- Giants, stamina, and turning without snapping ([giants](notes/giants.md), [turning](notes/turning.md)).
