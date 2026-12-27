@@ -4,6 +4,7 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
+- kinematics: the player and the dummy turn round part by part, the head first and the weapon last, where they snapped to the other side. The controls answer as fast as before.
 - items: a new player has an iron sword in the second hotbar slot, beside the axe.
 - combat: the sword slashes in half a second, without stopping the player's walk. It takes less `hp` than the axe and hardly pushes. It has a quick parry too.
 - movement: with left Shift held, the player catches a ledge out of a jump and hangs from it. A press of W climbs up. Ledges of up to 8 blocks are in reach. A hit makes the player let go.

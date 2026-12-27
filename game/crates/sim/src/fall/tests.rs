@@ -45,7 +45,7 @@ fn map_by(rows: &[impl AsRef<str>], tiles: usize) -> SceneMap {
 /// Standing still, with its hitbox's top-left corner at `at`.
 fn standing(at: Vec2, facing: Facing, is_armed: bool) -> Creature {
     let mut creature = Creature::new("Faller", at, &PARAMS);
-    creature.facing = facing;
+    creature.face(facing);
     creature.hold(is_armed.then(|| HeldWeapon::OneHand("test:iron_axe".to_string())));
     creature.stand();
     creature.movement.is_grounded = true;
@@ -1120,8 +1120,8 @@ fn a_creature_crawls_out_of_a_low_gap() {
                     break;
                 }
                 let gone = (creature.movement.position.x - before) * way.sign();
-                // As it turns, its knees and elbows push it back a little.
-                let least = if ticks == 0.0 { -0.1 } else { 0.0 };
+                // As it turns, its knees and its arms, which change sides, hold it back.
+                let least = if ticks == 0.0 { -0.25 } else { 0.0 };
                 assert!(gone > least, "{facing:?} {way:?} {ticks}: {gone}");
                 // The speed in the dump is the one it goes at, once its limbs follow.
                 let shown = creature.movement.velocity.x * way.sign() * DT;
@@ -1129,10 +1129,11 @@ fn a_creature_crawls_out_of_a_low_gap() {
                     ticks < 30.0 || shown > 0.55 * gone,
                     "{ticks}: {shown} {gone}"
                 );
-                // Its knees are on the side that it faces now.
+                // Its knees are on the side that it faces now, once it has turned.
                 let leg = &creature.kinematics.leg_set.legs[0];
                 let knee = leg.upper.angle - leg.lower.angle;
-                assert!(knee * way.sign() <= 0.0, "{ticks}: {knee}");
+                let has_turned = creature.kinematics.turn.tick == 0;
+                assert!(!has_turned || knee * way.sign() <= 0.0, "{ticks}: {knee}");
                 assert!(is_out_of_tiles(&creature, &map), "{ticks}");
                 ticks += 1.0;
                 assert!(ticks < 600.0, "{facing:?} {way:?}: it never gets out");

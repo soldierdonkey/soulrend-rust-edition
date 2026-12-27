@@ -301,6 +301,9 @@ struct CreatureDump<'a> {
     #[serde(skip_serializing_if = "Option::is_none")]
     ledge: Option<HoldState>,
     facing: Facing,
+    /// The tick of the turn that its body is in. Left out without one.
+    #[serde(skip_serializing_if = "is_none")]
+    turn: u32,
     /// The key of what is in its front hand.
     #[serde(skip_serializing_if = "Option::is_none")]
     weapon: Option<&'a str>,
@@ -310,6 +313,10 @@ struct CreatureDump<'a> {
 
 fn is_no_push(push: &f32) -> bool {
     *push == 0.0
+}
+
+fn is_none(tick: &u32) -> bool {
+    *tick == 0
 }
 
 fn is_false(yes: &bool) -> bool {
@@ -349,6 +356,7 @@ impl<'a> CreatureDump<'a> {
             balance: creature.balance.state,
             ledge: creature.hold.map(|hold| hold.state()),
             facing: creature.facing,
+            turn: creature.kinematics.turn.tick,
             weapon: weapon.map(HeldWeapon::in_front),
             r#move: current.map(|current| MoveDump {
                 key: &current.key,

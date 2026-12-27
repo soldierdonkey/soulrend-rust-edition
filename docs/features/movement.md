@@ -99,6 +99,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-27: a creature that is down has `KinematicsData::is_down`, and one that crawls the other way keeps its front hand in front ([kinematics](kinematics.md#changes)).
 - 2026-12-26: the new scale and movement (`general-scale-and-movement`) is finished. The owner played it in the running game: `rough`, the ledge climb, `duel` with the axe and the sword, and a new instance. It feels right, and no number was changed. What is left for later is in [the spec](../spec/movement.md#deferred).
 - 2026-12-26: the ledge climb. With left Shift held the player catches a ledge of up to 8 blocks out of a jump, hangs, and climbs it with a press of W in 30 ticks. Looked at in headless pictures of `climb_a_ledge.ron`, from the catch to standing on top. Not checked in the running game.
 - 2026-12-26: `Actions` has `grab`, held with left Shift. Nothing acted on it yet.

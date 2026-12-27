@@ -8,7 +8,7 @@ use super::*;
 use crate::balance::Stability;
 use crate::creature::Creature;
 use crate::helper::direction::Direction;
-use crate::kinematics::{BodyPart, Drawn, LimbPart};
+use crate::kinematics::{BodyPart, Drawn, LimbPart, Turn};
 use crate::player::{Actions, Player};
 use crate::test_scenes;
 
@@ -64,7 +64,7 @@ fn beside(gap: f32, side: Facing) -> Creature {
     };
     creature.movement.position = vec2(x, GROUND as f32 - size.y);
     creature.movement.is_grounded = true;
-    creature.facing = side;
+    creature.face(side);
     creature
 }
 
@@ -469,6 +469,27 @@ fn nothing_is_caught_in_a_move() {
     }
 }
 
+/// How far the nearer hand is from where it lies on the edge that is held.
+fn hand_off(creature: &Creature) -> f32 {
+    let (front, _) = creature.kinematics.arm_pairs[0].front_and_back(creature.facing);
+    creature
+        .parts()
+        .iter()
+        .filter_map(|drawn| match drawn {
+            Drawn::Part(part) => match part.which {
+                BodyPart::Limb(_, LimbPart::Connection)
+                    if part.sprite == front.connection.blueprint().sprite =>
+                {
+                    Some(creature.movement.position + part.centre)
+                }
+                _ => None,
+            },
+            Drawn::Weapon(_) => None,
+        })
+        .map(|at| at.distance(creature.hold.unwrap().edge - vec2(0.0, 0.1875)))
+        .fold(f32::INFINITY, f32::min)
+}
+
 /// From the end of the catch until the body goes over the ledge.
 #[test]
 fn the_front_hand_stays_on_the_edge() {
@@ -478,25 +499,32 @@ fn the_front_hand_stays_on_the_edge() {
                 0 => hanging(side),
                 _ => climbing(side, ticks),
             };
-            let (front, _) = creature.kinematics.arm_pairs[0].front_and_back(side);
-            let hand = creature
-                .parts()
-                .iter()
-                .filter_map(|drawn| match drawn {
-                    Drawn::Part(part) => match part.which {
-                        BodyPart::Limb(_, LimbPart::Connection)
-                            if part.sprite == front.connection.blueprint().sprite =>
-                        {
-                            Some(creature.movement.position + part.centre)
-                        }
-                        _ => None,
-                    },
-                    Drawn::Weapon(_) => None,
-                })
-                .map(|at| at.distance(creature.hold.unwrap().edge - vec2(0.0, 0.1875)))
-                .fold(f32::INFINITY, f32::min);
+            let hand = hand_off(&creature);
             assert!(hand < 0.02, "{side:?} {ticks}: {hand}");
         }
+    }
+}
+
+/// One that catches a ledge as it turns to it. The turn goes on, and once the body hangs
+/// the hand is on the edge, however far the turn is.
+#[test]
+fn the_hand_reaches_the_edge_during_a_turn() {
+    assert!(PARAMS.poses.blend < PARAMS.poses.turn);
+    for side in SIDES {
+        let mut creature = beside(0.2, side);
+        let map = ledges(&[7], side);
+        jump_at(&mut creature, &map, &grab());
+        assert!(creature.hold.is_some());
+        creature.kinematics.turn = Turn::new(side.other());
+        for i in 1..=PARAMS.poses.turn {
+            tick(&mut creature, &map, &grab());
+            let hand = hand_off(&creature);
+            assert!(
+                i < PARAMS.poses.blend || hand < 0.02,
+                "{side:?} {i}: {hand}"
+            );
+        }
+        assert_eq!(creature.kinematics.turn, Turn::new(side));
     }
 }
 
@@ -639,7 +667,7 @@ fn the_ledges_of_rough_can_be_climbed() {
                 continue;
             }
             creature.movement.is_grounded = true;
-            creature.facing = side;
+            creature.face(side);
             jump_at(&mut creature, &map, &grab());
             for _ in 0..30 {
                 tick(&mut creature, &map, &go_up());

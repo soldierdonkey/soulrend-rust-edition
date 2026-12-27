@@ -1,0 +1,16 @@
+// Turns back and forth: at a walk with the axe, in the air, and at a walk with the sword.
+(
+    version: 1,
+    scene: "flat",
+    ticks: 150,
+    inputs: [
+        (tick: 1, actions: (direction: Right)),
+        (tick: 31, actions: (direction: Left)),
+        (tick: 55, actions: (direction: Right)),
+        (tick: 70, actions: (direction: Right, jump: true)),
+        (tick: 71, actions: (direction: Right)),
+        (tick: 85, actions: (direction: Left)), // In the air.
+        (tick: 121, actions: (direction: Left, pick: 1)),
+        (tick: 122, actions: (direction: Right)),
+    ],
+)

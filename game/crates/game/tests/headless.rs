@@ -45,6 +45,8 @@ struct Creature {
     ledge: Option<Ledge>,
     facing: Facing,
     #[serde(default)]
+    turn: u32,
+    #[serde(default)]
     weapon: Option<String>,
     #[serde(default)]
     r#move: Option<Move>,
@@ -292,6 +294,39 @@ fn the_climb_script_hangs_and_gets_up() {
     assert_eq!(player.ledge, None);
     assert!(player.is_grounded);
     assert_eq!(player.position, Vec2 { x: 28.0, y: 16.0 });
+}
+
+/// At a walk, in the air, and with the sword: it faces and goes the new way at once, and
+/// its body is round a few ticks later.
+#[test]
+fn a_script_turns_back_and_forth() {
+    let states = play("turn.ron");
+    let player = |tick: usize| &states[tick].creatures[0];
+    let mut turns = Vec::new();
+    for tick in 1..states.len() {
+        let (before, now) = (player(tick - 1), player(tick));
+        if before.facing == now.facing {
+            assert!(now.turn == 0 || now.turn == before.turn + 1, "{tick}");
+            continue;
+        }
+        let towards = if now.facing == Facing::Right {
+            1.0
+        } else {
+            -1.0
+        };
+        assert!((now.velocity.x - before.velocity.x) * towards > 0.0);
+        assert_eq!(now.turn, 1);
+        let end = (tick..states.len()).find(|&later| player(later).turn == 0);
+        let ticks = end.expect("scripts/turn.ron: it ends in a turn") - tick + 1;
+        turns.push((ticks, now.is_grounded, now.weapon.as_deref()));
+    }
+    let (axe, sword) = (Some("test:iron_axe"), Some("test:iron_sword"));
+    let expected = [(true, axe), (true, axe), (false, axe), (true, sword)];
+    assert_eq!(turns.len(), expected.len(), "{turns:?}");
+    for (turn, expected) in turns.iter().zip(expected) {
+        assert_eq!((turn.1, turn.2), expected);
+        assert_eq!(turn.0, turns[0].0);
+    }
 }
 
 fn axe() -> &'static WeaponType {

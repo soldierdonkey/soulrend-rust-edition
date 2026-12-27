@@ -55,6 +55,7 @@ pub struct MovementParams {
 #[serde(deny_unknown_fields)]
 pub struct PoseParams {
     pub blend: u32,
+    pub turn: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -200,7 +201,7 @@ impl Params {
                     climb: _,
                 },
             // Any number of ticks works, 0 too.
-            poses: PoseParams { blend: _ },
+            poses: PoseParams { blend: _, turn: _ },
             balance:
                 BalanceParams {
                     leave,

@@ -78,7 +78,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Limits of a climb | Holding on to a giant costs stamina, and at 0 the player falls. The giant can shake the player off as an action. When the limb the player is on is part of an attack or slam, its impact throws them off. Not built yet (2026-12-26) ([giants](notes/giants.md#the-loop-of-a-fight)) |
 | Giants and tiles | Arms and limbs like them pass through tiles, except while they could hit a player: then they stop at the first solid tile. Feet stand on the ground. Not built yet (2026-12-26) ([giants](notes/giants.md#giants-and-the-terrain)) |
 | Giants' attacks | Only slams and other high-intensity attacks. Not built yet (2026-12-26) ([giants](notes/giants.md#the-torso-is-driven-and-the-limbs-lag)) |
-| Turning | The player acts the new way at once, and the drawn body catches up in about 6 to 8 ticks. A giant's turn is an action of about 60 to 90 ticks, and it acts the new way only after it. The ticks are first values to tune. Some giants may be more or less symmetric. Not built yet: a turn takes one tick today (2026-12-26) ([turning](notes/turning.md#two-facings)) |
+| Turning | The player acts the new way at once, and the drawn body catches up in about 6 to 8 ticks. A giant's turn is an action of about 60 to 90 ticks, and it acts the new way only after it. The ticks are first values to tune. Some giants may be more or less symmetric. The player's is built, a giant's isn't yet (2026-12-26) ([kinematics](spec/kinematics.md#the-turn), [turning](notes/turning.md#giants)) |
 
 ## Open questions
 

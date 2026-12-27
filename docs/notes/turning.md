@@ -2,19 +2,19 @@
 
 *Rationale only: the options considered and why. How a turn works today is in the spec: [kinematics](../spec/kinematics.md#facing).*
 
-How a creature goes from facing left to facing right without snapping. Written 2026-12-26. **Nothing here is built.** The two facings are settled, in the Turning row of [decisions](../decisions.md#decisions); so is how the player's body turns, in [general-player-body](../todo/general-player-body.md#decisions). How a giant's does is still a proposal. The two kinds of body are in [giants](giants.md#two-kinds-of-body).
+How a creature goes from facing left to facing right without snapping. Written 2026-12-26. The two facings are settled, in the Turning row of [decisions](../decisions.md#decisions), and the player's turn is [built](../spec/kinematics.md#the-turn). How a giant's body turns is still a proposal. The two kinds of body are in [giants](giants.md#two-kinds-of-body).
 
 ## The owner's direction
 
 2026-12-26:
 
-- No snapping between left and right, as there is now.
+- No snapping between left and right, as there was then.
 - The sprites are mirrored, and the pose moves to the other side slowly, through motors.
 - The rule for the player is slightly different.
 
-## What is wrong now
+## What was wrong
 
-A turn takes one tick. The body, the held weapon, the knees and the elbows all swap sides at once. On a small, fast body it looks abrupt, and on a giant it would remove all sense of weight.
+A turn took one tick. The body, the held weapon, the knees and the elbows all swapped sides at once. On a small, fast body it looked abrupt, and on a giant it would remove all sense of weight.
 
 ## Two facings
 

@@ -13,7 +13,7 @@ use crate::fall::{Fallen, Limp, Shape};
 use crate::helper::direction::Direction;
 use crate::helper::sum::sum_in_order;
 use crate::kinematics::{
-    BodyPart, Carriage, Drawn, End, Facing, KinematicsData, Trunk, joins_at, parts,
+    BodyPart, Carriage, Drawn, End, Facing, KinematicsData, Trunk, Turn, parts, shoulder_at,
 };
 use crate::movement::{Movement, Walk};
 use crate::player::Actions;
@@ -73,9 +73,17 @@ impl Creature {
     /// straight down until its first step, and it can be drawn before that.
     pub fn stand(&mut self) {
         let pose = self.rest_pose();
+        self.face(self.facing);
         self.kinematics.pose.aim(pose, 0);
         self.kinematics
             .update(0.0, self.movement.size.y, self.facing, 0.0);
+    }
+
+    /// Faces this way at once, with its whole body. Play turns it by `actions`, and its body
+    /// follows (docs/spec/kinematics.md#the-turn).
+    pub fn face(&mut self, facing: Facing) {
+        self.facing = facing;
+        self.kinematics.turn = Turn::new(facing);
     }
 
     /// Puts a weapon in its front hand, or empties it. A body with no arms holds
@@ -130,8 +138,9 @@ impl Creature {
                 self.kinematics.pose.aim(pose, params.poses.blend);
             }
         }
+        self.kinematics.turn.step(self.facing, params.poses.turn);
         self.kinematics.pose.step();
-        self.reach_for_ledge();
+        let hand = self.reach_for_ledge();
         // In the air there is no ground to walk along.
         let mut velocity = 0.0;
         if self.movement.is_grounded {
@@ -143,6 +152,7 @@ impl Creature {
         }
         self.kinematics
             .update(velocity, self.movement.size.y, self.facing, dt);
+        self.keep_hand_on_ledge(hand);
         self.sweep();
     }
 
@@ -250,42 +260,57 @@ impl Creature {
         kinematics.flinch = 0.0;
         kinematics.leg_set.stop_catching(params.balance.step);
         kinematics.leg_set.follow_push(0.0);
+        kinematics.turn.step(self.facing, params.poses.turn);
         kinematics.pose.step();
-        self.reach_for_ledge();
+        let hand = self.reach_for_ledge();
         self.kinematics
             .update(0.0, self.movement.size.y, self.facing, dt);
+        self.keep_hand_on_ledge(hand);
     }
 
     /// Keeps the front hand on the edge that it holds, wherever the body is. As the body
-    /// goes over the ledge, the hand has let go.
-    fn reach_for_ledge(&mut self) {
-        let Some(hold) = self.hold else {
-            return;
-        };
+    /// goes over the ledge, the hand has let go. Gives where the hand is, from its
+    /// shoulder.
+    fn reach_for_ledge(&mut self) -> Option<Vec2> {
+        let hold = self.hold?;
         if hold
             .climb
             .is_some_and(|climb| climb.tick > climb.ticks_up())
         {
-            return;
+            return None;
         }
         let carriage = Carriage::of(self, Trunk::of(self).pivot);
-        let Some(pair) = self.kinematics.arm_pairs.first() else {
-            return;
-        };
-        let (arm, _) = pair.front_and_back(self.facing);
-        let shoulder = carriage.carry(joins_at(arm, self.movement.size));
+        let kinematics = &self.kinematics;
+        let pair = kinematics.arm_pairs.first()?;
+        let (arm, _) = pair.front_and_back(kinematics.arms_face(self.facing));
+        let out = kinematics.shoulders_out(self.facing);
+        let shoulder = carriage.carry(shoulder_at(arm, self.movement.size, out));
         // The hand lies on the corner.
         let on_it = hold.edge - Vec2::new(0.0, arm.connection.length() / 2.0);
         let reach = (on_it - self.movement.position - shoulder).clamp_length_max(arm.length());
+        let hanging = Vec2::new(0.0, arm.length());
+        let side = kinematics.turn.sides.arms;
         let pose = &mut self.kinematics.pose;
         let end = End::at(reach, self.facing);
-        pose.now.hands.front = if hold.climb.is_none() && pose.ticks > 0 {
+        if hold.climb.is_none() && pose.ticks > 0 {
             // On its way there, as the rest of the body.
             let t = pose.tick as f32 / pose.ticks as f32;
-            pose.from.hands.front.mix(end, t)
+            let from = pose.from.hands.front;
+            pose.now.hands.front = from.mix(end, t);
+            Some(from.place(hanging, side).lerp(reach, t))
         } else {
-            end
-        };
+            pose.now.hands.front = end;
+            Some(reach)
+        }
+    }
+
+    /// The ledge doesn't turn with a body that is still turning to it, as its pose does.
+    fn keep_hand_on_ledge(&mut self, hand: Option<Vec2>) {
+        if let Some(hand) = hand
+            && self.kinematics.turn.tick > 0
+        {
+            self.kinematics.put_front_hand(hand, self.facing);
+        }
     }
 
     /// One step of a creature that is down: its body falls or lies, or it gets up.
@@ -301,7 +326,7 @@ impl Creature {
         self.movement.press_left = 0;
         self.movement.ledge_left = 0;
 
-        let mut shape = Shape::of(self);
+        let shape = Shape::of(self);
         let mut crawl = None;
         if let (BalanceState::Falling { left: 0 }, Some(Fallen::Limp(limp))) =
             (self.balance.state, &self.fallen)
@@ -320,10 +345,17 @@ impl Creature {
                 _ => crawl = self.asked_way(),
             }
         }
-        if let Some(way) = crawl {
+        if let Some(way) = crawl
+            && way != self.facing
+        {
+            // The hand that was in front stays in front, with its weapon.
+            if let Some(Fallen::Limp(limp)) = &mut self.fallen {
+                limp.swap_arms(&shape);
+            }
             self.facing = way;
-            shape = Shape::of(self);
         }
+        self.kinematics.turn.step(self.facing, params.poses.turn);
+        let shape = Shape::of(self);
 
         match &mut self.fallen {
             Some(Fallen::Limp(limp)) => {
@@ -363,6 +395,7 @@ impl Creature {
         let left = params.fall.wait;
         self.balance.state = BalanceState::Falling { left };
         let pose = self.rest_pose();
+        self.face(self.facing);
         self.kinematics.pose.start(pose, 0);
         self.kinematics
             .update(0.0, self.movement.size.y, self.facing, 0.0);
@@ -377,6 +410,7 @@ impl Creature {
             _ => self.movement.position,
         };
         let velocity = self.movement.velocity + Vec2::new(push, 0.0);
+        self.kinematics.let_go(self.facing);
         let limp = Limp::new(self, &Shape::of(self), scene_map, velocity, clear);
         self.fallen = Some(Fallen::Limp(limp));
     }
@@ -455,6 +489,7 @@ impl Creature {
     fn settle_fall(&mut self, hits: &[(BodyPart, f32)], scene_map: &SceneMap) {
         if !self.balance.is_down() {
             self.fallen = None;
+            self.kinematics.is_down = false;
         }
         if !matches!(self.balance.state, BalanceState::Falling { .. }) {
             return;
@@ -573,7 +608,7 @@ impl Creature {
         })
     }
 
-    /// Faces the way it is asked to go.
+    /// Faces the way it is asked to go. Its body follows.
     fn turn(&mut self) {
         self.facing = self.asked_way().unwrap_or(self.facing);
     }
@@ -635,7 +670,7 @@ impl Creature {
             .lerp(current.movement.position, t);
         shown
             .kinematics
-            .move_back(&previous.kinematics, current.facing, t);
+            .move_back(&previous.kinematics, (previous.facing, current.facing), t);
         shown
     }
 }

@@ -417,7 +417,7 @@ fn a_hit_pushes_the_way_the_attacker_faces() {
         lighter.creature.kinematics.arm_pairs.clear();
         instance.dummies.push(lighter);
         step(&mut instance, &Actions::new(), &params);
-        instance.player.creature.facing = facing;
+        instance.player.creature.face(facing);
         let before = instance.dummies.clone();
         hit_with(&mut instance, &[pushing_strike(1.0, 130.0), None, None]);
         let pushes = [0, 1].map(|i| instance.dummies[i].creature.balance.push);
@@ -450,8 +450,8 @@ fn a_miss_pushes_its_owner_the_way_it_faces() {
         instance.dummies.push(bystander);
         let lighter = &mut instance.dummies[0].creature;
         lighter.kinematics.arm_pairs.clear();
-        lighter.facing = facing;
-        instance.player.creature.facing = facing;
+        lighter.face(facing);
+        instance.player.creature.face(facing);
         step(&mut instance, &Actions::new(), &params);
         let before: Vec<Creature> = instance.creatures().cloned().collect();
         let strikes = [missing_strike(130.0), missing_strike(130.0), None];
@@ -525,8 +525,8 @@ fn a_hit_during_the_stumble_of_a_miss_makes_a_fall() {
     for facing in [Facing::Right, Facing::Left] {
         for from in [Facing::Right, Facing::Left] {
             let mut instance = with_a_dummy(vec2(18.0, 12.0), &params);
-            instance.dummies[0].creature.facing = from;
-            instance.player.creature.facing = facing;
+            instance.dummies[0].creature.face(from);
+            instance.player.creature.face(facing);
             step(&mut instance, &Actions::new(), &params);
             in_a_move(&mut instance.player.creature);
             in_a_move(&mut instance.dummies[0].creature);
@@ -603,11 +603,8 @@ fn face_to_face(facing: Facing, params: &Params) -> Instance {
     let mut instance = with_a_dummy(vec2(18.0, 12.0), params);
     let (player, dummy) = (&mut instance.player, &mut instance.dummies[0]);
     player.creature.movement.position = vec2(18.0 - 6.0 * facing.sign(), 12.0);
-    player.creature.facing = facing;
-    dummy.creature.facing = match facing {
-        Facing::Left => Facing::Right,
-        Facing::Right => Facing::Left,
-    };
+    player.creature.face(facing);
+    dummy.creature.face(facing.other());
     step(&mut instance, &Actions::new(), params);
     in_a_move(&mut instance.player.creature);
     in_a_move(&mut instance.dummies[0].creature);
@@ -941,8 +938,8 @@ fn in_pen(near_the_ledge: bool, params: &Params) -> Instance {
     if near_the_ledge {
         let player = &mut instance.player.creature;
         player.movement.position.x = 11.0;
-        player.facing = Facing::Left;
-        instance.dummies[0].creature.facing = Facing::Right;
+        player.face(Facing::Left);
+        instance.dummies[0].creature.face(Facing::Right);
     }
     step(&mut instance, &Actions::new(), params);
     instance
@@ -1391,7 +1388,7 @@ fn ready(facing: Facing, params: &Params) -> Instance {
     let mut instance = Instance::starting_in(test_scenes::get("flat"), params);
     let player = &mut instance.player.creature;
     player.movement.position = vec2(18.0, 12.0);
-    player.facing = facing;
+    player.face(facing);
     player.stand();
     instance
 }
@@ -1564,7 +1561,7 @@ fn the_swinging_dummy_turns_to_where_the_player_was() {
             step(&mut instance, &Actions::new(), &params);
         }
         let dummy = &mut instance.dummies[0].creature;
-        dummy.facing = away;
+        dummy.face(away);
         let middle = dummy.movement.position.x;
         instance.player.creature.movement.position.x = middle + 0.01 * from.sign();
         let walk = Actions {
@@ -1628,7 +1625,7 @@ fn before_the_swing(facing: Facing, params: &Params) -> Instance {
     let start = dummy.creature.movement.position.x + from_attacker;
     let player = &mut instance.player.creature;
     player.movement.position.x = start;
-    player.facing = facing;
+    player.face(facing);
     player.stand();
     // Time to come to rest in.
     instance.tick = every - 11;
@@ -1774,6 +1771,84 @@ fn a_parry_pressed_just_before_the_blow_stops_it() {
         let can_parry = (1..=end).any(|tick| expected_result(tick) == ParryResult::Parried);
         let has_parried = met_in.contains(&ParryResult::Parried);
         assert_eq!(has_parried, can_parry, "{met_in:?}");
+    }
+}
+
+/// The rules go by the way it faces, which is new at once, and not by its body, which is
+/// still on its way round.
+#[test]
+fn a_parry_pressed_in_the_tick_of_a_turn_works_at_once() {
+    assets::init();
+    let params = Params::for_tests();
+    let schedule = axes_parry().schedule();
+    let works = (1..).find(|&tick| schedule.works(tick)).unwrap();
+    assert!(works < params.poses.turn);
+    for facing in [Facing::Right, Facing::Left] {
+        let blow = tick_of_the_blow(facing, &params);
+        let mut instance = before_the_swing(facing, &params);
+        instance.player.creature.face(facing.other());
+        while instance.tick < blow - u64::from(works) {
+            step(&mut instance, &Actions::new(), &params);
+        }
+        let direction = match facing {
+            Facing::Left => Direction::Left,
+            Facing::Right => Direction::Right,
+        };
+        let press = Actions {
+            direction,
+            ..axes_parry_press()
+        };
+        step(&mut instance, &press, &params);
+        while has_met(&instance.player.creature).is_empty() {
+            assert!(instance.player.creature.is_in_a_move(), "it meets nothing");
+            step(&mut instance, &Actions::new(), &params);
+        }
+        let player = &instance.player.creature;
+        assert_eq!(has_met(player), [(1, ParryResult::Parried)]);
+        assert!(player.kinematics.turn.tick > 0, "the turn is over");
+        assert_eq!(player.hp, 100.0);
+        while instance.player.creature.kinematics.turn.tick > 0 {
+            step(&mut instance, &Actions::new(), &params);
+        }
+        assert!(instance.player.creature.is_in_a_move());
+    }
+}
+
+/// The sword has the shortest `startup`. Its edge goes where that of a creature does which
+/// faced this way all along.
+#[test]
+fn a_strike_pressed_in_the_tick_of_a_turn_sweeps_as_any_other() {
+    assets::init();
+    let params = Params::for_tests();
+    for (facing, direction) in [
+        (Facing::Right, Direction::Right),
+        (Facing::Left, Direction::Left),
+    ] {
+        let swept = [facing, facing.other()].map(|from| {
+            let mut instance = with_a_dummy(vec2(30.0, 12.0), &params);
+            let sword = Actions {
+                pick: Some(1),
+                ..Actions::new()
+            };
+            step(&mut instance, &sword, &params);
+            instance.player.creature.face(from);
+            instance.player.creature.stand();
+            let press = Actions {
+                direction: direction.clone(),
+                strike: true,
+                ..Actions::new()
+            };
+            step(&mut instance, &press, &params);
+            while !is_at_the_end_of_active(&instance.player.creature) {
+                step(&mut instance, &Actions::new(), &params);
+            }
+            instance.player.creature.current_move.unwrap().swept
+        });
+        assert_eq!(swept[0].len(), 5);
+        for (a, b) in swept[0].iter().zip(&swept[1]) {
+            assert!(a.grip.abs_diff_eq(b.grip, 1e-4), "{a:?}, not {b:?}");
+            assert!((a.angle - b.angle).abs() < 1e-4, "{a:?}, not {b:?}");
+        }
     }
 }
 
@@ -1937,10 +2012,7 @@ fn the_axes_miss_doesnt_soften_a_hit_from_the_front() {
         let mut instance = ready(facing, &params);
         let behind = vec2(18.0 - 6.0 * facing.sign(), 12.0);
         let mut dummy = with_a_dummy(behind, &params).dummies.remove(0);
-        dummy.creature.facing = match facing {
-            Facing::Right => Facing::Left,
-            Facing::Left => Facing::Right,
-        };
+        dummy.creature.face(facing.other());
         instance.dummies.push(dummy);
         step(&mut instance, &strike, &params);
         let schedule = instance.player.creature.current_move.as_ref();

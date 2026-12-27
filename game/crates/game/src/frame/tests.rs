@@ -469,7 +469,7 @@ fn a_dummy_is_drawn_where_it_stands() {
         panic!("play hasn't started");
     };
     let creature = &mut state.instance.player.creature;
-    creature.facing = Facing::Left;
+    creature.face(Facing::Left);
     creature.stand();
     creature.hold(
         dummy_at(20.0).creature.kinematics.arm_pairs[0]

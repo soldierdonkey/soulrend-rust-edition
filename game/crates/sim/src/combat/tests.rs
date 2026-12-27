@@ -443,7 +443,7 @@ fn a_strike_hits_every_other_creature_in_its_way() {
     assert_eq!(hit_by_the_first(&all), [(0, 1), (0, 2)]);
     // To the other side, it still hits what its edge meets.
     let mut left = me.clone();
-    left.facing = Facing::Left;
+    left.face(Facing::Left);
     assert_eq!(hit_by_the_first(&[&left, &near]), [(0, 1)]);
     assert_eq!(find_blows(&[None; 4], &[None; 4], &all), []);
 }
@@ -482,7 +482,7 @@ fn a_miss_pushes_its_owner_the_way_it_faces_or_back() {
     let mut right = creature(2.0);
     let mut left = creature(4.0);
     left.scene = 1;
-    left.facing = Facing::Left;
+    left.face(Facing::Left);
     right.current_move = Some(CurrentMove::new("a:not registered", 1.0));
     let both = [&right, &left];
     let found = missed(&[last_strike(9.0), last_strike(5.0)], &both);
@@ -546,7 +546,7 @@ fn met_with(attacker: &Creature, defender: &Creature, guard: Guard) -> Blow {
 fn each_rule_of_a_parry_fails_alone() {
     for (x, facing) in [(2.0, Facing::Left), (6.0, Facing::Right)] {
         let [attacker, mut defender] = [x, 4.0].map(creature);
-        defender.facing = facing;
+        defender.face(facing);
         let parried = met_with(&attacker, &defender, guard());
         assert_eq!(parried.parry, Some(ParryResult::Parried));
         assert_eq!(parried.pushed_back, Some(5.0 * facing.sign()));
@@ -562,10 +562,7 @@ fn each_rule_of_a_parry_fails_alone() {
             ..guard()
         };
         let mut away = defender.clone();
-        away.facing = match facing {
-            Facing::Left => Facing::Right,
-            Facing::Right => Facing::Left,
-        };
+        away.face(facing.other());
         // The last three: of several, the first.
         for (defender, guard, result) in [
             (&defender, sleeping, ParryResult::NotWorking),
@@ -596,7 +593,7 @@ fn a_parry_stops_the_strike_of_one_that_is_level() {
     let [attacker, mut defender] = [4.0, 4.0].map(creature);
     assert_eq!(defender.side_of(&attacker), None);
     for facing in [Facing::Left, Facing::Right] {
-        defender.facing = facing;
+        defender.face(facing);
         let blow = met_with(&attacker, &defender, guard());
         assert_eq!(blow.parry, Some(ParryResult::Parried));
         assert_eq!(blow.pushed_back, Some(5.0 * facing.sign()));
@@ -607,7 +604,7 @@ fn a_parry_stops_the_strike_of_one_that_is_level() {
 #[test]
 fn a_parried_strike_is_spent_and_no_miss() {
     let [mut me, mut near, far] = [2.0, 4.0, 6.0].map(creature);
-    near.facing = Facing::Left;
+    near.face(Facing::Left);
     let mut away = creature(6.0);
     away.scene = 1;
     let strikes = [last_strike(9.0), None, None];

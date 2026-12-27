@@ -7,7 +7,7 @@ use glam::{Vec2, vec2};
 
 use super::*;
 use crate::helper::approach::approach;
-use crate::kinematics::{Drawn, Limb, Part, Pose, WeaponInHand};
+use crate::kinematics::{Drawn, Limb, Part, Pose, Segment, WeaponInHand};
 use crate::player::Player;
 use crate::test_scenes;
 
@@ -48,11 +48,12 @@ fn standing_creature() -> (Creature, SceneMap) {
 /// From a leg's hip to its knee, and from its hip to the end of the limb, by the
 /// formula in docs/spec/kinematics.md#angles.
 fn knee_and_foot(leg: &Limb) -> (Vec2, Vec2) {
-    let along = |key: &str, angle: f32| {
-        assets::segment::get(key).unwrap().length * vec2(-angle.sin(), angle.cos())
+    let along = |part: &Segment| {
+        let length = assets::segment::get(&part.registry_data).unwrap().length;
+        length * part.shows * vec2(-part.angle.sin(), part.angle.cos())
     };
-    let knee = along(&leg.upper.registry_data, leg.upper.angle);
-    let foot = knee + along(&leg.lower.registry_data, leg.lower.angle);
+    let knee = along(&leg.upper);
+    let foot = knee + along(&leg.lower);
     (knee, foot)
 }
 
@@ -187,11 +188,14 @@ fn assert_faces(creature: &Creature, facing: Facing) {
     }
 }
 
+/// At once, and its body after `poses.turn` ticks.
 #[test]
 fn a_creature_faces_the_way_it_last_went() {
     let (mut creature, map) = standing_creature();
     assert_faces(&creature, Facing::Right);
-    run(&mut creature, &map, &walk(Direction::Left), 5);
+    run(&mut creature, &map, &walk(Direction::Left), 1);
+    assert_eq!(creature.facing, Facing::Left);
+    run(&mut creature, &map, &walk(Direction::Left), 7);
     assert_faces(&creature, Facing::Left);
     run(&mut creature, &map, &Actions::new(), 60);
     assert_faces(&creature, Facing::Left);
@@ -199,16 +203,16 @@ fn a_creature_faces_the_way_it_last_went() {
     // In the air.
     let jump = actions(Direction::None, Direction::Up);
     run(&mut creature, &map, &jump, 5);
-    run(&mut creature, &map, &walk(Direction::Right), 1);
+    run(&mut creature, &map, &walk(Direction::Right), 8);
     assert!(!creature.movement.is_grounded);
     assert_faces(&creature, Facing::Right);
 
     // Away from a wall it was pushing, and back towards it.
     run(&mut creature, &map, &walk(Direction::Right), 120);
     assert_eq!(creature.movement.velocity.x, 0.0);
-    run(&mut creature, &map, &walk(Direction::Left), 1);
+    run(&mut creature, &map, &walk(Direction::Left), 8);
     assert_faces(&creature, Facing::Left);
-    run(&mut creature, &map, &walk(Direction::Right), 20);
+    run(&mut creature, &map, &walk(Direction::Right), 40);
     assert_eq!(creature.movement.velocity.x, 0.0);
     assert_faces(&creature, Facing::Right);
 }
@@ -309,7 +313,9 @@ fn between_two_ticks_the_feet_stay_above_the_ground_and_the_knees_forward() {
             turns += usize::from(previous.facing != creature.facing);
             for t in PARTS {
                 let shown = Creature::between(&previous, &creature, t);
-                assert_faces(&shown, creature.facing);
+                if creature.kinematics.turn.tick == 0 && previous.kinematics.turn.tick == 0 {
+                    assert_faces(&shown, creature.facing);
+                }
                 for leg in 0..2 {
                     let shown_foot = foot(&shown, leg);
                     let expected = foot(&previous, leg).lerp(foot(&creature, leg), t);
@@ -539,7 +545,7 @@ fn a_creature_knows_on_which_side_another_is() {
 /// Standing with the axe in hand.
 fn armed_creature(facing: Facing) -> (Creature, SceneMap) {
     let (mut creature, map) = standing_creature();
-    creature.facing = facing;
+    creature.face(facing);
     creature.hold(Some(HeldWeapon::OneHand("test:iron_axe".to_string())));
     run(&mut creature, &map, &Actions::new(), 20);
     (creature, map)
@@ -1101,7 +1107,7 @@ fn a_push_moves_a_standing_creature_and_leaves_nothing_behind() {
     for facing in [Facing::Right, Facing::Left] {
         for sign in [1.0, -1.0] {
             let (mut creature, map) = standing_creature();
-            creature.facing = facing;
+            creature.face(facing);
             run(&mut creature, &map, &Actions::new(), 1);
             let before = creature.clone();
             let distance = a_step(&creature) * sign;
@@ -1230,7 +1236,7 @@ fn a_wall_ends_a_slow_push_and_a_fast_one_makes_a_fall() {
                 at_the_wall = 40.0;
             }
             let (mut creature, _) = standing_creature();
-            creature.facing = facing;
+            creature.face(facing);
             creature.movement.position.x = at_the_wall - 0.4 * sign;
             run(&mut creature, &map, &Actions::new(), 1);
             let resting = creature.clone();

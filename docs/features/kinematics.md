@@ -12,12 +12,15 @@ A creature's body as segments and joints. A creature's limbs are built from its 
 - `game/crates/sim/src/kinematics/tests.rs`: their tests
 - `game/crates/sim/src/kinematics/pose.rs`: `Pose`, a pose or a blend of some, and `PoseBlend`, the change from one to another
 - `game/crates/sim/src/kinematics/pose/tests.rs`: its tests
+- `game/crates/sim/src/kinematics/turn.rs`: `Turn` and `Sides`, how far each group of parts has turned
+- `game/crates/sim/src/kinematics/turn/tests.rs`: its tests, and those of a whole creature that turns
 - `game/crates/sim/src/kinematics/footing.rs`: `Footing`, the steps that catch a push
 - `game/crates/sim/src/kinematics/footing/tests.rs`: its tests
 - `game/crates/sim/src/kinematics/parts.rs`: where every part of a body is, for `Creature::parts`
 - `game/crates/sim/src/kinematics/parts/tests.rs`: its tests
 - `game/crates/sim/src/creature.rs`: `Creature::update`, which sets `facing` and poses the limbs, `Creature::stand`, `Creature::parts`, and `Creature::between`
 - `game/crates/sim/src/creature/tests.rs`: its tests
+- `game/crates/game/tests/scripts/turn.ron`: a script of turns at a walk and in the air, with the axe and the sword
 - `game/assets/soulrend/kinematics/`: the player's body, `soulrend:test`
 - `game/assets/soulrend/torso/`, `game/assets/soulrend/head/`, `game/assets/soulrend/legs/`, `game/assets/soulrend/arms/`, `game/assets/soulrend/limbs/`, `game/assets/soulrend/segments/`, `game/assets/soulrend/joints/`: its parts
 - `game/assets/soulrend/poses/`: poses. `soulrend:duck`, `soulrend:stumble` and `soulrend:get_up` are those of the player's body
@@ -33,7 +36,9 @@ The drawing is in [rendering](rendering.md#files)'s `creature.rs`.
 
 `Creature::update` moves the creature, turns it, and calls `KinematicsData::update`. Before that it asks `rest_pose` for the pose of a stumble, the duck, by `duck_of`, or the stance of the weapon in hand, and gives it to `PoseBlend::aim`. It asks `duck_of` once before the step too, since a duck slows the walk. During a [move](combat.md#how-it-works) the key poses come from its `Schedule` instead. `LegSet::update` advances `pace` and the cycle, `foot_offset` works out each foot's place from its leg's age ([the walk](../spec/kinematics.md#the-walk)), and `Limb::pose` solves the limb and sets its joints' angles. Arms go through `ArmPair::hold`, which hangs those that the pose leaves out.
 
-`KinematicsData::pose` is a `PoseBlend`. `aim` starts a change to another pose, and `step` moves it on by a tick. `now` is a `Pose` made of plain numbers. For each hand and foot it has a `share`: 0 leaves it to the walk or lets it hang, 1 puts it where the pose says, and `End::place` mixes the two. So a blend of two poses, or of a blend and a pose, is the average of their numbers, and a foot can go on walking under it. The pose is stored as if the creature faced right, and mirrored with `Facing::sign` where it is used.
+`KinematicsData::pose` is a `PoseBlend`. `aim` starts a change to another pose, and `step` moves it on by a tick. `now` is a `Pose` made of plain numbers. For each hand and foot it has a `share`: 0 leaves it to the walk or lets it hang, 1 puts it where the pose says, and `End::place` mixes the two. So a blend of two poses, or of a blend and a pose, is the average of their numbers, and a foot can go on walking under it. The pose is stored as if the creature faced right, and turned where it is used.
+
+[The turn](../spec/kinematics.md#the-turn) is `KinematicsData::turn`. `Creature::update` steps it towards `Creature::facing` in every tick, wherever the facing was set. `KinematicsData::sides` gives what the pose is multiplied by, which `lean`, `head_lean`, `weapon_angle` and `update` read. `arms_face` says which arm is the front one, and everything that asks for that arm goes by it and not by the facing. `shoulders_out` is how far out the shoulders are, for `shoulder_at`. `Limb::bend_to` bends a knee or an elbow part of the way, by taking the whole bend and showing less of it. While a body is down, `is_down` is set, and `sides` and `arms_face` go by the facing alone, since its points are where they are. `let_go` changes a body from the one to the other with nothing moving.
 
 Under a [push](../spec/kinematics.md#under-a-push), `KinematicsData::flinch` is added to the pose's lean by `KinematicsData::lean`, which everything that leans reads. `LegSet::footing` is where the feet stand while they catch it. Its places are measured from where each foot would be without the push, and the body moves over them: `Footing::follow` takes what the body has moved from them in each tick, so a foot that has landed stays put on the map. `LegSet::update` adds the place to what the walk and the pose give. When the push is over the place is 0, and the `Footing` goes. `Creature::go` and `Creature::settle` set both ([combat](combat.md#how-it-works)).
 
@@ -65,6 +70,7 @@ The player's body, in `game/assets/soulrend/`. Only the sum of the weights has a
 | `front_hand`, `back_hand` | `poses/duck.ron` | (0.7, -0.8), (0.4, -1.2) blocks | Where its hands are, forward and up from the shoulders. Left to hang, the front one would be in the ground |
 | all of it | `poses/stumble.ron`, `poses/get_up.ron` | In the files | How a creature looks that has lost its balance, and what one that has fallen gets up to. No feet, so that they step |
 | `poses.blend` | `game/assets/config/params.ron` | In the file | How many ticks a change of pose takes, such as into the duck |
+| `poses.turn` | `game/assets/config/params.ron` | In the file | How many ticks the body takes to turn round. At 8 the sword's blow, from tick 11 on, has 2 to spare |
 
 `movement.duck_walk` is in [movement](movement.md#config--tunables).
 
@@ -95,8 +101,16 @@ A whole creature in the `wall` [test scene](../spec/debug-tools.md#test-scenes),
 - `standing_puts_the_feet_under_the_hips`, `pushing_a_wall_stands_still`, `feet_gather_under_the_hips_in_the_air`, `arms_hang_at_rest`.
 - `walking_steps_the_legs_in_turn`: the only one with numbers that follow from `legs/test.ron`, so change it when that is tuned. `a_gripping_foot_stays_put_on_the_ground` depends on when a leg lands.
 - `feet_stay_within_reach`: through a walk, turns, stops, jumps and landings, no foot goes out of reach, below the hitbox, or far in one step.
-- `a_creature_faces_the_way_it_last_went`, in the air and against a wall too.
+- `a_creature_faces_the_way_it_last_went`: at once, and its knees after the turn, in the air and against a wall too.
 - `a_creature_between_two_ticks_is_drawn_between_them`, `between_a_creature_and_itself_nothing_changes`, `a_gripping_foot_stays_put_between_ticks`, and `between_two_ticks_the_feet_stay_above_the_ground_and_the_knees_forward`, through walks, turns, jumps and landings. With `a_limb_that_passes_straight_above_doesnt_spin_between_ticks` (`game/crates/sim/src/kinematics/tests.rs`), they fail if angles are averaged.
+
+The turn, in `game/crates/sim/src/kinematics/turn/tests.rs`:
+
+- By numbers: `the_parts_turn_in_order_and_all_end_in_time`, `a_turn_takes_as_long_as_it_is_told`, `a_turn_back_starts_from_where_the_body_is`, `a_weapon_goes_round_by_the_way_it_points`.
+- With a whole creature: `nothing_jumps_in_a_turn`, at a walk, turned back halfway and in the air, with each weapon and with none, and in small steps between two ticks as well; `a_turn_to_the_left_is_the_mirror_of_one_to_the_right`; `feet_stay_down_and_legs_look_shorter_halfway`; `each_sprite_is_mirrored_as_its_part_passes_the_middle`; and `a_turn_goes_on_through_a_fall`, one that starts in each tick of a turn.
+- `every_strike_starts_later_than_a_turn_ends`: the game's own params and weapons. If it fails, a strike is too quick for `poses.turn`.
+- `the_hand_reaches_the_edge_during_a_turn` (`game/crates/sim/src/climb/tests.rs`), and in `game/crates/sim/src/step/tests.rs`, `a_parry_pressed_in_the_tick_of_a_turn_works_at_once` and `a_strike_pressed_in_the_tick_of_a_turn_sweeps_as_any_other`, with the sword.
+- `a_script_turns_back_and_forth` (`game/crates/game/tests/headless.rs`), which plays `turn.ron`.
 
 Poses, in `game/crates/sim/src/kinematics/pose/tests.rs`:
 
@@ -132,7 +146,7 @@ That a body with no `duck` can't duck isn't tested: every body in the assets has
 
 The drawing, in `game/crates/render/src/creature/tests.rs`, needs a GPU or a software graphics driver. It uses the player's body, so its numbers change when the body's sizes or sprites do:
 
-- `a_standing_player_covers_the_right_pixels`, facing each way.
+- `a_standing_player_covers_the_right_pixels`, facing each way, and `a_player_facing_left_is_mirrored_with_its_sprites`.
 - `every_part_is_in_its_place_and_order`: which texture is at chosen pixels. The body's three textures share no colour.
 - `a_limb_is_drawn_over_the_joints_of_the_one_before`: with one thigh lifted by the test, since the only joint under a later limb when standing is a knee behind a hand, and they share a texture. Only this test catches all the joints being drawn last.
 - `a_player_between_pixels_is_drawn_at_the_nearest_whole_one`.
@@ -147,6 +161,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-27: the body [turns](../spec/kinematics.md#the-turn) in 8 ticks, part by part, where it swapped sides in one. The creature still acts the new way at once. The sprites of a body that faces left are mirrored. Runs in which nobody turns differ only in their digests, and a picture of the player facing right is the same to the byte. Looked at in headless pictures, each tick of a turn at a walk with the axe and with the sword. Not checked in the running game.
 - 2026-12-26: the poses of the sword, in `poses/sword/` ([combat](combat.md#changes)).
 - 2026-12-26: the poses `hang` and `climb`, and a front hand that stays on the ledge ([movement](movement.md#changes)).
 - 2026-12-26: `KinematicsData::behind`: the body follows its hitbox [over a step](../spec/kinematics.md#over-a-step) with its hips, while its feet are on the step ([movement](movement.md#changes)).

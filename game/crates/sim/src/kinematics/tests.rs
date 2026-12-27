@@ -388,13 +388,7 @@ fn height() -> f32 {
 /// Walks a leg set right for half a second.
 fn walk(leg_set: &mut LegSet, steps: usize) {
     for _ in 0..steps {
-        leg_set.update(
-            7.0,
-            height(),
-            Facing::Right,
-            &Pose::NONE,
-            0.5 / steps as f32,
-        );
+        leg_set.update(7.0, height(), (1.0, 1.0), &Pose::NONE, 0.5 / steps as f32);
     }
 }
 
@@ -430,9 +424,9 @@ fn one_long_update_lands_as_many_legs_as_short_ones() {
     let walk_speed = assets::legset::get(&long.registry_data).unwrap().walk_speed;
     // Three landings, and half of the wait for the fourth.
     let time = 3.5 * walk_speed;
-    long.update(7.0, height(), Facing::Right, &Pose::NONE, time);
+    long.update(7.0, height(), (1.0, 1.0), &Pose::NONE, time);
     for _ in 0..70 {
-        short.update(7.0, height(), Facing::Right, &Pose::NONE, time / 70.0);
+        short.update(7.0, height(), (1.0, 1.0), &Pose::NONE, time / 70.0);
     }
     assert_eq!(long.current_leg, 3 % long.legs.len());
     assert_eq!(long.current_leg, short.current_leg);
@@ -453,11 +447,11 @@ fn a_turn_through_a_pace_of_zero_keeps_its_place_in_the_walk() {
         .pace_change;
     leg_set.current_leg = 1;
     leg_set.pace = pace_change * dt;
-    leg_set.update(-7.0, height(), Facing::Left, &Pose::NONE, dt);
+    leg_set.update(-7.0, height(), (-1.0, -1.0), &Pose::NONE, dt);
     assert_eq!((leg_set.pace, leg_set.current_leg), (0.0, 1));
 
     // Standing still starts the walk over.
-    leg_set.update(0.0, height(), Facing::Left, &Pose::NONE, dt);
+    leg_set.update(0.0, height(), (-1.0, -1.0), &Pose::NONE, dt);
     assert_eq!((leg_set.pace, leg_set.current_leg), (0.0, 0));
 }
 
@@ -500,11 +494,11 @@ fn one_leg_and_three_legs_can_walk() {
     for mut leg_set in [one, three] {
         let count = leg_set.legs.len();
         let mut standing = leg_set.clone();
-        standing.update(0.0, height(), Facing::Right, &Pose::NONE, 0.1);
+        standing.update(0.0, height(), (1.0, 1.0), &Pose::NONE, 0.1);
         let mut stepped = vec![false; count];
         let mut last_ends = leg_ends(&standing);
         for _ in 0..240 {
-            leg_set.update(14.0, height(), Facing::Right, &Pose::NONE, 1.0 / 240.0);
+            leg_set.update(14.0, height(), (1.0, 1.0), &Pose::NONE, 1.0 / 240.0);
             assert!(leg_angles(&leg_set).iter().all(|angle| angle.is_finite()));
             let ends = leg_ends(&leg_set);
             for (i, (end, last)) in ends.iter().zip(&last_ends).enumerate() {
@@ -533,7 +527,7 @@ fn a_limb_that_passes_straight_above_doesnt_spin_between_ticks() {
     let jump = (previous.upper.angle - current.upper.angle).abs();
     assert!(jump > PI, "the angles jump: {jump}");
 
-    current.move_back(&previous, Bend::Right, 0.5);
+    current.move_back(&previous, 1.0, 0.5);
     let end = current.end();
     assert!(end.abs_diff_eq(vec2(0.0, -0.6), 1e-3), "{end}");
 }

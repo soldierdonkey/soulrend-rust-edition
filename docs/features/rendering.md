@@ -76,6 +76,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Changes
 
+- 2026-12-27: `draw_part` mirrors the sprite of a part that looks left ([kinematics](kinematics.md#changes)).
 - 2026-12-26: a tile is 32 canvas pixels, where it was 128, and the view 60 x 33.75 blocks. It was done in two moves. First every length in blocks doubled and a tile became 64 pixels: pictures of the player standing, walking, ducking and in five ticks of the axe's swing were the same as before, pixel by pixel, but for the ground. Then a tile became 32. A script of a jump and four of a fight end as before in each tick, with every length twice what it was. Not measured yet: [the frame time](../spec/debug-tools.md#the-target) with 15 times as many tiles in view.
 - 2026-12-25: `draw_player` is `draw_creature`, in `creature.rs`: it draws any `Creature`, and there will be others than the player ([combat](combat.md)). No pixel changed.
 - 2026-12-25: added `SpriteParams::flip_x`, and `draw_player` draws the weapon in a creature's hand ([items](items.md#changes)). Nothing else is drawn differently.

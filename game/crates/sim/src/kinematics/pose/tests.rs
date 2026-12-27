@@ -190,7 +190,7 @@ fn a_foot_half_way_to_its_place_is_half_way_from_its_walk() {
             (&mut at_the_place, placed),
             (&mut between, half),
         ] {
-            legs.update(6.0, 4.0, Facing::Right, &pose, 1.0 / 60.0);
+            legs.update(6.0, 4.0, (1.0, 1.0), &pose, 1.0 / 60.0);
         }
         let (a, b) = (feet(&walking), feet(&at_the_place));
         for (i, foot) in feet(&between).into_iter().enumerate() {

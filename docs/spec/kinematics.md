@@ -27,7 +27,8 @@ In `data`, what a body is made of. Each refers to the next by key:
 In `sim`, one creature's state: **`KinematicsData`**, `LegSet`, `ArmPair`, `Limb`, `Segment` and `Joint`. `ArmPair` also has its `weapon`, an optional `HeldWeapon`. They hold:
 
 - keys: `LegSet`, `Limb`, `Segment` and `Joint` each have the key of their registry entry in `registry_data`. The body's own key is `Movement::kinematics_id`;
-- the `angle` of each segment and joint ([angles](#angles));
+- the `angle` of each segment and joint ([angles](#angles)), and how much of a segment's length is seen, `shows`: all of it, at 1, except in [a turn](#the-turn);
+- `turn`, a `Turn`: how far each group of parts [has turned](#the-turn), its `Sides`, with the way it turns to and the ticks since it began. `is_down` says that [a fallen body's](#in-a-fall) points place it, or a pose that starts from them;
 - `pose`, a `PoseBlend`: the [pose](#poses) the creature is in or on its way to, as if it faced right. `now` is a `Pose`: the hips' drop, the lean, the weapon's angle, and how far each hand and foot is held. `to` is the key of the pose it goes to, and `from`, `tick` and `ticks` are the change under way;
 - `behind`, how far the body still has to go [over a step](#over-a-step);
 - `flinch`, how far a [push](#under-a-push) leans the body, in radians and positive to the right, whichever way it faces;
@@ -89,7 +90,25 @@ The two angles are never more than π apart, so their mean is the angle halfway 
 
 A creature faces the way it was last asked to go, by `Actions::direction`, but it doesn't turn during a [move](combat.md#moves), a stumble or a [fall](combat.md#falls), except to [crawl](combat.md#getting-up). So it can turn in the air or against a wall, and it keeps facing the same way while it slides to a stop. A new creature faces right.
 
-Knees bend forward and elbows back: facing right, `Facing::knee` is `Bend::Right` and `Facing::elbow` is `Bend::Left`; facing left, the other way round. The bend swaps at once on a turn.
+Facing changes in the tick of the press, and everything a creature does goes by it from then on: its walk, its strikes, and which way it [parries](combat.md#parries). The body follows ([the turn](#the-turn)).
+
+Knees bend forward and elbows back: facing right, `Facing::knee` is `Bend::Right` and `Facing::elbow` is `Bend::Left`; facing left, the other way round.
+
+### The turn
+
+The body takes `poses.turn` ticks to turn to the way the creature faces, starting in the tick in which that changes. In a side view, a body that turns goes through facing the viewer.
+
+- **Four groups turn, in this order:** the head; the torso, with the legs and `other_limbs`; the arms; the weapon. Each has a side, from 1, to the right, through 0 to -1, to the left. Each starts an eighth of the turn after the one before it, and takes five eighths of it, at an even speed. With 8 ticks that is one tick later each, and 5 ticks.
+- **The side multiplies how far forward a group's parts are:** the shoulders from the middle of the hitbox, the hands from their shoulders, and the [lean](#poses). The torso is in the middle already. The head leans by its own side, and stays on its neck.
+- **The weapon keeps its length.** Only its direction goes by its side, so one that points up goes round by straight up, and one that points down by straight down.
+- **Knees and elbows** go to the side by as much as their group has turned. Halfway they point at the viewer. The thigh and the shin are then seen shorter, by `Segment::shows`, and the leg isn't straightened, so a planted foot stays where it is.
+- **The legs** keep their hips and their [walk](#the-walk). A foot that a pose places goes from the front foot's place to the back one's, or the other way.
+- **The front arm stays the front one.** As the arms pass the middle, the limb that was at the front becomes the back one, and each takes the other's place. So nothing moves, and the weapon stays in the same hand.
+- **A sprite is mirrored** in the tick in which its group passes the middle.
+- **A turn back during a turn** starts anew, with the head, from where each group is.
+- **Nothing stops a turn.** It goes on during a [move](combat.md#moves), a [stumble](combat.md#the-states), [a fall](#in-a-fall) and [a ledge](#on-a-ledge).
+- **Hits** go by the body as it is drawn. A strike can turn the creature in its first tick, so `poses.turn` has to be less than every strike's `startup`, with its weapon's weight. A test checks that for the game's own weapons.
+- **With `poses.turn` at 0 or 1** the body turns in the tick of the press.
 
 ### The walk
 
@@ -114,7 +133,7 @@ At the player's 9 blocks per second a foot crosses its `stride` in 0.267 s, less
 | Situation | Feet |
 | --- | --- |
 | Standing | Below their hips, with the knees bent |
-| Turning | They gather below the hips, then step the other way |
+| Turning | They gather below the hips, then step the other way. The knees follow [the turn](#the-turn) |
 | Stopping | The steps shrink as the velocity does |
 | Pushing a wall | At rest, since the wall stops the velocity |
 | In the air | They gather below the hips, at the bottom of the hitbox |
@@ -149,7 +168,7 @@ A part that a pose leaves out does what it does without one, so the legs go on [
 - **The lean and the hips.** The torso, the head, the shoulders and `other_limbs` turn with the lean, about the middle of the hips, and go down with the hips. With no legs, they turn about the middle of the torso's bottom edge. The hips themselves only go down. The feet do neither, so the knees bend.
 - **Hands and feet** keep to the world's axes, as [angles](#angles) do: forward and up don't turn with the lean, and an arm that the pose leaves out hangs straight down from its shoulder.
 - **Front and back.** A pose names its hands and feet `front` and `back`, never left and right. The front one is the one whose `connection_point` is further forward. Other legs than those two go on walking, and any arm pair after the first hangs. Facing left is the exact mirror: the two arms and the two legs swap as well as the offsets, so a swing reaches as far both ways.
-- **Turning.** A creature stores its lean and its weapon's angle as if it faced right, and they are mirrored when they are used. So a turn mirrors a blend that is under way.
+- **Turning.** A creature stores its lean and its weapon's angle as if it faced right, and they are turned when they are used, by how far [the turn](#the-turn) is. So a turn takes a blend that is under way with it.
 - **Blending.** A pose is blended from the last one by the ends of the limbs, never by their angles, as [between two ticks](#between-two-ticks). The lean and the weapon's angle go the short way round, and clockwise at exactly half a turn. A foot that goes from its walk to a place is part of the way between the two in every tick. A change that is cut short by another goes on from where the body is.
 - **How long a blend takes.** A pose has no time of its own. A [move](combat.md#moves) puts each of its key poses at a tick. Any other change, such as [a duck](#the-duck), a [stumble](combat.md#the-states) or the end of a move, takes `poses.blend` ticks. [Getting up](combat.md#getting-up) takes `fall.get_up`.
 - **The weapon** is `ArmPair::weapon`, and is [drawn](items.md#a-weapons-sprite) in the front hand. The player's is what is in [the picked hotbar slot](items.md#the-weapon-in-hand). A hand that holds one turns with it, if its joint is `Controlled`. With no pose for the hands, the arms hang and the weapon points straight ahead.
@@ -198,10 +217,13 @@ A creature on [a ledge](movement.md#a-ledge) is in the pose `hang` of its body's
 - **A climb** goes to the pose `climb`, folded over the ledge, while the hitbox goes up. As it goes over, the hand lets go and the body stands up into its [stance](#poses).
 - A body with no `hang` can't hold a ledge. One with no `climb` stays as it hangs until it is up.
 - After a hit the body goes back to its stance in `poses.blend` ticks, as it falls.
+- **A turn** that is under way goes on. The hand goes to the corner all the same, as far as the arm reaches.
 
 ### In a fall
 
 In a [fall](combat.md#falls) the body lets go of its pose, and its points say where everything is. They are written as a pose that no file has, from how far the hips are over the bottom of the hitbox to where each hand and foot is, so [hits](combat.md#hits) and drawing read the body as at any other time, and it is averaged [between two ticks](#between-two-ticks) as any pose is. The lean can be anything, up to half a turn either way. There is no walk, no flinch and no catching step.
+
+[A turn](#the-turn) that is under way goes on, but the points have no part in it: only the shoulders, the knees and elbows, and the sprites still show it. A body that turns in [a crawl](combat.md#getting-up) turns like that too. Its two arms change places from the elbow down, so that the front hand stays where it is, with its weapon. That holds the body back a little, by up to a quarter of a block in that tick.
 
 [Getting up](combat.md#getting-up) is a change of pose from there. Hands and feet go straight to where the pose has them, and tiles don't stop them, so a hand can go through the ground on the way.
 
@@ -224,7 +246,7 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 
 **Order**, from back to front: the torso, the head, the legs in the order of `legs`, each arm pair, then `other_limbs`. In a pair, the back arm comes before the front one, and [the weapon](items.md#a-weapons-sprite) is between them, so the front hand closes over its grip. The front limb is the one whose `connection_point` is further forward: facing right, the right arm. A limb is its two segments, then its two joints, and all of it is over the limbs before it.
 
-**Facing** changes which arm is in front, and which way the knees and elbows bend. It mirrors no sprite of the body, only the weapon's. The legs keep the order of `legs` both ways, so which leg is on top where they cross isn't mirrored.
+**Facing** changes which arm is in front, which way the knees and elbows bend, and the sprites, which are drawn for a creature that faces right and mirrored for left (`Part::facing`). In [a turn](#the-turn) each changes as its group passes the middle. The legs keep the order of `legs` both ways, so which leg is on top where they cross isn't mirrored.
 
 **Rounding.** The hitbox's top-left corner is rounded to the nearest whole canvas pixel, once for the whole body, and the parts aren't rounded after that. Each tile is rounded by itself, so a planted foot can be a pixel off from the ground it stands on.
 
@@ -233,10 +255,10 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 `Creature::between(previous, current, t)` is how a creature looks `t` of the way from one [tick](main-loop.md#the-tick) to the next. It is only for drawing, and changes neither of them.
 
 - **The position** is averaged.
-- **[The pose](#poses)** is averaged as a blend is: the hips' drop, and the lean and the weapon's angle the short way round. On a turn, both are mirrored from the start.
+- **[The pose](#poses)** is averaged as a blend is: the hips' drop, and the lean and the weapon's angle the short way round.
 - **[The flinch](#under-a-push)** and `behind` are averaged.
 - **Each limb's end**, measured from its hip or shoulder, is averaged, and the limb is [bent](#bending-a-limb) again to reach it. The angles are never averaged: both can jump by 2π, and a leg that swaps its bend would straighten on the way and push its foot into the ground. A limb whose end hasn't moved keeps its exact angles.
-- **Facing** is the new one from the start, so a turn still swaps the bend at once.
+- **[The turn](#the-turn)** is averaged: the side of each group. The front hand goes on from where the front hand was, whichever arm that is.
 - **A planted foot** stays where it is, since the body and the foot's place move at opposite speeds. It does while the hips go down too.
 - **A hand with a weapon** turns with it.
 
@@ -249,7 +271,7 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 - **To change the pose:** `PoseBlend::aim`, with the pose's key and how many ticks the change takes. It does nothing if the body already goes there, so it can be asked for in every tick. `PoseBlend::start` always begins a change from where the body is, as a move's key pose does. Then comes `PoseBlend::step` once a tick, before `KinematicsData::update`. What needs the hips or an end reads it from `KinematicsData::held`, and what needs the lean from `KinematicsData::lean`, which adds the flinch.
 - **To show a push:** `KinematicsData::flinch`, and `LegSet::catch`, `stop_catching` and `follow_push`, before `KinematicsData::update`.
 - **Reads:** the registries ([data](data.md)), in `KinematicsData::new`, which `Creature::new` calls, in `KinematicsData::update`, and in `PoseBlend::aim`, `PoseBlend::start` and `PoseBlend::step`.
-- **Each update:** `Creature::update` moves the creature, sets `facing`, moves the pose on towards a move's next key pose, that of a stumble or of getting up, the duck, the weapon's stance or no pose, then calls `KinematicsData::update` with the horizontal velocity (0 in the air), the hitbox's height, `facing` and the time step. The duck and a move slow the walk, and nothing else here changes [movement](movement.md). A creature that stumbles gives the walk its velocity and its push together ([under a push](#under-a-push)). For one that has [fallen](#in-a-fall), it calls `KinematicsData::lay` instead.
+- **Each update:** `Creature::update` moves the creature, sets `facing`, moves the turn on, moves the pose on towards a move's next key pose, that of a stumble or of getting up, the duck, the weapon's stance or no pose, then calls `KinematicsData::update` with the horizontal velocity (0 in the air), the hitbox's height, `facing` and the time step. `Creature::face` sets the facing and the whole body at once, for a creature that starts that way. The duck and a move slow the walk, and nothing else here changes [movement](movement.md). A creature that stumbles gives the walk its velocity and its push together ([under a push](#under-a-push)). For one that has [fallen](#in-a-fall), it calls `KinematicsData::lay` instead.
 - **Read by:** [movement](movement.md) for the size. `render::creature::draw_creature`, which [draws](#drawing) what `Creature::parts` gives and changes nothing.
 
 ## Tunables
@@ -262,6 +284,7 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 | `step_height` | the leg set | How high a foot lifts in a full stride | blocks |
 | `pace_change` | the leg set | How fast the feet take up a new speed | blocks/s² |
 | `poses.blend` | [the params file](data.md#the-params-file) | How long a change of [pose](#poses) takes outside a move | ticks |
+| `poses.turn` | same | How long [the turn](#the-turn) of the whole body takes. Less than the `startup` of every strike | ticks |
 
 The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes are in the files beside it ([the files](#the-files)), and how deep its duck is in `game/assets/soulrend/poses/duck.ron`. `balance.flinch` and `balance.step` are in [combat](combat.md#tunables). How fast a duck walks is in [movement](movement.md#tunables).
 
@@ -274,12 +297,14 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 - **A knee can go below the ground** if the leg is long for the height of its hip, and it is then drawn over the tiles. Without a pose, the player's can't: with a thigh straight down, the lowest corner of the knee's sprite is at most 41 canvas pixels below the hip, and the ground is 51 below it. In a duck the hips are lower: standing still, nothing goes into the ground, but in the walk the trailing knee does for most of each step, by up to 5 canvas pixels.
 - **A long step** can pass several landings in one update. Play never has one: its steps are all one [tick](main-loop.md#the-tick).
 - **A knee or an elbow can jump** as a fallen body [gets up](combat.md#getting-up), by up to 1.9 blocks in one tick, when its foot or hand passes close to the hip or shoulder and the limb turns round. It was so in 1 of 8,635 falls in `duel`, and in about 1 of 100 that began in any tick of a walk or a swing.
+- **A weapon that points almost straight ahead** has no way to go round by, so most of its turn is in one or two ticks. No stance has one: only one with no [moveset](combat.md#model), or on a ledge.
+- **A fall in the first half of a turn** puts the shoulders on the side that they are seen on, and the hands stay. The points of the shoulders are already where a turned body has them, so an arm can look too short to reach for a few ticks.
 - **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A pose that isn't registered panics when a creature first goes to it. A torso or head that isn't registered makes `Creature::parts` panic, and a sprite `draw_creature`, the first time the body is drawn.
 
 ## Deferred
 
 - **The legs in the air** gather below the hips [for now](#the-walk). To be revised: a jump holds the same pose as standing.
-- **Turning** **(planned)** will be revised: the player acts at once and the drawn body catches up, and a giant's turn is an action (the Turning row in [decisions](../decisions.md#decisions)). The player's part is in [general-player-body](../todo/general-player-body.md), and a giant's has no todo yet. How each part of the player's body turns is settled [there](../todo/general-player-body.md#decisions). For a giant's, [turning](../notes/turning.md#how-the-body-turns) has a proposal. Today a turn takes [one tick](#facing).
+- **A giant's turn** **(planned)** is an action (the Turning row in [decisions](../decisions.md#decisions)), and has no todo yet. [turning](../notes/turning.md#giants) has a proposal.
 - **A stumble after a parry** looked mostly frozen, or heavily slowed, to the owner on 2026-12-26. Nothing about it is decided. Once the body has caught itself, it holds the pose `soulrend:stumble` until [the parry's `stumble`](combat.md#parries) is over.
 
 ## Rationale
@@ -291,6 +316,8 @@ The player's `stride` of 2.4 takes 1.2 blocks to each side, close to all the leg
 The player's hips are high enough that each half of a standing leg is 44° from vertical. With lower hips it stood in a crouch. Shorter legs would also stand straighter, but they reach less far, so the steps would be shorter.
 
 `friction` could have been drag, with 1 for a leg dragged behind. Grip is what the word means, and it covers a limp and a shuffle.
+
+Why the body turns part by part, and what else was considered, is in [turning](../notes/turning.md#how-the-body-turns).
 
 The player's duck lowers the hips by 0.6 blocks and leans by 0.5, so that a thrust at the middle of a standing head passes over. The knee goes into the ground only a little, and only while walking. Lowering them by 0.4 and by 0.9 was considered too, and a rule that keeps knees above the ground, which would make a planted foot slide.
 

@@ -182,6 +182,7 @@ The values are in the files, and only there.
 
 ## Changes
 
+- 2026-12-27: a creature's body takes 8 ticks to [turn round](kinematics.md#changes). A strike or a parry begun during a turn goes the new way at once, and the turn is over before the first blow.
 - 2026-12-26: the iron sword is checked by the owner in the running game, in `duel` beside the axe ([movement](movement.md#changes)).
 - 2026-12-26: the iron sword: a slash of 30 ticks that keeps 60% of the walk, and a parry. In `dummy` a slash takes 13 `hp` and moves the dummy 0.6 blocks. In `duel` a parry holds the dummy for 36 ticks, and a slash right after it knocks it down for 53. Looked at in headless pictures of `sword_slash.ron` and `sword_fall.ron`. Slashing without a pause can hold a fallen creature down: in 45 runs with other timings and distances most were down for 57 ticks or less, and the longest was down for 270, hit 8 times. The axe never held one for more than 57 in 45 runs. The owner keeps it so for now (the Hits on a fallen creature row in [decisions](../decisions.md#decisions)). Not checked in the running game.
 - 2026-12-26: a push into a one-block step carries a creature up it, where it made a fall as a wall does ([movement](movement.md#changes)). What the axe's hit, miss and parry do on flat ground is the same.

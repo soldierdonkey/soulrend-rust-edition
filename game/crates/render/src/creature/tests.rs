@@ -25,7 +25,7 @@ fn player(facing: Facing) -> Player {
     let mut player = Player::new(&Params::for_tests());
     let creature = &mut player.creature;
     creature.movement.position = vec2(16.0, 12.0);
-    creature.facing = facing;
+    creature.face(facing);
     let height = creature.movement.size.y;
     creature.kinematics.update(0.0, height, facing, 1.0 / 60.0);
     player
@@ -80,6 +80,18 @@ fn a_standing_player_covers_the_right_pixels() {
     assert_eq!(bounds(&right), [511, 386, 587, 511]);
     let left = draw(&player(Facing::Left));
     assert_eq!(bounds(&left), [500, 386, 576, 511]);
+}
+
+/// Its sprites are drawn for a creature that faces right. The legs keep their order, so
+/// where they cross they aren't the mirror of each other.
+#[test]
+#[cfg_attr(no_graphics, ignore = "draws")]
+fn a_player_facing_left_is_mirrored_with_its_sprites() {
+    let [right, left] = [Facing::Right, Facing::Left].map(|facing| draw(&player(facing)));
+    for (x, y) in (0..64).flat_map(|x| (4..70).map(move |y| (x, y))) {
+        let (y, mirrored) = (CORNER.1 + y, CORNER.0 + 63 - x);
+        assert_eq!(left.get(CORNER.0 + x, y), right.get(mirrored, y), "{x},{y}");
+    }
 }
 
 /// Pixels are from the hitbox's corner. A turn the wrong way leaves the ones

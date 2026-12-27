@@ -19,6 +19,7 @@
     ),
     poses: (
         blend: 6,
+        turn: 8,
     ),
     balance: (
         leave: 0.8,

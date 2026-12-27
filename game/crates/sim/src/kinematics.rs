@@ -14,9 +14,11 @@ use crate::helper::approach::approach;
 mod footing;
 mod parts;
 mod pose;
+mod turn;
 pub use self::footing::*;
 pub use self::parts::*;
 pub use self::pose::*;
+pub use self::turn::*;
 
 //====================================================================================================================
 //
@@ -49,6 +51,11 @@ pub struct KinematicsData {
     /// How far the body is still below its place after a step up, or above it after one
     /// down, in blocks. The hitbox is there already, and so are the feet.
     pub behind: f32,
+    /// How far the body has turned to the way the creature faces.
+    pub turn: Turn,
+    /// Its points place it, or a pose that starts from them. They have no turn, so then
+    /// only shoulders, knees, elbows and sprites show the one that is under way.
+    pub is_down: bool,
 }
 
 impl KinematicsData {
@@ -63,6 +70,8 @@ impl KinematicsData {
             pose: PoseBlend::new(),
             flinch: 0.0,
             behind: 0.0,
+            turn: Turn::new(Facing::Right),
+            is_down: false,
         }
     }
 
@@ -99,18 +108,74 @@ impl KinematicsData {
         self.behind = approach(self.behind + climbed, 0.0, most);
     }
 
-    /// How far the body leans, clockwise: by its pose and by its flinch.
+    /// How far the body leans, clockwise: by its pose, as far as it has turned, and by its
+    /// flinch.
     pub fn lean(&self, facing: Facing) -> f32 {
-        self.held().lean * facing.sign() + self.flinch
+        self.held().lean * self.sides(facing).torso + self.flinch
+    }
+
+    /// The same for the head, which turns first.
+    pub(crate) fn head_lean(&self, facing: Facing) -> f32 {
+        self.held().lean * self.sides(facing).head + self.flinch
+    }
+
+    /// The angle of the weapon that this pair of arms holds, or would hold.
+    pub(crate) fn weapon_angle(&self, pair: usize, facing: Facing) -> f32 {
+        let pose = pose_of_pair(&self.held(), pair);
+        turned(pose.weapon, self.sides(facing).weapon)
+    }
+
+    /// The way each group's part of the pose goes.
+    fn sides(&self, facing: Facing) -> Sides {
+        if self.is_down {
+            Sides::all(facing)
+        } else {
+            self.turn.sides
+        }
+    }
+
+    /// The way that says which arm is the front one. Halfway through a turn the two change
+    /// places, so that the front hand keeps the weapon.
+    pub(crate) fn arms_face(&self, facing: Facing) -> Facing {
+        Facing::of(self.sides(facing).arms, facing)
+    }
+
+    /// How far out the shoulders are, as a share of their place in the files. Less than 0
+    /// for one that fell in the first half of a turn: each is still on the other's side.
+    pub(crate) fn shoulders_out(&self, facing: Facing) -> f32 {
+        self.turn.sides.arms * self.arms_face(facing).sign()
+    }
+
+    /// From now on its points place it. In a turn, what is seen of it stays where it is.
+    pub(crate) fn let_go(&mut self, facing: Facing) {
+        if self.sides(facing) != Sides::all(facing) {
+            self.pose.set(self.pose_as_down(facing, facing));
+        }
+        if self.arms_face(facing) != facing {
+            for pair in &mut self.arm_pairs {
+                pair.change_places();
+            }
+        }
+        self.is_down = true;
+    }
+
+    /// Puts the front hand here, measured from its shoulder, whatever the pose says.
+    pub(crate) fn put_front_hand(&mut self, place: Vec2, facing: Facing) {
+        let (front, bend) = (self.arms_face(facing), -self.turn.sides.arms);
+        let weapon = self.weapon_angle(0, facing);
+        if let Some(pair) = self.arm_pairs.first_mut() {
+            pair.front_and_back_mut(front).0.bend_to(place, bend);
+            pair.turn_hands(weapon, front);
+        }
     }
 
     /// Puts a weapon in the front hand of the first pair, and turns that hand with
     /// it at once: it can be drawn before the next update.
     pub fn hold_weapon(&mut self, weapon: Option<HeldWeapon>, facing: Facing) {
-        let pose = pose_of_pair(&self.held(), 0);
+        let (angle, front) = (self.weapon_angle(0, facing), self.arms_face(facing));
         if let Some(pair) = self.arm_pairs.first_mut() {
             pair.weapon = weapon;
-            pair.turn_hands(&pose, facing);
+            pair.turn_hands(angle, front);
         }
     }
 
@@ -118,15 +183,20 @@ impl KinematicsData {
     /// It doesn't step the pose. `velocity` is along the ground, and 0 in the air.
     pub fn update(&mut self, velocity: f32, hitbox_height: f32, facing: Facing, dt: f32) {
         let pose = self.held();
+        let (sides, bends) = (self.sides(facing), self.turn.sides);
+        let (feet, knees) = (sides.torso, bends.torso);
         self.leg_set
-            .update(velocity, hitbox_height, facing, &pose, dt);
+            .update(velocity, hitbox_height, (feet, knees), &pose, dt);
+        let front = self.arms_face(facing);
         for (i, pair) in self.arm_pairs.iter_mut().enumerate() {
-            pair.hold(&pose_of_pair(&pose, i), facing);
+            let hands = pose_of_pair(&pose, i).hands;
+            pair.hold(&hands, front, sides.arms, -bends.arms);
         }
+        self.turn_hands(facing);
         let down = Vec2::from_angle(self.lean(facing));
         for limb in &mut self.other_limbs {
             let end = down.rotate(vec2(0.0, limb.length()));
-            limb.pose(end, facing.elbow());
+            limb.bend_to(end, -bends.torso);
         }
     }
 
@@ -138,48 +208,86 @@ impl KinematicsData {
         self.flinch = 0.0;
         self.behind = 0.0;
         self.leg_set.rest();
+        let Sides { torso, arms, .. } = self.turn.sides;
+        let bends = iter::repeat_n(torso, self.leg_set.legs.len())
+            .chain(iter::repeat_n(-arms, 2 * self.arm_pairs.len()))
+            .chain(iter::repeat(-torso));
         let arms = self
             .arm_pairs
             .iter_mut()
             .flat_map(|pair| [&mut pair.arms.0, &mut pair.arms.1]);
-        let legs = self
-            .leg_set
-            .legs
-            .iter_mut()
-            .zip(iter::repeat(facing.knee()));
-        let others = arms.chain(&mut self.other_limbs);
-        let limbs = legs.chain(others.zip(iter::repeat(facing.elbow())));
-        for ((limb, bend), end) in limbs.zip(ends) {
-            limb.pose(*end, bend);
+        let legs = self.leg_set.legs.iter_mut();
+        let limbs = legs.chain(arms).chain(&mut self.other_limbs);
+        for ((limb, bend), end) in limbs.zip(bends).zip(ends) {
+            limb.bend_to(*end, bend);
         }
-        for (i, pair) in self.arm_pairs.iter_mut().enumerate() {
-            pair.turn_hands(&pose_of_pair(&pose, i), facing);
+        self.turn_hands(facing);
+    }
+
+    /// Turns every hand with the weapon that it holds.
+    fn turn_hands(&mut self, facing: Facing) {
+        let front = self.arms_face(facing);
+        for i in 0..self.arm_pairs.len() {
+            let weapon = self.weapon_angle(i, facing);
+            self.arm_pairs[i].turn_hands(weapon, front);
         }
     }
 
-    /// Puts the lean, the hips, and every hand and foot `t` of the way here from
-    /// where `previous`, the same body one tick ago, has them.
-    pub fn move_back(&mut self, previous: &KinematicsData, facing: Facing, t: f32) {
-        self.pose.now = previous.pose.now.mix(&self.pose.now, t);
+    /// Its pose with the lean and the weapon that it shows, for a body that is down and
+    /// faces `facing`. `own` is the way that this one faces.
+    fn pose_as_down(&self, own: Facing, facing: Facing) -> Pose {
+        let now = self.pose.now;
+        let sides = self.sides(own);
+        Pose {
+            lean: now.lean * sides.torso * facing.sign(),
+            weapon: turned(now.weapon, sides.weapon) * facing.sign(),
+            ..now
+        }
+    }
+
+    /// Puts the lean, the hips, the turn, and every hand and foot `t` of the way here from
+    /// where `previous`, the same body one tick ago, has them. The facings are those of
+    /// the two.
+    pub fn move_back(&mut self, previous: &KinematicsData, facings: (Facing, Facing), t: f32) {
+        let (before, facing) = facings;
+        let fronts = (previous.arms_face(before), self.arms_face(facing));
+        if previous.is_down || self.is_down {
+            // Its turn counts for only one of the two poses, or for neither.
+            let start = previous.pose_as_down(before, facing);
+            self.pose.now = start.mix(&self.pose_as_down(facing, facing), t);
+            self.is_down = true;
+        } else {
+            self.pose.now = previous.pose.now.mix(&self.pose.now, t);
+        }
+        if previous.turn.sides != self.turn.sides {
+            self.turn.sides = previous.turn.sides.mix(self.turn.sides, t);
+        }
         if previous.flinch != self.flinch {
             self.flinch = previous.flinch + (self.flinch - previous.flinch) * t;
         }
         if previous.behind != self.behind {
             self.behind = previous.behind + (self.behind - previous.behind) * t;
         }
+        let Sides { torso, arms, .. } = self.turn.sides;
         let legs = self.leg_set.legs.iter_mut().zip(&previous.leg_set.legs);
         for (leg, before) in legs {
-            leg.move_back(before, facing.knee(), t);
+            leg.move_back(before, torso, t);
         }
-        let pose = self.held();
+        let front = self.arms_face(facing);
         let pairs = self.arm_pairs.iter_mut().zip(&previous.arm_pairs);
-        for (i, (pair, before)) in pairs.enumerate() {
-            pair.arms.0.move_back(&before.arms.0, facing.elbow(), t);
-            pair.arms.1.move_back(&before.arms.1, facing.elbow(), t);
-            pair.turn_hands(&pose_of_pair(&pose, i), facing);
+        for (pair, before) in pairs {
+            // The front arm goes on from where the front one was, whichever it is.
+            let (front_before, back_before) = before.front_and_back(fronts.0);
+            if front != fronts.1 {
+                pair.change_places();
+            }
+            let (front_arm, back_arm) = pair.front_and_back_mut(front);
+            front_arm.move_back(front_before, -arms, t);
+            back_arm.move_back(back_before, -arms, t);
         }
+        self.turn_hands(facing);
         for (limb, before) in self.other_limbs.iter_mut().zip(&previous.other_limbs) {
-            limb.move_back(before, facing.elbow(), t);
+            limb.move_back(before, -torso, t);
         }
     }
 }
@@ -257,12 +365,13 @@ impl LegSet {
     }
 
     /// One step of the walk (docs/spec/kinematics.md#the-walk), with the hips and
-    /// feet as `pose` has them.
+    /// feet as `pose` has them. `sides` are how far the pose's feet have turned, and how
+    /// far the knees have, as in `Sides`.
     pub fn update(
         &mut self,
         velocity: f32,
         hitbox_height: f32,
-        facing: Facing,
+        sides: (f32, f32),
         pose: &Pose,
         dt: f32,
     ) {
@@ -288,7 +397,9 @@ impl LegSet {
 
         let cycle = count as f32 * walk_speed;
         let since_landing = walk_speed - self.time_until_next_leg;
-        let (front, back) = front_and_back(&self.legs, facing);
+        let (feet, knees) = sides;
+        let feet_of = |facing| (facing, front_and_back(&self.legs, facing));
+        let [left, right] = [Facing::Left, Facing::Right].map(feet_of);
         let footing = self.footing.map(|footing| {
             let (first, _) = front_and_back(&self.legs, footing.towards);
             (footing, first)
@@ -300,18 +411,29 @@ impl LegSet {
             let friction = leg_set.friction.get(i).copied().unwrap_or(1.0);
             let rest = vec2(0.0, leg.standing_drop(hitbox_height));
             let offset = foot_offset(self.pace, friction, age, cycle, leg_set);
-            let held = match Some(i) {
-                i if i == front => pose.feet.front,
-                i if i == back => pose.feet.back,
-                _ => End::FREE,
+            let place_in = |(facing, (front, back)): (Facing, _)| {
+                let held = match Some(i) {
+                    i if i == front => pose.feet.front,
+                    i if i == back => pose.feet.back,
+                    _ => End::FREE,
+                };
+                held.place(offset, facing.sign())
             };
-            let mut place = held.place(offset, facing);
+            // The hips keep their places, so in a turn the foot that was in front goes to
+            // where the pose has the back one.
+            let mut place = if feet == 1.0 {
+                place_in(right)
+            } else if feet == -1.0 {
+                place_in(left)
+            } else {
+                place_in(left).lerp(place_in(right), (1.0 + feet) / 2.0)
+            };
             if let Some((footing, first)) = footing {
                 place += footing.place(first == Some(i), leg_set);
             }
             // From the hip, which goes down while the foot stays.
             let end = rest + place - vec2(0.0, pose.hips);
-            leg.pose(end, facing.knee());
+            leg.bend_to(end, knees);
         }
     }
 }
@@ -365,20 +487,27 @@ impl ArmPair {
         }
     }
 
-    /// Puts the hands where `pose` has them.
-    fn hold(&mut self, pose: &Pose, facing: Facing) {
+    /// Puts the hands where a pose has them. `facing` says which arm is in front, `side`
+    /// how far the pose has turned, and `bend` how far the elbows are to the right.
+    fn hold(&mut self, hands: &Ends, facing: Facing, side: f32, bend: f32) {
         let (front, back) = self.front_and_back_mut(facing);
-        for (arm, held) in [(front, pose.hands.front), (back, pose.hands.back)] {
+        for (arm, held) in [(front, hands.front), (back, hands.back)] {
             let hanging = vec2(0.0, arm.length());
-            arm.pose(held.place(hanging, facing), facing.elbow());
+            arm.bend_to(held.place(hanging, side), bend);
         }
-        self.turn_hands(pose, facing);
     }
 
-    /// Turns the hand that holds a weapon with it, and any other upright.
-    fn turn_hands(&mut self, pose: &Pose, facing: Facing) {
+    /// Each arm looks as the other did.
+    fn change_places(&mut self) {
+        let first = self.arms.0.clone();
+        self.arms.0.look_like(&self.arms.1);
+        self.arms.1.look_like(&first);
+    }
+
+    /// Turns the hand that holds a weapon to its `angle`, and any other upright.
+    fn turn_hands(&mut self, angle: f32, facing: Facing) {
         let weapon = match self.weapon {
-            Some(_) => pose.weapon * facing.sign(),
+            Some(_) => angle,
             None => 0.0,
         };
         let (front, back) = self.front_and_back_mut(facing);
@@ -457,6 +586,39 @@ impl Limb {
         segments.iter().chain(&joints).sum()
     }
 
+    /// Puts the hand or foot at `end`, measured from the shoulder or hip. `bend` is how far
+    /// the knee or elbow goes to the right, from 1 to -1, which is to the left. Between
+    /// the two it points towards the viewer, so less of both segments shows
+    /// (docs/spec/kinematics.md#the-turn).
+    pub(crate) fn bend_to(&mut self, end: Vec2, bend: f32) {
+        let whole = if bend < 0.0 { Bend::Left } else { Bend::Right };
+        self.pose(end, whole);
+        if bend.abs() == 1.0 {
+            return;
+        }
+        let straight = (-end.x).atan2(end.y);
+        for segment in [&mut self.upper, &mut self.lower] {
+            let (across, along) = (segment.angle - straight).sin_cos();
+            let across = across * bend.abs();
+            segment.angle = straight + across.atan2(along);
+            segment.shows = across.hypot(along);
+        }
+        self.balance();
+    }
+
+    /// Takes the pose of another limb, and keeps its own parts.
+    fn look_like(&mut self, other: &Limb) {
+        for (own, other) in [
+            (&mut self.upper, &other.upper),
+            (&mut self.lower, &other.lower),
+        ] {
+            own.angle = other.angle;
+            own.shows = other.shows;
+        }
+        self.connection.angle = other.connection.angle;
+        self.bend.angle = other.bend.angle;
+    }
+
     /// Puts the hand or foot at `end`, measured from the shoulder or hip.
     pub fn pose(&mut self, end: Vec2, bend: Bend) {
         let (upper, lower) = solve_limb(
@@ -468,7 +630,13 @@ impl Limb {
         );
         self.upper.angle = upper;
         self.lower.angle = lower;
-        let midpoint = (upper + lower) / 2.0;
+        self.upper.shows = 1.0;
+        self.lower.shows = 1.0;
+        self.balance();
+    }
+
+    fn balance(&mut self) {
+        let midpoint = (self.upper.angle + self.lower.angle) / 2.0;
         self.connection.balance(midpoint);
         self.bend.balance(midpoint);
     }
@@ -480,11 +648,11 @@ impl Limb {
 
     /// Averages the ends and bends the limb again. Averaged angles would spin a
     /// limb whose angles jumped by 2π, and straighten one that swaps its bend.
-    fn move_back(&mut self, previous: &Limb, bend: Bend, t: f32) {
-        let (before, now) = (previous.end(), self.end());
+    fn move_back(&mut self, previous: &Limb, bend: f32, t: f32) {
         // A limb that is still keeps its exact angles.
-        if before != now {
-            self.pose(before.lerp(now, t), bend);
+        let looks = |limb: &Limb| [&limb.upper, &limb.lower].map(|part| (part.angle, part.shows));
+        if looks(previous) != looks(self) {
+            self.bend_to(previous.end().lerp(self.end(), t), bend);
         }
     }
 
@@ -504,6 +672,7 @@ impl Limb {
 pub struct Segment {
     pub registry_data: String, //SegmentRegistryData
     pub angle: f32,
+    pub shows: f32, // How much of its length is seen, up to 1. Less only in a turn
 }
 
 impl Segment {
@@ -515,6 +684,7 @@ impl Segment {
         Self {
             registry_data: key.to_string(),
             angle: 0.0,
+            shows: 1.0,
         }
     }
 
@@ -526,7 +696,7 @@ impl Segment {
     /// Where it ends when it starts at `start`, in blocks.
     pub fn end(&self, start: Vec2) -> Vec2 {
         let (sin, cos) = self.angle.sin_cos();
-        start + self.length() * vec2(-sin, cos)
+        start + self.length() * self.shows * vec2(-sin, cos)
     }
 
     pub(crate) fn length(&self) -> f32 {
@@ -591,6 +761,17 @@ impl Facing {
         match self {
             Facing::Left => -1.0,
             Facing::Right => 1.0,
+        }
+    }
+
+    /// The way a group of parts looks that has turned this far, and `facing` halfway.
+    pub fn of(side: f32, facing: Self) -> Self {
+        if side == 0.0 {
+            facing
+        } else if side < 0.0 {
+            Facing::Left
+        } else {
+            Facing::Right
         }
     }
 

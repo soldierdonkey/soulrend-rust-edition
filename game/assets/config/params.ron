@@ -48,6 +48,10 @@
         // How many ticks a change of pose takes outside a move, such as going
         // down into a duck and coming up again. At 0 it is done at once.
         blend: 6,
+        // How many ticks the body takes to turn round. The creature acts the new way at
+        // once. A strike presses on during a turn, so it has to be over before the blow:
+        // the sword's comes after 10. At 0 it is done at once.
+        turn: 8,
     ),
     // How well a creature stands up to a push, such as that of a hit. What it is
     // compared with, its feet and a step, comes from its body's files.

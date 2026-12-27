@@ -18,7 +18,7 @@ use crate::helper::approach::approach;
 use crate::helper::sum::sum_in_order;
 use crate::kinematics::{
     Bend, BodyPart, Carriage, End, Ends, Facing, Joint, LimbPart, Pose, Segment, Trunk,
-    front_and_back, joins_at,
+    front_and_back, joins_at, shoulder_at,
 };
 use crate::rect::Rect;
 use crate::scene::SceneMap;
@@ -116,6 +116,8 @@ pub struct Shape {
     outline: usize, // How many points come after the hips for the torso
     head: Option<usize>,
     limbs: Vec<Bones>,
+    /// The two arms of each pair, as places in `limbs`.
+    pairs: Vec<(usize, usize)>,
     weapons: Vec<Held>,
     /// Half the size of each point, and its weight.
     sizes: Vec<f32>,
@@ -134,6 +136,9 @@ struct Bones {
     /// From the root to the hip or shoulder, along the map's axes. A pose doesn't turn
     /// the hips with the torso either.
     offset: Vec2,
+    /// Where the root is drawn, from the middle of the hips, as the body stands. In a turn
+    /// that is nearer the middle than the point is.
+    seen: Vec2,
     bend: usize,
     end: usize,
     upper: f32,
@@ -205,6 +210,8 @@ impl Shape {
         let mut sizes: Vec<f32> = trunk.iter().map(|(_, half, _)| *half).collect();
         let mut weights: Vec<f32> = trunk.iter().map(|(.., weight)| *weight).collect();
         let mut limbs = Vec::new();
+        let arms = legs.len()..legs.len() + 2 * kinematics.arm_pairs.len();
+        let out = kinematics.shoulders_out(facing);
         for (i, limb) in kinematics.limbs().enumerate() {
             let is_leg = i < legs.len();
             let bend = sizes.len();
@@ -223,6 +230,11 @@ impl Shape {
             limbs.push(Bones {
                 root,
                 offset,
+                seen: if arms.contains(&i) {
+                    shoulder_at(limb, hitbox, out) - hips
+                } else {
+                    trunk[root].0
+                },
                 bend,
                 end: bend + 1,
                 upper: limb.upper.length(),
@@ -233,9 +245,11 @@ impl Shape {
         }
 
         let mut weapons = Vec::new();
+        let mut pairs = Vec::new();
         let mut hands = (None, None);
         for (i, pair) in kinematics.arm_pairs.iter().enumerate() {
             let first = legs.len() + 2 * i;
+            pairs.push((first, first + 1));
             let (front, back) = if pair.front_is_first(facing) {
                 (first, first + 1)
             } else {
@@ -265,6 +279,7 @@ impl Shape {
             outline,
             head,
             limbs,
+            pairs,
             weapons,
             sizes,
             weights,
@@ -424,7 +439,7 @@ impl Limp {
         };
         for (limb, bones) in kinematics.limbs().zip(&shape.limbs) {
             // Where the pose has it, and not where a wall let the root go.
-            let from = hips + bones.offset + turn.rotate(shape.trunk[bones.root]);
+            let from = hips + bones.offset + turn.rotate(bones.seen);
             hang(&mut points, bones.root, limb.upper.end(from));
             hang(&mut points, bones.bend, from + limb.end());
         }
@@ -477,6 +492,16 @@ impl Limp {
         self.touched = 0;
         self.calm = 0;
         self.crawls = false;
+    }
+
+    /// Each arm of a pair takes the other's place, from the elbow down. So a body that turns
+    /// round on the ground keeps its front hand where it is.
+    pub fn swap_arms(&mut self, shape: &Shape) {
+        for (first, second) in &shape.pairs {
+            let [first, second] = [first, second].map(|limb| &shape.limbs[*limb]);
+            self.points.swap(first.bend, second.bend);
+            self.points.swap(first.end, second.end);
+        }
     }
 
     /// Its torso has come to rest on the ground, or it has been on the ground for so
@@ -720,7 +745,7 @@ impl Limp {
             .limbs
             .iter()
             .map(|limb| {
-                let from = hips + turn.rotate(shape.trunk[limb.root]) + limb.offset;
+                let from = hips + turn.rotate(limb.seen) + limb.offset;
                 places[limb.end] - from
             })
             .collect();

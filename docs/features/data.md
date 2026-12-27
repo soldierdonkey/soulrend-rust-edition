@@ -57,6 +57,7 @@ These aren't free to change ([why](../spec/data.md#tunables)). What can be tuned
 
 ## Changes
 
+- 2026-12-27: the params' `poses` has `turn` ([kinematics](kinematics.md#changes)).
 - 2026-12-26: a body's file can have `hang` and `climb`, and the params' `movement` has `hang`, `grab_reach` and `climb` ([movement](movement.md#changes)).
 - 2026-12-26: `TILE_SIZE` is 32, where it was 128 ([rendering](rendering.md#changes)), and every length in the params file doubled.
 - 2026-12-25: the params file's `fall` has `crawl_speed` ([combat](combat.md#changes)).

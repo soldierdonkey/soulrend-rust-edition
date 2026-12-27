@@ -125,13 +125,14 @@ impl End {
     }
 
     /// Where the hand or foot is, when it would be at `own` without a pose. Both
-    /// are measured from the same point, with y down.
-    pub(super) fn place(self, own: Vec2, facing: Facing) -> Vec2 {
+    /// are measured from the same point, with y down. `side` is how far the body has turned,
+    /// as in `Sides`.
+    pub(crate) fn place(self, own: Vec2, side: f32) -> Vec2 {
         // Not even added to, which could change the sign of a 0.
         if self == Self::FREE {
             return own;
         }
-        own * (1.0 - self.share) + vec2(self.forward * facing.sign(), -self.up)
+        own * (1.0 - self.share) + vec2(self.forward * side, -self.up)
     }
 }
 

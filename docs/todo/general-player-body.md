@@ -4,7 +4,7 @@ Finish the player's kind of body as the notes describe it: it turns without snap
 
 - **Feature:** `general` (kinematics, combat, rendering, menus, data, debug-tools)
 - **Added:** 2026-12-26
-- **Progress:** 0/10 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 5/10 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player turns back and forth with the axe in hand, at a walk and in the air, and the turn can be seen while the controls feel no later than now. Swings and parries use up stamina, which comes back. The owner says that both feel right.
 
 ## Decisions
@@ -33,11 +33,11 @@ Settled on 2026-12-26. Change them here if the plan changes.
 
 Turning:
 
-- [ ] Write the turn into the [kinematics spec](../spec/kinematics.md#facing): its state, how long it takes, a second turn during the first, and that it goes on through a move, a stumble, a fall and a ledge catch
-- [ ] `sim`: each creature has how far each group of its parts has turned (Q24), apart from `Creature::facing`, which still changes in the tick of the press. The length is a field in `game/assets/config/params.ron`. Tests: a turn back during a turn starts from where the body is, both ways mirror each other, and the walk is the same as before
-- [ ] `sim`: the head, torso, limbs and weapon are placed by it, in `Creature::parts` and in `Creature::between`. Knees and elbows don't pop
-- [ ] `render`: a part's sprite is mirrored as the part passes the middle, and so is the weapon's
-- [ ] Combat: a strike's turn is over before its `active` ticks, and hits land where the turning body is drawn. Tests with the sword, which has the shortest `startup` of a strike, with the dummy, which turns as it starts a swing, and with a parry pressed in the tick of a turn
+- [x] Write the turn into the [kinematics spec](../spec/kinematics.md#facing): its state, how long it takes, a second turn during the first, and that it goes on through a move, a stumble, a fall and a ledge catch
+- [x] `sim`: each creature has how far each group of its parts has turned (Q24), apart from `Creature::facing`, which still changes in the tick of the press. The length is a field in `game/assets/config/params.ron`. Tests: a turn back during a turn starts from where the body is, both ways mirror each other, and the walk is the same as before
+- [x] `sim`: the head, torso, limbs and weapon are placed by it, in `Creature::parts` and in `Creature::between`. Knees and elbows don't pop
+- [x] `render`: a part's sprite is mirrored as the part passes the middle, and so is the weapon's
+- [x] Combat: a strike's turn is over before its `active` ticks, and hits land where the turning body is drawn. Tests with the sword, which has the shortest `startup` of a strike, with the dummy, which turns as it starts a swing, and with a parry pressed in the tick of a turn
 
 Stamina:
 

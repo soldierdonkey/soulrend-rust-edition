@@ -4,7 +4,7 @@ use data::kinematics::{HeadRegistryData, TorsoRegistryData};
 use glam::{Vec2, vec2};
 use serde::{Deserialize, Serialize};
 
-use super::{Facing, Joint, Limb, Segment, pose_of_pair};
+use super::{Facing, Joint, Limb, Segment};
 use crate::creature::Creature;
 
 /// One thing that is drawn for a creature.
@@ -21,7 +21,7 @@ pub struct WeaponInHand<'a> {
     pub weapon: &'a WeaponType,
     pub grip: Vec2, // From the hitbox's top-left corner, in blocks
     pub angle: f32,
-    pub facing: Facing,
+    pub facing: Facing, // The way it looks, which in a turn isn't yet the creature's
 }
 
 /// One part of a body: a box, turned about its centre. Places are from
@@ -33,6 +33,8 @@ pub struct Part<'a> {
     pub centre: Vec2,
     pub size: Vec2,
     pub angle: f32, // In radians, clockwise on screen
+    /// The way it looks. Its sprite is drawn for one that looks right.
+    pub facing: Facing,
 }
 
 /// Names a part of a body, whichever way it faces and whatever it holds.
@@ -59,54 +61,74 @@ pub(crate) fn parts(creature: &Creature) -> Vec<Drawn<'_>> {
     let kinematics = &creature.kinematics;
     let trunk = Trunk::of(creature);
     let carriage = Carriage::of(creature, trunk.pivot);
+    let sides = kinematics.turn.sides;
+    let [head_looks, torso_looks, arms_look, weapon_looks] =
+        [sides.head, sides.torso, sides.arms, sides.weapon]
+            .map(|side| Facing::of(side, creature.facing));
     let mut parts = vec![Drawn::Part(Part {
         which: BodyPart::Torso,
         sprite: &trunk.torso.sprite,
         centre: carriage.carry(trunk.centre),
         size: trunk.size,
         angle: carriage.lean,
+        facing: torso_looks,
     })];
 
     if let Some((head, centre)) = trunk.head {
+        let lean = kinematics.head_lean(creature.facing);
+        let centre = if lean == carriage.lean {
+            carriage.carry(centre)
+        } else {
+            // It turns before the torso does, and stays on its neck.
+            let neck = vec2(0.0, head.height / 2.0);
+            carriage.carry(centre + neck) - Vec2::from_angle(lean).rotate(neck)
+        };
         parts.push(Drawn::Part(Part {
             which: BodyPart::Head,
             sprite: &head.sprite,
-            centre: carriage.carry(centre),
+            centre,
             size: vec2(head.width, head.height),
-            angle: carriage.lean,
+            angle: lean,
+            facing: head_looks,
         }));
     }
 
     let legs = &kinematics.leg_set.legs;
     for (i, leg) in legs.iter().enumerate() {
         // A hip only goes down: the lean is about the middle of the hips.
-        parts.extend(limb_parts(i, leg, joins_at(leg, hitbox) + carriage.drop));
+        let hip = joins_at(leg, hitbox) + carriage.drop;
+        parts.extend(limb_parts(i, leg, hip, torso_looks));
     }
-    let from_torso = |i, limb| limb_parts(i, limb, carriage.carry(joins_at(limb, hitbox)));
+    let front_way = kinematics.arms_face(creature.facing);
+    let out = kinematics.shoulders_out(creature.facing);
+    let from_shoulder = |i, arm| {
+        let shoulder = carriage.carry(shoulder_at(arm, hitbox, out));
+        limb_parts(i, arm, shoulder, arms_look)
+    };
     for (i, pair) in kinematics.arm_pairs.iter().enumerate() {
-        let (front, back) = pair.front_and_back(creature.facing);
+        let (front, back) = pair.front_and_back(front_way);
         let first = legs.len() + 2 * i;
-        let (front_at, back_at) = if pair.front_is_first(creature.facing) {
+        let (front_at, back_at) = if pair.front_is_first(front_way) {
             (first, first + 1)
         } else {
             (first + 1, first)
         };
-        parts.extend(from_torso(back_at, back));
+        parts.extend(from_shoulder(back_at, back));
         if let Some(weapon) = pair.weapon_type() {
-            let pose = pose_of_pair(&kinematics.held(), i);
             // Under the front arm, so that the hand closes over the grip.
             parts.push(Drawn::Weapon(WeaponInHand {
                 weapon,
-                grip: carriage.carry(joins_at(front, hitbox)) + front.end(),
-                angle: pose.weapon * creature.facing.sign(),
-                facing: creature.facing,
+                grip: carriage.carry(shoulder_at(front, hitbox, out)) + front.end(),
+                angle: kinematics.weapon_angle(i, creature.facing),
+                facing: weapon_looks,
             }));
         }
-        parts.extend(from_torso(front_at, front));
+        parts.extend(from_shoulder(front_at, front));
     }
     let first = legs.len() + 2 * kinematics.arm_pairs.len();
     for (i, limb) in kinematics.other_limbs.iter().enumerate() {
-        parts.extend(from_torso(first + i, limb));
+        let start = carriage.carry(joins_at(limb, hitbox));
+        parts.extend(limb_parts(first + i, limb, start, torso_looks));
     }
     parts
 }
@@ -188,14 +210,25 @@ pub(crate) fn joins_at(limb: &Limb, hitbox: Vec2) -> Vec2 {
     Vec2::from(limb.blueprint().connection_point) * hitbox
 }
 
+/// The same for an arm of a body that is turning: `out` is how far from the middle of the
+/// hitbox its shoulder is, as a share of that (`KinematicsData::shoulders_out`).
+pub(crate) fn shoulder_at(arm: &Limb, hitbox: Vec2, out: f32) -> Vec2 {
+    let place = joins_at(arm, hitbox);
+    if out == 1.0 {
+        return place;
+    }
+    let middle = hitbox.x / 2.0;
+    vec2(middle + (place.x - middle) * out, place.y)
+}
+
 /// From the hitbox's top-left corner, in blocks.
 fn torso_centre(torso: &TorsoRegistryData, hitbox: Vec2) -> Vec2 {
     vec2(0.5, 0.5 - torso.vertical_offset) * hitbox
 }
 
 /// The segments, then the joints over them. `i` is its place in
-/// `KinematicsData::limbs`, and `start` its hip or shoulder.
-fn limb_parts(i: usize, limb: &Limb, start: Vec2) -> [Drawn<'_>; 4] {
+/// `KinematicsData::limbs`, `start` its hip or shoulder, and `facing` the way it looks.
+fn limb_parts(i: usize, limb: &Limb, start: Vec2, facing: Facing) -> [Drawn<'_>; 4] {
     let which = |part| BodyPart::Limb(i, part);
     let middle = limb.upper.end(start);
     let end = limb.lower.end(middle);
@@ -205,7 +238,7 @@ fn limb_parts(i: usize, limb: &Limb, start: Vec2) -> [Drawn<'_>; 4] {
         joint_part(which(LimbPart::Bend), &limb.bend, middle),
         joint_part(which(LimbPart::Connection), &limb.connection, end),
     ]
-    .map(Drawn::Part)
+    .map(|part| Drawn::Part(Part { facing, ..part }))
 }
 
 fn segment_part(which: BodyPart, segment: &Segment, from: Vec2, to: Vec2) -> Part<'_> {
@@ -214,8 +247,9 @@ fn segment_part(which: BodyPart, segment: &Segment, from: Vec2, to: Vec2) -> Par
         which,
         sprite: &part.sprite,
         centre: from.midpoint(to),
-        size: vec2(part.width, part.length),
+        size: vec2(part.width, part.length * segment.shows),
         angle: segment.angle,
+        facing: Facing::Right,
     }
 }
 
@@ -227,6 +261,7 @@ fn joint_part(which: BodyPart, joint: &Joint, centre: Vec2) -> Part<'_> {
         centre,
         size: vec2(part.width, part.length),
         angle: joint.angle,
+        facing: Facing::Right,
     }
 }
 

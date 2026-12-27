@@ -36,7 +36,7 @@ impl Dummy {
     /// Standing, so that it can be drawn before its first tick.
     pub fn new(start: &DummyStart, params: &Params) -> Self {
         let mut creature = Creature::new("Dummy", start.start, params);
-        creature.facing = start.facing;
+        creature.face(start.facing);
         let weapon = start.weapon;
         creature.hold(weapon.map(|key| HeldWeapon::OneHand(key.to_string())));
         creature.stand();

@@ -102,7 +102,7 @@ How a move goes:
 - **The weapon's `weight_index`** multiplies every tick number of the move, its `damage`, its `push` and its `own_push`. So a heavier weapon is slower and hits harder, and damage times speed stays the same ([items](items.md#model)). At 1 the move is as written.
 - **Rounding.** What is scaled and rounded, a half up, is the last tick of each phase, not the phase's length, so a key pose on that tick stays on it. A phase that isn't 0 lasts at least one tick, and a key pose stays in its phase. If two key poses come to one tick, the later one counts. A parry works from the tick after `first - 1`, scaled, to `last`, scaled, and in one tick at least. So one that starts to work with its phase does so at any weight. Its `stumble` is scaled and rounded by itself, and can be longer than the move.
 - **From one key pose to the next** the body [blends](kinematics.md#poses) for the ticks between them, and from wherever it is to the first. After the last it holds that pose.
-- **Facing** is locked from the first tick to the last, so the body never flips in mid-swing. A held A or D still turns it in the first.
+- **Facing** is locked from the first tick to the last, so the body never flips in mid-swing. A held A or D still turns it in the first. The body is then still on [its way round](kinematics.md#the-turn), and is there before a strike's `active` ticks. A parry can work before that.
 - **It can't be cancelled.** A press during a move is dropped, and so is picking another hotbar slot. In a stumble or a fall every press is dropped too. A key still held counts again once the move, the stumble or the fall is over: a held W then jumps.
 - **Several presses in one tick:** picking a slot comes first. Then a parry goes before a strike, and either goes before a jump. A press that starts nothing stops nothing: a parry with a weapon that has none lets a strike start, and a jump.
 - **The weapon** stays the one the move began with, even if the inventory changes under it.
@@ -155,7 +155,7 @@ In each tick of the `active` phase, the weapon's [edge](items.md#model) sweeps t
 For each strike that would hit a creature in a parry, these rules are checked in this order. It is parried if all of them hold, and is an ordinary hit if any doesn't. The first that fails is the result (`ParryResult`), which [the state dump](headless-render.md#the-state-dump) has, so a missed parry can be explained:
 
 1. The defender is in the working ticks of its parry, its `ticks` (or `NotWorking`).
-2. The defender faces the attacker: the middle of the attacker's hitbox is on the side the defender faces, or level with the middle of its own (or `FacesAway`).
+2. The defender faces the attacker: the middle of the attacker's hitbox is on the side the defender faces, or level with the middle of its own (or `FacesAway`). A body that is still [turning](kinematics.md#the-turn) doesn't matter: what counts is the way it faces.
 3. The parry covers the strike's `line` (or `LineNotCovered`). One that it doesn't cover has to be jumped, ducked or stepped away from.
 
 The weapons don't have to touch. Where both creatures are after their own part of [the tick](#a-tick) counts.
@@ -260,7 +260,7 @@ It is only in [test scenes](debug-tools.md#test-scenes), so the fight is played 
 
 In the scenes `duel` and `pen` it holds an axe and starts the same swing every 120 ticks, so that being hit and parrying can be practised and tested. It asks for a strike in each tick whose number 120 divides. A tick's number is the `tick` of [a state dump](headless-render.md#the-state-dump) after it, so the first swing starts in tick 120. If the dummy can't act then, the strike is dropped like any press, and the next comes 120 ticks later. The 120 is a constant beside the scenes. Each miss takes the dummy a step forward, so the map of `duel` is long, with a wall at each end. `pen` is small instead: a wall is close behind one of the two, and a ledge behind the other.
 
-As it starts a swing, it turns to face the player: to the side of its own middle on which the middle of the player's hitbox is, where both are as the tick begins. If the two are level, it stays as it faces. It turns on the spot and doesn't walk. From then on its [facing is locked](#moves), as in any swing, so the player can still walk through it. If it can't act in that tick it doesn't turn either, and if the player is in another scene it swings the way it faces. At any other time it turns only in a crawl, and so does a dummy that doesn't swing.
+As it starts a swing, it turns to face the player: to the side of its own middle on which the middle of the player's hitbox is, where both are as the tick begins. If the two are level, it stays as it faces. It turns on the spot, as [any body does](kinematics.md#the-turn), and doesn't walk. From then on its [facing is locked](#moves), as in any swing, so the player can still walk through it. If it can't act in that tick it doesn't turn either, and if the player is in another scene it swings the way it faces. At any other time it turns only in a crawl, and so does a dummy that doesn't swing.
 
 ## Interfaces
 

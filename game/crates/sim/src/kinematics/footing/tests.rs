@@ -166,7 +166,8 @@ fn legs() -> LegSet {
 
 /// How far along each foot is from where it rests.
 fn along(legs: &mut LegSet, facing: Facing) -> Vec<f32> {
-    legs.update(0.0, 2.0, facing, &Pose::NONE, 1.0 / 60.0);
+    let side = facing.sign();
+    legs.update(0.0, 2.0, (side, side), &Pose::NONE, 1.0 / 60.0);
     let ends = legs.legs.iter().map(|leg| leg.end().x);
     ends.collect()
 }

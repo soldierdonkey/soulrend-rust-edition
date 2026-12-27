@@ -73,7 +73,7 @@ fn with_no_pose_nothing_moves() {
 /// Standing in a pose that isn't in a file.
 fn posed(pose: &PoseRegistryData, facing: Facing) -> Creature {
     let mut creature = standing();
-    creature.facing = facing;
+    creature.face(facing);
     creature.kinematics.pose.now = Pose::of(pose);
     settle(&mut creature);
     creature
@@ -305,7 +305,7 @@ fn a_hand_with_a_weapon_turns_with_it() {
     settle(&mut creature);
     assert_eq!(hands(&creature), [0.0, -2.6]);
     // The other hand is the front one then.
-    creature.facing = Facing::Left;
+    creature.face(Facing::Left);
     settle(&mut creature);
     assert_eq!(hands(&creature), [2.6, 0.0]);
 
@@ -356,7 +356,7 @@ fn other_limbs_hang_in_the_direction_of_the_body() {
     creature.kinematics.other_limbs = vec![Limb::new("soulrend:test/arm_left")];
     creature.kinematics.pose.now = Pose::of(&whole_pose());
     for facing in [Facing::Right, Facing::Left] {
-        creature.facing = facing;
+        creature.face(facing);
         settle(&mut creature);
         let parts = boxes(&creature);
         let [.., upper, lower, _, _] = parts.as_slice() else {
@@ -455,7 +455,7 @@ fn the_arm_in_front_is_drawn_last_and_the_legs_keep_their_order() {
         assert!(near, "{found:?}");
     };
     near(joined_at(&creature), [0.512, 1.488, 0.156, 1.844]);
-    creature.facing = Facing::Left;
+    creature.face(Facing::Left);
     settle(&mut creature);
     near(joined_at(&creature), [0.512, 1.488, 1.844, 0.156]);
 }

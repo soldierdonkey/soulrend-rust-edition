@@ -42,6 +42,7 @@ fn draw_part(canvas: &mut Canvas, origin: Vec2, part: &Part) {
     let params = SpriteParams {
         rotation: part.angle,
         pivot: centre,
+        flip_x: part.facing == Facing::Left,
         ..Default::default()
     };
     canvas.sprite(sprite, dest, params);

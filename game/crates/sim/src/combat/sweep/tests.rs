@@ -35,6 +35,7 @@ fn part(centre: Vec2, size: Vec2, angle: f32) -> Part<'static> {
         centre,
         size,
         angle,
+        facing: Facing::Right,
     }
 }
 
@@ -270,7 +271,7 @@ fn body(pose: &PoseRegistryData, facing: Facing) -> Creature {
     assets::init();
     let mut creature = Player::new(&Params::for_tests()).creature;
     creature.movement.position = Vec2::ZERO;
-    creature.facing = facing;
+    creature.face(facing);
     creature.kinematics.pose.now = Pose::of(pose);
     let height = creature.movement.size.y;
     creature.kinematics.update(0.0, height, facing, 0.0);
