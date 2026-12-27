@@ -2,9 +2,9 @@
 (
     version: 1,
     scene: "dummy",
-    ticks: 90,
+    ticks: 105,
     inputs: [
         (tick: 1, actions: (direction: Right)),
-        (tick: 11, actions: (strike: true)), // And lets go of D.
+        (tick: 24, actions: (strike: true)), // And lets go of D.
     ],
 )

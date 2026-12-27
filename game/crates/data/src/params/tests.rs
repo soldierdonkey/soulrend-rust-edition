@@ -60,19 +60,19 @@ fn a_missing_field_is_named() {
 #[test]
 fn a_value_that_cant_work_is_named() {
     for (from, to, expected) in [
-        ("gravity: 44.0", "gravity: inf", "`movement.gravity`"),
+        ("gravity: 71.0", "gravity: inf", "`movement.gravity`"),
         ("friction: 50.0", "friction: NaN", "`movement.friction`"),
         (
-            "walk_speed: 14.0",
+            "walk_speed: 9.0",
             "walk_speed: 1e99",
             "`movement.walk_speed`",
         ),
         ("duck_walk: 0.4", "duck_walk: inf", "`movement.duck_walk`"),
         ("(8.0, 17.0)", "(4.0, NaN)", "`player.start`"),
         ("frequency: 0.0636", "frequency: inf", "`terrain.frequency`"),
-        ("jump_speed: -22.0", "jump_speed: 11.0", "not 11"),
+        ("jump_speed: -28.0", "jump_speed: 28.0", "not 28"),
         (
-            "jump_speed: -22.0",
+            "jump_speed: -28.0",
             "jump_speed: 0.0",
             "`movement.jump_speed`",
         ),
@@ -81,8 +81,8 @@ fn a_value_that_cant_work_is_named() {
         ("leave: 0.8", "leave: 0.0", "`balance.leave`"),
         ("leave: 0.8", "leave: 1.01", "`balance.leave`"),
         ("leave: 0.8", "leave: NaN", "`balance.leave`"),
-        ("wall_speed: 4.0", "wall_speed: inf", "`balance.wall_speed`"),
-        ("flinch: 0.04", "flinch: NaN", "`balance.flinch`"),
+        ("wall_speed: 5.0", "wall_speed: inf", "`balance.wall_speed`"),
+        ("flinch: 0.03", "flinch: NaN", "`balance.flinch`"),
         ("friction: 120.0", "friction: inf", "`fall.friction`"),
         ("topple: 60.0", "topple: NaN", "`fall.topple`"),
         ("crawl_speed: 4.0", "crawl_speed: NaN", "`fall.crawl_speed`"),
@@ -110,8 +110,8 @@ fn a_value_that_cant_work_is_named() {
 /// Trying them is what the file is for.
 #[test]
 fn an_odd_value_is_let_be() {
-    let text = text().replace("gravity: 44.0", "gravity: -1.0");
-    let text = text.replace("walk_speed: 14.0", "walk_speed: 0.0");
+    let text = text().replace("gravity: 71.0", "gravity: -1.0");
+    let text = text.replace("walk_speed: 9.0", "walk_speed: 0.0");
     let params = Params::parse(text.as_bytes()).unwrap();
     assert_eq!(params.movement.gravity, -1.0);
 }
@@ -135,6 +135,6 @@ fn a_folder_without_the_file_is_an_error_with_its_path() {
 
 #[test]
 fn a_field_given_twice_is_named() {
-    let error = error_with("gravity: 44.0,", "gravity: 44.0, gravity: 20.0,");
+    let error = error_with("gravity: 71.0,", "gravity: 71.0, gravity: 20.0,");
     assert!(error.contains("`gravity`"), "{error}");
 }

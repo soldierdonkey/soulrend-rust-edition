@@ -212,7 +212,7 @@ fn held_directions_move_the_player() {
 #[test]
 fn a_dump_has_every_creature_and_only_the_player_walks() {
     let args = ["--headless", "--test-scene", "dummy", "--hold", "right"];
-    let states = states(&[&args[..], &["--every", "20"]].concat());
+    let states = states(&[&args[..], &["--every", "30", "--ticks", "90"]].concat());
     assert_eq!(states.len(), 4);
     let mut last = 0.0;
     for state in &states {
@@ -344,7 +344,7 @@ fn a_script_swings_the_axe_at_the_dummy() {
         let tick = pressed.map_or(0, |pressed| state.tick - pressed + 1) as u32;
         assert!(
             !last_hits.is_empty() || tick < active,
-            "scripts/axe_overhead.ron: the axe misses the dummy. Change `tick: 11`, in which the \
+            "scripts/axe_overhead.ron: the axe misses the dummy. Change `tick: 24`, in which the \
              player stops and swings: later is nearer to the dummy"
         );
         // A hit pushes the way the player faces, and moves from the next tick on.
@@ -442,7 +442,7 @@ fn parried<'a>(script: &str, states: &'a [State]) -> &'a State {
     });
     let blow = blow.unwrap_or_else(|| {
         panic!(
-            "scripts/{script}: the dummy never hits the player. Look at `tick: 13`, in which they stop: \
+            "scripts/{script}: the dummy never hits the player. Look at `tick: 27`, in which they stop: \
              later is nearer to the dummy. And at `ticks`: the script can end before the blow"
         )
     });
@@ -576,8 +576,8 @@ fn a_script_jumps_the_gap() {
     let state: State = ron::from_str(&printed).unwrap();
     assert_eq!((state.scene.as_str(), state.tick), ("gap", 90));
     let player = &state.creatures[0];
-    // The far side starts at 22.
-    assert!(player.position.x > 22.0, "{player:?}");
+    // The far side starts at 19.
+    assert!(player.position.x > 19.0, "{player:?}");
     assert_eq!(player.position.y, 12.0);
     assert_eq!(player.velocity, Vec2 { x: 0.0, y: 0.0 });
     assert!(player.is_grounded);
@@ -653,7 +653,7 @@ fn edited(test: &str, from: &str, to: &str) -> PathBuf {
 /// The one program, with no rebuild in between.
 #[test]
 fn data_changes_a_run() {
-    let slow = edited("slow", "walk_speed: 14.0", "walk_speed: 7.0");
+    let slow = edited("slow", "walk_speed: 9.0", "walk_speed: 4.5");
     let walked = |folder: &str| {
         let args = ["--headless", "--test-scene", "flat", "--hold", "right"];
         let args = [&args[..], &["--ticks", "20", "--data", folder]].concat();
@@ -663,7 +663,7 @@ fn data_changes_a_run() {
         states_in(&args, &output)[0].creatures[0].position.x - 8.0
     };
     let (usual, slow) = (walked(TEST_VALUES), walked(slow.to_str().unwrap()));
-    assert!((usual - 14.0 / 3.0).abs() < 1e-4, "{usual}");
+    assert!((usual - 3.0).abs() < 1e-4, "{usual}");
     assert!((slow - usual / 2.0).abs() < 1e-4, "{slow}");
 }
 
@@ -671,7 +671,7 @@ fn data_changes_a_run() {
 /// about the ones that were meant.
 #[test]
 fn a_bad_data_folder_is_an_error() {
-    let (gravity, octaves) = ("        gravity: 44.0,\n", "octaves: 4");
+    let (gravity, octaves) = ("        gravity: 71.0,\n", "octaves: 4");
     // (folder, what the message names)
     let cases = [
         (folder("no_params"), ""),
@@ -942,7 +942,7 @@ fn a_script_picks_a_slot_and_the_picture_shows_it() {
     assert_eq!(changed(0..1920, 0..1080), above + slots);
 }
 
-/// Not between the last two, as in the window. A tick of walking is 7 pixels.
+/// Not between the last two, as in the window. A tick of walking is 5 pixels.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_picture_is_of_the_last_tick_itself() {

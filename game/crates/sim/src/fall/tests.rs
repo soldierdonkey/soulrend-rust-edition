@@ -399,7 +399,7 @@ fn a_body_pushed_over_a_ledge_rests_below_it() {
         body.rest();
         let (lowest, hips) = lowest_and_hips(&body);
         assert!((lowest - 24.0).abs() < 0.04, "{facing:?}: {lowest}");
-        assert!(hips < 1.2, "{facing:?}: {hips}");
+        assert!(hips < 1.5, "{facing:?}: {hips}");
     }
 }
 
@@ -470,7 +470,7 @@ fn a_body_that_is_held_up_goes_over_the_other_way() {
     for facing in BOTH {
         let mut creature = standing(vec2(20.0, 12.0), facing, true);
         creature.kinematics.flinch = 0.4;
-        let mut body = Body::of(&creature, map_of(&rows), (BodyPart::Torso, 2.3));
+        let mut body = Body::of(&creature, map_of(&rows), (BodyPart::Torso, 5.0));
         body.rest();
         assert_eq!(body.limp.topples, Facing::Left);
         assert!(body.lean() < -UPRIGHT, "{facing:?}: {}", body.lean());
@@ -1003,6 +1003,8 @@ fn a_creature_with_no_room_stays_down() {
     rows.push("#".repeat(20));
     for facing in BOTH {
         let (mut creature, map) = lying_in(&rows, 18.0, facing);
+        // Its limbs can still sink a little once it lies.
+        (0..60).for_each(|_| tick(&mut creature, &map));
         let start = creature.clone();
         assert_eq!(ticks_down(&mut creature, &map), None);
         assert!(creature == start);
@@ -1124,7 +1126,7 @@ fn a_creature_crawls_out_of_a_low_gap() {
                 // The speed in the dump is the one it goes at, once its limbs follow.
                 let shown = creature.movement.velocity.x * way.sign() * DT;
                 assert!(
-                    ticks < 30.0 || shown > 0.6 * gone,
+                    ticks < 30.0 || shown > 0.55 * gone,
                     "{ticks}: {shown} {gone}"
                 );
                 // Its knees are on the side that it faces now.

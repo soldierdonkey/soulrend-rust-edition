@@ -154,7 +154,7 @@ fn a_body_as_wide_as_a_gap_walks_over_it() {
     for start in 0..12 {
         let mut body = body_at(4.0 + start as f32 * 0.02, 12.0);
         body.size = Vec2::new(2.0, 4.0);
-        for _ in 0..120 {
+        for _ in 0..180 {
             run(&mut body, &map, &actions, 1);
             if !body.is_grounded {
                 dips += 1;
@@ -197,24 +197,24 @@ fn a_jump_rises_over_five_blocks() {
         highest = highest.min(body.position.y);
     }
     let rise = start.y - highest;
-    assert!((rise - 5.316).abs() < 1e-3, "{rise}");
+    assert!((rise - 5.29).abs() < 1e-3, "{rise}");
     assert_eq!(body.position, start);
 }
 
 #[test]
-fn a_jump_carries_a_walk_almost_fourteen_blocks() {
+fn a_jump_carries_a_walk_seven_blocks() {
     let (mut body, map) = body_in("flat");
     let right = walk(Direction::Right);
     jump(&mut body, &map, Direction::Right);
     // The tick that jumped has already moved it.
-    let step = 14.0 * DT;
+    let step = PARAMS.walk_speed * DT;
     let from = body.position.x - step;
     while !body.is_grounded {
         run(&mut body, &map, &right, 1);
     }
     let length = body.position.x - from;
     // Rounding decides which of two ticks it lands on.
-    assert!((length - 13.766).abs() < step + 1e-3, "{length}");
+    assert!((length - 7.11).abs() < step + 1e-3, "{length}");
 }
 
 #[test]
@@ -239,6 +239,27 @@ fn a_step_stops_a_walk_and_a_jump_gets_onto_it() {
     assert!(body.is_grounded && body.position.x > 18.0);
 }
 
+/// From beside it, with the key towards it held.
+#[test]
+fn a_jump_gets_onto_a_rise_of_five_blocks_and_not_of_six() {
+    for (rise, gets_up) in [(5, true), (6, false)] {
+        let (mut body, mut map) = body_in("flat");
+        for row in &mut map.tiles[16 - rise..16] {
+            for tile in &mut row[20..] {
+                tile.update("test:grass".to_string());
+            }
+        }
+        let right = walk(Direction::Right);
+        run(&mut body, &map, &right, 90);
+        assert_eq!(body.position, Vec2::new(18.0, 12.0));
+        jump(&mut body, &map, Direction::Right);
+        run(&mut body, &map, &right, 60);
+        let height = if gets_up { rise as f32 } else { 0.0 };
+        assert_eq!(body.position.y, 12.0 - height, "{rise}");
+        assert_eq!(body.position.x > 18.0, gets_up, "{rise}");
+    }
+}
+
 #[test]
 fn a_walk_falls_into_a_gap() {
     let (mut body, map) = body_in("gap");
@@ -257,14 +278,15 @@ fn a_walk_falls_into_a_gap() {
 #[test]
 fn a_jump_clears_a_gap() {
     let (mut body, map) = body_in("gap");
+    run(&mut body, &map, &walk(Direction::Right), 20);
     jump(&mut body, &map, Direction::Right);
     while !body.is_grounded {
         run(&mut body, &map, &walk(Direction::Right), 1);
         assert!(body.position.y <= 12.0, "fell in: {}", body.position);
     }
-    // The far side starts at 22, which its right edge has reached.
+    // The far side starts at 19, which its right edge has reached.
     assert_eq!(body.position.y, 12.0);
-    assert!(body.position.x > 20.0, "{}", body.position);
+    assert!(body.position.x > 17.0, "{}", body.position);
 }
 
 /// Down again in less than half the time of a jump in the open.
@@ -298,7 +320,7 @@ fn a_low_roof_doesnt_slow_a_walk() {
         let before = body.position.x;
         let actions = holding(Direction::Right, Direction::Up);
         run(&mut body, &map, &actions, 1);
-        assert_eq!(body.velocity.x, 14.0);
+        assert_eq!(body.velocity.x, PARAMS.walk_speed);
         assert!(body.position.x > before);
         touched |= body.position.y == 10.0;
     }
@@ -419,8 +441,9 @@ fn a_body_falling_beside_a_roof_is_put_under_it() {
             // Touching the roof, which is columns 6 to 13.
             let right = direction == Direction::Right;
             let x = if right { 12.0 - size.x } else { 28.0 };
-            let mut body = body_at(x, 9.985);
+            let mut body = body_at(x, 9.983);
             body.size = size;
+            body.velocity.y = -0.3;
             small_tick(&mut body, &map, &walk(direction.clone()));
             assert_eq!(body.position.y, 10.0, "{direction:?} {size}");
             // Still on its way down: the roof doesn't hold it up.
@@ -450,7 +473,7 @@ fn a_body_that_just_fits_goes_into_a_corridor() {
         let mut body = body_at(10.0, y);
         body.size = Vec2::new(2.0, 4.0);
         body.velocity.y = velocity;
-        for _ in 0..60 {
+        for _ in 0..90 {
             small_tick(&mut body, &map, &walk(Direction::Right));
             assert_eq!(body.position.y, 10.0, "from {y}");
         }
@@ -491,7 +514,7 @@ fn no_slow_body_snaps_past_a_tile() {
 #[test]
 fn a_body_drifting_off_a_ledges_side_stays_beside_it() {
     let map = map("gap");
-    // Away from the ledge that ends at 12, and from the one that starts at 22.
+    // Away from the ledge that ends at 12, and from the one that starts at 19.
     for direction in [Direction::Right, Direction::Left] {
         let right = direction == Direction::Right;
         for size in SIZES {
@@ -500,13 +523,13 @@ fn a_body_drifting_off_a_ledges_side_stays_beside_it() {
                 let (face, start, speed) = if right {
                     (12.0, 12.0 - 0.018, 1.0)
                 } else {
-                    (22.0 - size.x, 22.0 - size.x + 0.018, -1.0)
+                    (19.0 - size.x, 19.0 - size.x + 0.018, -1.0)
                 };
                 let mut body = body_at(start, feet - size.y);
                 body.size = size;
                 body.velocity.x = speed;
                 let mut free = body.clone();
-                free.position.x = 17.0 - size.x / 2.0;
+                free.position.x = 15.5 - size.x / 2.0;
 
                 // No key: friction leaves it too slow to come clear in a tick.
                 run(&mut body, &map, &Actions::new(), 1);
@@ -544,7 +567,7 @@ fn no_slow_body_snaps_sideways_past_a_tile() {
             for across in -13..=13 {
                 let across = across as f32 * 0.1;
                 for down in [-2.0, -1.2, -0.6, 0.0, 1.2] {
-                    for x in [12.0 - overlap, 20.0 + overlap] {
+                    for x in [12.0 - overlap, 17.0 + overlap] {
                         let mut body = body_at(x, 12.0 + feet);
                         body.size = Vec2::new(2.0, 4.0);
                         body.velocity = Vec2::new(across, down);

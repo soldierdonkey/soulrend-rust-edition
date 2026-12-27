@@ -108,7 +108,7 @@ Each update works out where every foot is, measured from its own hip, and [bends
 
 Forward is the way `pace` points. `half` shrinks with `pace`, so a slow walk takes small, low steps.
 
-At the player's 14 blocks per second a foot crosses its `stride` in 0.171 s, less than half of `walk_speed`. It then lifts, and both feet are off the ground for the 0.229 s until the next landing: a run. At 6 blocks per second or less, one foot is always down.
+At the player's 9 blocks per second a foot crosses its `stride` in 0.267 s, less than `walk_speed`. It then lifts, and both feet are off the ground for the 0.133 s until the next landing: a run. At 6 blocks per second or less, one foot is always down.
 
 | Situation | Feet |
 | --- | --- |
@@ -118,14 +118,14 @@ At the player's 14 blocks per second a foot crosses its `stride` in 0.171 s, les
 | Pushing a wall | At rest, since the wall stops the velocity |
 | In the air | They gather below the hips, at the bottom of the hitbox |
 
-**`friction`** is how well a foot grips the ground, one number per leg. With the player's numbers, at 14 blocks per second:
+**`friction`** is how well a foot grips the ground, one number per leg. With the player's numbers, at 9 blocks per second:
 
 | `friction` | On the ground for | Slides over the ground at | Reach each side |
 | --- | --- | --- | --- |
-| 1 | 0.171 s | 0 | 1.2 blocks |
-| 0.5 | 0.343 s | 7 blocks/s | 1.2 blocks |
-| 0.2 | 0.4 s | 11.2 blocks/s | 0.56 blocks |
-| 0 | always | 14 blocks/s | 0: it glides below its hip |
+| 1 | 0.267 s | 0 | 1.2 blocks |
+| 0.5 | 0.4 s | 4.5 blocks/s | 0.9 blocks |
+| 0.2 | 0.4 s | 7.2 blocks/s | 0.36 blocks |
+| 0 | always | 9 blocks/s | 0: it glides below its hip |
 
 ### Arms and other limbs
 
@@ -270,9 +270,9 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 
 ## Rationale
 
-The player covers 5.6 blocks in one `walk_speed`. To stay planted until the next one lands, a foot would have to reach 2.8 blocks to each side, and the leg reaches 1.3 along the ground. So a foot has to slide, step faster, or leave the ground early. Leaving early keeps both the player's speed and `walk_speed`, and a gripping foot never slides.
+The player covers 3.6 blocks in one `walk_speed`. To stay planted until the next one lands, a foot would have to reach 1.8 blocks to each side, and the leg reaches 1.3 along the ground. So a foot has to slide, step faster, or leave the ground early. Leaving early keeps both the player's speed and `walk_speed`, and a gripping foot never slides.
 
-The player's `stride` of 2.4 takes 1.2 blocks to each side, close to all the leg reaches. It makes the steps long, and still leaves the knee a little bent as the foot lands. `walk_speed` is 0.4 s for slower steps: at 0.2 s, both feet were off the ground for only 0.029 s of each step.
+The player's `stride` of 2.4 takes 1.2 blocks to each side, close to all the leg reaches. It makes the steps long, and still leaves the knee a little bent as the foot lands. `walk_speed` is 0.4 s for slower steps.
 
 The player's hips are high enough that each half of a standing leg is 44° from vertical. With lower hips it stood in a crouch. Shorter legs would also stand straighter, but they reach less far, so the steps would be shorter.
 

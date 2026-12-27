@@ -5,7 +5,7 @@
     ticks: 90,
     inputs: [
         (tick: 1, actions: (direction: Right)),
-        (tick: 10, actions: (direction: Right, jump: true)),
+        (tick: 22, actions: (direction: Right, jump: true)),
         (tick: 70), // Everything let go.
     ],
 )

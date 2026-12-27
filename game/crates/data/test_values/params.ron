@@ -2,9 +2,9 @@
 // these: the game's are in game/assets/config/params.ron, which says what each is.
 (
     movement: (
-        gravity: 44.0,
-        walk_speed: 14.0,
-        jump_speed: -22.0,
+        gravity: 71.0,
+        walk_speed: 9.0,
+        jump_speed: -28.0,
         friction: 50.0,
         skin: 0.02,
         duck_walk: 0.4,
@@ -14,8 +14,8 @@
     ),
     balance: (
         leave: 0.8,
-        wall_speed: 4.0,
-        flinch: 0.04,
+        wall_speed: 5.0,
+        flinch: 0.03,
         step: 6,
     ),
     fall: (

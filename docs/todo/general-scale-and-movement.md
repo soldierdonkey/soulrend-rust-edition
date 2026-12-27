@@ -4,7 +4,7 @@ Bring the game to its new scale, and make crossing the ground part of the fight:
 
 - **Feature:** `general` (rendering, movement, kinematics, combat, items, world, data, debug-tools)
 - **Added:** 2026-12-26
-- **Progress:** 4/13 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 5/13 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player crosses rough ground at the new scale by walking, jumping and climbing ledges, still fights the dummy, with a light weapon too, and the owner says that crossing it is pleasant at the lower speed and that the route matters.
 
 ## Decisions
@@ -65,7 +65,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 - [x] 2. `TILE_SIZE` to 32. Fix the tests that have 128 written in them (`game/crates/game/tests/headless.rs`). Look at a picture of `wall`, `duel` and the overlay: its lines and numbers are in canvas pixels, and may be too large beside the smaller body.
 - [x] 3. A larger map with wider hills: `terrain.size` of 400 x 100, and with it `frequency`, `amplitude`, `base_height` and `player.start`. Look at pictures of several places on it.
 - [x] 4. A test scene, `rough`: a long crossing with one-block steps, rises of 2 to 5 blocks, ledges of 6 to 8, pits, and more than one route.
-- [ ] 5. The new walk and jump: 9 blocks/s, `gravity` about 71 and `jump_speed` about -27. Tests: a jump clears 5 blocks and not 6. Tune the pushes again, so that the axe's hit, miss and parry do what they did.
+- [x] 5. The new walk and jump: 9 blocks/s, `gravity` about 71 and `jump_speed` about -27. Tests: a jump clears 5 blocks and not 6. Tune the pushes again, so that the axe's hit, miss and parry do what they did.
 - [ ] 6. Going up and down one-block steps, for every creature on the ground: in a free walk, in a move and when pushed. The hitbox may go up or down at once, but the drawn body rises or sinks over a few ticks. Tests: up and down a stair in both directions, on the ground in every tick, a jump from the middle of a stair, a drop of two takes it into the air, a step under a low roof stops it, a step of two stops it, a move and a push go up one block, a push into a step of two still makes a fall, and no jump is needed anywhere on a one-block slope.
 - [ ] 7. The walk's change of speed, on the ground and in the air, and the forgiven jump press, with their numbers in the params file. Tests: the ticks to full speed and to reverse, a press 6 ticks before landing or after leaving a ledge jumps and one 7 ticks away doesn't, and no press gives two jumps.
 - [ ] 8. **The owner's check: is crossing `rough` pleasant, and does the route matter?** Tune with `--data`. If it isn't, stop here and change the plan before building more.

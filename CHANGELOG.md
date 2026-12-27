@@ -4,6 +4,7 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
+- movement: the player walks slower for their size, at 9 blocks a second, and a jump is lower and quicker: it gets onto a rise of 5 blocks and not of 6.
 - world: a new instance has a far larger map, about seven views across and three high.
 - rendering: far more of the map is in view, 60 x 33.75 blocks where it was 15 x 8.4. Tiles are a quarter of the size, and the player is half as large on the screen.
 - kinematics: the player is two blocks wide and four high, where it was one by two.

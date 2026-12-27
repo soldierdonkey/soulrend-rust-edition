@@ -116,7 +116,7 @@ fn walking_steps_the_legs_in_turn() {
     assert_eq!(creature.kinematics.leg_set.current_leg, 1);
     let lifted = offset(&creature, 0);
     // Near the top of its swing.
-    assert!(lifted.abs_diff_eq(vec2(-0.109, -0.3982), 1e-3), "{lifted}");
+    assert!(lifted.abs_diff_eq(vec2(-0.4406, -0.3696), 1e-3), "{lifted}");
 
     run(&mut creature, &map, &right, 23);
     assert_eq!(creature.kinematics.leg_set.current_leg, 0);
@@ -1460,7 +1460,7 @@ fn a_flinch_has_a_limit() {
 }
 
 /// The wall counts by the push as the tick began, and only one that leads into it.
-/// The body touches it at 11.
+/// The body touches it at 22.
 #[test]
 fn a_wall_is_hit_by_the_push_that_leads_into_it() {
     let speed = Params::for_tests().balance.wall_speed;
@@ -1475,7 +1475,7 @@ fn a_wall_is_hit_by_the_push_that_leads_into_it() {
     }
     // Walking into it against a push, which goes on.
     let mut creature = standing;
-    creature.balance.push = -speed * 2.0;
+    creature.balance.push = -speed * 1.2;
     run(&mut creature, &map, &walk(Direction::Right), 1);
     assert_eq!(creature.movement.position.x, 22.0);
     assert!(creature.balance.push < -speed && !creature.balance.is_down());

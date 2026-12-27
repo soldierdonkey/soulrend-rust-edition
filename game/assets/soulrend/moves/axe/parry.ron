@@ -14,8 +14,8 @@
     walk: (0.4, 0.2, 0.4),
     // How hard it pushes whoever it parries. The weight_index makes it half as hard
     // again. A body like the player's, in the blow of an axe's overhead, stumbles from
-    // about 278 on. Under that it only takes a step, and its swing goes on.
-    push: 300.0,
+    // about 355 on. Under that it only takes a step, and its swing goes on.
+    push: 380.0,
     // How much of a step can catch its owner. Hit before it works, it steps back. Hit
     // after it, it falls.
     reach: (0.8, 0.8, 0.5),

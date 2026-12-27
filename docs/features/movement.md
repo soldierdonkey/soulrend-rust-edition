@@ -43,7 +43,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 - `falls_and_lands_on_the_ground`, `jumps_only_from_the_ground`, `a_jump_press_jumps_whatever_is_held_and_only_from_the_ground` (`flat`) and `walks_into_a_wall_and_stops` (`wall`), with a small body.
 - `a_body_as_wide_as_a_gap_falls_through_it` and `a_body_as_wide_as_a_gap_walks_over_it`, in `flat` and `wall` with columns changed by the test.
-- `flat`: `a_body_with_no_input_stays_put`, `a_jump_rises_over_five_blocks`, `a_jump_carries_a_walk_almost_fourteen_blocks`. The scenes are sized from the last two.
+- `flat`: `a_body_with_no_input_stays_put`, `a_jump_rises_over_five_blocks`, `a_jump_carries_a_walk_seven_blocks`. The scenes are sized from the last two.
 - `wall`: `a_body_of_the_players_size_stops_at_a_wall`.
 - `step`: `a_step_stops_a_walk_and_a_jump_gets_onto_it`.
 - `gap`: `a_walk_falls_into_a_gap`, `a_jump_clears_a_gap`.
@@ -73,6 +73,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-26: a walk of 9 blocks/s, a `gravity` of 71 and a `jump_speed` of -28. A jump rises 5.29 blocks, is in the air for 0.8 s and carries a walk 7.1 blocks. It clears a rise of 5 and not of 6. At -27, the first value in the plan, it would have risen 4.9. In one tick a body falls 0.0197 blocks from rest, just under `skin`: with a higher `gravity` a walk could fall into a gap as wide as the body. The gap in the test scene `gap` is 7 blocks wide, where it was 10.
 - 2026-12-26: every speed and acceleration in the params file doubled with the body ([rendering](rendering.md#changes)), and `skin`, which is about the grid, stayed. The player starts at (8, 17). A run is the same as before in each tick, at twice the size.
 - 2026-12-25: a creature that has [fallen](combat.md#changes) makes no movement step: its hitbox follows its body. Nobody who hasn't fallen moves differently.
 - 2026-12-25: added `Creature::side_of`, on which side of a creature another is, for the dummy that [turns to the player](combat.md#changes). Nobody moves differently by it.

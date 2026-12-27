@@ -202,7 +202,7 @@ fn the_player_and_a_dummy_pass_through_each_other() {
     step(&mut instance, &right, &params);
     step(&mut alone, &right, &params);
     let standing = instance.dummies[0].clone();
-    for _ in 0..59 {
+    for _ in 0..79 {
         step(&mut instance, &right, &params);
         step(&mut alone, &right, &params);
     }

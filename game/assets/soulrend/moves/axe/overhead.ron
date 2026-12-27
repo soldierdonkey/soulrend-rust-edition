@@ -5,7 +5,7 @@
     // What a miss does to its owner: the axe pulls it a step forward. The weight_index
     // makes it half as hard again. Much more would make it stumble: how much depends
     // on `reach` and on its body. A parry has to cover its `line`: it comes from above.
-    kind: Strike(damage: 20.0, own_push: 200.0, line: High),
+    kind: Strike(damage: 20.0, own_push: 255.0, line: High),
     startup: 20,
     active: 4,
     recovery: 22,
@@ -13,7 +13,7 @@
     walk: (0.4, 0.0, 0.2),
     // How hard it pushes whoever it hits: a clear step back for one who stands. The
     // weight_index makes it half as hard again.
-    push: 340.0,
+    push: 430.0,
     // How much of a step can catch its owner. Hit in the wind-up, it swings on. Hit in
     // the blow or after it, it falls.
     reach: (0.8, 0.4, 0.5),

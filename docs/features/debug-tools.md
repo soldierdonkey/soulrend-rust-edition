@@ -87,7 +87,7 @@ To add a row, add its name to `ROWS` and its time to the array in `FrameLog::add
 
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
-| `VELOCITY_LINE_TIME` | `game/crates/render/src/overlay.rs` | 0.2 s | How far ahead the lines of the velocity and the push reach: 2.8 blocks for a walk, 4.4 for a jump, 1.6 for the axe's hit |
+| `VELOCITY_LINE_TIME` | `game/crates/render/src/overlay.rs` | 0.2 s | How far ahead the lines of the velocity and the push reach: 1.8 blocks for a walk, 5.6 for a jump, 2 for the axe's hit |
 | `LINE` | `game/crates/render/src/overlay.rs` | 2 canvas pixels | The thickness of every line |
 | `PANEL` | `game/crates/render/src/overlay.rs` | 0, 96 | The numbers' corner, under the prompt |
 | `PANEL_WIDTH` | `game/crates/render/src/overlay.rs` | 320 canvas pixels | The panel's least width, so it keeps still while the numbers change. What came of a parry can make it wider |

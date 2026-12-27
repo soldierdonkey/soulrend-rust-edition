@@ -33,7 +33,7 @@ Small maps built for one question each. They are in `sim`, so that tests, headle
 | `flat` | Does a body stay put, and how high and far does it jump? | (8, 12) |
 | `wall` | Does a wall stop a walk? | (16, 12), 6 blocks from it |
 | `step` | Does a step two blocks high stop a walk, and does a jump get onto it? | (12, 12), 6 blocks from it |
-| `gap` | Does a jump clear a gap that a walk falls into? It is 10 blocks wide | (8, 12), 2 blocks from it |
+| `gap` | Does a jump clear a gap that a walk falls into? It is 7 blocks wide | (8, 12), 2 blocks from it |
 | `ceiling` | Does a low roof cut a jump short? It is two blocks above the head | (18, 12), under it |
 | `corner` | Does pushing a wall slow a fall, or count as ground? | (10, 2), in the air, touching a wall on its left |
 | `edge` | What happens at the map's end? | (56, 12), 6 blocks from it |
