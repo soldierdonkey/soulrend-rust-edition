@@ -2,7 +2,7 @@
 
 *Rationale only: the options considered and why. How the game works today is in the spec: [movement](../spec/movement.md), [world](../spec/world.md), [rendering](../spec/rendering.md), [combat](../spec/combat.md#moving-during-a-move).*
 
-How big the player is beside the tiles, how fast they move, and how platforming and slow combat can be one game. Written 2026-12-26. **Nothing here is built.** What is settled is in the Scale, Player's size, Player's speed, Ledge climb, Grabbing, Player's swings and Stamina rows of [decisions](../decisions.md#decisions); the rest is still a proposal. The enemies this makes room for are in [giants](giants.md).
+How big the player is beside the tiles, how fast they move, and how platforming and slow combat can be one game. Written 2026-12-26. **Nothing here is built.** What is settled is in the Scale, Player's size, Player's speed, Ledge climb, Grabbing, Player's swings and Stamina rows of [decisions](../decisions.md#decisions), and in the [decisions of the todo](../todo/general-scale-and-movement.md#decisions); the rest is still a proposal. The enemies this makes room for are in [giants](giants.md).
 
 ## The owner's direction
 
@@ -73,11 +73,11 @@ Each height of terrain asks for something different. This is what keeps the grid
 | 6 to 8 tiles | Jumps, catches the ledge with left Shift held and climbs, slowly and exposed |
 | More | Finds another way |
 
-Walking up one tile is needed, not a nicety: without it, finer ground means a jump every few steps. The body should rise over a few ticks, not snap. The ledge climb is part of this from the start (the Ledge climb and Grabbing rows in [decisions](../decisions.md#decisions)).
+Walking up one tile is needed, not a nicety: without it, finer ground means a jump every few steps. The body should rise over a few ticks, not snap. What goes up and down a step, and how the climb goes, is [settled](../todo/general-scale-and-movement.md#decisions). The ledge climb is part of this from the start (the Ledge climb and Grabbing rows in [decisions](../decisions.md#decisions)).
 
 ## Weight without delay
 
-Slow and unresponsive are different things. A slow walk that starts at once feels heavy; one that starts late feels broken.
+Slow and unresponsive are different things. A slow walk that starts at once feels heavy; one that starts late feels broken. The first two points are [settled](../todo/general-scale-and-movement.md#decisions).
 
 - **The walk speeds up over about 6 ticks,** where it is instant today. A reversal takes about twice that.
 - **The jump answers in the tick it is pressed.** A press just before landing, or just after leaving a ledge, should count too. Neither does today.

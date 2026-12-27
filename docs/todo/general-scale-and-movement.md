@@ -11,7 +11,21 @@ Bring the game to its new scale, and make crossing the ground part of the fight:
 
 Settled on 2026-12-26, as rows in [decisions](../decisions.md#decisions): Scale, Player's size, Player's speed, Ledge climb, Grabbing and Player's swings. The reasoning and the first values are in [scale-and-movement](../notes/scale-and-movement.md). Change them there.
 
-**Not in this todo:** turning, giants, holding on to a giant, and stamina. A ledge climb costs no stamina: the Stamina row doesn't list it.
+What this todo's own questions settled. Settled on 2026-12-26. Change them here if the plan changes.
+
+| Topic | Decision |
+| --- | --- |
+| One-block steps, up (Q17) | Every creature on the ground goes up a one-block step by itself, however it moves: in a free walk, in a move and when pushed. Only a step of two blocks or more is a wall, for a push too |
+| One-block steps, down (Q21) | Every creature on the ground stays on it down a one-block step, however it moves: in a free walk, in a move and when pushed. So it can jump and duck on a slope, and a push dies away there. A jump, or a drop of two blocks or more, takes it into the air |
+| Change of speed (Q16) | A free walk takes about 6 ticks to full speed and about 12 to reverse, on the ground and in the air. The two are separate numbers in `game/assets/config/params.ron`, with the same first value |
+| Forgiven jump press (Q16) | A jump from the ground starts in the tick it is pressed. A press also counts up to 6 ticks before landing, and up to 6 ticks after leaving a ledge |
+| Ledge climb (Q18) | With `grab` held in the air, the hands catch a ledge they reach on the side the player faces, rising or falling. The player hangs while it is held, and drops if it is let go. W climbs in about 30 ticks, and a climb once begun goes to its end by itself. It doesn't start with no room on top. No strike or parry until the player stands on top. Any hit, hanging or climbing, makes them let go and fly with its push, as any hit in the air |
+| Ledge climb, later (Q18) | Planned, after this todo: a jump away from the wall while hanging, with W and the direction away from it, and a light hit that only shakes the player. Then only a hit that would make a standing creature step or fall throws them off |
+| Light weapon (Q19) | An iron sword, `test:iron_sword`, with a moveset of its own: one slash and one parry. The iron axe stays the heavy weapon, with the timing it has now, and the dummy keeps it |
+| Sword's slot (Q22) | A new player has the iron axe in the first hotbar slot and the iron sword in the second |
+| Map size (Q20) | `terrain.size` is 400 x 100 tiles, about seven views across and three high, with hills wide enough that most slopes go up a block at a time |
+
+**Not in this todo:** turning, giants, holding on to a giant, stamina, and the later part of the ledge climb (its row above). A ledge climb costs no stamina: the Stamina row doesn't list it.
 
 ## Design
 
@@ -40,7 +54,7 @@ The new speeds come after that, so that a change in how a fight goes has one cau
 - **`gravity` sets the balance too.** How far a push carries a creature depends on `gravity` and the height of the hips ([push](../spec/combat.md#push)). The new jump needs about 71, where doubling gives 44, so step 5 changes every flinch, stumble and fall. The pushes have to be tuned again there.
 - **The cap on a push, `MOST` in `game/crates/sim/src/balance.rs`, stays at 60.** It is a block in a tick, so that no body misses a tile. A doubled push that comes to more is cut short, so the hardest pushes may do less than before.
 - **`skin` is close to its limit.** In one tick a body falls `gravity` / 3600 blocks: 0.0197 at 71, and `skin` is 0.02. Above it, a walk can fall into a gap as wide as the body ([edge cases](../spec/movement.md#edge-cases)).
-- **A push into a one-block step is a push into a wall today,** and makes a creature fall. On finer ground there is such a step everywhere (Q17).
+- **A push into a one-block step is a push into a wall today,** and makes a creature fall. On finer ground there is such a step everywhere, so until step 6 is built, fights on rough ground have falls that they won't have later.
 - **15 times as many tiles are in view,** about 2,040 in place of 135, and each is drawn as a sprite.
 
 ## Steps
@@ -49,34 +63,28 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 
 - [ ] 1. Double every length, with `TILE_SIZE` at 64, by the table above. Redo the test scenes so that each asks the same question of the larger body. Before starting, save pictures of the player standing, walking, ducking and in each phase of the axe's swing, and compare: the body is the same, the tiles are finer. The scripts in `game/crates/game/tests/scripts/` end the same way as before.
 - [ ] 2. `TILE_SIZE` to 32. Fix the tests that have 128 written in them (`game/crates/game/tests/headless.rs`). Look at a picture of `wall`, `duel` and the overlay: its lines and numbers are in canvas pixels, and may be too large beside the smaller body.
-- [ ] 3. A larger map with wider hills (Q20): `terrain.size`, `frequency`, `amplitude`, `base_height` and `player.start`. Look at pictures of several places on it.
+- [ ] 3. A larger map with wider hills: `terrain.size` of 400 x 100, and with it `frequency`, `amplitude`, `base_height` and `player.start`. Look at pictures of several places on it.
 - [ ] 4. A test scene, `rough`: a long crossing with one-block steps, rises of 2 to 5 blocks, ledges of 6 to 8, pits, and more than one route.
 - [ ] 5. The new walk and jump: 9 blocks/s, `gravity` about 71 and `jump_speed` about -27. Tests: a jump clears 5 blocks and not 6. Tune the pushes again, so that the axe's hit, miss and parry do what they did.
-- [ ] 6. Walking up one-block steps (Q17). The hitbox may go up at once, but the drawn body rises over a few ticks. Tests: up and down a stair in both directions, a step under a low roof stops it, a step of two stops it, and no jump is needed anywhere on a one-block slope.
-- [ ] 7. How the walk and the jump answer (Q16), with their numbers in the params file.
+- [ ] 6. Going up and down one-block steps, for every creature on the ground: in a free walk, in a move and when pushed. The hitbox may go up or down at once, but the drawn body rises or sinks over a few ticks. Tests: up and down a stair in both directions, on the ground in every tick, a jump from the middle of a stair, a drop of two takes it into the air, a step under a low roof stops it, a step of two stops it, a move and a push go up one block, a push into a step of two still makes a fall, and no jump is needed anywhere on a one-block slope.
+- [ ] 7. The walk's change of speed, on the ground and in the air, and the forgiven jump press, with their numbers in the params file. Tests: the ticks to full speed and to reverse, a press 6 ticks before landing or after leaving a ledge jumps and one 7 ticks away doesn't, and no press gives two jumps.
 - [ ] 8. **The owner's check: is crossing `rough` pleasant, and does the route matter?** Tune with `--data`. If it isn't, stop here and change the plan before building more.
 - [ ] 9. Left Shift as a held `Actions` field, `grab`: the keys, scripts and recordings, `--hold`, the digest and the state dump.
-- [ ] 10. The ledge climb (Q18): catching, hanging, climbing and letting go, with a pose for each. Tests: ledges of 6 and 8 blocks are climbed and one of 9 isn't, nothing is caught without `grab`, no climb ends inside a tile, and one with no room on top doesn't start.
-- [ ] 11. A light weapon with a swing of about 30 ticks at around 60% of the walk (Q19). A script for its hit, played by the headless tests.
+- [ ] 10. The ledge climb: catching, hanging, climbing, letting go and being thrown off, with a pose for hanging and for the climb. Tests: ledges of 6 and 8 blocks are climbed and one of 9 isn't, nothing is caught without `grab`, letting go of `grab` drops a player who hangs and doesn't stop a climb, a hit throws the player off in both, no climb ends inside a tile, and one with no room on top doesn't start.
+- [ ] 11. The iron sword: its item, its moveset, a slash of about 30 ticks at around 60% of the walk, less in the blow, a parry, and their poses. A new player has it in the second hotbar slot. A script for the slash's hit, played by the headless tests.
 - [ ] 12. Checked by the owner in the running game: `rough`, `duel` with both weapons, and a new instance. With the owner's agreement, measure [the frame time](../spec/debug-tools.md#the-target) with the larger view.
 - [ ] 13. Last read through: feature docs, specs, the map, the terms, the roadmap and CHANGELOG.md.
 
 ## Open questions
 
-To settle with `/resolve docs/todo/general-scale-and-movement.md`. Q17 and Q20 change steps before the owner's check, so settle them all before starting. Give a new question the next free number, Q21.
-
-- **Q16: Does the walk speed up over time, and is a jump press forgiven?** Today the walk is at full speed at once, and a press in the air is lost. *Recommended:* about 6 ticks to full speed and twice that to reverse. A jump still answers in the tick it is pressed, and also counts if pressed up to 6 ticks before landing or after leaving a ledge ([scale-and-movement](../notes/scale-and-movement.md#weight-without-delay)).
-- **Q17: What goes up a one-block step by itself?** *Recommended:* every creature on the ground, in a free walk, in a move and when pushed. So a hit never makes a creature fall over a bump, and only a step of two blocks or more is a wall.
-- **Q18: How does the ledge climb go?** *Recommended:* with left Shift held in the air, the hands catch a ledge they reach. The player hangs until W climbs, in about 30 ticks, or Shift is let go. They can't strike or parry meanwhile, and any hit throws them off.
-- **Q19: Which light weapon comes first?** *Recommended:* an iron sword, `test:iron_sword`, whose sprite is already there, with a moveset of its own: one slash, and a parry. The iron axe stays the heavy one, with the timing it has now. The other way is to make the axe's own swing shorter, with no new weapon.
-- **Q20: How large is the map?** It is 100 x 50 tiles, less than two views across. *Recommended:* 400 x 100, about seven views across and three high, with hills wide enough that most slopes go up a block at a time.
+None. Q16 to Q22 are settled in the [decisions](#decisions). Give a new question the next free number, Q23.
 
 ## Files
 
 New:
 
 - Poses for the climb in `game/assets/soulrend/poses/`
-- The light weapon's item, moveset, moves and poses, under `game/assets/`
+- `game/assets/test/items/iron_sword.ron`, `game/assets/soulrend/movesets/sword.ron`, `game/assets/soulrend/moves/sword/`, `game/assets/soulrend/poses/sword/`
 - Scripts in `game/crates/game/tests/scripts/`
 
 Changed:
@@ -87,7 +95,7 @@ Changed:
 - `game/assets/test/items/iron_axe.ron`
 - `game/crates/sim/src/movement.rs`, `game/crates/sim/src/scene.rs`, `game/crates/sim/src/creature.rs`, `game/crates/sim/src/player/actions.rs`
 - `game/crates/sim/src/balance.rs`, `game/crates/sim/src/fall.rs`, `game/crates/sim/src/digest.rs`
-- `game/crates/sim/src/test_scenes.rs`
+- `game/crates/sim/src/test_scenes.rs`, `game/crates/sim/src/instance.rs`
 - `game/crates/render/src/overlay.rs`
 - `game/crates/game/src/controls.rs`, `game/crates/game/src/runtime.rs`, `game/crates/game/src/replay.rs`, `game/crates/game/src/args.rs`, `game/crates/game/src/headless.rs`
 - `game/crates/game/tests/headless.rs`, `game/crates/game/tests/scripts/`, and the unit tests beside the files above
@@ -96,3 +104,8 @@ Changed:
 ## Notes
 
 - 2026-12-26: written from the decisions of that day. Step 8 comes before the climb and the light weapon, since the lower speed is the largest risk and the rest builds on it.
+- 2026-12-26: One-block steps, up (was Q17). Considered every creature however it moves, walks and moves but not pushes, and a free walk only. The first won: small bumps never decide a fight, and only a step of two blocks or more is a wall.
+- 2026-12-26: One-block steps, down (Q21, raised by step 6). Considered staying on the ground however a creature moves, only in a free walk, and falling as today. The first won: it is the other half of the way up, and a slope is then ground in both directions.
+- 2026-12-26: Change of speed and Forgiven jump press (was Q16). Considered 6 ticks to full speed on the ground and in the air, a slower change in the air, and full speed at once as today. The first won: the body has weight without delay, and a jump can still be steered. The air has its own number so that the second can be tried in step 8 without a rebuild.
+- 2026-12-26: Ledge climb (was Q18). Considered hanging until W climbs, a catch that climbs at once, and hanging with a jump away and light hits that only shake. The owner chose the first, with the third planned for later: the player picks the moment to go up, and it works as holding on to a giant will.
+- 2026-12-26: Light weapon (was Q19). Considered an iron sword with its own moveset, a light axe that uses the axe's moves, and making the iron axe quicker. The first won: light and heavy can be compared, the sword keeps its walk while it swings, and the dummy's axe stays slow enough to read.

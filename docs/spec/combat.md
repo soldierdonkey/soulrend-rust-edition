@@ -117,7 +117,7 @@ On the ground, the walk goes towards the phase's `walk` times the walk speed, th
 
 No jump can start until the move ends.
 
-**(planned)** A light weapon's swing gets shorter and keeps more of the walk, and a heavy one stays slower (the Player's swings row in [decisions](../decisions.md#decisions)). The todo is [general-scale-and-movement](../todo/general-scale-and-movement.md). The first values are in [scale-and-movement](../notes/scale-and-movement.md#the-players-own-attacks).
+**(planned)** A light weapon's swing gets shorter and keeps more of the walk, and a heavy one stays slower (the Player's swings row in [decisions](../decisions.md#decisions)). The light weapon is an iron sword ([decided](../todo/general-scale-and-movement.md#decisions) in the todo, general-scale-and-movement). The first values are in [scale-and-movement](../notes/scale-and-movement.md#the-players-own-attacks).
 
 A move begun in the air keeps its flight: `walk` counts for nothing there, and the horizontal speed stays as it was, whatever is held. A wall still stops it.
 
@@ -166,7 +166,7 @@ In a side view, balance is one number for each creature. It counts what hits and
 - **In the air** it doesn't die away, since there are no feet to brake it. Each tick moves the creature by `push` times the tick's length. So the axe's hit carries a creature about 4 blocks if it comes at the start of a jump, and a miss in a jump its owner up to 1.3.
 - **Whether it is on the ground** is read as the tick begins, as for the walk. So in the tick that it jumps or goes off a ledge the push still dies away, and in the tick that it lands it doesn't yet.
 - **With the walk.** It is kept apart from the walk's velocity, which a held key sets at once. The hitbox moves by the two together, in one move on x, so [collision](movement.md#collision) sees their sum.
-- **At a wall,** whichever of the two leads into the wall becomes 0, and the other stays. If `push` leads into it and is `balance.wall_speed` or more, the creature falls, whatever pushed it, a parry included. The walk's speed doesn't count. What is compared is the push as the tick began, before it dies away in it. It falls at once, in the first part of [the tick](#a-tick), and its move ends there: it neither sweeps a strike nor parries in that tick, and the strike it broke off isn't a [miss](#hits). A miss of the axe is over 2 as it begins, so right against a wall it makes its owner fall.
+- **At a wall,** whichever of the two leads into the wall becomes 0, and the other stays. If `push` leads into it and is `balance.wall_speed` or more, the creature falls, whatever pushed it, a parry included. The walk's speed doesn't count. What is compared is the push as the tick began, before it dies away in it. It falls at once, in the first part of [the tick](#a-tick), and its move ends there: it neither sweeps a strike nor parries in that tick, and the strike it broke off isn't a [miss](#hits). A miss of the axe is over 2 as it begins, so right against a wall it makes its owner fall. **(planned)** A step of one block stops being a wall: a push carries a creature up and down it, on the ground ([decided](../todo/general-scale-and-movement.md#decisions)).
 - **Off a ledge.** A push carries a creature over an edge as a walk does. Creatures still don't push each other.
 - **How it looks** is in [kinematics](kinematics.md#under-a-push): the body leans, and the feet step.
 
