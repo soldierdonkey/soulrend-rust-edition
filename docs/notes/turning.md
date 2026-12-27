@@ -2,7 +2,7 @@
 
 *Rationale only: the options considered and why. How a turn works today is in the spec: [kinematics](../spec/kinematics.md#facing).*
 
-How a creature goes from facing left to facing right without snapping. Written 2026-12-26. **Nothing here is built.** The two facings are settled, in the Turning row of [decisions](../decisions.md#decisions); how the body turns is still a proposal. The two kinds of body are in [giants](giants.md#two-kinds-of-body).
+How a creature goes from facing left to facing right without snapping. Written 2026-12-26. **Nothing here is built.** The two facings are settled, in the Turning row of [decisions](../decisions.md#decisions); so is how the player's body turns, in [general-player-body](../todo/general-player-body.md#decisions). How a giant's does is still a proposal. The two kinds of body are in [giants](giants.md#two-kinds-of-body).
 
 ## The owner's direction
 

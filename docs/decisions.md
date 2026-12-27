@@ -84,12 +84,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 
 Give a new question the next free number, Q28, and a recommendation. It isn't settled until the owner answers it. The reasoning behind the answers of 2026-12-26 is in [notes/](notes/).
 
-All four are for [general-player-body](todo/general-player-body.md).
-
-- **Q24. How does the player's body turn?** Each part by itself, in the order head, torso, arms, weapon; or the whole body squashed and mirrored at once; or only the pose moves, and the sprites are mirrored in one tick ([turning](notes/turning.md#how-the-body-turns)). Recommended: each part by itself. The head then shows the way first and the weapon follows, and giants can use the same rule later.
-- **Q25. What does a parry pressed during a turn do?** A strike has time to finish the turn before its blow, but a parry works after 1 to 3 ticks, and a turn takes 6 to 8. It could work at once while the body still turns, or wait for the turn, or make the turn quicker. Recommended: it works at once, by the way the player acts. Parries are decided by rules and not by where the weapon is, and the controls stay instant.
-- **Q26. Who has stamina, and how does it come back?** Every creature with this kind of body or the player alone; and at a steady rate, or only after a pause since the last swing or parry. Recommended: every such creature, so one rule holds in a duel, and a short pause and then a quick return, so that waiting is a choice. The 5 points per second in the params file would take 20 seconds to fill the bar. First costs to tune: 12 for the sword's slash, 25 for the axe's overhead and 10 for a parry, of 100.
-- **Q27. How is stamina shown in play?** A bar in a corner of the screen, a small bar by the player that shows only while it isn't full, or nothing but the body's pose. There is no bar for `hp` in play yet either. Recommended: a bar in the corner, with one for `hp` over it, since both are needed to judge a fight.
+None. Q24 to Q27 were settled on 2026-12-26, in [general-player-body](todo/general-player-body.md#decisions).
 
 ## Notes
 

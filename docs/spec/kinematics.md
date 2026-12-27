@@ -279,7 +279,7 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 ## Deferred
 
 - **The legs in the air** gather below the hips [for now](#the-walk). To be revised: a jump holds the same pose as standing.
-- **Turning** **(planned)** will be revised: the player acts at once and the drawn body catches up, and a giant's turn is an action (the Turning row in [decisions](../decisions.md#decisions)). The player's part is in [general-player-body](../todo/general-player-body.md), and a giant's has no todo yet. How each part turns isn't decided; [turning](../notes/turning.md#how-the-body-turns) has a proposal. Today a turn takes [one tick](#facing).
+- **Turning** **(planned)** will be revised: the player acts at once and the drawn body catches up, and a giant's turn is an action (the Turning row in [decisions](../decisions.md#decisions)). The player's part is in [general-player-body](../todo/general-player-body.md), and a giant's has no todo yet. How each part of the player's body turns is settled [there](../todo/general-player-body.md#decisions). For a giant's, [turning](../notes/turning.md#how-the-body-turns) has a proposal. Today a turn takes [one tick](#facing).
 - **A stumble after a parry** looked mostly frozen, or heavily slowed, to the owner on 2026-12-26. Nothing about it is decided. Once the body has caught itself, it holds the pose `soulrend:stumble` until [the parry's `stumble`](combat.md#parries) is over.
 
 ## Rationale
