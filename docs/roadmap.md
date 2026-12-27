@@ -37,6 +37,10 @@ They let an agent run the game, see it and check it without a person at the keyb
 
 `general-scale-and-movement`: finer tiles, a player of 2 x 4 blocks, steps walked up, a ledge climb and light swings ([movement](features/movement.md), [combat](features/combat.md)). Done. It comes before giants, which need the wider view and ground that is a defence.
 
+## Then: the player's kind of body
+
+`general-player-body`: the player and creatures of their size turn without snapping, and their swings and parries cost stamina ([todo](todo/general-player-body.md)). It comes before giants, which need stamina for holding on, and before enemies the player's size, which use the same body.
+
 ## Later
 
 With no todo yet. All but the first and the last are from the old readme:
@@ -48,4 +52,4 @@ With no todo yet. All but the first and the last are from the old readme:
 - Enemies with their own movesets.
 - More of combat ([what the first fight left out](spec/combat.md#deferred)), death and the roguelite loop.
 - More of the ledge climb: a jump away from the wall, and light hits that only shake the player ([movement](spec/movement.md#deferred)).
-- Giants, stamina, and turning without snapping ([giants](notes/giants.md), [turning](notes/turning.md)).
+- Giants, and how they turn ([giants](notes/giants.md), [turning](notes/turning.md)).

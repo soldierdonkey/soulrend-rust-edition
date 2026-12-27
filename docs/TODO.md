@@ -6,6 +6,7 @@ Progress = done steps / total steps in the todo file (rough).
 
 | Todo | Added | Progress | File |
 | --- | --- | --- | --- |
+| The player's kind of body turns without snapping, and its swings and parries cost stamina | 2026-12-26 | 0/10 | [todo/general-player-body.md](todo/general-player-body.md) |
 
 <!--
 Row template (copy below the header row):
