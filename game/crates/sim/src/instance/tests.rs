@@ -16,9 +16,9 @@ fn a_new_instance_has_a_player_in_a_scene_as_large_as_the_params_say() {
     assert_eq!((map.width, map.height), params.terrain.size);
 }
 
-/// In the first hotbar slot, which is picked.
+/// In the first two hotbar slots, and the first is picked.
 #[test]
-fn a_new_instances_player_holds_an_axe_and_has_nothing_else() {
+fn a_new_instances_player_holds_an_axe_and_has_a_sword() {
     assets::init();
     let player = Instance::new(&Params::for_tests()).player;
     let inventory = &player.inventory;
@@ -27,8 +27,9 @@ fn a_new_instances_player_holds_an_axe_and_has_nothing_else() {
         .into_iter()
         .filter(|slot| inventory.read_slot(slot).is_some())
         .collect();
-    assert_eq!(filled, [SlotBinding::Hotbar(0)]);
+    assert_eq!(filled, [SlotBinding::Hotbar(0), SlotBinding::Hotbar(1)]);
     assert_eq!(inventory.hotbar[0].as_ref().unwrap().id, "test:iron_axe");
+    assert_eq!(inventory.hotbar[1].as_ref().unwrap().id, "test:iron_sword");
     assert_eq!(inventory.hotbar_selected, 0);
     let held = HeldWeapon::OneHand("test:iron_axe".to_string());
     let hands = &player.creature.kinematics.arm_pairs[0];

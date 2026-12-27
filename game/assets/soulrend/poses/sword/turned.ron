@@ -1,0 +1,8 @@
+// Turned aside and up, with what came down on it.
+(
+    hips: 0.08,
+    lean: 0.1,
+    front_hand: (1.4, 0.5),
+    back_hand: (0.4, -1.0),
+    weapon: -2.35,
+)

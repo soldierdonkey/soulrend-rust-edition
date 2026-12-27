@@ -1,0 +1,22 @@
+// The sword held across the body, against a blow from above or in front. The ticks are for
+// a weight_index of 1, which is the iron sword's.
+(
+    // Quicker than the axe's, and it works for fewer ticks: 8, against 9. `stumble` is how
+    // long an attacker that it makes stumble is held at least: enough for a slash begun
+    // within 20 ticks of the blow to knock it down.
+    kind: Parry(ticks: (2, 9), lines: [High, Mid], stumble: 36),
+    startup: 1,
+    active: 8,
+    // What a press at the wrong moment costs.
+    recovery: 5,
+    // Faster than with an axe throughout, and slowest while it works.
+    walk: (0.6, 0.3, 0.6),
+    // As hard as the axe's with its weight, so that it makes an axe's owner stumble too.
+    push: 570.0,
+    reach: (0.8, 0.8, 0.5),
+    poses: [
+        (tick: 1, pose: "soulrend:sword/guard"),
+        (tick: 9, pose: "soulrend:sword/turned"),
+        (tick: 14, pose: "soulrend:sword/ready"),
+    ],
+)

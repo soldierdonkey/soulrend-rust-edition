@@ -39,6 +39,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Changes
 
+- 2026-12-26: added `test:iron_sword`. A new player has it in the second hotbar slot ([combat](combat.md#changes)).
 - 2026-12-25: a weapon has an `edge`, the stretch that hits. The axe's starts 0.3 of the way to the tip.
 - 2026-12-25: during a [move](combat.md#changes) a pick is dropped, and the hand keeps its weapon even if the slot is changed. Not checked in the running game.
 - 2026-12-25: a weapon's `moveset` can be left out, and the axe's names a file that exists ([combat](combat.md#changes)). The unused `WeaponMoveset`, `WeaponMove` and `WeaponMoveData` are gone.

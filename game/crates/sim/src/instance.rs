@@ -37,7 +37,7 @@ impl Instance {
     }
 
     /// One world with only this scene, and a new player standing in it, with an axe
-    /// in hand and no other creature.
+    /// in hand, a sword in the next hotbar slot, and no other creature.
     pub fn with_scene(scene: Scene, params: &Params) -> Self {
         let mut world = World::new();
         world.add_scene(scene);
@@ -45,8 +45,10 @@ impl Instance {
         environment.worlds.push(world);
 
         let mut player = Player::new(params);
-        let axe = Item::new("test:iron_axe".to_string());
-        player.set_slot(&SlotBinding::Hotbar(0), Some(axe));
+        for (slot, key) in ["test:iron_axe", "test:iron_sword"].into_iter().enumerate() {
+            let item = Item::new(key.to_string());
+            player.set_slot(&SlotBinding::Hotbar(slot), Some(item));
+        }
         player.creature.stand();
         Self {
             player,

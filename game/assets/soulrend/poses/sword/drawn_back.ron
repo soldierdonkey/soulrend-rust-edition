@@ -1,0 +1,8 @@
+// The sword back over the shoulder.
+(
+    hips: 0.1,
+    lean: -0.18,
+    front_hand: (-0.3, 0.6),
+    back_hand: (1.0, -0.6),
+    weapon: -3.9,
+)

@@ -56,7 +56,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Creature weight | The sum of the weights of its body's parts, from their files (2026-12-25) ([combat](spec/combat.md#push)) |
 | Moving during a move | A move says how much of the walk speed is left in each phase. No jump starts until it ends, and one begun in the air keeps its flight (2026-12-25) ([combat](spec/combat.md#moving-during-a-move)) |
 | Flight during a move | In the air during a move, A and D do nothing: the horizontal speed stays as it was until the creature lands or the move ends, and `friction` doesn't slow it (2026-12-25) ([combat](spec/combat.md#moving-during-a-move)) |
-| Player's swings | Short and mobile for a light weapon: about 30 ticks at around 60% of the walk, less in the blow, as first values to tune. A heavy weapon is slower. Still no turn, new jump or cancel. Not built yet (2026-12-26) ([combat](spec/combat.md#moving-during-a-move)) |
+| Player's swings | Short and mobile for a light weapon: about 30 ticks at around 60% of the walk, less in the blow, as first values to tune. A heavy weapon is slower. Still no turn, new jump or cancel (2026-12-26) ([combat](spec/combat.md#moving-during-a-move)) |
 | Stamina | Swings, parries and holding on to a giant cost it, and a strike made while holding on costs extra. Jumps are free. A swing or parry works if any stamina is left, and takes it to 0 at the least. Not built yet (2026-12-26) ([combat](spec/combat.md#deferred)) |
 | Length of a stumble | Until the creature has caught itself, and at least until the move it ended would have been over. One that a parry causes also lasts at least as long as the parry's file says (2026-12-25) ([combat](spec/combat.md#the-states), [parries](spec/combat.md#parries)) |
 | Cause of a stumble | A creature's own missed swing, or being parried. A hit alone makes a flinch, a step or a fall (2026-12-25) ([combat](spec/combat.md#the-states)) |
@@ -64,7 +64,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Fight buttons | The left mouse button strikes and the right one parries (2026-12-25) ([combat](spec/combat.md#moves)) |
 | At 0 `hp` | The dummy falls, and gets up with full `hp`. The player's `hp` stops at 1, until the roguelite loop brings death (2026-12-25) ([combat](spec/combat.md#hits)) |
 | Swinging dummy | It starts a swing every 120 ticks, a constant beside its test scenes, and turns to face the player as it starts each one (2026-12-25) ([combat](spec/combat.md#the-dummy)) |
-| Weapon in hand | The item in the hotbar slot picked with 1 to 9. A new player has `test:iron_axe` in the first. Play shows the nine slots, with the picked one marked, but not under an open screen (2026-12-25) ([items](spec/items.md#the-weapon-in-hand)) |
+| Weapon in hand | The item in the hotbar slot picked with 1 to 9. A new player has `test:iron_axe` in the first and `test:iron_sword` in the second. Play shows the nine slots, with the picked one marked, but not under an open screen (2026-12-25) ([items](spec/items.md#the-weapon-in-hand)) |
 | Duck | A pose while S is held. It lowers the body, not the hitbox, far enough that a thrust at head height passes over, and slows the walk (2026-12-25) ([kinematics](spec/kinematics.md#the-duck)) |
 | Kinds of enemy | A mix: giants, and enemies the player's size with the player's kind of body. Not built yet (2026-12-26) ([giants](notes/giants.md#fewer-larger-encounters)) |
 | Giant's body | The torso is driven, and each limb is pulled towards authored poses with limited strength, so it lags. Only a broken limb or a dead body is limp. Not built yet (2026-12-26) ([giants](notes/giants.md#the-torso-is-driven-and-the-limbs-lag)) |
@@ -77,9 +77,11 @@ A row says only what was chosen, and links the spec section. The details go in t
 
 ## Open questions
 
-Give a new question the next free number, Q23, and a recommendation. It isn't settled until the owner answers it. The reasoning behind the answers of 2026-12-26 is in [notes/](notes/).
+Give a new question the next free number, Q24, and a recommendation. It isn't settled until the owner answers it. The reasoning behind the answers of 2026-12-26 is in [notes/](notes/).
 
-None. Q16 to Q22 are settled in [general-scale-and-movement](todo/general-scale-and-movement.md#decisions).
+- **Q23. Can a light weapon hold a fallen creature down?** A hit on one that lies or gets up starts its wait again (the Hits on a fallen creature row). A slash comes every 30 ticks, and a fall lasts about 52, so an attacker with a sword who keeps clicking can sometimes hit a creature as it gets up, again and again. Nothing but the player has a sword yet. Recommended: a creature that is getting up takes the `hp` of a hit and isn't knocked down again, and one that lies stays as it is. Or: keep it, as the reward of a parry. Or: make falls shorter for light hits.
+
+Q16 to Q22 are settled in [general-scale-and-movement](todo/general-scale-and-movement.md#decisions).
 
 ## Notes
 

@@ -18,13 +18,14 @@ Moves, hits, parries, balance and falls. Behaviour is in the spec: [combat](../s
 - `game/crates/game/tests/scripts/axe_miss.ron`: a script of a miss
 - `game/crates/game/tests/scripts/axe_parry.ron`: a script of a parry
 - `game/crates/game/tests/scripts/axe_fall.ron`: a script of a fall, after a parry
+- `game/crates/game/tests/scripts/sword_slash.ron`, `game/crates/game/tests/scripts/sword_fall.ron`: scripts of the sword: a hit on the move, and a parry and a fall
 - `game/crates/sim/src/balance.rs`: `Balance`, a creature's `push` and its state of balance, and `Stability`, what its body's files say about them
 - `game/crates/sim/src/balance/tests.rs`: their tests
 - `game/crates/sim/src/fall.rs`: `Fallen`, the body of a creature that is down, `Limp`, one that falls by its points, with where it can stand up and which way it crawls there, and `Shape`, what those points are for a creature's body
 - `game/crates/sim/src/fall/tests.rs`: their tests
 - `game/assets/soulrend/movesets/`: the movesets
 - `game/assets/soulrend/moves/`: the moves, in a folder for each moveset
-- `game/assets/soulrend/poses/axe/`: the poses of the axe's moves (poses belong to [kinematics](kinematics.md))
+- `game/assets/soulrend/poses/axe/`, `game/assets/soulrend/poses/sword/`: the poses of each weapon's moves (poses belong to [kinematics](kinematics.md))
 - `game/crates/data/src/items/weapons.rs`: `WeaponType`, whose `moveset` names a weapon's moveset (it belongs to [items](items.md))
 
 `Creature`, what every creature has, belongs to [movement](movement.md), poses to [kinematics](kinematics.md), and the weapon in hand to [items](items.md).
@@ -52,6 +53,8 @@ Each outcome of a swing has a script in `game/crates/game/tests/scripts/`:
 | `axe_miss.ron` | `dummy` | A miss: the dummy is too far away. In tick 65 the player is pulled a step forward |
 | `axe_parry.ron` | `duel` | A parry: the dummy's blow meets it in tick 152, and the dummy stumbles until 211 |
 | `axe_fall.ron` | `duel` | A fall: the same parry, and a strike that hits the stumbling dummy in tick 202. It falls, gets up from 242 on and stands in 257 |
+| `sword_slash.ron` | `dummy` | A slash with the sword on the way up to the dummy, which takes 13 `hp` and leaves it on its feet |
+| `sword_fall.ron` | `duel` | A fall with the sword: a parry of the blow in tick 152, and a slash that hits the stumbling dummy |
 
 To read one tick by tick, or to watch it in the window, which closes at its end:
 
@@ -162,7 +165,7 @@ The values are in the files, and only there.
 - The same file, on pushes, facing each way: how far a push carries a standing creature, that it leans the way of the push and no further than a limit, that each foot steps once and stays where it lands, and within reach, that nothing is left over, a push within the feet, a new one during a step, a step called off by a jump, a wall and a fall, a ledge, a wall slowly and fast, a push in a jump, and that a creature that catches itself walks, turns, jumps and strikes. In each tick of the axe's strike, what its `reach` leaves. A creature that stumbles does nothing it is asked for, whatever is held and pressed, and one that is down goes as one that is asked for nothing, to the bit, and one that falls at a wall doesn't strike in that tick.
 - `game/crates/sim/src/player/tests.rs`: a move, a stumble, a fall and getting up keep the weapon and drop picks, and a pick goes before a strike.
 - `game/crates/game/src/in_game/tests.rs`: a click swings once, until the move or a stumble ends it, and a recording with a swing plays back the same, and so do one with a fall and one with a crawl. In `duel`, a player with the inventory open is hit as one that does nothing.
-- `game/crates/game/tests/headless.rs`: the program plays each of the axe's four scripts, and the dump shows its outcome. `axe_overhead.ron`: the move at each tick, and a hit that takes `hp` and pushes the dummy away. `axe_miss.ron`: the dummy is left alone, and the player pays as the blow ends. `axe_parry.ron`: the parry stops the blow, and the player keeps their `hp`. `axe_fall.ron`: the strike meets the dummy in its stumble, and the dummy falls, gets up and stands. Unlike the tests of the rules, these four can fail when the axe is tuned. The message then says what to change.
+- `game/crates/game/tests/headless.rs`: the program plays each of the axe's four scripts and the sword's two, and the dump shows its outcome. `axe_overhead.ron`: the move at each tick, and a hit that takes `hp` and pushes the dummy away. `axe_miss.ron`: the dummy is left alone, and the player pays as the blow ends. `axe_parry.ron`: the parry stops the blow, and the player keeps their `hp`. `axe_fall.ron`: the strike meets the dummy in its stumble, and the dummy falls, gets up and stands. Unlike the tests of the rules, these four can fail when the axe is tuned. The message then says what to change.
 - `dummy/tests.rs`: where a new dummy is, its facing, its weapon, its `hp` and its `swings_every`, that it already stands, in which ticks it asks for a strike, and for nothing else, that it turns to the player only as it starts a swing: not between two, nor if it can't act, nor to one in another scene; and that one that lies without room asks for the way out, and for none once it gets up.
 - `game/crates/sim/src/instance/tests.rs`: the order of the creatures.
 - `game/crates/sim/src/step/tests.rs`: a dummy in the air falls and keeps its facing, the player and a dummy pass through each other, in `dummy`, each creature stands on the ground of its own scene, and an armed dummy strikes by its own `Actions`. A swing that the dummy can't start is dropped, and the next comes at its usual time. In `duel` it starts one on every beat on which it can act, turning to the player only then, to where they were as the tick began, and hits a player who stands where its swing goes, on either side: the test puts them there by the axe's files, so tuning it breaks none of these.
@@ -179,6 +182,7 @@ The values are in the files, and only there.
 
 ## Changes
 
+- 2026-12-26: the iron sword: a slash of 30 ticks that keeps 60% of the walk, and a parry. In `dummy` a slash takes 13 `hp` and moves the dummy 0.6 blocks. In `duel` a parry holds the dummy for 36 ticks, and a slash right after it knocks it down for 52. Looked at in headless pictures of `sword_slash.ron` and `sword_fall.ron`. Slashing without a pause can hold a fallen creature down: in 45 runs with other timings and distances most were down for 57 ticks or less, and the longest was down for 270, hit 8 times. The axe never held one for more than 57 in 45 runs. That is an open question, Q23 in [decisions](../decisions.md#open-questions). Not checked in the running game.
 - 2026-12-26: a push into a one-block step carries a creature up it, where it made a fall as a wall does ([movement](movement.md#changes)). What the axe's hit, miss and parry do on flat ground is the same.
 - 2026-12-26: the pushes fit the new `gravity` ([movement](movement.md#changes)), with which a push dies away 1.27 times as fast. The axe's `push` is 430, its `own_push` 255 and its parry's `push` 380, `balance.wall_speed` is 5 and `balance.flinch` 0.03. Played by the four scripts before and after: a hit still moves the dummy 1.5 blocks and makes it step, a miss moves its owner 0.88, a parry makes a stumble of 60 ticks and moves the attacker 1.3, and a hit in that makes a fall. The steps are over 1 or 2 ticks sooner, and the fall 4.
 - 2026-12-26: every push, and the lengths and speeds in `fall.rs`, doubled with the body ([rendering](rendering.md#changes)). A fight goes as before, tick by tick. A crawl no longer looks for its way out through a gap lower than the body lies, which finer tiles have. Falls are tested on ground with steps of one block too: no point ends a tick in a tile.

@@ -1,0 +1,26 @@
+// A quick cut from over the shoulder to straight ahead. The ticks are for a weight_index
+// of 1, which is the iron sword's.
+(
+    // For its length it takes as much as the axe's overhead: 13 in 30 ticks, against 30 in
+    // 69. A miss only leans its owner forward.
+    kind: Strike(damage: 13.0, own_push: 120.0, line: Mid),
+    startup: 10,
+    active: 4,
+    recovery: 16,
+    // Its owner walks on while it swings, and slows down in the blow.
+    walk: (0.6, 0.3, 0.6),
+    // Whoever stands takes it without a step, and slides back over half a block.
+    push: 260.0,
+    // How much of a step can catch its owner. Light enough to keep most of its balance.
+    reach: (0.9, 0.6, 0.7),
+    poses: [
+        (tick: 6, pose: "soulrend:sword/drawn_back"),
+        // The last tick of startup: the sword is already on its way as it can first hit.
+        (tick: 10, pose: "soulrend:sword/loosed"),
+        (tick: 12, pose: "soulrend:sword/cutting"),
+        (tick: 14, pose: "soulrend:sword/cut"),
+        // It stays out until here.
+        (tick: 19, pose: "soulrend:sword/followed"),
+        (tick: 30, pose: "soulrend:sword/ready"),
+    ],
+)

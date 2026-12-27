@@ -1,0 +1,7 @@
+// Standing with a sword: low in front, with the point up.
+(
+    lean: 0.04,
+    front_hand: (0.7, -1.0),
+    back_hand: (-0.1, -1.6),
+    weapon: -2.1,
+)

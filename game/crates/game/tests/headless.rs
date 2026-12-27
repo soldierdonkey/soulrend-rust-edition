@@ -458,6 +458,51 @@ fn a_script_misses_the_dummy() {
     assert!(pushed.is_none_or(strikes));
 }
 
+/// The sword's light swing: a hit on the move, which leaves the dummy on its feet.
+#[test]
+fn a_script_slashes_the_dummy_on_the_way() {
+    let states = play("sword_slash.ron");
+    let is_slash = |state: &&State| {
+        let slash = state.creatures[0].r#move.as_ref();
+        slash.is_some_and(|slash| slash.key == "soulrend:sword/slash")
+    };
+    let slash: Vec<&State> = states.iter().filter(is_slash).collect();
+    assert!(!slash.is_empty(), "the pick or the click does nothing");
+    let hit = slash.iter().find(|state| has_hit(&state.creatures[0]));
+    let hit = hit.expect(
+        "scripts/sword_slash.ron: the sword misses the dummy. Click in a later tick than `tick: 20`, \
+         nearer to it",
+    );
+    assert_eq!(hit.creatures[0].weapon.as_deref(), Some("test:iron_sword"));
+    assert!(hit.creatures[1].hp < 100.0);
+    for pair in slash.windows(2) {
+        assert!(pair[1].creatures[0].position.x > pair[0].creatures[0].position.x);
+    }
+    let down = |state: &State| {
+        let balance = &state.creatures[1].balance;
+        matches!(balance, Balance::Falling { .. } | Balance::GettingUp { .. })
+    };
+    assert!(!states.iter().any(down));
+}
+
+/// A parry with the sword opens the same chance as one with the axe.
+#[test]
+fn a_script_makes_the_dummy_fall_with_the_sword() {
+    let states = play("sword_fall.ron");
+    let blow = states.iter().position(|state| {
+        let swing = state.creatures[1].r#move.as_ref();
+        swing.is_some_and(|swing| swing.is_parried)
+    });
+    let blow = blow.expect("scripts/sword_fall.ron: move `parry: true` to 6 ticks before the blow");
+    let dummy = |tick: usize| &states[tick].creatures[1];
+    assert!(matches!(dummy(blow).balance, Balance::Stumbling { .. }));
+    let hit = states.iter().position(|state| has_hit(&state.creatures[0]));
+    let hit = hit.expect("scripts/sword_fall.ron: move `strike: true` to an earlier tick");
+    assert!(matches!(dummy(hit - 1).balance, Balance::Stumbling { .. }));
+    assert!(matches!(dummy(hit).balance, Balance::Falling { .. }));
+    assert!(states.iter().all(|state| state.creatures[0].hp == 100.0));
+}
+
 /// The state in which the player parries the dummy's first blow.
 fn parried<'a>(script: &str, states: &'a [State]) -> &'a State {
     let blow = states.iter().find(|state| {
@@ -823,17 +868,17 @@ fn a_screen_with_slots_is_drawn_over_a_new_instance() {
     assert_ne!(differences(&over, &away, 460..800, 0..1080), 0);
 }
 
-/// The hotbar's second slot, since a new player has an axe in the first. It is
-/// 120x120 about 540,870.
+/// The hotbar's third slot, since a new player has an axe and a sword in the first two.
+/// It is 120x120 about 680,870.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn an_item_is_drawn_in_its_slot() {
     let path = folder("item").join("a.png");
     let inventory = |args: &[&str]| screen("soulrend:inventory", args, &path).1;
-    let filled = inventory(&["--item", "hotbar:1=test:iron_axe"]);
+    let filled = inventory(&["--item", "hotbar:2=test:iron_axe"]);
     let empty = inventory(&[]);
     let changed = |columns, rows| differences(&filled, &empty, columns, rows);
-    let slot = changed(480..600, 810..930);
+    let slot = changed(620..740, 810..930);
     assert_ne!(slot, 0);
     assert_eq!(changed(0..1920, 0..1080), slot);
 }
@@ -857,13 +902,13 @@ fn clicking_a_slot_swaps_it_with_the_mouse() {
     let (_, before) = inventory(&["--mouse", "400,870"]);
     assert_ne!(differences(&taken, &before, 460..1610, 0..1080), 0);
 
-    let second = SlotBinding::Hotbar(1);
-    let mouse = ["--mouse", "540,870"];
+    let third = SlotBinding::Hotbar(2);
+    let mouse = ["--mouse", "680,870"];
     let click = ["--item", "mouse=test:iron_axe", "--click"];
     let (printed, put) = inventory(&[&mouse[..], &click].concat());
-    assert_eq!(actions(&printed), [UiAction::SwitchItemWithMouse(second)]);
+    assert_eq!(actions(&printed), [UiAction::SwitchItemWithMouse(third)]);
     // As if it had been there from the start.
-    let item = ["--item", "hotbar:1=test:iron_axe"];
+    let item = ["--item", "hotbar:2=test:iron_axe"];
     assert!(inventory(&[&mouse[..], &item].concat()).1 == put);
 }
 
@@ -943,7 +988,7 @@ fn pressing_on_a_slot_changes_nothing() {
     assert!(screen("soulrend:inventory", &args, &path) == hovered);
 }
 
-/// The axe is in the first slot, so the second leaves the hand empty.
+/// The axe is in the first slot, and the third leaves the hand empty.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn a_script_picks_a_slot_and_the_picture_shows_it() {
@@ -957,12 +1002,12 @@ fn a_script_picks_a_slot_and_the_picture_shows_it() {
         let args = ["--script", script.to_str().unwrap()];
         picture(&args, &folder.join("a.png")).1
     };
-    let (first, second) = (run(0), run(1));
-    let changed = |columns, rows| differences(&first, &second, columns, rows);
+    let (first, third) = (run(0), run(2));
+    let changed = |columns, rows| differences(&first, &third, columns, rows);
     // The player's hitbox ends at column 320. The axe reaches out in front of it, and
     // with an empty hand the body leaves its stance. How far is for the axe's files.
     let axe = changed(320..1920, 0..972);
-    let (above, slots) = (changed(0..1920, 0..972), changed(480..684, 972..1068));
+    let (above, slots) = (changed(0..1920, 0..972), changed(480..792, 972..1068));
     assert!(axe > 0 && slots > 0, "{axe}, {slots}");
     assert_eq!(changed(0..1920, 0..1080), above + slots);
 }
@@ -974,7 +1019,7 @@ fn the_picture_is_of_the_last_tick_itself() {
     let folder = folder("last_tick");
     let script = folder.join("walk.ron");
     // With an empty hand it is upright by then.
-    let text = "(version: 1, ticks: 20, inputs: [(tick: 1, actions: (direction: Right, pick: 1))])";
+    let text = "(version: 1, ticks: 20, inputs: [(tick: 1, actions: (direction: Right, pick: 2))])";
     fs::write(&script, text).unwrap();
     let args = ["--script", script.to_str().unwrap()];
     let (state, picture) = picture(&args, &folder.join("walk.png"));

@@ -1,0 +1,8 @@
+// The sword across the front of the body, with the point up.
+(
+    hips: 0.12,
+    lean: -0.04,
+    front_hand: (1.1, 0.1),
+    back_hand: (0.7, -0.6),
+    weapon: -2.7,
+)

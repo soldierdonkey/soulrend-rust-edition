@@ -4,7 +4,7 @@
 
 Creatures fight with moves, which are data files. Where the weapon goes, the rules of a parry and one number for balance decide what comes of a move.
 
-So far there is a dummy to fight, which can swing back, the axe's overhead swing, which takes `hp` from whom it hits and pushes them off their balance, and costs its owner some balance if it misses, and the axe's parry, which stops a swing and pushes the attacker off balance. What no row in [decisions](../decisions.md#decisions) covers, names included, was worked out as it was built. The owner has played it, but hasn't settled it.
+So far there is a dummy to fight, which can swing back, the axe's overhead swing, which takes `hp` from whom it hits and pushes them off their balance, and costs its owner some balance if it misses, and the axe's parry, which stops a swing and pushes the attacker off balance. A sword has a quicker slash and parry of its own. What no row in [decisions](../decisions.md#decisions) covers, names included, was worked out as it was built. The owner has played it, but hasn't settled it.
 
 ## Decisions
 
@@ -117,7 +117,20 @@ On the ground, the walk goes towards the phase's `walk` times the walk speed, th
 
 No jump can start until the move ends.
 
-**(planned)** A light weapon's swing gets shorter and keeps more of the walk, and a heavy one stays slower (the Player's swings row in [decisions](../decisions.md#decisions)). The light weapon is an iron sword ([decided](../todo/general-scale-and-movement.md#decisions) in the todo, general-scale-and-movement). The first values are in [scale-and-movement](../notes/scale-and-movement.md#the-players-own-attacks).
+**A light weapon** swings quickly and on the move, and a heavy one is slower and roots its owner (the Player's swings row in [decisions](../decisions.md#decisions)). By their files, with each weapon's `weight_index`:
+
+| | Iron axe | Iron sword |
+| --- | --- | --- |
+| Swing | `soulrend:axe/overhead`, 69 ticks | `soulrend:sword/slash`, 30 ticks |
+| The blow | ticks 31 to 36 | ticks 11 to 14 |
+| Walk before, in and after the blow | 0.4, 0, 0.2 | 0.6, 0.3, 0.6 |
+| Where it comes in | `High` | `Mid` |
+| A hit on one who stands | 30 `hp`, and a step back | 13 `hp`, and a slide of half a block with no step |
+| A miss | A step forward | A lean |
+| Parry | 18 ticks, of which 4 to 12 work | 14 ticks, of which 2 to 9 work |
+| What a parry does to an axe's owner in the blow | A stumble of at least 60 ticks | One of at least 36 |
+
+A slash started soon after a parry still knocks the attacker down. Why these values, is in [scale-and-movement](../notes/scale-and-movement.md#the-players-own-attacks).
 
 A move begun in the air keeps its flight: `walk` counts for nothing there, and the horizontal speed stays as it was, whatever is held. A wall still stops it.
 

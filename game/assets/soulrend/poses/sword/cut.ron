@@ -1,0 +1,8 @@
+// The end of the cut, with the arm straight ahead. The point is over whoever lies.
+(
+    hips: 0.18,
+    lean: 0.26,
+    front_hand: (1.6, -0.2),
+    back_hand: (-0.9, -1.1),
+    weapon: -1.35,
+)

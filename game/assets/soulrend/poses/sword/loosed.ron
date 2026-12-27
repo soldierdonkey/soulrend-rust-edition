@@ -1,0 +1,8 @@
+// On its way over the shoulder.
+(
+    hips: 0.1,
+    lean: 0.0,
+    front_hand: (0.4, 0.9),
+    back_hand: (0.6, -1.0),
+    weapon: -3.0,
+)

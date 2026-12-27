@@ -722,12 +722,12 @@ fn the_inventory_draws_the_axe_and_its_tooltip() {
     assert!(changed.is_some(), "no tooltip");
 }
 
-/// By the middle of each slot's bottom border, which no item reaches.
+/// By each slot's bottom border, right of its middle, which neither item reaches.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn play_shows_the_hotbar_and_marks_the_picked_slot() {
     let borders =
-        |picture: &Pixels| [0, 1, 2, 3, 4, 5, 6, 7, 8].map(|i| picture.get(528 + 108 * i, 1053));
+        |picture: &Pixels| [0, 1, 2, 3, 4, 5, 6, 7, 8].map(|i| picture.get(552 + 108 * i, 1053));
     let marked = |slot: usize| {
         let mut expected = [BORDER_BYTES; 9];
         expected[slot] = WHITE_BYTES;

@@ -130,13 +130,19 @@ fn each_phase_ends_after_the_ones_before_it() {
 
 /// From the item to the last pose, as play looks them up.
 #[test]
-fn the_axes_moves_are_registered() {
+fn the_moves_of_each_weapon_are_registered() {
     assets::init();
-    let axe = assets::items::get("test:iron_axe").unwrap();
-    let ItemType::Weapon(axe) = &axe.item_type else {
-        panic!("the axe isn't a weapon");
+    for weapon in ["test:iron_axe", "test:iron_sword"] {
+        moves_are_registered(weapon);
+    }
+}
+
+fn moves_are_registered(weapon: &str) {
+    let item = assets::items::get(weapon).unwrap();
+    let ItemType::Weapon(weapon) = &item.item_type else {
+        panic!("{weapon} isn't a weapon");
     };
-    let moveset = assets::movesets::get(axe.moveset.as_ref().unwrap()).unwrap();
+    let moveset = assets::movesets::get(weapon.moveset.as_ref().unwrap()).unwrap();
     assert!(!moveset.strikes.is_empty());
     for (moves, are_strikes) in [(&moveset.strikes, true), (&moveset.parries, false)] {
         for key in moves {

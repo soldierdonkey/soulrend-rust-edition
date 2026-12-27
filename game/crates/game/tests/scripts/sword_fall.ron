@@ -1,0 +1,14 @@
+// With the sword: parries the first swing of the dummy that swings back, and slashes it
+// while it stumbles, which knocks it down.
+(
+    version: 1,
+    scene: "duel",
+    ticks: 230,
+    inputs: [
+        (tick: 1, actions: (direction: Right, pick: 1)),
+        (tick: 2, actions: (direction: Right)),
+        (tick: 29), // Lets go of D, and waits 1.4 blocks away.
+        (tick: 146, actions: (parry: true)), // The blow comes in 152.
+        (tick: 162, actions: (strike: true)), // 159 is the parry's last tick.
+    ],
+)

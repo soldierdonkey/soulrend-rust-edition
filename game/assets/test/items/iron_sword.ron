@@ -1,0 +1,17 @@
+(
+    name: "Iron Sword",
+    sprite: "test:iron_sword",
+    item_type: Weapon((
+        sprite: "test:iron_sword",
+        weight_index: 1.0,
+        moveset: "soulrend:sword",
+        length: 1.8,
+        // In the middle of the handle and at the point: pixels 5,27 and 31,1 of 32.
+        grip: (0.171875, 0.859375),
+        tip: (0.984375, 0.046875),
+        // The blade, from the guard on.
+        edge: (0.2, 1.0),
+    )),
+    rarity: Common,
+    palette: "soulrend:crimson",
+)

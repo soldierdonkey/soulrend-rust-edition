@@ -31,7 +31,7 @@ The keys 1 to 9 pick a hotbar slot, `Inventory::hotbar_selected`. A pick is a pr
 
 If the item in the picked slot is a weapon, the creature holds it: it is the creature's `ArmPair::weapon`, as a `HeldWeapon::OneHand`. With an empty slot or any other item the hand is empty, and there is nothing to swing. The hand is right from the start of the tick that has the pick, before the move, and at once when the picked slot is changed between two ticks, as by a click in the inventory. A [move](combat.md#moves) is the exception: until its last tick is done a pick is dropped, and the hand keeps the weapon that the move began with, whatever is put in the slot.
 
-A new player has `test:iron_axe` in the first slot, picked, and nothing in the armour slots.
+A new player has `test:iron_axe` in the first slot, picked, `test:iron_sword` in the second, and nothing in the armour slots.
 
 Play shows the nine slots along the bottom of the screen, with the picked one marked. While a screen is open they aren't drawn, and the inventory marks the picked slot in its own hotbar ([the hotbar in play](menus.md#the-hotbar-in-play)).
 

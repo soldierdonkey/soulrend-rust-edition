@@ -147,6 +147,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-26: the poses of the sword, in `poses/sword/` ([combat](combat.md#changes)).
 - 2026-12-26: the poses `hang` and `climb`, and a front hand that stays on the ledge ([movement](movement.md#changes)).
 - 2026-12-26: `KinematicsData::behind`: the body follows its hitbox [over a step](../spec/kinematics.md#over-a-step) with its hips, while its feet are on the step ([movement](movement.md#changes)).
 - 2026-12-26: the player is 2 x 4 blocks, for the finer tiles ([rendering](rendering.md#changes)). Every length in the files of its body, its poses and the axe doubled, and `pace_change` with them. Fractions, angles, times and weights stay.

@@ -1,0 +1,7 @@
+// What a sword can do.
+(
+    strikes: ["soulrend:sword/slash"],
+    parries: ["soulrend:sword/parry"],
+    // How it is held outside a move.
+    stance: "soulrend:sword/ready",
+)

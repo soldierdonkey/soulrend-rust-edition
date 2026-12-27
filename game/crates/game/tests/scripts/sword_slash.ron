@@ -1,0 +1,12 @@
+// Takes the sword and slashes the dummy on the way up to it, without stopping.
+(
+    version: 1,
+    scene: "dummy",
+    ticks: 90,
+    inputs: [
+        (tick: 1, actions: (direction: Right, pick: 1)),
+        (tick: 2, actions: (direction: Right)),
+        (tick: 20, actions: (direction: Right, strike: true)),
+        (tick: 50), // Lets go of D as the slash ends.
+    ],
+)
