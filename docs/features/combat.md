@@ -193,6 +193,7 @@ The values are in the files, and only there.
 
 ## Changes
 
+- 2026-12-27: the owner checked stamina in the running game: it feels right, and no number was changed.
 - 2026-12-27: swings and parries [cost stamina](../spec/combat.md#stamina), for every creature, by the new `cost` in a move's file. It comes back 45 ticks after the last one, at 40 points a second. At 0 a press does nothing. `stamina_regen` was 5 before, and unused. The six scripts of before end as they did, tick by tick, but for the stamina in their dumps. Looked at in headless pictures: the bars after a fight, and the flash. Not checked in the running game.
 - 2026-12-27: a creature's body takes 8 ticks to [turn round](kinematics.md#changes). A strike or a parry begun during a turn goes the new way at once, and the turn is over before the first blow.
 - 2026-12-26: the iron sword is checked by the owner in the running game, in `duel` beside the axe ([movement](movement.md#changes)).

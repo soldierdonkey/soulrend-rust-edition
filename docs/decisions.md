@@ -84,7 +84,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 
 Give a new question the next free number, Q28, and a recommendation. It isn't settled until the owner answers it. The reasoning behind the answers of 2026-12-26 is in [notes/](notes/).
 
-None. Q24 to Q27 were settled on 2026-12-26, in [general-player-body](todo/general-player-body.md#decisions).
+None.
 
 ## Notes
 
@@ -107,3 +107,7 @@ None. Q24 to Q27 were settled on 2026-12-26, in [general-player-body](todo/gener
 - 2026-12-26: Ledge climb (was Q18). Considered hanging until W climbs, a catch that climbs at once, and hanging with a jump away and light hits that only shake. The first won, with the third for later: the player picks the moment to go up, and it works as holding on to a giant will.
 - 2026-12-26: Light weapon (was Q19, and Q22 for its slot). Considered an iron sword with its own moveset, a light axe that uses the axe's moves, and a quicker iron axe. The first won: light and heavy can be compared, and the dummy's axe stays slow enough to read.
 - 2026-12-26: Hits on a fallen creature (was Q23, raised by the iron sword). A slash comes every 30 ticks and a fall lasts about 52, so an attacker who keeps clicking can sometimes hit a creature each time it gets up. Considered that a creature getting up takes the `hp` and isn't knocked down again, keeping it as it is, and shorter falls for light hits. The owner keeps it as it is for now: nothing but the player has a sword yet.
+- 2026-12-26: How the player's body turns (was Q24). Considered each part by itself, the whole body squashed and mirrored at once, and only the pose moving with the sprites mirrored in one tick. The first won: the axe neither flips nor flattens with the body, and giants can use the same rule.
+- 2026-12-26: A parry during a turn (was Q25). Considered that it works at once, waits for the turn, or hurries it. The first won: the controls stay instant, and the picture is behind the rule for a tenth of a second at most.
+- 2026-12-26: Stamina (was Q26). Considered every creature with a pause and a quick return, every creature at a steady rate, and the player alone. The first won: one rule holds for both sides of a duel, and stopping is a choice.
+- 2026-12-26: Showing stamina (was Q27). Considered bars in a corner, a small bar by each creature while it isn't full, and the pose alone. The first won: what the player weighs before every swing is exact and always in one place.

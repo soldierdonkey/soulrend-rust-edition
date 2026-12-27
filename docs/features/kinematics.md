@@ -161,6 +161,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-27: the player's kind of body (`general-player-body`) is finished. The owner checked the turn in the running game: it feels right, and no number was changed.
 - 2026-12-27: the body [turns](../spec/kinematics.md#the-turn) in 8 ticks, part by part, where it swapped sides in one. The creature still acts the new way at once. The sprites of a body that faces left are mirrored. Runs in which nobody turns differ only in their digests, and a picture of the player facing right is the same to the byte. Looked at in headless pictures, each tick of a turn at a walk with the axe and with the sword. Not checked in the running game.
 - 2026-12-26: the poses of the sword, in `poses/sword/` ([combat](combat.md#changes)).
 - 2026-12-26: the poses `hang` and `climb`, and a front hand that stays on the ledge ([movement](movement.md#changes)).
