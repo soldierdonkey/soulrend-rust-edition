@@ -137,7 +137,7 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 
 ## Deferred
 
-**(planned)** Later parts of the [ledge](#a-ledge) climb: a jump away from the wall while hanging, with W and the direction away from it, and a light hit that only shakes the creature ([the todo's decisions](../todo/general-scale-and-movement.md#decisions)).
+**(planned)** Later parts of the [ledge](#a-ledge) climb: a jump away from the wall while hanging, with W and the direction away from it, and a light hit that only shakes the creature (the Ledge climb row in [decisions](../decisions.md#decisions)). They have no todo yet.
 
 The owner played the first fight on 2026-12-26, and may change these later. What isn't in a row isn't decided:
 

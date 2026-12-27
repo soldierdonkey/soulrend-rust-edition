@@ -49,10 +49,10 @@ Each outcome of a swing has a script in `game/crates/game/tests/scripts/`:
 
 | Script | Scene | What happens, with the axe as it is |
 | --- | --- | --- |
-| `axe_overhead.ron` | `dummy` | A hit: in tick 43 the axe meets the dummy's head, and the dummy steps back |
+| `axe_overhead.ron` | `dummy` | A hit: in tick 58 the axe meets the dummy's head, and the dummy steps back |
 | `axe_miss.ron` | `dummy` | A miss: the dummy is too far away. In tick 65 the player is pulled a step forward |
 | `axe_parry.ron` | `duel` | A parry: the dummy's blow meets it in tick 152, and the dummy stumbles until 211 |
-| `axe_fall.ron` | `duel` | A fall: the same parry, and a strike that hits the stumbling dummy in tick 202. It falls, gets up from 242 on and stands in 257 |
+| `axe_fall.ron` | `duel` | A fall: the same parry, and a strike that hits the stumbling dummy in tick 202. It falls, gets up from 238 on and stands in 253 |
 | `sword_slash.ron` | `dummy` | A slash with the sword on the way up to the dummy, which takes 13 `hp` and leaves it on its feet |
 | `sword_fall.ron` | `duel` | A fall with the sword: a parry of the blow in tick 152, and a slash that hits the stumbling dummy |
 
@@ -69,7 +69,7 @@ To see the axe's swing, at its 32nd tick (add `--overlay` for the area it has sw
 
 ```
 $ mkdir -p target/headless
-$ sed 's/ticks: 90/ticks: 42/' crates/game/tests/scripts/axe_overhead.ron > target/headless/swing.ron
+$ sed 's/ticks: 105/ticks: 57/' crates/game/tests/scripts/axe_overhead.ron > target/headless/swing.ron
 $ cargo run -q -- --headless --script target/headless/swing.ron --out target/headless/swing.png
 ```
 
@@ -182,7 +182,8 @@ The values are in the files, and only there.
 
 ## Changes
 
-- 2026-12-26: the iron sword: a slash of 30 ticks that keeps 60% of the walk, and a parry. In `dummy` a slash takes 13 `hp` and moves the dummy 0.6 blocks. In `duel` a parry holds the dummy for 36 ticks, and a slash right after it knocks it down for 52. Looked at in headless pictures of `sword_slash.ron` and `sword_fall.ron`. Slashing without a pause can hold a fallen creature down: in 45 runs with other timings and distances most were down for 57 ticks or less, and the longest was down for 270, hit 8 times. The axe never held one for more than 57 in 45 runs. The owner keeps it so for now (the Hits on a fallen creature row in [decisions](../decisions.md#decisions)). Not checked in the running game.
+- 2026-12-26: the iron sword is checked by the owner in the running game, in `duel` beside the axe ([movement](movement.md#changes)).
+- 2026-12-26: the iron sword: a slash of 30 ticks that keeps 60% of the walk, and a parry. In `dummy` a slash takes 13 `hp` and moves the dummy 0.6 blocks. In `duel` a parry holds the dummy for 36 ticks, and a slash right after it knocks it down for 53. Looked at in headless pictures of `sword_slash.ron` and `sword_fall.ron`. Slashing without a pause can hold a fallen creature down: in 45 runs with other timings and distances most were down for 57 ticks or less, and the longest was down for 270, hit 8 times. The axe never held one for more than 57 in 45 runs. The owner keeps it so for now (the Hits on a fallen creature row in [decisions](../decisions.md#decisions)). Not checked in the running game.
 - 2026-12-26: a push into a one-block step carries a creature up it, where it made a fall as a wall does ([movement](movement.md#changes)). What the axe's hit, miss and parry do on flat ground is the same.
 - 2026-12-26: the pushes fit the new `gravity` ([movement](movement.md#changes)), with which a push dies away 1.27 times as fast. The axe's `push` is 430, its `own_push` 255 and its parry's `push` 380, `balance.wall_speed` is 5 and `balance.flinch` 0.03. Played by the four scripts before and after: a hit still moves the dummy 1.5 blocks and makes it step, a miss moves its owner 0.88, a parry makes a stumble of 60 ticks and moves the attacker 1.3, and a hit in that makes a fall. The steps are over 1 or 2 ticks sooner, and the fall 4.
 - 2026-12-26: every push, and the lengths and speeds in `fall.rs`, doubled with the body ([rendering](rendering.md#changes)). A fight goes as before, tick by tick. A crawl no longer looks for its way out through a gap lower than the body lies, which finer tiles have. Falls are tested on ground with steps of one block too: no point ends a tick in a tile.

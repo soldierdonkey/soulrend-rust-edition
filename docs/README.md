@@ -41,6 +41,7 @@ Use these words consistently in code, docs and commits.
 | move | Something a creature does with its weapon, in three phases: `startup`, `active` and `recovery`. It is a strike or a parry ([combat](spec/combat.md#moves)). For walking and falling, say walk, step or fall |
 | moveset | What a creature can do with a weapon: its strikes, its parries and, if it has one, its stance ([combat](spec/combat.md#moves)) |
 | stance | The pose for holding a weapon ready, outside a move and a duck. A moveset names it ([kinematics](spec/kinematics.md#poses)) |
+| ledge | The top corner of a solid tile with air above and beside it. A creature with its hands free can catch one, hang from it and climb it (`Hold`) ([movement](spec/movement.md#a-ledge)). An edge is a weapon's |
 | edge | The stretch of a weapon that hits (`WeaponType::edge`) ([combat](spec/combat.md#hits)). Where it is on the map is an `EdgePlace` |
 | hit | What a strike does to a creature that its weapon's edge goes through, at most once in a swing (`Hit`) ([combat](spec/combat.md#hits)) |
 | line | Where a strike comes in: high, mid or low (`Line`). A parry covers some of them ([combat](spec/combat.md#parries)) |

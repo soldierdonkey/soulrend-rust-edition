@@ -43,7 +43,11 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Scale | A tile is 32 canvas pixels, so the view is 60 x 33.75 tiles (2026-12-26) ([rendering](spec/rendering.md#the-canvas)) |
 | Player's size | A hitbox 2 blocks wide and 4 tall (2026-12-26, was 1 x 2 from 2026-12-23) ([kinematics](spec/kinematics.md#the-files)) |
 | Player's speed | A walk of 9 blocks/s and a jump 5 blocks high, as first values to tune, and one-block steps walked up with no key (2026-12-26) ([movement](spec/movement.md#a-step)) |
-| Ledge climb | Part of the new movement from the start: the player catches a ledge 6 to 8 blocks up and climbs it, slowly and exposed (2026-12-26) ([movement](spec/movement.md#a-ledge)) |
+| One-block steps | Every creature on the ground goes up and down them by itself, however it moves: in a walk, in a move and when pushed. A rise of two blocks or more is a wall, and a drop of two or more takes it into the air (2026-12-26) ([movement](spec/movement.md#one-block-steps)) |
+| Change of speed | A free walk takes about 6 ticks to full speed and 12 to turn round, on the ground and in the air, with a number for each (2026-12-26) ([movement](spec/movement.md#a-step)) |
+| Forgiven jump press | A press counts up to 6 ticks before landing and up to 6 ticks after leaving a ledge (2026-12-26) ([movement](spec/movement.md#a-jump)) |
+| Map size | 400 x 100 tiles, about seven views across and three high, with hills that mostly go up a block at a time (2026-12-26) ([world](spec/world.md#a-new-instance)) |
+| Ledge climb | Part of the new movement from the start: the player catches a ledge 6 to 8 blocks up and climbs it, slowly and exposed. They hang while left Shift is held, a press of W climbs, and any hit throws them off. A jump away from the wall, and light hits that only shake, are planned for later (2026-12-26) ([movement](spec/movement.md#a-ledge)) |
 | Grabbing | The player holds left Shift to catch a ledge or to hold on to a giant. Standing on top needs no key. Built for ledges, not for giants yet (2026-12-26) ([movement](spec/movement.md#a-ledge), [scale-and-movement](notes/scale-and-movement.md#moving-over-the-ground)) |
 | Parries | Decided by rules, not by weapons touching (2026-12-25) ([combat](spec/combat.md#parries)) |
 | Parried strikes | The strike does nothing, and pushes the attacker away from the defender. It counts as the attacker's own swing: by itself it makes a stumble at most, never a fall (2026-12-25) ([combat](spec/combat.md#parries)) |
@@ -57,6 +61,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Moving during a move | A move says how much of the walk speed is left in each phase. No jump starts until it ends, and one begun in the air keeps its flight (2026-12-25) ([combat](spec/combat.md#moving-during-a-move)) |
 | Flight during a move | In the air during a move, A and D do nothing: the horizontal speed stays as it was until the creature lands or the move ends, and `friction` doesn't slow it (2026-12-25) ([combat](spec/combat.md#moving-during-a-move)) |
 | Player's swings | Short and mobile for a light weapon: about 30 ticks at around 60% of the walk, less in the blow, as first values to tune. A heavy weapon is slower. Still no turn, new jump or cancel (2026-12-26) ([combat](spec/combat.md#moving-during-a-move)) |
+| Light weapon | An iron sword with moves of its own. The iron axe stays the heavy weapon, and the dummy keeps it (2026-12-26) ([combat](spec/combat.md#moving-during-a-move)) |
 | Stamina | Swings, parries and holding on to a giant cost it, and a strike made while holding on costs extra. Jumps are free. A swing or parry works if any stamina is left, and takes it to 0 at the least. Not built yet (2026-12-26) ([combat](spec/combat.md#deferred)) |
 | Length of a stumble | Until the creature has caught itself, and at least until the move it ended would have been over. One that a parry causes also lasts at least as long as the parry's file says (2026-12-25) ([combat](spec/combat.md#the-states), [parries](spec/combat.md#parries)) |
 | Cause of a stumble | A creature's own missed swing, or being parried. A hit alone makes a flinch, a step or a fall (2026-12-25) ([combat](spec/combat.md#the-states)) |
@@ -79,7 +84,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 
 Give a new question the next free number, Q24, and a recommendation. It isn't settled until the owner answers it. The reasoning behind the answers of 2026-12-26 is in [notes/](notes/).
 
-None. Q16 to Q22 are settled in [general-scale-and-movement](todo/general-scale-and-movement.md#decisions).
+None.
 
 ## Notes
 
@@ -97,4 +102,8 @@ None. Q16 to Q22 are settled in [general-scale-and-movement](todo/general-scale-
 - 2026-12-26: Giants and tiles, and Giants' attacks (was Q13). Considered arms that pass through tiles except in a slam, arms that pass through everything, and limbs that always collide. The owner chose the first and widened it: whatever could hit a player stops at a solid tile, so all of a giant's attacks can be hidden from. Arms don't snag the rest of the time.
 - 2026-12-26: Turning (never had a number). Considered a player who acts at once with a giant whose turn is an action, a turn that delays everyone, and giants that never turn. The first won: the controls stay instant, and getting behind a giant is an opening. The owner added that some giants may be more or less symmetric.
 - 2026-12-26: Limits of a climb (raised by Q14's answer). Considered stamina with a shake, a vital part that is covered until limbs break, and only the giant's movement. The first won: a climb is a short, risky raid, so the limbs still matter. The owner added that the impact of a limb's attack throws off whoever is on it.
+- 2026-12-26: One-block steps (was Q17 and Q21). Going up, considered every creature however it moves, walks and moves but not pushes, and a free walk only. The first won: small bumps never decide a fight. Going down, considered the same, a free walk only, and falling. The first won: a slope is then ground in both directions.
+- 2026-12-26: Change of speed and Forgiven jump press (was Q16). Considered 6 ticks to full speed on the ground and in the air, a slower change in the air, and full speed at once. The first won: the body has weight without delay, and a jump can still be steered.
+- 2026-12-26: Ledge climb (was Q18). Considered hanging until W climbs, a catch that climbs at once, and hanging with a jump away and light hits that only shake. The first won, with the third for later: the player picks the moment to go up, and it works as holding on to a giant will.
+- 2026-12-26: Light weapon (was Q19, and Q22 for its slot). Considered an iron sword with its own moveset, a light axe that uses the axe's moves, and a quicker iron axe. The first won: light and heavy can be compared, and the dummy's axe stays slow enough to read.
 - 2026-12-26: Hits on a fallen creature (was Q23, raised by the iron sword). A slash comes every 30 ticks and a fall lasts about 52, so an attacker who keeps clicking can sometimes hit a creature each time it gets up. Considered that a creature getting up takes the `hp` and isn't knocked down again, keeping it as it is, and shorter falls for light hits. The owner keeps it as it is for now: nothing but the player has a sword yet.
