@@ -12,16 +12,28 @@
         gravity: 71.0,
         // Blocks per second.
         walk_speed: 9.0,
+        // How fast a walk gets to that speed, on the ground and in the air, in blocks per
+        // second, each second. At ten times `walk_speed` it takes 6 ticks, and 12 to turn
+        // round.
+        walk_change: 90.0,
+        air_change: 90.0,
         // Blocks per second. Negative is up. With `gravity` it sets the height
         // of a jump.
         jump_speed: -28.0,
-        // How fast a walk stops, in blocks per second, each second.
+        // For how many ticks before a landing, and after leaving a ledge, a press of the
+        // jump key still counts. At 0 it has to be on the ground.
+        jump_early: 6,
+        jump_late: 6,
+        // How fast a walk stops with no key held, and changes during a move, in blocks per second, each second.
         friction: 50.0,
         // How far a body's box is inset on the axis it isn't moving along.
         skin: 0.02,
         // How much of `walk_speed` is left in a duck: 1 is all of it. At 6
         // blocks per second or less, one foot is always on the ground.
         duck_walk: 0.4,
+        // How fast the drawn body follows its hitbox up and down a one-block step, in
+        // blocks per second. Slower than `walk_speed`, it falls behind on a stair.
+        step_rise: 10.0,
     ),
     poses: (
         // How many ticks a change of pose takes outside a move, such as going

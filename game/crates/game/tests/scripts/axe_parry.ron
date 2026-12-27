@@ -6,7 +6,7 @@
     ticks: 230,
     inputs: [
         (tick: 1, actions: (direction: Right)),
-        (tick: 27), // Lets go of D, and waits 1.4 blocks away.
+        (tick: 29), // Lets go of D, and waits 1.4 blocks away.
         (tick: 146, actions: (parry: true)), // The blow comes in 152.
     ],
 )

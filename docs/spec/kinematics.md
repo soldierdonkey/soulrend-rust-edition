@@ -29,6 +29,7 @@ In `sim`, one creature's state: **`KinematicsData`**, `LegSet`, `ArmPair`, `Limb
 - keys: `LegSet`, `Limb`, `Segment` and `Joint` each have the key of their registry entry in `registry_data`. The body's own key is `Movement::kinematics_id`;
 - the `angle` of each segment and joint ([angles](#angles));
 - `pose`, a `PoseBlend`: the [pose](#poses) the creature is in or on its way to, as if it faced right. `now` is a `Pose`: the hips' drop, the lean, the weapon's angle, and how far each hand and foot is held. `to` is the key of the pose it goes to, and `from`, `tick` and `ticks` are the change under way;
+- `behind`, how far the body still has to go [over a step](#over-a-step);
 - `flinch`, how far a [push](#under-a-push) leans the body, in radians and positive to the right, whichever way it faces;
 - `LegSet::footing`, a `Footing`: the [steps](#under-a-push) that catch a push, if any are under way;
 - [the walk](#the-walk), in `LegSet`: `current_leg` is the leg that landed last, `time_until_next_leg` is the seconds until the next leg lands, and `pace` is the walk the feet follow, in blocks per second, positive to the right.
@@ -185,6 +186,10 @@ A [push](combat.md#push) shows in two ways, on top of the pose and the walk.
 - **It is called off** when a wall ends the push, in the air, and when the creature stumbles or falls. The feet then step back below the hips.
 - **A new push** starts the steps again, from where the feet are.
 
+### Over a step
+
+The hitbox goes up and down a [one-block step](movement.md#one-block-steps) at once, and its feet with it. The rest of the body follows at `movement.step_rise`, so a step takes it about 6 ticks. Until then `behind` says how far it still is below its place, or above it after a step down, and the hips are lowered by that much more than the pose says, and never by more than a block unless the pose does. So the knees fold on the way up and straighten as the body rises. The view follows the body, not the hitbox ([rendering](rendering.md#the-camera)). [Hits](combat.md#hits) go by the body as it is drawn.
+
 ### In a fall
 
 In a [fall](combat.md#falls) the body lets go of its pose, and its points say where everything is. They are written as a pose that no file has, from how far the hips are over the bottom of the hitbox to where each hand and foot is, so [hits](combat.md#hits) and drawing read the body as at any other time, and it is averaged [between two ticks](#between-two-ticks) as any pose is. The lean can be anything, up to half a turn either way. There is no walk, no flinch and no catching step.
@@ -220,7 +225,7 @@ Since a joint is centred on the end of its segment, the sole of a foot [at rest]
 
 - **The position** is averaged.
 - **[The pose](#poses)** is averaged as a blend is: the hips' drop, and the lean and the weapon's angle the short way round. On a turn, both are mirrored from the start.
-- **[The flinch](#under-a-push)** is averaged.
+- **[The flinch](#under-a-push)** and `behind` are averaged.
 - **Each limb's end**, measured from its hip or shoulder, is averaged, and the limb is [bent](#bending-a-limb) again to reach it. The angles are never averaged: both can jump by 2π, and a leg that swaps its bend would straighten on the way and push its foot into the ground. A limb whose end hasn't moved keeps its exact angles.
 - **Facing** is the new one from the start, so a turn still swaps the bend at once.
 - **A planted foot** stays where it is, since the body and the foot's place move at opposite speeds. It does while the hips go down too.

@@ -649,9 +649,12 @@ fn the_overlay_moves_with_the_drawn_player() {
         // A row beside the head, below the hitbox's top edge.
         (0..1920).find(|&x| picture.get(x, TOP + 10) == GREEN.to_bytes())
     };
-    // One tick of walking, then half of the next, which is 5 pixels.
+    // One tick of walking, then half of the next. At full speed a tick is 5 pixels.
     assert_eq!(left(1.0 / 60.0), Some(256));
-    assert_eq!(left(1.0 / 120.0), Some(258));
+    (0..8).for_each(|_| _ = left(1.0 / 60.0));
+    let before = left(1.0 / 60.0).unwrap();
+    let half = left(1.0 / 120.0).unwrap() - before;
+    assert!((2..=3).contains(&half), "{half}");
 }
 
 /// Half a tick after the first tick of holding D, the head is halfway along what
@@ -681,8 +684,11 @@ fn a_frame_between_two_ticks_draws_the_player_between_them() {
     assert_eq!(head(0.0), Some(272));
     // One tick, and none of the next: still where it was before the tick.
     assert_eq!(head(1.0 / 60.0), Some(272));
-    // A tick at 9 blocks a second is 5 pixels.
-    assert_eq!(head(1.0 / 120.0), Some(274));
+    // Once it walks at 9 blocks a second, a tick is 5 pixels.
+    (0..8).for_each(|_| _ = head(1.0 / 60.0));
+    let before = head(1.0 / 60.0).unwrap();
+    let half = head(1.0 / 120.0).unwrap() - before;
+    assert!((2..=3).contains(&half), "{half}");
 }
 
 /// The screen alone, with no play behind it.

@@ -28,6 +28,15 @@ impl Rect {
     pub fn bottom(&self) -> f32 {
         self.y + self.h
     }
+    /// The same, with every side this much further in.
+    pub fn shrunk(&self, by: f32) -> Self {
+        Self::new(
+            self.x + by,
+            self.y + by,
+            self.w - 2.0 * by,
+            self.h - 2.0 * by,
+        )
+    }
     /// Boxes that only touch overlap.
     pub fn overlaps(&self, other: &Rect) -> bool {
         self.left() <= other.right()

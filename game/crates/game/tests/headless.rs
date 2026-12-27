@@ -344,7 +344,7 @@ fn a_script_swings_the_axe_at_the_dummy() {
         let tick = pressed.map_or(0, |pressed| state.tick - pressed + 1) as u32;
         assert!(
             !last_hits.is_empty() || tick < active,
-            "scripts/axe_overhead.ron: the axe misses the dummy. Change `tick: 24`, in which the \
+            "scripts/axe_overhead.ron: the axe misses the dummy. Change `tick: 26`, in which the \
              player stops and swings: later is nearer to the dummy"
         );
         // A hit pushes the way the player faces, and moves from the next tick on.
@@ -442,7 +442,7 @@ fn parried<'a>(script: &str, states: &'a [State]) -> &'a State {
     });
     let blow = blow.unwrap_or_else(|| {
         panic!(
-            "scripts/{script}: the dummy never hits the player. Look at `tick: 27`, in which they stop: \
+            "scripts/{script}: the dummy never hits the player. Look at `tick: 29`, in which they stop: \
              later is nearer to the dummy. And at `ticks`: the script can end before the blow"
         )
     });
@@ -574,7 +574,7 @@ fn a_script_jumps_the_gap() {
     };
     let printed = run(JUMP_THE_GAP);
     let state: State = ron::from_str(&printed).unwrap();
-    assert_eq!((state.scene.as_str(), state.tick), ("gap", 90));
+    assert_eq!((state.scene.as_str(), state.tick), ("gap", 100));
     let player = &state.creatures[0];
     // The far side starts at 19.
     assert!(player.position.x > 19.0, "{player:?}");
@@ -663,8 +663,9 @@ fn data_changes_a_run() {
         states_in(&args, &output)[0].creatures[0].position.x - 8.0
     };
     let (usual, slow) = (walked(TEST_VALUES), walked(slow.to_str().unwrap()));
-    assert!((usual - 3.0).abs() < 1e-4, "{usual}");
-    assert!((slow - usual / 2.0).abs() < 1e-4, "{slow}");
+    // A little less than at full speed from the first tick on.
+    assert!((2.5..3.0).contains(&usual), "{usual}");
+    assert!((1.3..1.5).contains(&slow), "{slow}");
 }
 
 /// And not a run with the game's own values, which would look like an answer

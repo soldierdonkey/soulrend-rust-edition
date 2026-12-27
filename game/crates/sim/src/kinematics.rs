@@ -46,6 +46,9 @@ pub struct KinematicsData {
     /// How far a push leans the body, on top of any pose: in radians, and more than 0
     /// to the right, whichever way it faces.
     pub flinch: f32,
+    /// How far the body is still below its place after a step up, or above it after one
+    /// down, in blocks. The hitbox is there already, and so are the feet.
+    pub behind: f32,
 }
 
 impl KinematicsData {
@@ -59,6 +62,7 @@ impl KinematicsData {
             other_limbs: body.other_limbs.iter().map(|key| Limb::new(key)).collect(),
             pose: PoseBlend::new(),
             flinch: 0.0,
+            behind: 0.0,
         }
     }
 
@@ -78,7 +82,21 @@ impl KinematicsData {
     /// How the body holds itself now, as if it faced right. Whatever needs the hips or
     /// an end reads it here. What needs the lean reads `lean`.
     pub fn held(&self) -> Pose {
-        self.pose.now
+        if self.behind == 0.0 {
+            return self.pose.now;
+        }
+        let hips = self.pose.now.hips;
+        Pose {
+            // One that is lower already, as in a duck, goes no lower than after a whole step.
+            hips: (hips + self.behind).min(hips.max(1.0)),
+            ..self.pose.now
+        }
+    }
+
+    /// One tick in which the hitbox went up this many blocks of steps, or down for less than
+    /// 0. The body follows by at most `most` blocks.
+    pub fn follow_steps(&mut self, climbed: f32, most: f32) {
+        self.behind = approach(self.behind + climbed, 0.0, most);
     }
 
     /// How far the body leans, clockwise: by its pose and by its flinch.
@@ -118,6 +136,7 @@ impl KinematicsData {
     pub fn lay(&mut self, pose: Pose, ends: &[Vec2], facing: Facing) {
         self.pose.set(pose);
         self.flinch = 0.0;
+        self.behind = 0.0;
         self.leg_set.rest();
         let arms = self
             .arm_pairs
@@ -144,6 +163,9 @@ impl KinematicsData {
         self.pose.now = previous.pose.now.mix(&self.pose.now, t);
         if previous.flinch != self.flinch {
             self.flinch = previous.flinch + (self.flinch - previous.flinch) * t;
+        }
+        if previous.behind != self.behind {
+            self.behind = previous.behind + (self.behind - previous.behind) * t;
         }
         let legs = self.leg_set.legs.iter_mut().zip(&previous.leg_set.legs);
         for (leg, before) in legs {

@@ -4,10 +4,15 @@
     movement: (
         gravity: 71.0,
         walk_speed: 9.0,
+        walk_change: 90.0,
+        air_change: 90.0,
         jump_speed: -28.0,
+        jump_early: 6,
+        jump_late: 6,
         friction: 50.0,
         skin: 0.02,
         duck_walk: 0.4,
+        step_rise: 10.0,
     ),
     poses: (
         blend: 6,

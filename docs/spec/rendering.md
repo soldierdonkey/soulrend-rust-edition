@@ -52,7 +52,7 @@ A pixel is covered when its centre is inside a shape, and edges aren't smoothed.
 
 ### The camera
 
-`draw_scene(canvas, scene, centre)` shows the part of the map around `centre`, in blocks. The view is clamped to the map, so near an edge the centre isn't in the middle. Only tiles in view are drawn. A solid tile whose sprite is missing is drawn as a magenta square, and so is a `Fluid` one, which has no sprite yet.
+`draw_scene(canvas, scene, centre)` shows the part of the map around `centre`, in blocks. The view is clamped to the map, so near an edge the centre isn't in the middle. Only tiles in view are drawn. A solid tile whose sprite is missing is drawn as a magenta square, and so is a `Fluid` one, which has no sprite yet. In play the centre is the middle of the player's hitbox, and follows the drawn body where that lags [over a step](kinematics.md#over-a-step), so the view doesn't jump by a block.
 
 `draw_creature(canvas, creature, scene, centre)` draws a creature's body in the same view, when it is given the same `centre`. How a body is drawn is in [kinematics](kinematics.md#drawing), and the weapon in its hand in [items](items.md#a-weapons-sprite). `draw_overlay(canvas, instance, shown, centre, params)` draws the [debug overlay](debug-tools.md#the-overlay) in that view too, around `shown`, the same creatures.
 

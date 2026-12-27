@@ -37,10 +37,15 @@ pub struct Params {
 pub struct MovementParams {
     pub gravity: f32,
     pub walk_speed: f32,
+    pub walk_change: f32,
+    pub air_change: f32,
     pub jump_speed: f32,
+    pub jump_early: u32,
+    pub jump_late: u32,
     pub friction: f32,
     pub skin: f32,
     pub duck_walk: f32,
+    pub step_rise: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -176,10 +181,16 @@ impl Params {
                 MovementParams {
                     gravity,
                     walk_speed,
+                    walk_change,
+                    air_change,
                     jump_speed,
+                    // Any number of ticks works.
+                    jump_early: _,
+                    jump_late: _,
                     friction,
                     skin,
                     duck_walk,
+                    step_rise,
                 },
             // Any number of ticks works, 0 too.
             poses: PoseParams { blend: _ },
@@ -245,10 +256,13 @@ impl Params {
         let numbers = [
             ("movement.gravity", gravity),
             ("movement.walk_speed", walk_speed),
+            ("movement.walk_change", walk_change),
+            ("movement.air_change", air_change),
             ("movement.jump_speed", jump_speed),
             ("movement.friction", friction),
             ("movement.skin", skin),
             ("movement.duck_walk", duck_walk),
+            ("movement.step_rise", step_rise),
             ("balance.leave", leave),
             ("balance.wall_speed", wall_speed),
             ("balance.flinch", flinch),

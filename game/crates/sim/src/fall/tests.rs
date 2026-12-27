@@ -1145,8 +1145,7 @@ fn a_creature_crawls_out_of_a_low_gap() {
             assert_eq!(creature.movement.position, vec2(end, 12.0));
             assert_eq!(creature.balance, Balance::default());
             tick(&mut creature, &map);
-            let speed = PARAMS.movement.walk_speed * way.sign();
-            assert_eq!(creature.movement.velocity.x, speed);
+            assert!(creature.movement.velocity.x * way.sign() > 0.0);
         }
     }
 }

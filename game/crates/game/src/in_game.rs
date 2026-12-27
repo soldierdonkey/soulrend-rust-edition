@@ -1,5 +1,6 @@
 use data::params::Params;
 use data::ui::SlotBinding;
+use glam::vec2;
 use render::canvas::Canvas;
 use render::creature::draw_creature;
 use render::overlay::draw_overlay;
@@ -96,7 +97,9 @@ impl InGameState {
         // overlay don't shake against each other.
         let player = &shown[0];
         let movement = &player.movement;
-        let middle = movement.position + movement.size / 2.0;
+        // With the body and not the hitbox, which goes up a step at once.
+        let behind = vec2(0.0, player.kinematics.behind);
+        let middle = movement.position + movement.size / 2.0 + behind;
         let centre = self.camera.unwrap_or(middle).into();
         draw_scene(canvas, scene, centre);
         // The player last, so that it is over the others.

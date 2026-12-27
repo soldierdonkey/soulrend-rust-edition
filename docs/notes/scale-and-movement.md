@@ -2,7 +2,7 @@
 
 *Rationale only: the options considered and why. How the game works today is in the spec: [movement](../spec/movement.md), [world](../spec/world.md), [rendering](../spec/rendering.md), [combat](../spec/combat.md#moving-during-a-move).*
 
-How big the player is beside the tiles, how fast they move, and how platforming and slow combat can be one game. Written 2026-12-26. **Nothing here is built.** What is settled is in the Scale, Player's size, Player's speed, Ledge climb, Grabbing, Player's swings and Stamina rows of [decisions](../decisions.md#decisions), and in the [decisions of the todo](../todo/general-scale-and-movement.md#decisions); the rest is still a proposal. The enemies this makes room for are in [giants](giants.md).
+How big the player is beside the tiles, how fast they move, and how platforming and slow combat can be one game. Written 2026-12-26. The scale, the new walk and jump and the one-block steps are built. The ledge climb and the light swings aren't. What is settled is in the Scale, Player's size, Player's speed, Ledge climb, Grabbing, Player's swings and Stamina rows of [decisions](../decisions.md#decisions), and in the [decisions of the todo](../todo/general-scale-and-movement.md#decisions); the rest is still a proposal. The enemies this makes room for are in [giants](giants.md).
 
 ## The owner's direction
 

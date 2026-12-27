@@ -5,6 +5,6 @@
     ticks: 105,
     inputs: [
         (tick: 1, actions: (direction: Right)),
-        (tick: 24, actions: (strike: true)), // And lets go of D.
+        (tick: 26, actions: (strike: true)), // And lets go of D.
     ],
 )

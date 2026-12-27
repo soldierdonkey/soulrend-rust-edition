@@ -15,7 +15,7 @@ Movement turns a creature's actions into velocity and position each step, and st
 ## Model
 
 - **`Walk`** (`sim`): what a creature's own feet can do in a tick: `Free`, or `InMove` during a [move](combat.md#moving-during-a-move) or a stumble. Each has how much of the walk speed is left.
-- **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `kinematics_id`.
+- **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `kinematics_id`, and for how many ticks a [jump](#a-jump) can still come of a press (`press_left`) and of a ledge it left (`ledge_left`).
 - **`Actions`** (`sim`): what a creature is asked for in one [tick](main-loop.md#the-tick): `direction` and `vertical` (`Up` jumps, `Down` [ducks](kinematics.md#the-duck)), which are held, and `jump`, `dash`, `strike`, `parry` and `pick`, which are presses and count for one tick. `strike` and `parry` ask for a [move](combat.md#moves). `pick` is a hotbar slot, counted from 0, and does something only for the player ([items](items.md#the-weapon-in-hand)). A [replay](debug-tools.md#replays) stores them by these names.
 - **`Creature`** (`sim`): what every creature has: its `name`, the `actions` it is asked for this tick, `hp` and `max_hp`, a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), the move it is in ([combat](combat.md#moves)), its [balance](combat.md#push), its body while it is [down](combat.md#falls), and which `world` and `scene` it is in. **`Player`** holds one, with what only the player has: `Inventory`, `Attributes` and `Stats`.
 - **`Rect`** (`sim`): an axis-aligned box. Touching edges count as overlapping. A point on the left or top edge is inside; one on the right or bottom edge isn't.
@@ -27,18 +27,36 @@ Movement turns a creature's actions into velocity and position each step, and st
 `Movement::update(actions, scene_map, dt, params, walk, push)`, where `dt` is always `TICK_TIME` in play, `params` is the `movement` group of [the params](data.md#the-params-file), and `walk` is a `Walk`: `Free` with `duck_walk` in [a duck](kinematics.md#the-duck) and otherwise 1, or `InMove` with what the move's phase leaves, and 0 in a [stumble](combat.md#the-states). `push` is the speed at which a [push](combat.md#push) moves the body in this step, and 0 without one.
 
 1. The horizontal velocity:
-   - `Free`: left or right sets it to `walk_speed` times what is left, at once. With neither, `friction` brings it to zero.
+   - `Free`: with left or right held it goes towards `walk_speed` times what is left, by `walk_change` on the ground and `air_change` in the air. With the first values that is 6 ticks from rest to full speed, and 12 to turn round. With neither held, `friction` brings it to zero.
    - `InMove`, if grounded as the step begins: it goes towards the same speed by `friction`, slower or faster, and towards zero with neither.
    - `InMove` in the air: it stays as it is, whatever is held.
-2. Up or `jump` jumps, if grounded and `Free`: the vertical velocity is set to `jump_speed`.
+2. A [jump](#a-jump), if one starts, sets the vertical velocity to `jump_speed`.
 3. `gravity` adds to the vertical velocity.
-4. Move on x, by the velocity and `push` together, and resolve collisions. Then move on y and resolve them.
+4. Move on x, by the velocity and `push` together, and resolve collisions, going up a [one-block step](#one-block-steps) in the way. Then move on y and resolve them, or go down one.
 
-The step gives the side of the wall that stopped the body on x, if one did, so that its caller can tell what becomes of the push.
+The step gives the side of the wall that stopped the body on x, if one did, so that its caller can tell what becomes of the push. It also gives how far it went up or down steps, for [the drawn body](kinematics.md#over-a-step).
 
 A creature that has [fallen](combat.md#falls) makes no such step until it is up. Its hitbox follows its body, and doesn't collide.
 
-A and D together stand still. A held Up jumps again on each landing. A `jump` in the air does nothing, and isn't kept for the landing. `dash` is read from the keyboard and does nothing yet.
+A and D together stand still. `dash` is read from the keyboard and does nothing yet.
+
+### A jump
+
+A jump starts only while the creature is `Free`, in the tick that asks for it:
+
+- **On the ground,** by `jump` or a held Up. A held Up jumps again on each landing.
+- **Just before landing:** a `jump` pressed in the air counts if the creature lands at most `jump_early` ticks later. It jumps in the tick after the landing, whether or not the key is still down.
+- **Just after leaving a ledge:** a `jump` pressed at most `jump_late` ticks after the tick in which it left the ground without a jump. A held Up doesn't, since it would have jumped before.
+
+A press makes one jump at most. One during a move, a stumble or a fall is dropped, and so is one that was waiting for the landing as a move starts.
+
+### One-block steps
+
+A creature on the ground goes up and down a step of one block by itself, however it moves: in a free walk, in a move and when pushed. It is on the ground in every tick of it. So it can jump and duck on a slope, and a push dies away there.
+
+- **Up:** a tile that stops it on x is a step if the hitbox has room one block higher, both where it is and over the step. The hitbox goes up at once and on along x by the rest of the tick's move. If the next step of a stair is in that too, it goes up that as well. It is at least twice `skin` over the step then, so that the step holds it.
+- **Down:** if nothing is under it after the tick's move, and the ground is exactly one block lower, the hitbox goes down onto it at once.
+- **Not a step:** a rise of two blocks or more, or one with too low a roof over it, is a wall, for a push too. A drop of two or more, and a jump, take it into the air. In the air it goes up no step.
 
 ### Collision
 
@@ -80,10 +98,13 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 | --- | --- | --- | --- |
 | `movement.gravity` | [the params file](data.md#the-params-file) | Downward acceleration | blocks/s² |
 | `movement.walk_speed` | same | Walk speed | blocks/s |
+| `movement.walk_change`, `movement.air_change` | same | How fast a free walk gets to its speed, on the ground and in the air | blocks/s² |
 | `movement.jump_speed` | same | Vertical speed at a jump, negative | blocks/s |
+| `movement.jump_early`, `movement.jump_late` | same | How long before a landing and after leaving a ledge a press still jumps | ticks |
 | `movement.friction` | same | How fast a walk stops, and changes during a move | blocks/s² |
 | `movement.skin` | same | The inset | blocks |
 | `movement.duck_walk` | same | How much of the walk speed is left in [a duck](kinematics.md#the-duck) | fraction |
+| `movement.step_rise` | same | How fast the drawn body follows its hitbox [over a step](kinematics.md#over-a-step) | blocks/s |
 | `player.attributes`, `player.stats` | same | A new player's `hp`, its `Attributes` and `Stats`, and the `max_hp` of every creature. Only `hp` and `max_hp` are used yet ([combat](combat.md#hits)) | points, points/s |
 
 ## Edge cases
@@ -91,18 +112,19 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 - **The map's edge isn't solid:** a body walks off it and falls.
 - **A body that starts inside solid tiles** is moved out of them in its first step: upwards, or sideways if it is walking. Inside by `skin` or more, it is on neither side of the tile, so its velocity decides: one that starts out rising is moved down instead, and if there is ground below it comes up over the next steps.
 - **A body wider or taller than a tile, or a stack of tiles:** each tile is resolved alone, by the same rules. In a corridor just as high as the body, it touches the roof and the floor in one step and walks on.
+- **A drop faster than a stair:** a creature that passes two steps down in one tick, which takes more than 60 blocks/s, goes into the air.
 - **A gap as wide as the body:** at 60 steps a second, a body two blocks wide walks over a gap two blocks wide. A step can end in line with the gap, but the body then drops by less than `skin`, so the next step carries it on and puts it back on top. The drop in one step is `gravity` × the step's length squared. With today's values that is 0.0197 blocks at 60 steps a second, just under `skin`, and more than it below 60, where the body could fall in. Play always steps 60 times a second. Dropped in line with the gap, it falls through.
 - **A body that moves further in one step than its own size and a tile's together** can pass through the tile. For the player, whose size is in its body's file, that is 300 blocks/s down or 180 sideways.
 
 ## Deferred
 
-**(planned)** One-block steps walked up with no key, and a ledge climb with left Shift held. They are settled in the rows [above](#decisions), and the todo is [general-scale-and-movement](../todo/general-scale-and-movement.md). How they work, with steps down, the walk's change of speed, a forgiven jump press and what is left for after the todo, is in [its decisions](../todo/general-scale-and-movement.md#decisions). The first values, and what each height of terrain asks for, are in [scale-and-movement](../notes/scale-and-movement.md#scale).
+**(planned)** A ledge climb with left Shift held. It is settled in the rows [above](#decisions), and the todo is [general-scale-and-movement](../todo/general-scale-and-movement.md). How it works, and what is left for after the todo, is in [its decisions](../todo/general-scale-and-movement.md#decisions). The first values, and what each height of terrain asks for, are in [scale-and-movement](../notes/scale-and-movement.md#scale).
 
 The owner played the first fight on 2026-12-26, and may change these later. What isn't in a row isn't decided:
 
-- **The height of a jump** will change with the new scale (the Player's speed row), and may be tweaked after. `movement.jump_speed` and `movement.gravity` set it.
+- **The height of a jump** changed with the new scale, and may be tweaked. `movement.jump_speed` and `movement.gravity` set it.
 - **How creatures collide with each other** may be tweaked. Today they pass through each other (the Physics row in [decisions](../decisions.md#decisions)).
 
 ## Rationale
 
-None.
+A walk that speeds up in a few ticks has weight without delay, and a jump can still be steered. Walking up steps is needed on fine ground, which would otherwise ask for a jump every few blocks. More is in [scale-and-movement](../notes/scale-and-movement.md).

@@ -21,6 +21,8 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 `Movement::update` is also given the speed of a [push](../spec/combat.md#push). For the x pass the velocity is the sum of the two, since `SceneMap::handle_collisions` goes by the velocity it is given, and after it the walk's own is put back, or 0 if it leads into the wall. Without a push neither is touched, so a run is the same to the bit.
 
+After the x pass, `has_step` asks whether what stopped the body is a step of one block, and after the y pass `is_over_step` whether the ground is one block down. Both use `SceneMap::is_clear`. `jumps` keeps the count of the ticks in which a press still counts. What a step came to is a `Moved`: the wall, and the blocks that were climbed, which `Creature::go` hands to `KinematicsData::follow_steps`.
+
 `Movement::update` moves its `hitbox` on one axis at a time, and gives it to `SceneMap::handle_collisions` after each, with the box `before` that move. That compares it with the tiles from `solid_tiles_near`, one after the other, by row. In each pass, `before` with the other pass's `inset` tells which side of a tile the body came from: a tile that the other pass let it past is clear of that box ([collision](../spec/movement.md#collision)).
 
 ## Config / tunables
@@ -31,7 +33,10 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 | --- | --- | --- |
 | `movement.gravity` | `game/assets/config/params.ron` | How fast a body falls |
 | `movement.walk_speed` | `game/assets/config/params.ron` | Walk speed |
+| `movement.walk_change`, `movement.air_change` | `game/assets/config/params.ron` | How fast a walk gets to its speed, on the ground and in the air |
 | `movement.jump_speed` | `game/assets/config/params.ron` | Jump speed. Negative is up |
+| `movement.jump_early`, `movement.jump_late` | `game/assets/config/params.ron` | For how many ticks before a landing and after leaving a ledge a press jumps |
+| `movement.step_rise` | `game/assets/config/params.ron` | How fast the drawn body follows the hitbox up and down a step |
 | `movement.friction` | `game/assets/config/params.ron` | How fast a walk stops, and changes during a move |
 | `movement.skin` | `game/assets/config/params.ron` | The collision inset |
 | `movement.duck_walk` | `game/assets/config/params.ron` | How much of the walk speed is left while S is held |
@@ -57,6 +62,10 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 - `step`: `skin_is_how_far_a_body_can_reach_over_a_ledge_and_fall`, for two values of `skin`.
 - `corner`: `a_wall_neither_slows_a_fall_nor_grounds_it`.
 - `edge`: `a_body_walks_off_either_end_of_the_map`.
+- Steps, on `flat` with raised ground, each by a walk, a move and a push: `a_creature_goes_up_and_down_a_stair_on_the_ground_in_every_tick` (both ways, with steps one and two blocks deep), `a_step_of_two_stops_a_creature_and_a_drop_of_two_is_a_fall`. By a walk: `a_step_under_a_low_roof_is_a_wall`, `a_jump_starts_in_the_middle_of_a_stair`, `a_creature_in_the_air_doesnt_go_up_a_step`. That the drawn body follows is in `creature/tests.rs`: `the_drawn_body_follows_its_hitbox_over_a_stair`.
+- `a_walk_takes_time_to_change_its_speed`, `a_press_just_before_landing_jumps_once`, `a_press_just_after_leaving_a_ledge_jumps_once` and `a_press_in_a_move_isnt_kept`.
+- `flat`: `a_jump_gets_onto_a_rise_of_five_blocks_and_not_of_six`.
+- `rough`: `jumps_alone_cross_rough_both_ways` tries walks and jumps from every place it reaches. Run it after changing the scene or the jump.
 - `Walk::InMove`: `a_walk_in_a_move_goes_towards_its_part_by_friction`, `a_move_with_no_walk_roots_its_owner`, `no_jump_starts_in_a_move` and `a_move_in_the_air_keeps_its_speed_until_it_lands` (`flat`), `a_move_that_leaves_the_ground_keeps_the_speed_it_left_with` (`gap`), and `a_wall_stops_a_creature_in_a_move` (`wall`).
 
 - With a push: `at_a_wall_what_leads_into_it_becomes_0_and_the_rest_stays`, `a_push_ends_beside_the_wall` and `a_push_away_from_a_wall_isnt_stopped_by_it` (`wall`, and its mirror image), `a_push_and_a_walk_move_a_body_as_one_walk_does` (`wall`, `step`, `gap`, `flat`), and `a_push_carries_a_body_off_a_ledge` (`gap`).
@@ -73,6 +82,8 @@ The other tests:
 
 ## Changes
 
+- 2026-12-26: every creature on the ground goes up and down one-block steps by itself, in a walk, in a move and when pushed, and stays on the ground. The drawn body and the view follow the hitbox over about 6 ticks. A wall is now two blocks high or more. Looked at in headless pictures of a walk up the first steps of `rough`. Not checked in the running game.
+- 2026-12-26: a walk takes 6 ticks to its full speed and 12 to turn round, on the ground and in the air, where it was at full speed at once. A press of the jump key counts up to 6 ticks before a landing and after leaving a ledge.
 - 2026-12-26: a walk of 9 blocks/s, a `gravity` of 71 and a `jump_speed` of -28. A jump rises 5.29 blocks, is in the air for 0.8 s and carries a walk 7.1 blocks. It clears a rise of 5 and not of 6. At -27, the first value in the plan, it would have risen 4.9. In one tick a body falls 0.0197 blocks from rest, just under `skin`: with a higher `gravity` a walk could fall into a gap as wide as the body. The gap in the test scene `gap` is 7 blocks wide, where it was 10.
 - 2026-12-26: every speed and acceleration in the params file doubled with the body ([rendering](rendering.md#changes)), and `skin`, which is about the grid, stayed. The player starts at (8, 17). A run is the same as before in each tick, at twice the size.
 - 2026-12-25: a creature that has [fallen](combat.md#changes) makes no movement step: its hitbox follows its body. Nobody who hasn't fallen moves differently.

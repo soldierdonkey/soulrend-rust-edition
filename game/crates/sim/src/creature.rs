@@ -143,8 +143,10 @@ impl Creature {
         let on_ground = self.movement.is_grounded;
         let speed = body.map_or(0.0, |body| self.balance.slide(&body, on_ground, dt));
         let movement = &mut self.movement;
-        let wall = movement.update(&self.actions, scene_map, dt, &params.movement, walk, speed);
-        let pushed_into_it = match wall {
+        let moved = movement.update(&self.actions, scene_map, dt, &params.movement, walk, speed);
+        self.kinematics
+            .follow_steps(moved.climbed, params.movement.step_rise * dt);
+        let pushed_into_it = match moved.wall {
             Some(Direction::Right) => push > 0.0,
             Some(Direction::Left) => push < 0.0,
             _ => false,
@@ -176,6 +178,9 @@ impl Creature {
         }
         // The body has all of it.
         self.balance.push = 0.0;
+        // A press from before the fall is dropped.
+        self.movement.press_left = 0;
+        self.movement.ledge_left = 0;
 
         let mut shape = Shape::of(self);
         let mut crawl = None;

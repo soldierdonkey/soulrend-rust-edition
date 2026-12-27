@@ -107,20 +107,23 @@ fn a_pick_stays_until_another_and_a_slot_that_isnt_there_changes_nothing() {
 }
 
 /// A number that is still written in the code, or read in place of another, would
-/// give the same run. `skin` has its own test in `movement/tests.rs`.
+/// give the same run. `skin` and the ticks of a jump press have their
+/// own tests in `movement/tests.rs`.
 #[test]
 fn each_movement_value_changes_a_run() {
     type Change = fn(&mut MovementParams);
-    let changes: [(&str, Change); 4] = [
+    let changes: [(&str, Change); 6] = [
         ("gravity", |params| params.gravity *= 1.5),
         ("walk_speed", |params| params.walk_speed *= 1.5),
+        ("walk_change", |params| params.walk_change *= 0.5),
+        ("air_change", |params| params.air_change *= 0.5),
         ("jump_speed", |params| params.jump_speed *= 1.5),
         ("friction", |params| params.friction *= 1.5),
     ];
     assets::init();
-    /// The highest that the player gets, how fast it walks, and where it stops,
-    /// 12 ticks after it lets go.
-    fn run(params: &Params) -> [f32; 3] {
+    /// The highest that the player gets, how fast it walks, where it stops, 12 ticks after
+    /// it lets go, and how fast it is 3 ticks into a jump with the key held.
+    fn run(params: &Params) -> [f32; 4] {
         let scene = test_scenes::get("flat");
         let mut instance = Instance::starting_in(scene, params);
         let mut actions = Actions::new();
@@ -132,12 +135,27 @@ fn each_movement_value_changes_a_run() {
             actions.jump = tick < 3;
         }
         actions.direction = Direction::Right;
-        step(&mut instance, &actions, params);
+        for _ in 0..8 {
+            step(&mut instance, &actions, params);
+        }
         let speed = instance.player.creature.movement.velocity.x;
         for _ in 0..12 {
             step(&mut instance, &Actions::new(), params);
         }
-        [top, speed, instance.player.creature.movement.position.x]
+        let stop = instance.player.creature.movement.position.x;
+        for _ in 0..30 {
+            step(&mut instance, &Actions::new(), params);
+        }
+        actions.direction = Direction::None;
+        actions.jump = true;
+        step(&mut instance, &actions, params);
+        actions.jump = false;
+        actions.direction = Direction::Left;
+        for _ in 0..3 {
+            step(&mut instance, &actions, params);
+        }
+        let in_the_air = instance.player.creature.movement.velocity.x;
+        [top, speed, stop, in_the_air]
     }
     let usual = run(&Params::for_tests());
     for (name, change) in changes {
@@ -146,9 +164,10 @@ fn each_movement_value_changes_a_run() {
         let changed = run(&params);
         let differs: Vec<bool> = usual.iter().zip(changed).map(|(a, b)| *a != b).collect();
         let expected = match name {
-            "gravity" | "jump_speed" => [true, false, false],
-            "walk_speed" => [false, true, true],
-            _ => [false, false, true],
+            "gravity" | "jump_speed" => [true, false, false, false],
+            "walk_speed" | "walk_change" => [false, true, true, false],
+            "air_change" => [false, false, false, true],
+            _ => [false, false, true, false],
         };
         assert_eq!(differs, expected, "{name}: {changed:?}, not {usual:?}");
     }

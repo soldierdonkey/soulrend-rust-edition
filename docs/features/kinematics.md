@@ -147,6 +147,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-26: `KinematicsData::behind`: the body follows its hitbox [over a step](../spec/kinematics.md#over-a-step) with its hips, while its feet are on the step ([movement](movement.md#changes)).
 - 2026-12-26: the player is 2 x 4 blocks, for the finer tiles ([rendering](rendering.md#changes)). Every length in the files of its body, its poses and the axe doubled, and `pace_change` with them. Fractions, angles, times and weights stay.
 - 2026-12-25: a creature that has fallen is drawn where the points of its [limp body](combat.md#changes) are, by `KinematicsData::lay` and `PoseBlend::set`. `soulrend:get_up` is now only the pose that it gets up to. With no fall nothing is drawn differently.
 - 2026-12-25: added `KinematicsData::lay` and `PoseBlend::set`, which put a body where the points of a limp one are, and `Trunk`, in `parts.rs`, where the torso and the head of a body with no pose are ([combat](combat.md#changes)). Nothing uses the first two yet, and nothing is drawn differently.

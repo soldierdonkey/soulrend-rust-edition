@@ -27,6 +27,8 @@ fn body_at(x: f32, y: f32) -> Movement {
         friction: PARAMS.friction,
         kinematics_id: String::new(),
         size: Vec2::new(1.0, 2.0),
+        press_left: 0,
+        ledge_left: 0,
     }
 }
 
@@ -205,6 +207,7 @@ fn a_jump_rises_over_five_blocks() {
 fn a_jump_carries_a_walk_seven_blocks() {
     let (mut body, map) = body_in("flat");
     let right = walk(Direction::Right);
+    body.velocity.x = PARAMS.walk_speed;
     jump(&mut body, &map, Direction::Right);
     // The tick that jumped has already moved it.
     let step = PARAMS.walk_speed * DT;
@@ -315,6 +318,7 @@ fn a_low_roof_cuts_a_jump_short() {
 #[test]
 fn a_low_roof_doesnt_slow_a_walk() {
     let (mut body, map) = body_in("ceiling");
+    body.velocity.x = PARAMS.walk_speed;
     let mut touched = false;
     for _ in 0..40 {
         let before = body.position.x;
@@ -718,6 +722,7 @@ fn a_move_in_the_air_keeps_its_speed_until_it_lands() {
     const PART: f32 = 0.4;
     for held in [Direction::Left, Direction::None, Direction::Right] {
         let (mut body, map) = body_in("flat");
+        body.velocity.x = PARAMS.walk_speed;
         jump(&mut body, &map, Direction::Right);
         let speed = body.velocity.x;
         assert_eq!(speed, PARAMS.walk_speed);
@@ -774,6 +779,7 @@ fn pushed_tick(body: &mut Movement, map: &SceneMap, push: f32) -> Option<Directi
     body.friction = 0.0;
     let walk = Walk::InMove(0.0);
     body.update(&Actions::new(), map, DT, &PARAMS, walk, push)
+        .wall
 }
 
 /// The scene and its mirror, each with the way that is right in the scene, and where
@@ -888,4 +894,342 @@ fn a_push_carries_a_body_off_a_ledge() {
     // Within `skin` of the edge or past it.
     assert!(!body.is_grounded, "{}", body.position.x);
     assert!(body.position.x > 12.0 - PARAMS.skin);
+}
+
+/// `flat` with the ground of each column from `from` on raised by this many blocks.
+fn raised(from: usize, heights: &[usize]) -> SceneMap {
+    let mut map = map("flat");
+    for (column, height) in heights.iter().enumerate() {
+        for row in &mut map.tiles[16 - height..16] {
+            row[from + column].update("test:grass".to_string());
+        }
+    }
+    map
+}
+
+/// Up ten one-block steps from column 10 and down again: a column for each step, and with
+/// `wide` two.
+fn stair(wide: bool) -> SceneMap {
+    let each = if wide { 2 } else { 1 };
+    let heights: Vec<usize> = (1..=10).chain((1..10).rev()).collect();
+    let columns: Vec<usize> = heights
+        .iter()
+        .flat_map(|height| vec![*height; each])
+        .collect();
+    raised(10, &columns)
+}
+
+/// Each way a creature on the ground moves: a walk, a move, and a push alone.
+fn on_foot(body: &mut Movement, map: &SceneMap, sign: f32, how: usize) -> Moved {
+    let held = if sign < 0.0 {
+        Direction::Left
+    } else {
+        Direction::Right
+    };
+    let (actions, way, push) = match how {
+        0 => (walk(held), Walk::Free(1.0), 0.0),
+        1 => (walk(held), Walk::InMove(0.6), 0.0),
+        _ => (Actions::new(), Walk::InMove(0.0), 11.0 * sign),
+    };
+    body.update(&actions, map, DT, &PARAMS, way, push)
+}
+
+/// docs/spec/movement.md#one-block-steps
+#[test]
+fn a_creature_goes_up_and_down_a_stair_on_the_ground_in_every_tick() {
+    for wide in [false, true] {
+        let map = stair(wide);
+        for (from, sign) in [(4.0, 1.0), (52.0, -1.0)] {
+            for how in 0..3 {
+                let mut body = standing_at(from);
+                let (mut highest, mut climbed) = (0.0_f32, 0.0);
+                for tick in 0..700 {
+                    let moved = on_foot(&mut body, &map, sign, how);
+                    assert_eq!(moved.wall, None, "{wide} {sign} {how} {tick}");
+                    assert!(body.is_grounded, "{wide} {sign} {how} {tick}");
+                    climbed += moved.climbed;
+                    assert_eq!(climbed, 12.0 - body.position.y);
+                    highest = highest.max(climbed);
+                    if (body.position.x - from) * sign > 47.0 {
+                        break;
+                    }
+                }
+                assert_eq!((highest, climbed), (10.0, 0.0), "{wide} {sign} {how}");
+                assert!((body.position.x - from) * sign > 47.0);
+            }
+        }
+    }
+}
+
+#[test]
+fn a_jump_starts_in_the_middle_of_a_stair() {
+    let map = stair(false);
+    for (from, direction) in [(4.0, Direction::Right), (40.0, Direction::Left)] {
+        for ticks in 45..110 {
+            let mut body = standing_at(from);
+            run(&mut body, &map, &walk(direction.clone()), ticks);
+            let y = body.position.y;
+            run(
+                &mut body,
+                &map,
+                &holding(direction.clone(), Direction::Up),
+                1,
+            );
+            assert!(!body.is_grounded && body.velocity.y < 0.0, "{ticks}");
+            assert!(body.position.y < y);
+        }
+    }
+}
+
+/// A step of one is walked over, both ways. A rise of two is a wall, and a drop of two a
+/// fall.
+#[test]
+fn a_step_of_two_stops_a_creature_and_a_drop_of_two_is_a_fall() {
+    for how in 0..3 {
+        let map = raised(20, &[2; 10]);
+        let mut body = standing_at(10.0);
+        for _ in 0..200 {
+            on_foot(&mut body, &map, 1.0, how);
+        }
+        assert_eq!(body.position, Vec2::new(18.0, 12.0), "{how}");
+        assert_eq!(
+            on_foot(&mut body, &map, 1.0, 2).wall,
+            Some(Direction::Right)
+        );
+
+        for (height, falls) in [(1, false), (2, true)] {
+            let map = raised(20, &[height; 10]);
+            let mut body = standing_at(24.0);
+            body.position.y -= height as f32;
+            let mut fell = false;
+            for _ in 0..90 {
+                on_foot(&mut body, &map, 1.0, how);
+                fell |= !body.is_grounded;
+            }
+            assert_eq!(fell, falls, "{how}, {height}");
+            assert_eq!(body.position.y, 12.0);
+        }
+    }
+}
+
+/// With room for the body, and with a block less.
+#[test]
+fn a_step_under_a_low_roof_is_a_wall() {
+    for (underside, goes_up) in [(11, true), (12, false)] {
+        for column in [20, 19] {
+            let mut map = raised(20, &[1; 10]);
+            // Over the step, or already before it.
+            for tile in &mut map.tiles[underside - 1][column..30] {
+                tile.update("test:grass".to_string());
+            }
+            let mut body = standing_at(14.0);
+            run(&mut body, &map, &walk(Direction::Right), 90);
+            let past = body.position.x > 18.0;
+            assert_eq!(past, goes_up, "{underside} {column}: {}", body.position);
+            assert!(body.is_grounded);
+        }
+    }
+}
+
+/// In the air it meets the side of a step as that of any wall.
+#[test]
+fn a_creature_in_the_air_doesnt_go_up_a_step() {
+    let map = raised(20, &[1; 10]);
+    let mut body = standing_at(17.9);
+    body.is_grounded = false;
+    body.position.y -= 0.5;
+    body.velocity.x = PARAMS.walk_speed;
+    let moved = body.update(
+        &walk(Direction::Right),
+        &map,
+        DT,
+        &PARAMS,
+        Walk::Free(1.0),
+        0.0,
+    );
+    assert_eq!(moved.wall, Some(Direction::Right));
+    assert_eq!(moved.climbed, 0.0);
+}
+
+/// In 6 ticks from rest and 12 from a run the other way, on the ground and in the air.
+#[test]
+fn a_walk_takes_time_to_change_its_speed() {
+    let map = map("flat");
+    let full = PARAMS.walk_speed;
+    for in_the_air in [false, true] {
+        for (from, ticks) in [(0.0, 6), (-full, 12)] {
+            let mut body = standing_at(20.0);
+            if in_the_air {
+                body.is_grounded = false;
+                body.position.y = 2.0;
+            }
+            body.velocity.x = from;
+            for tick in 1..=ticks {
+                assert!(body.velocity.x < full - 1e-3, "{from} {tick}");
+                run(&mut body, &map, &walk(Direction::Right), 1);
+            }
+            assert!((body.velocity.x - full).abs() < 1e-3, "{from}");
+        }
+    }
+}
+
+/// How many times it jumps in 200 ticks with one press, in this tick.
+fn jumps_with_a_press_in(body: &Movement, map: &SceneMap, press: usize) -> usize {
+    let mut body = body.clone();
+    let mut jumps = 0;
+    for tick in 1..=200 {
+        let actions = Actions {
+            jump: tick == press,
+            ..Actions::new()
+        };
+        let before = body.velocity.y;
+        run(&mut body, map, &actions, 1);
+        jumps += usize::from(before >= 0.0 && body.velocity.y < 0.0);
+    }
+    jumps
+}
+
+#[test]
+fn a_press_just_before_landing_jumps_once() {
+    let map = map("flat");
+    let mut body = standing_at(20.0);
+    body.is_grounded = false;
+    body.position.y = 4.0;
+    let mut falling = body.clone();
+    let mut landing = 0;
+    while !falling.is_grounded {
+        run(&mut falling, &map, &Actions::new(), 1);
+        landing += 1;
+    }
+    let early = PARAMS.jump_early as usize;
+    for before in 0..12 {
+        let jumps = jumps_with_a_press_in(&body, &map, landing - before);
+        assert_eq!(jumps, usize::from(before <= early), "{before}");
+    }
+}
+
+/// Off a drop too far to land on in that time.
+#[test]
+fn a_press_just_after_leaving_a_ledge_jumps_once() {
+    let map = raised(0, &[10; 20]);
+    let mut body = standing_at(19.9);
+    body.position.y = 2.0;
+    body.velocity.x = PARAMS.walk_speed;
+    let mut leaving = 0;
+    let mut walking = body.clone();
+    while walking.is_grounded {
+        run(&mut walking, &map, &Actions::new(), 1);
+        leaving += 1;
+    }
+    let late = PARAMS.jump_late as usize;
+    for after in 1..12 {
+        let jumps = jumps_with_a_press_in(&body, &map, leaving + after);
+        assert_eq!(jumps, usize::from(after <= late), "{after}");
+    }
+    // A second press, once it has jumped, does nothing.
+    let mut jumped = walking;
+    let press = Actions {
+        jump: true,
+        ..Actions::new()
+    };
+    run(&mut jumped, &map, &press, 1);
+    let rising = jumped.velocity.y;
+    run(&mut jumped, &map, &press, 1);
+    assert!(rising < 0.0 && jumped.velocity.y > rising);
+}
+
+/// It is dropped, as any press in a move is.
+#[test]
+fn a_press_in_a_move_isnt_kept() {
+    let map = map("flat");
+    let mut body = standing_at(20.0);
+    let press = Actions {
+        jump: true,
+        ..Actions::new()
+    };
+    move_tick(&mut body, &map, &press, 0.0);
+    run(&mut body, &map, &Actions::new(), 3);
+    assert!(body.is_grounded && body.press_left == 0);
+}
+
+/// Every place that a body can stand in `rough` when it starts at `x`, by walks and jumps.
+fn reached_in_rough(x: f32) -> std::collections::HashSet<(i32, i32)> {
+    let map = map("rough");
+    let mut start = standing_at(x);
+    start.position.y = 0.0;
+    run(&mut start, &map, &Actions::new(), 200);
+    let place = |body: &Movement| {
+        (
+            body.position.x.round() as i32,
+            body.position.y.round() as i32,
+        )
+    };
+    let mut reached = std::collections::HashSet::from([place(&start)]);
+    let mut open = vec![start];
+    while let Some(from) = open.pop() {
+        for direction in [Direction::Left, Direction::Right] {
+            // How long it runs up, and how long it holds the key in the air.
+            for (run_up, jumps, held) in
+                [(6, false, 0), (0, true, 60), (8, true, 60), (0, true, 24)]
+            {
+                let mut body = from.clone();
+                run(&mut body, &map, &walk(direction.clone()), run_up);
+                if jumps && body.is_grounded {
+                    run(
+                        &mut body,
+                        &map,
+                        &holding(direction.clone(), Direction::Up),
+                        1,
+                    );
+                    let mut ticks = 0;
+                    while !body.is_grounded && ticks < 200 {
+                        let actions = if ticks < held {
+                            walk(direction.clone())
+                        } else {
+                            Actions::new()
+                        };
+                        run(&mut body, &map, &actions, 1);
+                        ticks += 1;
+                    }
+                }
+                run(&mut body, &map, &Actions::new(), 60);
+                if body.is_grounded && reached.insert(place(&body)) {
+                    open.push(body);
+                }
+            }
+        }
+    }
+    reached
+}
+
+/// So that a ledge there is a choice, and never the only way.
+#[test]
+fn jumps_alone_cross_rough_both_ways() {
+    let has = |places: &std::collections::HashSet<(i32, i32)>, columns: std::ops::Range<i32>| {
+        places.iter().any(|(x, _)| columns.contains(x))
+    };
+    let from_the_left = reached_in_rough(4.0);
+    assert!(has(&from_the_left, 192..198));
+    let from_the_right = reached_in_rough(194.0);
+    assert!(
+        has(&from_the_right, 1..8),
+        "{:?}",
+        from_the_right.iter().min()
+    );
+    // The bottom of the valley's pit and of the other, and each platform.
+    for (x, y) in [
+        (86, 33),
+        (138, 23),
+        (82, 11),
+        (91, 11),
+        (87, 18),
+        (95, 14),
+        (109, 6),
+        (125, 7),
+    ] {
+        let near = |places: &std::collections::HashSet<(i32, i32)>| {
+            places.iter().any(|at| (at.0 - x).abs() <= 2 && at.1 == y)
+        };
+        assert!(near(&from_the_left) || near(&from_the_right), "({x}, {y})");
+    }
 }

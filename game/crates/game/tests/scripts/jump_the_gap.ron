@@ -2,10 +2,10 @@
 (
     version: 1,
     scene: "gap",
-    ticks: 90,
+    ticks: 100,
     inputs: [
         (tick: 1, actions: (direction: Right)),
-        (tick: 22, actions: (direction: Right, jump: true)),
-        (tick: 70), // Everything let go.
+        (tick: 24, actions: (direction: Right, jump: true)),
+        (tick: 80), // Everything let go.
     ],
 )

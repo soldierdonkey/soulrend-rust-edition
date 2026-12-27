@@ -104,6 +104,8 @@ fn walking_steps_the_legs_in_turn() {
     let (mut creature, map) = standing_creature();
     let right = walk(Direction::Right);
     let offset = |creature: &Creature, leg| foot(creature, leg) - foot_at_rest(creature, leg);
+    // At its full speed from the first tick on.
+    creature.movement.velocity.x = Params::for_tests().movement.walk_speed;
 
     run(&mut creature, &map, &right, 1);
     assert_eq!(creature.kinematics.leg_set.current_leg, 0);
@@ -390,6 +392,9 @@ fn a_duck_slows_the_walk_on_the_ground_and_not_in_the_air() {
     let (mut creature, map) = standing_creature();
     let mut params = Params::for_tests();
     params.movement.walk_speed = 10.0;
+    // At once.
+    params.movement.walk_change = 1000.0;
+    params.movement.air_change = 1000.0;
     params.movement.duck_walk = 0.5;
     let ducking = actions(Direction::Right, Direction::Down);
     creature.actions = ducking.clone();
@@ -884,6 +889,8 @@ fn a_strike_slows_the_walk_and_keeps_a_flight() {
         &actions(Direction::Right, Direction::Up),
         1,
     );
+    // Until it is as fast as it gets.
+    run(&mut creature, &map, &right, 6);
     let mut plain = creature.clone();
     run(&mut creature, &map, &strike(), 1);
     run(&mut plain, &map, &right, 1);
@@ -1404,6 +1411,8 @@ fn a_creature_that_catches_itself_does_what_it_is_asked_for() {
     let push = push_for(&creature, a_step(&creature));
     pushed_tick(&mut creature, &map, &Actions::new(), &[push]);
     let x = creature.movement.position.x;
+    // As fast as a walk gets.
+    creature.movement.velocity.x = -walk_speed;
     pushed_tick(&mut creature, &map, &walk(Direction::Left), &[]);
     assert_eq!(creature.balance.state, BalanceState::Perturbed);
     assert_eq!(creature.movement.velocity.x, -walk_speed);
@@ -1475,6 +1484,7 @@ fn a_wall_is_hit_by_the_push_that_leads_into_it() {
     }
     // Walking into it against a push, which goes on.
     let mut creature = standing;
+    creature.movement.velocity.x = Params::for_tests().movement.walk_speed;
     creature.balance.push = -speed * 1.2;
     run(&mut creature, &map, &walk(Direction::Right), 1);
     assert_eq!(creature.movement.position.x, 22.0);
@@ -1608,5 +1618,37 @@ fn a_move_leaves_less_of_a_step_to_catch_its_owner() {
         let stumbling = BalanceState::Stumbling { left };
         assert_eq!(unsteady.balance.state, stumbling, "{tick}");
         run(&mut creature, &map, &Actions::new(), 1);
+    }
+}
+
+/// On a stair of one-block steps the hitbox goes up and down at once, and what is drawn
+/// follows: the head never moves by more in a tick than the body can follow, and the feet
+/// stay on the ground.
+#[test]
+fn the_drawn_body_follows_its_hitbox_over_a_stair() {
+    let params = Params::for_tests().movement;
+    for (from, direction) in [(2.0, Direction::Right), (40.0, Direction::Left)] {
+        let (mut creature, _) = standing_creature();
+        let mut map = test_scenes::get("flat").unwrap().map();
+        for column in 10..30 {
+            let top = 16 - (column - 9_usize).min(30 - column);
+            for row in &mut map.tiles[top..16] {
+                row[column].update("test:grass".to_string());
+            }
+        }
+        creature.movement.position.x = from;
+        run(&mut creature, &map, &Actions::new(), 2);
+        let head = |creature: &Creature| creature.movement.position + boxes(creature)[1].centre;
+        let mut most_behind = 0.0_f32;
+        for tick in 0..240 {
+            let before = head(&creature).y;
+            run(&mut creature, &map, &walk(direction.clone()), 1);
+            assert!(creature.movement.is_grounded, "{tick}");
+            let moved = (head(&creature).y - before).abs();
+            assert!(moved <= params.step_rise * DT + 1e-3, "{tick}: {moved}");
+            most_behind = most_behind.max(creature.kinematics.behind.abs());
+        }
+        assert!((0.5..1.2).contains(&most_behind), "{most_behind}");
+        assert_eq!(creature.kinematics.behind, 0.0);
     }
 }
