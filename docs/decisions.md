@@ -52,7 +52,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Pushed into a wall | At or above a set speed the creature falls, whatever pushed it. Below it, the push ends there (2026-12-25) ([combat](spec/combat.md#push)) |
 | Falls | Our own small simulation in `sim`, of a point at each joint. No physics library (2026-12-25) ([combat](spec/combat.md#falls)) |
 | Getting up | A fallen body leads and the hitbox follows. It stays down until there is room to stand, and crawls to find it (2026-12-25) ([combat](spec/combat.md#getting-up)) |
-| Hits on a fallen creature | They take `hp` and push the body, and its wait to get up starts again (2026-12-25) ([combat](spec/combat.md#getting-up)) |
+| Hits on a fallen creature | They take `hp` and push the body, and its wait to get up starts again. That holds for quick weapons too for now, though a sword can keep a creature down (2026-12-26) ([combat](spec/combat.md#getting-up)) |
 | Creature weight | The sum of the weights of its body's parts, from their files (2026-12-25) ([combat](spec/combat.md#push)) |
 | Moving during a move | A move says how much of the walk speed is left in each phase. No jump starts until it ends, and one begun in the air keeps its flight (2026-12-25) ([combat](spec/combat.md#moving-during-a-move)) |
 | Flight during a move | In the air during a move, A and D do nothing: the horizontal speed stays as it was until the creature lands or the move ends, and `friction` doesn't slow it (2026-12-25) ([combat](spec/combat.md#moving-during-a-move)) |
@@ -79,9 +79,7 @@ A row says only what was chosen, and links the spec section. The details go in t
 
 Give a new question the next free number, Q24, and a recommendation. It isn't settled until the owner answers it. The reasoning behind the answers of 2026-12-26 is in [notes/](notes/).
 
-- **Q23. Can a light weapon hold a fallen creature down?** A hit on one that lies or gets up starts its wait again (the Hits on a fallen creature row). A slash comes every 30 ticks, and a fall lasts about 52, so an attacker with a sword who keeps clicking can sometimes hit a creature as it gets up, again and again. Nothing but the player has a sword yet. Recommended: a creature that is getting up takes the `hp` of a hit and isn't knocked down again, and one that lies stays as it is. Or: keep it, as the reward of a parry. Or: make falls shorter for light hits.
-
-Q16 to Q22 are settled in [general-scale-and-movement](todo/general-scale-and-movement.md#decisions).
+None. Q16 to Q22 are settled in [general-scale-and-movement](todo/general-scale-and-movement.md#decisions).
 
 ## Notes
 
@@ -99,3 +97,4 @@ Q16 to Q22 are settled in [general-scale-and-movement](todo/general-scale-and-mo
 - 2026-12-26: Giants and tiles, and Giants' attacks (was Q13). Considered arms that pass through tiles except in a slam, arms that pass through everything, and limbs that always collide. The owner chose the first and widened it: whatever could hit a player stops at a solid tile, so all of a giant's attacks can be hidden from. Arms don't snag the rest of the time.
 - 2026-12-26: Turning (never had a number). Considered a player who acts at once with a giant whose turn is an action, a turn that delays everyone, and giants that never turn. The first won: the controls stay instant, and getting behind a giant is an opening. The owner added that some giants may be more or less symmetric.
 - 2026-12-26: Limits of a climb (raised by Q14's answer). Considered stamina with a shake, a vital part that is covered until limbs break, and only the giant's movement. The first won: a climb is a short, risky raid, so the limbs still matter. The owner added that the impact of a limb's attack throws off whoever is on it.
+- 2026-12-26: Hits on a fallen creature (was Q23, raised by the iron sword). A slash comes every 30 ticks and a fall lasts about 52, so an attacker who keeps clicking can sometimes hit a creature each time it gets up. Considered that a creature getting up takes the `hp` and isn't knocked down again, keeping it as it is, and shorter falls for light hits. The owner keeps it as it is for now: nothing but the player has a sword yet.

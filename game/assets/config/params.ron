@@ -68,7 +68,7 @@
         // is off the ground, seldom more than 10. That is hardly ever more than 62 in all.
         // An axe hits again 64 to 69 ticks after a hit, so with much more here one
         // attacker could hold a creature down. A sword hits again after 30, and sometimes
-        // does (Q23 in docs/decisions.md).
+        // does (docs/decisions.md, Hits on a fallen creature).
         wait: 16,
         // How many ticks it takes to get up.
         get_up: 16,

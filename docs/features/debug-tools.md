@@ -141,6 +141,20 @@ By the owner on 2026-12-24, at `094e00b`: one run of each kind, on an Apple M3, 
 
 With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The slowest frame without vsync was almost all `wait`, so it wasn't the game's own work.
 
+On 2026-12-26, at `0aaa588`, with tiles of 32 pixels and about 15 times as many of them in view: one run without vsync, with the same window and build. The Mac was busy with other things, so these may be high. In ms:
+
+| Row | Mean | 99% | Slowest |
+| --- | --- | --- | --- |
+| `frame` | 1.432 | 1.888 | 17.500 |
+| `work` | 0.653 | 1.139 | 1.567 |
+| `ticks` | 0.002 | 0.026 | 0.066 |
+| `scene` | 0.191 | 0.297 | 0.380 |
+| `screen` | 0.026 | 0.050 | 0.095 |
+| `rest` | 0.434 | 0.853 | 1.185 |
+| `wait` | 0.759 | 1.309 | 16.735 |
+
+20255 frames, 0 not shown. Both targets are met. `work` is about twice what it was, and the slowest frame was again almost all `wait`.
+
 ## Changes
 
 - 2026-12-26: added the test scene `ledge`, and the script `climb_a_ledge.ron` in it.

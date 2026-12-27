@@ -77,7 +77,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 
 ## Open questions
 
-Q23, whether a light weapon can hold a fallen creature down, is in [decisions](../decisions.md#open-questions). Q16 to Q22 are settled in the [decisions](#decisions) above. Give a new question the next free number, Q24.
+None. Q23, whether a light weapon can hold a fallen creature down, is settled in [decisions](../decisions.md#notes): it stays so for now. Q16 to Q22 are settled in the [decisions](#decisions) above. Give a new question the next free number, Q24.
 
 ## Files
 
@@ -114,3 +114,4 @@ Changed:
 - 2026-12-26: the owner played `rough` for step 8: it feels good, with no number changed.
 - 2026-12-26: steps 9 and 10 are built. What a ledge does to a creature is in the state dump, as `ledge`, and not the key. Three things that the plan left open: only a press of W climbs, so that a W still held from the jump doesn't; a W held through the climb doesn't jump on top; and after a hit the key has to be let go before it catches again. The hang is by one hand, since the other shoulder is too far from the wall.
 - 2026-12-26: the owner played the ledge climb: it feels right. Step 11 is built, with `line: Mid` for the slash. It raised Q23: a sword can hold a fallen creature down.
+- 2026-12-26: the frame time for step 12 is measured, and within [the target](../spec/debug-tools.md#the-target): 99% of `frame` 1.9 ms and of `work` 1.1 ms ([the figures](../features/debug-tools.md#frame-times)). The owner's look at the rest of step 12 is left.
