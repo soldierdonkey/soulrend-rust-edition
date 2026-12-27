@@ -43,8 +43,8 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Scale | A tile is 32 canvas pixels, so the view is 60 x 33.75 tiles (2026-12-26) ([rendering](spec/rendering.md#the-canvas)) |
 | Player's size | A hitbox 2 blocks wide and 4 tall (2026-12-26, was 1 x 2 from 2026-12-23) ([kinematics](spec/kinematics.md#the-files)) |
 | Player's speed | A walk of 9 blocks/s and a jump 5 blocks high, as first values to tune, and one-block steps walked up with no key (2026-12-26) ([movement](spec/movement.md#a-step)) |
-| Ledge climb | Part of the new movement from the start: the player catches a ledge 6 to 8 blocks up and climbs it, slowly and exposed. Not built yet (2026-12-26) ([scale-and-movement](notes/scale-and-movement.md#moving-over-the-ground)) |
-| Grabbing | The player holds left Shift to catch a ledge or to hold on to a giant. Standing on top needs no key. Not built yet (2026-12-26) ([scale-and-movement](notes/scale-and-movement.md#moving-over-the-ground)) |
+| Ledge climb | Part of the new movement from the start: the player catches a ledge 6 to 8 blocks up and climbs it, slowly and exposed (2026-12-26) ([movement](spec/movement.md#a-ledge)) |
+| Grabbing | The player holds left Shift to catch a ledge or to hold on to a giant. Standing on top needs no key. Built for ledges, not for giants yet (2026-12-26) ([movement](spec/movement.md#a-ledge), [scale-and-movement](notes/scale-and-movement.md#moving-over-the-ground)) |
 | Parries | Decided by rules, not by weapons touching (2026-12-25) ([combat](spec/combat.md#parries)) |
 | Parried strikes | The strike does nothing, and pushes the attacker away from the defender. It counts as the attacker's own swing: by itself it makes a stumble at most, never a fall (2026-12-25) ([combat](spec/combat.md#parries)) |
 | Parry lines | Each parry move lists the lines it covers, so the weapon decides. A moveset has a list of parries, for the player to pick between later (2026-12-25) ([combat](spec/combat.md#parries)) |

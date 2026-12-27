@@ -29,6 +29,7 @@ fn body_at(x: f32, y: f32) -> Movement {
         size: Vec2::new(1.0, 2.0),
         press_left: 0,
         ledge_left: 0,
+        up_climbed: false,
     }
 }
 

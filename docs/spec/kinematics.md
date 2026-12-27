@@ -18,7 +18,7 @@ Kinematics describe a creature's body as segments and joints, so it can be posed
 
 In `data`, what a body is made of. Each refers to the next by key:
 
-- **`KinematicsRegistryData`**: `width` and `height` of the hitbox, `torso`, an optional `head`, `leg_set`, `arm_pairs`, `other_limbs`, and an optional `duck`, `stumble` and `get_up`, each a [pose](#poses).
+- **`KinematicsRegistryData`**: `width` and `height` of the hitbox, `torso`, an optional `head`, `leg_set`, `arm_pairs`, `other_limbs`, and an optional `duck`, `stumble`, `get_up`, `hang` and `climb`, each a [pose](#poses).
 - **`TorsoRegistryData`** (`width`, `height`, `vertical_offset`, `weight`, `sprite`), **`HeadRegistryData`** (`width`, `height`, `weight`, `sprite`), **`LegSetRegistryData`** (`legs`, and the numbers of [the walk](#the-walk): `walk_speed`, `friction`, `stride`, `step_height`, `pace_change`), **`ArmPairRegistryData`**.
 - **`LimbRegistryData`**: an `upper` and a `lower` segment, a `bend` joint (elbow or knee) and a `connection` joint (hand or foot). A limb's joints are drawn over its segments ([drawing](#drawing)).
 - **`SegmentRegistryData`**, **`JointRegistryData`** with `JointBalance`: `Flat` as a foot, `Midpoint` between its segments, or `Controlled` for a hand locked to a weapon.
@@ -189,6 +189,15 @@ A [push](combat.md#push) shows in two ways, on top of the pose and the walk.
 ### Over a step
 
 The hitbox goes up and down a [one-block step](movement.md#one-block-steps) at once, and its feet with it. The rest of the body follows at `movement.step_rise`, so a step takes it about 6 ticks. Until then `behind` says how far it still is below its place, or above it after a step down, and the hips are lowered by that much more than the pose says, and never by more than a block unless the pose does. So the knees fold on the way up and straighten as the body rises. The view follows the body, not the hitbox ([rendering](rendering.md#the-camera)). [Hits](combat.md#hits) go by the body as it is drawn.
+
+### On a ledge
+
+A creature on [a ledge](movement.md#a-ledge) is in the pose `hang` of its body's file, and goes into it in `poses.blend` ticks. The body hangs lower than its hitbox, so its feet can be in the ground under a ledge of 4 blocks.
+
+- **The front hand** is on the ledge's corner, wherever the pose has it, and the arm bends to reach. So it stays there while the body rises. Its weapon lies on top of the ledge.
+- **A climb** goes to the pose `climb`, folded over the ledge, while the hitbox goes up. As it goes over, the hand lets go and the body stands up into its [stance](#poses).
+- A body with no `hang` can't hold a ledge. One with no `climb` stays as it hangs until it is up.
+- After a hit the body goes back to its stance in `poses.blend` ticks, as it falls.
 
 ### In a fall
 

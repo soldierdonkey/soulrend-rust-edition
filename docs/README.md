@@ -62,7 +62,7 @@ One row per feature. Name = doc filename = CHANGELOG and commit prefix. Paths an
 | architecture | [features/architecture.md](features/architecture.md) | `game/Cargo.toml`, `game/crates/`, `game/scripts/check-crate-graph.sh` |
 | data | [features/data.md](features/data.md) | `game/crates/data/`, `game/assets/` |
 | main-loop | [features/main-loop.md](features/main-loop.md) | `game/crates/game/src/app.rs`, `game/crates/game/src/frame.rs` |
-| movement | [features/movement.md](features/movement.md) | `game/crates/sim/src/movement.rs` |
+| movement | [features/movement.md](features/movement.md) | `game/crates/sim/src/movement.rs`, `game/crates/sim/src/climb.rs` |
 | world | [features/world.md](features/world.md) | `game/crates/sim/src/scene.rs`, `game/crates/sim/src/terrain/` |
 | kinematics | [features/kinematics.md](features/kinematics.md) | `game/crates/sim/src/kinematics.rs`, `game/crates/data/src/kinematics.rs` |
 | combat | [features/combat.md](features/combat.md) | `game/crates/sim/src/dummy.rs`, `game/crates/sim/src/combat.rs`, `game/crates/sim/src/balance.rs`, `game/crates/sim/src/fall.rs`, `game/crates/data/src/moves.rs` |

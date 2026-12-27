@@ -337,6 +337,7 @@ fn a_bodys_missing_references_are_reported() {
     let body = r#"(
         width: 1, height: 2, torso: "a:t", head: "a:h", leg_set: "a:l", arm_pairs: ["a:a"],
         other_limbs: ["a:o"], duck: "a:d", stumble: "a:st", get_up: "a:g",
+        hang: "a:ha", climb: "a:cl",
     )"#;
     let legs = r#"(
         legs: ["a:leg"], walk_speed: 1, friction: [1], stride: 1, step_height: 1, pace_change: 1,
@@ -377,8 +378,10 @@ fn a_bodys_missing_references_are_reported() {
             "sprite needs a:s sprites",
             "sprite needs a:s sprites",
             "arm_pairs needs a:a armpair",
+            "climb needs a:cl pose",
             "duck needs a:d pose",
             "get_up needs a:g pose",
+            "hang needs a:ha pose",
             "head needs a:h head",
             "leg_set needs a:l legset",
             "other_limbs needs a:o limb",

@@ -7,13 +7,17 @@ use glam::Vec2;
 use serde::Deserialize;
 
 use crate::balance::{Balance, BalanceState, Now, Stability};
+use crate::climb::{Climb, Hold};
 use crate::combat::{CurrentMove, EdgePlace, asked_for};
 use crate::fall::{Fallen, Limp, Shape};
 use crate::helper::direction::Direction;
 use crate::helper::sum::sum_in_order;
-use crate::kinematics::{BodyPart, Drawn, Facing, KinematicsData, parts};
+use crate::kinematics::{
+    BodyPart, Carriage, Drawn, End, Facing, KinematicsData, Trunk, joins_at, parts,
+};
 use crate::movement::{Movement, Walk};
 use crate::player::Actions;
+use crate::rect::Rect;
 use crate::scene::SceneMap;
 
 /// What every creature has. What only the player has is in `Player`.
@@ -33,6 +37,10 @@ pub struct Creature {
     pub balance: Balance,
     /// Its body while it is down (docs/spec/combat.md#falls).
     pub fallen: Option<Fallen>,
+    /// The ledge that it hangs from or climbs (docs/spec/movement.md#a-ledge).
+    pub hold: Option<Hold>,
+    /// A hit made it let go of a ledge. It catches none until `grab` is let go or it lands.
+    pub thrown_off: bool,
 }
 
 impl Creature {
@@ -56,6 +64,8 @@ impl Creature {
             current_move: None,
             balance: Balance::default(),
             fallen: None,
+            hold: None,
+            thrown_off: false,
         }
     }
 
@@ -84,6 +94,13 @@ impl Creature {
             self.stay_down(scene_map, dt, params);
             return;
         }
+        if let Some(hold) = self.hold.take()
+            && (hold.climb.is_some() || self.actions.grab)
+        {
+            self.hold_on(hold, scene_map, dt, params);
+            return;
+        }
+        let before = self.movement.hitbox();
         if self.balance.can_act() {
             self.next_move();
         } else {
@@ -107,12 +124,14 @@ impl Creature {
                 if self.balance.can_act() {
                     self.turn();
                 }
+                self.catch_ledge(scene_map, before, params);
                 // Asked again, since the step can leave the ground or land.
                 let pose = self.rest_pose();
                 self.kinematics.pose.aim(pose, params.poses.blend);
             }
         }
         self.kinematics.pose.step();
+        self.reach_for_ledge();
         // In the air there is no ground to walk along.
         let mut velocity = 0.0;
         if self.movement.is_grounded {
@@ -167,6 +186,106 @@ impl Creature {
             legs.stop_catching(params.balance.step);
         }
         legs.follow_push(body.map_or(0.0, |body| body.carries(push)));
+    }
+
+    /// Takes hold of a ledge that its hands pass in this tick, if it asks to and has them
+    /// free. `before` is where its hitbox was.
+    fn catch_ledge(&mut self, scene_map: &SceneMap, before: Rect, params: &Params) {
+        self.thrown_off &= self.actions.grab && !self.movement.is_grounded;
+        let is_free = self.actions.grab
+            && !self.movement.is_grounded
+            && !self.thrown_off
+            && self.balance.is_at_rest()
+            && body_of(&self.movement).hang.is_some();
+        if !is_free {
+            return;
+        }
+        let now = self.movement.hitbox();
+        self.hold = Hold::find(scene_map, before, now, self.facing, &params.movement);
+        if let Some(hold) = self.hold {
+            let movement = &mut self.movement;
+            movement.position.y = hold.hangs_at(movement.size, &params.movement).y;
+            movement.velocity = Vec2::ZERO;
+            movement.press_left = 0;
+            movement.ledge_left = 0;
+        }
+    }
+
+    /// One tick on a ledge: it hangs, or climbs once W is pressed and there is room. It
+    /// does nothing else that it is asked for.
+    fn hold_on(&mut self, mut hold: Hold, scene_map: &SceneMap, dt: f32, params: &Params) {
+        self.current_move = None;
+        if hold.climb.is_none() && self.actions.jump {
+            let over = hold.room(scene_map, self.movement.hitbox(), &params.movement);
+            hold.climb = over.map(|over| Climb::new(params.movement.climb, over));
+            if let Some(climb) = hold.climb {
+                let body = body_of(&self.movement);
+                let pose = body.climb.as_deref().or(body.hang.as_deref());
+                self.kinematics.pose.start(pose, climb.ticks_up());
+            }
+        }
+        if let Some(climb) = &mut hold.climb {
+            climb.tick += 1;
+            if climb.tick == climb.ticks_up() + 1 {
+                // It lets go, and stands up on its way over.
+                let ticks = climb.ticks - climb.ticks_up();
+                let pose = self.rest_pose();
+                self.kinematics.pose.start(pose, ticks);
+            }
+        }
+        let movement = &mut self.movement;
+        let most = params.movement.walk_speed * dt;
+        let (size, x) = (movement.size, movement.position.x);
+        movement.position = hold.place(size, x, most, &params.movement);
+        let is_up = hold.climb.is_some_and(|climb| climb.is_over());
+        if is_up {
+            movement.is_grounded = true;
+            movement.up_climbed = self.actions.vertical == Direction::Up;
+        } else {
+            self.hold = Some(hold);
+        }
+
+        let kinematics = &mut self.kinematics;
+        kinematics.follow_steps(0.0, params.movement.step_rise * dt);
+        kinematics.flinch = 0.0;
+        kinematics.leg_set.stop_catching(params.balance.step);
+        kinematics.leg_set.follow_push(0.0);
+        kinematics.pose.step();
+        self.reach_for_ledge();
+        self.kinematics
+            .update(0.0, self.movement.size.y, self.facing, dt);
+    }
+
+    /// Keeps the front hand on the edge that it holds, wherever the body is. As the body
+    /// goes over the ledge, the hand has let go.
+    fn reach_for_ledge(&mut self) {
+        let Some(hold) = self.hold else {
+            return;
+        };
+        if hold
+            .climb
+            .is_some_and(|climb| climb.tick > climb.ticks_up())
+        {
+            return;
+        }
+        let carriage = Carriage::of(self, Trunk::of(self).pivot);
+        let Some(pair) = self.kinematics.arm_pairs.first() else {
+            return;
+        };
+        let (arm, _) = pair.front_and_back(self.facing);
+        let shoulder = carriage.carry(joins_at(arm, self.movement.size));
+        // The hand lies on the corner.
+        let on_it = hold.edge - Vec2::new(0.0, arm.connection.length() / 2.0);
+        let reach = (on_it - self.movement.position - shoulder).clamp_length_max(arm.length());
+        let pose = &mut self.kinematics.pose;
+        let end = End::at(reach, self.facing);
+        pose.now.hands.front = if hold.climb.is_none() && pose.ticks > 0 {
+            // On its way there, as the rest of the body.
+            let t = pose.tick as f32 / pose.ticks as f32;
+            pose.from.hands.front.mix(end, t)
+        } else {
+            end
+        };
     }
 
     /// One step of a creature that is down: its body falls or lies, or it gets up.
@@ -275,6 +394,10 @@ impl Creature {
         scene_map: &SceneMap,
         params: &Params,
     ) {
+        if !hits.is_empty() || out_of_hp {
+            // It lets go, and flies as after any hit in the air.
+            self.thrown_off |= self.hold.take().is_some();
+        }
         let is_pushed = !hits.is_empty() || !own.is_empty();
         if !is_pushed && !out_of_hp && self.balance == Balance::default() {
             return;
@@ -396,7 +519,7 @@ impl Creature {
 
     /// Whether it does what it is asked for in the next tick.
     pub fn can_act(&self) -> bool {
-        !self.is_in_a_move() && self.balance.can_act()
+        !self.is_in_a_move() && self.balance.can_act() && self.hold.is_none()
     }
 
     /// The start of a tick: the next tick of the move it is in, or the first of
@@ -432,11 +555,12 @@ impl Creature {
         Some((weapon, moveset))
     }
 
-    /// The pose for when it is in no move: that of the balance it has lost, the duck, or
+    /// The pose for when it is in no move: that of a ledge it hangs from, that of the balance it has lost, the duck, or
     /// the stance of the weapon in its hand. `None` lets the arms hang.
     fn rest_pose(&self) -> Option<&'static str> {
         let body = body_of(&self.movement);
         let pose = match self.balance.state {
+            _ if self.hold.is_some() => body.hang.as_deref(),
             BalanceState::Steady | BalanceState::Perturbed => {
                 duck_of(&self.movement, &self.actions)
             }

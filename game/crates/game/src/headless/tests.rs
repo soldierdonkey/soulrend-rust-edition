@@ -1,6 +1,8 @@
 use data::assets;
 use sim::balance::BalanceState;
+use sim::climb::{Climb, Hold};
 use sim::combat::{CurrentMove, ParryResult};
+use sim::kinematics::Facing;
 use sim::kinematics::{BodyPart, LimbPart};
 use sim::player::Actions;
 use sim::test_scenes;
@@ -161,6 +163,28 @@ fn a_dump_has_each_creatures_push_and_balance() {
         let expected = format!("(x:0.0,y:0.0),{pushed}is_grounded:false,hp:100.0,{balance}facing:");
         assert!(line.contains(&expected), "{line}");
         assert_eq!(line.matches(at_rest).count(), 1, "{line}");
+    }
+}
+
+/// Left out without one, as in every other dump here.
+#[test]
+fn a_dump_has_the_ledge_that_a_creature_holds() {
+    assets::init();
+    let mut instance = Instance::starting_in(None, &Params::for_tests());
+    assert!(!dump(&instance).unwrap().contains("ledge"));
+    let mut climb = Climb::new(30, 2.0);
+    climb.tick = 9;
+    for (climb, expected) in [(None, "Hanging"), (Some(climb), "Climbing(left:21)")] {
+        instance.player.creature.hold = Some(Hold {
+            edge: Vec2::ZERO,
+            side: Facing::Right,
+            climb,
+        });
+        let line = dump(&instance).unwrap();
+        assert!(
+            line.contains(&format!(",ledge:Some({expected}),facing:")),
+            "{line}"
+        );
     }
 }
 

@@ -489,7 +489,7 @@ impl Limb {
     }
 
     /// How far it reaches when it is straight.
-    fn length(&self) -> f32 {
+    pub(crate) fn length(&self) -> f32 {
         self.upper.length() + self.lower.length()
     }
 
@@ -557,7 +557,7 @@ impl Joint {
         assets::joint::get(key).unwrap_or_else(|| data::global_panic!(data joint key))
     }
 
-    fn length(&self) -> f32 {
+    pub(crate) fn length(&self) -> f32 {
         self.blueprint().length
     }
 

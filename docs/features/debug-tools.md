@@ -143,6 +143,7 @@ With vsync: 1740 frames, 0 not shown. Without: 29137 frames, 11 not shown. The s
 
 ## Changes
 
+- 2026-12-26: added the test scene `ledge`, and the script `climb_a_ledge.ron` in it.
 - 2026-12-26: scripts and recordings have the held `grab`.
 - 2026-12-26: added the test scene `rough`, a long crossing at the new scale, to try the walk, the jump and the ledge climb in. Looked at in headless pictures of all of it.
 - 2026-12-26: the test scenes are twice as large, for a body twice as large ([rendering](rendering.md#changes)), and fill the wider view. The overlay's lines and numbers are half as large, so the panel stays clear of the bodies.

@@ -13,6 +13,9 @@
         skin: 0.02,
         duck_walk: 0.4,
         step_rise: 10.0,
+        hang: 0.75,
+        grab_reach: 0.5,
+        climb: 30,
     ),
     poses: (
         blend: 6,

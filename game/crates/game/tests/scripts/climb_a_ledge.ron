@@ -1,0 +1,14 @@
+// In the scene `ledge`: jumps at the ledge of 6 blocks, catches it on the way down, hangs
+// for a while and climbs it.
+(
+    version: 1,
+    scene: "ledge",
+    ticks: 180,
+    inputs: [
+        (tick: 20, actions: (direction: Right, grab: true)),
+        (tick: 50, actions: (direction: Right, grab: true, jump: true)),
+        (tick: 51, actions: (direction: Right, grab: true)),
+        (tick: 110, actions: (grab: true, jump: true)),
+        (tick: 111),
+    ],
+)

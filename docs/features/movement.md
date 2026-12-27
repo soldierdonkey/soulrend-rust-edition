@@ -6,6 +6,10 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 - `game/crates/sim/src/movement.rs`: `Movement`: a step and its collisions
 - `game/crates/sim/src/movement/tests.rs`: its tests
+- `game/crates/sim/src/climb.rs`: `Hold`, `Climb` and `HoldState`: which ledge a creature catches, and the way over it
+- `game/crates/sim/src/climb/tests.rs`: its tests
+- `game/assets/soulrend/poses/hang.ron`, `game/assets/soulrend/poses/climb.ron`: the poses for it
+- `game/crates/game/tests/scripts/climb_a_ledge.ron`: a script, which the tests play
 - `game/crates/sim/src/scene.rs`, `game/crates/sim/src/scene/tests.rs`: `SceneMap::handle_collisions`, which finds the tiles and snaps the box to them, and its tests (`scene.rs` belongs to [world](world.md))
 - `game/crates/sim/src/rect.rs`: `Rect`
 - `game/crates/sim/src/rect/tests.rs`: its tests
@@ -23,6 +27,8 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 After the x pass, `has_step` asks whether what stopped the body is a step of one block, and after the y pass `is_over_step` whether the ground is one block down. Both use `SceneMap::is_clear`. `jumps` keeps the count of the ticks in which a press still counts. What a step came to is a `Moved`: the wall, and the blocks that were climbed, which `Creature::go` hands to `KinematicsData::follow_steps`.
 
+After the step `Creature::catch_ledge` asks `Hold::find` for a ledge that the hands passed. While there is a `Creature::hold`, `Creature::update` calls `hold_on` in place of all the above: `Hold::room` says whether a climb can start, and `Hold::place` where the hitbox is in each tick. It is moved there without a collision, since the whole way was clear as the climb began. `reach_for_ledge` keeps the front hand on the corner. `settle` lets go at a hit, and `thrown_off` keeps the key that is still held from catching on again.
+
 `Movement::update` moves its `hitbox` on one axis at a time, and gives it to `SceneMap::handle_collisions` after each, with the box `before` that move. That compares it with the tiles from `solid_tiles_near`, one after the other, by row. In each pass, `before` with the other pass's `inset` tells which side of a tile the body came from: a tile that the other pass let it past is clear of that box ([collision](../spec/movement.md#collision)).
 
 ## Config / tunables
@@ -37,12 +43,23 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 | `movement.jump_speed` | `game/assets/config/params.ron` | Jump speed. Negative is up |
 | `movement.jump_early`, `movement.jump_late` | `game/assets/config/params.ron` | For how many ticks before a landing and after leaving a ledge a press jumps |
 | `movement.step_rise` | `game/assets/config/params.ron` | How fast the drawn body follows the hitbox up and down a step |
+| `movement.hang` | `game/assets/config/params.ron` | How far below the top of the hitbox the hands catch a ledge |
+| `movement.grab_reach` | `game/assets/config/params.ron` | How far away a ledge can be caught |
+| `movement.climb` | `game/assets/config/params.ron` | How many ticks a climb takes |
 | `movement.friction` | `game/assets/config/params.ron` | How fast a walk stops, and changes during a move |
 | `movement.skin` | `game/assets/config/params.ron` | The collision inset |
 | `movement.duck_walk` | `game/assets/config/params.ron` | How much of the walk speed is left while S is held |
 | `player.attributes`, `player.stats` | `game/assets/config/params.ron` | A new player's `hp`, its `Attributes` and `Stats`, and the `max_hp` of every creature. Only `hp` and `max_hp` are used yet |
 
 ## Tests
+
+`climb/tests.rs` has the player's whole body on ground made for each test, facing each way. In every tick it asserts that the hitbox is in no tile:
+
+- `ledges_of_six_to_eight_blocks_are_climbed_and_one_of_nine_isnt`, from right beside the wall and out of a run; `a_rising_and_a_falling_player_both_catch`; `nothing_is_caught_unless_the_player_reaches_for_it`, `nothing_is_caught_in_a_move` and `a_pushed_creature_catches_nothing`.
+- `letting_go_drops_a_player_who_hangs_and_doesnt_stop_a_climb`, `a_held_w_neither_climbs_nor_jumps_on_top` and `a_player_on_a_ledge_does_nothing_else`.
+- `a_hit_throws_the_player_off`, hanging and in every tick of a climb, from each side, and `a_player_thrown_off_catches_again_only_with_a_new_press`.
+- `a_climb_with_no_room_on_top_doesnt_start`, `a_climb_onto_a_slope_ends_a_block_over_the_ledge`, and `no_climb_goes_through_a_tile`, for more than 100 climbs in random terrain with random keys.
+- `the_front_hand_stays_on_the_edge`, `each_number_of_a_ledge_changes_a_climb`, `the_ledges_of_the_scene_are_what_it_says` and `the_ledges_of_rough_can_be_climbed`.
 
 `movement/tests.rs` runs in the [test scenes](../spec/debug-tools.md#test-scenes) at 60 steps a second. It builds `Movement` by hand and uses `Params::for_tests`, so neither a change to a body's file nor tuning the game moves it.
 
@@ -82,7 +99,8 @@ The other tests:
 
 ## Changes
 
-- 2026-12-26: `Actions` has `grab`, held with left Shift. Nothing acts on it yet.
+- 2026-12-26: the ledge climb. With left Shift held the player catches a ledge of up to 8 blocks out of a jump, hangs, and climbs it with a press of W in 30 ticks. Looked at in headless pictures of `climb_a_ledge.ron`, from the catch to standing on top. Not checked in the running game.
+- 2026-12-26: `Actions` has `grab`, held with left Shift. Nothing acted on it yet.
 - 2026-12-26: every creature on the ground goes up and down one-block steps by itself, in a walk, in a move and when pushed, and stays on the ground. The drawn body and the view follow the hitbox over about 6 ticks. A wall is now two blocks high or more. Looked at in headless pictures of a walk up the first steps of `rough`. Not checked in the running game.
 - 2026-12-26: a walk takes 6 ticks to its full speed and 12 to turn round, on the ground and in the air, where it was at full speed at once. A press of the jump key counts up to 6 ticks before a landing and after leaving a ledge.
 - 2026-12-26: a walk of 9 blocks/s, a `gravity` of 71 and a `jump_speed` of -28. A jump rises 5.29 blocks, is in the air for 0.8 s and carries a walk 7.1 blocks. It clears a rise of 5 and not of 6. At -27, the first value in the plan, it would have risen 4.9. In one tick a body falls 0.0197 blocks from rest, just under `skin`: with a higher `gravity` a walk could fall into a gap as wide as the body. The gap in the test scene `gap` is 7 blocks wide, where it was 10.

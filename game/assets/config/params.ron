@@ -34,6 +34,15 @@
         // How fast the drawn body follows its hitbox up and down a one-block step, in
         // blocks per second. Slower than `walk_speed`, it falls behind on a stair.
         step_rise: 10.0,
+        // How far below the top of its hitbox the ledge is that a creature hangs from, in
+        // blocks. With the height of a jump it sets the highest ledge that can be caught:
+        // 8 blocks here, and none of 9.
+        hang: 0.75,
+        // How far from a ledge's side a creature can be to catch it, in blocks. Only the
+        // nearest column of tiles counts.
+        grab_reach: 0.5,
+        // How many ticks it takes to climb onto a ledge.
+        climb: 30,
     ),
     poses: (
         // How many ticks a change of pose takes outside a move, such as going

@@ -4,7 +4,7 @@ Bring the game to its new scale, and make crossing the ground part of the fight:
 
 - **Feature:** `general` (rendering, movement, kinematics, combat, items, world, data, debug-tools)
 - **Added:** 2026-12-26
-- **Progress:** 9/13 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 10/13 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player crosses rough ground at the new scale by walking, jumping and climbing ledges, still fights the dummy, with a light weapon too, and the owner says that crossing it is pleasant at the lower speed and that the route matters.
 
 ## Decisions
@@ -70,7 +70,7 @@ Each step ends with `./scripts/check.sh` and the headless command for its kind o
 - [x] 7. The walk's change of speed, on the ground and in the air, and the forgiven jump press, with their numbers in the params file. Tests: the ticks to full speed and to reverse, a press 6 ticks before landing or after leaving a ledge jumps and one 7 ticks away doesn't, and no press gives two jumps.
 - [x] 8. **The owner's check: is crossing `rough` pleasant, and does the route matter?** Tune with `--data`. If it isn't, stop here and change the plan before building more.
 - [x] 9. Left Shift as a held `Actions` field, `grab`: the keys, scripts and recordings, `--hold`, the digest and the state dump.
-- [ ] 10. The ledge climb: catching, hanging, climbing, letting go and being thrown off, with a pose for hanging and for the climb. Tests: ledges of 6 and 8 blocks are climbed and one of 9 isn't, nothing is caught without `grab`, letting go of `grab` drops a player who hangs and doesn't stop a climb, a hit throws the player off in both, no climb ends inside a tile, and one with no room on top doesn't start.
+- [x] 10. The ledge climb: catching, hanging, climbing, letting go and being thrown off, with a pose for hanging and for the climb. Tests: ledges of 6 and 8 blocks are climbed and one of 9 isn't, nothing is caught without `grab`, letting go of `grab` drops a player who hangs and doesn't stop a climb, a hit throws the player off in both, no climb ends inside a tile, and one with no room on top doesn't start.
 - [ ] 11. The iron sword: its item, its moveset, a slash of about 30 ticks at around 60% of the walk, less in the blow, a parry, and their poses. A new player has it in the second hotbar slot. A script for the slash's hit, played by the headless tests.
 - [ ] 12. Checked by the owner in the running game: `rough`, `duel` with both weapons, and a new instance. With the owner's agreement, measure [the frame time](../spec/debug-tools.md#the-target) with the larger view.
 - [ ] 13. Last read through: feature docs, specs, the map, the terms, the roadmap and CHANGELOG.md.
@@ -112,3 +112,4 @@ Changed:
 - 2026-12-26: steps 1 to 7 are built. The two moves of the scale were checked one after the other and committed as one. `jump_speed` is -28, since at -27 a jump rises 4.9 blocks and doesn't get onto a rise of 5. The lengths in `fall.rs` had two more numbers to double, in `Limp::new` and `Limp::step`, and `LEAST` in `balance.rs` is a speed too.
 - 2026-12-26: `rough` can be crossed both ways by jumps alone, so step 8 can be played before the ledge climb exists. Its ledges of 6 to 8 are shortcuts.
 - 2026-12-26: the owner played `rough` for step 8: it feels good, with no number changed.
+- 2026-12-26: steps 9 and 10 are built. What a ledge does to a creature is in the state dump, as `ledge`, and not the key. Three things that the plan left open: only a press of W climbs, so that a W still held from the jump doesn't; a W held through the climb doesn't jump on top; and after a hit the key has to be let go before it catches again. The hang is by one hand, since the other shoulder is too far from the wall.

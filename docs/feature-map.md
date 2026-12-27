@@ -60,6 +60,7 @@ Paths are repo-relative. **(planned)** marks paths that don't exist yet. Remove 
 | main-loop | `game/crates/game/src/controls.rs` | `Inputs` into `Actions` |
 | main-loop | `game/crates/game/src/app/tests.rs`, `game/crates/game/src/frame/tests.rs`, `game/crates/game/src/in_game/tests.rs`, `game/crates/game/src/tick_clock/tests.rs`, `game/crates/game/src/input_state/tests.rs`, `game/crates/game/src/runtime/tests.rs`, `game/crates/game/src/controls/tests.rs` | Their tests |
 | movement | `game/crates/sim/src/movement.rs` | `Movement`: a step and its collisions |
+| movement | `game/crates/sim/src/climb.rs`, `game/crates/sim/src/climb/tests.rs` | `Hold` and `Climb`: ledges, and their tests |
 | movement | `game/crates/sim/src/movement/tests.rs` | Its tests |
 | movement | `game/crates/sim/src/rect.rs` | `Rect` |
 | movement | `game/crates/sim/src/rect/tests.rs` | Its tests |

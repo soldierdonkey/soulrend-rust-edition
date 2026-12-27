@@ -59,7 +59,7 @@ fn a_scene_is_found_by_its_name() {
     assert_eq!(get("nope"), None);
     assert_eq!(
         names(),
-        "flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel, pen, crawl, rough"
+        "flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel, pen, crawl, rough, ledge"
     );
 }
 

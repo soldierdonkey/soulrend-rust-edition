@@ -35,7 +35,13 @@ fn a_misspelt_field_of_a_pose_is_an_error() {
 fn the_poses_of_the_players_body_are_registered() {
     assets::init();
     let body = assets::kinematics::get("soulrend:test").unwrap();
-    for key in [&body.duck, &body.stumble, &body.get_up] {
+    for key in [
+        &body.duck,
+        &body.stumble,
+        &body.get_up,
+        &body.hang,
+        &body.climb,
+    ] {
         let key = key.as_ref().unwrap();
         assert!(assets::pose::get(key).is_some(), "{key}");
     }

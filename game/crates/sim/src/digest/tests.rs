@@ -6,6 +6,7 @@ use glam::vec2;
 
 use super::*;
 use crate::balance::{BalanceState, Flight};
+use crate::climb::{Climb, Hold};
 use crate::combat::{CurrentMove, EdgePlace, Hit, Met, ParryResult};
 use crate::dummy::{Dummy, DummyStart};
 use crate::fall::{Fallen, Limp, Point};
@@ -46,6 +47,14 @@ fn limp(x: f32, calm: u32) -> Fallen {
     })
 }
 
+fn hold(climb: Option<Climb>) -> Hold {
+    Hold {
+        edge: vec2(3.0, 8.0),
+        side: Facing::Left,
+        climb,
+    }
+}
+
 /// The hash's published test values.
 #[test]
 fn the_hash_is_fnv_1a() {
@@ -82,7 +91,7 @@ fn equal_runs_have_equal_digests() {
 #[test]
 fn any_change_to_the_state_changes_the_digest() {
     type Change = fn(&mut Instance);
-    let changes: [(&str, Change); 31] = [
+    let changes: [(&str, Change); 34] = [
         ("position", |i| {
             let x = &mut i.player.creature.movement.position.x;
             *x = x.next_up();
@@ -180,6 +189,15 @@ fn any_change_to_the_state_changes_the_digest() {
         }),
         ("a push in the air", |i| {
             i.player.creature.balance.flight = Flight::Pushed { without_hits: 0.0 };
+        }),
+        ("a ledge it holds", |i| {
+            i.player.creature.hold = Some(hold(None));
+        }),
+        ("a climb", |i| {
+            i.player.creature.hold = Some(hold(Some(Climb::new(30, 2.0))));
+        }),
+        ("that it was thrown off one", |i| {
+            i.player.creature.thrown_off = true;
         }),
         ("a flinch", |i| i.player.creature.kinematics.flinch = 0.1),
         ("a catching step", |i| {

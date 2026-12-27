@@ -36,6 +36,7 @@ When the game closes, it prints how long its frames took ([the frame log](docs/s
 | Space, Escape | Go forward and back through the instance screens; Escape leaves an instance, or closes the inventory if it is open |
 | A, D | Walk. After a fall with no room to stand, crawl |
 | W | Jump |
+| Left Shift | Hold it in the air to catch a ledge and hang from it. A press of W climbs up, and letting go drops |
 | S | Duck, while on the ground. The walk is slower |
 | Left mouse button | Swing the weapon in hand. The player slows down, and can't turn or jump until the swing ends |
 | Right mouse button | Parry with the weapon in hand: face the attacker and press just before the blow lands. The player slows down, and can't turn or jump until the parry ends |

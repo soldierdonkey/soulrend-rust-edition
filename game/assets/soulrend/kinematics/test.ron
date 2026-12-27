@@ -10,4 +10,6 @@
     duck: "soulrend:duck",
     stumble: "soulrend:stumble",
     get_up: "soulrend:get_up",
+    hang: "soulrend:hang",
+    climb: "soulrend:climb",
 )

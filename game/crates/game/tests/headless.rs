@@ -41,11 +41,19 @@ struct Creature {
     hp: f32,
     #[serde(default)]
     balance: Balance,
+    #[serde(default)]
+    ledge: Option<Ledge>,
     facing: Facing,
     #[serde(default)]
     weapon: Option<String>,
     #[serde(default)]
     r#move: Option<Move>,
+}
+
+#[derive(Debug, Deserialize, PartialEq)]
+enum Ledge {
+    Hanging,
+    Climbing { left: u32 },
 }
 
 #[derive(Debug, Default, Deserialize, PartialEq)]
@@ -248,7 +256,7 @@ fn an_unknown_test_scene_lists_the_ones_there_are() {
     assert_eq!(output.status.code(), Some(2));
     assert_eq!(text(&output.stdout), "");
     let scenes = "The scenes are: flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel, \
-                  pen, crawl, rough.";
+                  pen, crawl, rough, ledge.";
     let stderr = text(&output.stderr);
     assert!(stderr.contains("'nope'") && stderr.contains(scenes));
 }
@@ -268,6 +276,22 @@ const JUMP_THE_GAP: &str = concat!(
 fn play(script: &str) -> Vec<State> {
     let path = format!("{}/tests/scripts/{script}", env!("CARGO_MANIFEST_DIR"));
     states(&["--headless", "--script", &path, "--every", "1"])
+}
+
+/// Of 6 blocks, from the ground to standing on it. The top is row 20.
+#[test]
+fn the_climb_script_hangs_and_gets_up() {
+    let states = play("climb_a_ledge.ron");
+    let ledge = |tick: usize| &states[tick].creatures[0].ledge;
+    assert_eq!(*ledge(60), None);
+    for tick in 95..110 {
+        assert_eq!(*ledge(tick), Some(Ledge::Hanging), "{tick}");
+    }
+    assert!(matches!(ledge(110), Some(Ledge::Climbing { left: 1.. })));
+    let player = &states.last().unwrap().creatures[0];
+    assert_eq!(player.ledge, None);
+    assert!(player.is_grounded);
+    assert_eq!(player.position, Vec2 { x: 28.0, y: 16.0 });
 }
 
 fn axe() -> &'static WeaponType {

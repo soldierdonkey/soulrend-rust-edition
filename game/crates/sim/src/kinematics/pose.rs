@@ -107,7 +107,7 @@ impl End {
         })
     }
 
-    fn mix(self, to: Self, t: f32) -> Self {
+    pub(crate) fn mix(self, to: Self, t: f32) -> Self {
         Self {
             share: mix(self.share, to.share, t),
             forward: mix(self.forward, to.forward, t),

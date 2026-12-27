@@ -23,6 +23,7 @@ use render::painter::{Painter, Sprite};
 use render::pixels::Pixels;
 use serde::Serialize;
 use sim::balance::BalanceState;
+use sim::climb::HoldState;
 use sim::combat::{Hit, Met};
 use sim::creature::Creature;
 use sim::helper::Vec2Def;
@@ -297,6 +298,8 @@ struct CreatureDump<'a> {
     hp: f32,
     #[serde(skip_serializing_if = "is_steady")]
     balance: BalanceState,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    ledge: Option<HoldState>,
     facing: Facing,
     /// The key of what is in its front hand.
     #[serde(skip_serializing_if = "Option::is_none")]
@@ -344,6 +347,7 @@ impl<'a> CreatureDump<'a> {
             is_grounded: creature.movement.is_grounded,
             hp: creature.hp,
             balance: creature.balance.state,
+            ledge: creature.hold.map(|hold| hold.state()),
             facing: creature.facing,
             weapon: weapon.map(HeldWeapon::in_front),
             r#move: current.map(|current| MoveDump {

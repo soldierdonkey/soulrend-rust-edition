@@ -39,6 +39,8 @@ pub struct Movement {
     /// In how many ticks from the next on it can still jump, off the ground that it left
     /// without a jump.
     pub ledge_left: u32,
+    /// Up has been held since it climbed a ledge, so it doesn't jump until it is let go.
+    pub up_climbed: bool,
 }
 
 /// What one step came to, for its caller.
@@ -66,6 +68,7 @@ impl Movement {
             size: Vec2::new(kinematics_data.width, kinematics_data.height),
             press_left: 0,
             ledge_left: 0,
+            up_climbed: false,
         }
     }
 
@@ -186,12 +189,13 @@ impl Movement {
     /// press just before it landed, or by one just after it left a ledge
     /// (docs/spec/movement.md#a-jump). A press counts for one jump.
     fn jumps(&mut self, actions: &Actions, params: &MovementParams, walk: Walk) -> bool {
+        self.up_climbed &= actions.vertical == Direction::Up;
         if let Walk::InMove(_) = walk {
             self.press_left = 0;
             return false;
         }
         let is_pressed = actions.jump || self.press_left > 0;
-        let is_held = actions.vertical == Direction::Up;
+        let is_held = actions.vertical == Direction::Up && !self.up_climbed;
         let jumps = if self.is_grounded {
             is_pressed || is_held
         } else {

@@ -3,6 +3,7 @@
 //! Positions are in blocks; y grows downward.
 
 pub mod balance;
+pub mod climb;
 pub mod combat;
 pub mod creature;
 pub mod digest;

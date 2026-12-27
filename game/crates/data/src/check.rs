@@ -475,6 +475,8 @@ impl<'a> Checker<'a> {
                 ("duck", &body.duck),
                 ("stumble", &body.stumble),
                 ("get_up", &body.get_up),
+                ("hang", &body.hang),
+                ("climb", &body.climb),
             ] {
                 if let Some(pose) = pose {
                     self.needs(&from, field, &["pose"], pose);

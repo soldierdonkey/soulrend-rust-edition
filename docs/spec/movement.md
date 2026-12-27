@@ -15,8 +15,9 @@ Movement turns a creature's actions into velocity and position each step, and st
 ## Model
 
 - **`Walk`** (`sim`): what a creature's own feet can do in a tick: `Free`, or `InMove` during a [move](combat.md#moving-during-a-move) or a stumble. Each has how much of the walk speed is left.
-- **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `kinematics_id`, and for how many ticks a [jump](#a-jump) can still come of a press (`press_left`) and of a ledge it left (`ledge_left`).
-- **`Actions`** (`sim`): what a creature is asked for in one [tick](main-loop.md#the-tick): `direction` and `vertical` (`Up` jumps, `Down` [ducks](kinematics.md#the-duck)), and `grab` ([a ledge climb](#deferred), which nothing acts on yet), which are held, and `jump`, `dash`, `strike`, `parry` and `pick`, which are presses and count for one tick. `strike` and `parry` ask for a [move](combat.md#moves). `pick` is a hotbar slot, counted from 0, and does something only for the player ([items](items.md#the-weapon-in-hand)). A [replay](debug-tools.md#replays) stores them by these names.
+- **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `kinematics_id`, and for how many ticks a [jump](#a-jump) can still come of a press (`press_left`) and of a ledge it left (`ledge_left`), and whether Up has been held since a climb (`up_climbed`).
+- **`Hold`** (`sim`): the [ledge](#a-ledge) that a creature holds: its `edge`, the corner that the hand is on, on which `side` it is, and the `Climb` under way, if there is one. It is `Creature::hold`.
+- **`Actions`** (`sim`): what a creature is asked for in one [tick](main-loop.md#the-tick): `direction` and `vertical` (`Up` jumps, `Down` [ducks](kinematics.md#the-duck)), and `grab` ([a ledge](#a-ledge)), which are held, and `jump`, `dash`, `strike`, `parry` and `pick`, which are presses and count for one tick. `strike` and `parry` ask for a [move](combat.md#moves). `pick` is a hotbar slot, counted from 0, and does something only for the player ([items](items.md#the-weapon-in-hand)). A [replay](debug-tools.md#replays) stores them by these names.
 - **`Creature`** (`sim`): what every creature has: its `name`, the `actions` it is asked for this tick, `hp` and `max_hp`, a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), the move it is in ([combat](combat.md#moves)), its [balance](combat.md#push), its body while it is [down](combat.md#falls), and which `world` and `scene` it is in. **`Player`** holds one, with what only the player has: `Inventory`, `Attributes` and `Stats`.
 - **`Rect`** (`sim`): an axis-aligned box. Touching edges count as overlapping. A point on the left or top edge is inside; one on the right or bottom edge isn't.
 
@@ -57,6 +58,21 @@ A creature on the ground goes up and down a step of one block by itself, however
 - **Up:** a tile that stops it on x is a step if the hitbox has room one block higher, both where it is and over the step. The hitbox goes up at once and on along x by the rest of the tick's move. If the next step of a stair is in that too, it goes up that as well. It is at least twice `skin` over the step then, so that the step holds it.
 - **Down:** if nothing is under it after the tick's move, and the ground is exactly one block lower, the hitbox goes down onto it at once.
 - **Not a step:** a rise of two blocks or more, or one with too low a roof over it, is a wall, for a push too. A drop of two or more, and a jump, take it into the air. In the air it goes up no step.
+
+### A ledge
+
+A creature in the air catches a ledge while `grab` is held, hangs from it, and climbs it when W is pressed. Only a body whose file has a `hang` pose can.
+
+- **What a ledge is:** the top corner of a solid tile with no solid tile right above it, on the side that the creature faces.
+- **Catching.** The hands are `hang` below the top of the hitbox. The creature catches a ledge whose top they pass in a tick, rising or falling, if its side is at most `grab_reach` away and there is room to hang there. It stops at once, and goes on to the wall at the walk's speed if it isn't beside it yet.
+- **Not then:** in a [move](combat.md#moves), with a [push](combat.md#push), in a stumble or a fall. The hands aren't free.
+- **Hanging.** It stays for as long as `grab` is held. Let go, it falls from rest in that tick, and can steer and strike again.
+- **Climbing.** A press of W (`jump`) begins it. A W that is still held from the jump doesn't. It takes `climb` ticks: in the first two thirds the hitbox goes up beside the ledge, and in the rest over it. It goes to its end by itself, whatever is held or let go. Then the creature stands on top, and can act in the next tick. A W held through the climb doesn't jump there until it is let go.
+- **Room.** A climb ends a whole width over the ledge, or one block where there is no more room, as on a slope that goes on up. If a tile is in the way of either, or of the way up, it doesn't start, and the creature hangs on.
+- **Nothing else.** On a ledge it doesn't walk, turn, strike, parry or change its weapon, and what is pressed is dropped.
+- **A hit,** hanging or climbing, makes it let go and fly with its push, as any [hit in the air](combat.md#the-states). It catches no ledge after that until `grab` is let go and held again, or it has landed.
+
+With the first values a jump reaches a ledge of 8 blocks and not one of 9. How the body looks is in [kinematics](kinematics.md#on-a-ledge).
 
 ### Collision
 
@@ -104,6 +120,9 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 | `movement.friction` | same | How fast a walk stops, and changes during a move | blocks/s² |
 | `movement.skin` | same | The inset | blocks |
 | `movement.duck_walk` | same | How much of the walk speed is left in [a duck](kinematics.md#the-duck) | fraction |
+| `movement.hang` | same | How far below the top of the hitbox the hands [catch a ledge](#a-ledge). With the height of a jump, it sets the highest one | blocks |
+| `movement.grab_reach` | same | How far away the side of a ledge can be. Only the nearest column of tiles counts, so more than 1 does no more | blocks |
+| `movement.climb` | same | How long a climb takes. 0 counts as 1 | ticks |
 | `movement.step_rise` | same | How fast the drawn body follows its hitbox [over a step](kinematics.md#over-a-step) | blocks/s |
 | `player.attributes`, `player.stats` | same | A new player's `hp`, its `Attributes` and `Stats`, and the `max_hp` of every creature. Only `hp` and `max_hp` are used yet ([combat](combat.md#hits)) | points, points/s |
 
@@ -118,7 +137,7 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 
 ## Deferred
 
-**(planned)** A ledge climb with left Shift held. It is settled in the rows [above](#decisions), and the todo is [general-scale-and-movement](../todo/general-scale-and-movement.md). How it works, and what is left for after the todo, is in [its decisions](../todo/general-scale-and-movement.md#decisions). The first values, and what each height of terrain asks for, are in [scale-and-movement](../notes/scale-and-movement.md#scale).
+**(planned)** Later parts of the [ledge](#a-ledge) climb: a jump away from the wall while hanging, with W and the direction away from it, and a light hit that only shakes the creature ([the todo's decisions](../todo/general-scale-and-movement.md#decisions)).
 
 The owner played the first fight on 2026-12-26, and may change these later. What isn't in a row isn't decided:
 

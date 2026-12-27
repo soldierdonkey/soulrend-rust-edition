@@ -24,6 +24,8 @@ pub struct KinematicsRegistryData {
     pub duck: Option<String>,     //PoseRegistryData, left out for a creature that can't duck
     pub stumble: Option<String>,  //PoseRegistryData, left out for one that keeps its stance
     pub get_up: Option<String>,   //PoseRegistryData, the same
+    pub hang: Option<String>, //PoseRegistryData, left out for a creature that can't hold a ledge
+    pub climb: Option<String>, //PoseRegistryData, left out for one that climbs as it hangs
 }
 
 #[derive(Debug, Clone, Deserialize)]

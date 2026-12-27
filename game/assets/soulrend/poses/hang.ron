@@ -1,0 +1,11 @@
+// Hanging from a ledge. The body is lower than its hitbox, one foot on the wall and one
+// hanging. The front hand is on the ledge, wherever that is, and its weapon lies on top.
+(
+    hips: 1.3,
+    lean: -0.05,
+    front_hand: (0.2, 1.8),
+    back_hand: (0.7, -1.2),
+    weapon: -1.5707964,
+    front_foot: (0.1, -1.1),
+    back_foot: (-0.2, -1.2),
+)

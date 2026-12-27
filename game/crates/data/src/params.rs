@@ -46,6 +46,9 @@ pub struct MovementParams {
     pub skin: f32,
     pub duck_walk: f32,
     pub step_rise: f32,
+    pub hang: f32,
+    pub grab_reach: f32,
+    pub climb: u32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -191,6 +194,10 @@ impl Params {
                     skin,
                     duck_walk,
                     step_rise,
+                    hang,
+                    grab_reach,
+                    // Any number of ticks works.
+                    climb: _,
                 },
             // Any number of ticks works, 0 too.
             poses: PoseParams { blend: _ },
@@ -263,6 +270,8 @@ impl Params {
             ("movement.skin", skin),
             ("movement.duck_walk", duck_walk),
             ("movement.step_rise", step_rise),
+            ("movement.hang", hang),
+            ("movement.grab_reach", grab_reach),
             ("balance.leave", leave),
             ("balance.wall_speed", wall_speed),
             ("balance.flinch", flinch),

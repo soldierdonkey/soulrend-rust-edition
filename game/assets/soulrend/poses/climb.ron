@@ -1,0 +1,11 @@
+// As a climb comes to the top of the ledge: folded over it, one foot already up there. The
+// front hand is still on the ledge.
+(
+    hips: 1.0,
+    lean: 0.8,
+    front_hand: (0.4, -1.5),
+    back_hand: (0.9, -1.1),
+    weapon: -1.5707964,
+    front_foot: (0.8, 0.1),
+    back_foot: (-0.1, -0.5),
+)

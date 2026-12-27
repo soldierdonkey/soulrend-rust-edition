@@ -4,6 +4,7 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
+- movement: with left Shift held, the player catches a ledge out of a jump and hangs from it. A press of W climbs up. Ledges of up to 8 blocks are in reach. A hit makes the player let go.
 - movement: the player walks up and down steps of one block with no jump.
 - movement: the player takes a tenth of a second to get to full speed. A jump pressed just before landing or just after leaving a ledge still counts.
 - movement: the player walks slower for their size, at 9 blocks a second, and a jump is lower and quicker: it gets onto a rise of 5 blocks and not of 6.
