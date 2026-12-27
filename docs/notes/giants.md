@@ -2,7 +2,7 @@
 
 *Rationale only: the options considered and why. How creatures work today is in the spec: [combat](../spec/combat.md), [kinematics](../spec/kinematics.md), [movement](../spec/movement.md).*
 
-Large, clumsy enemies that are fought a limb at a time by a small, quick player. Written 2026-12-26. **Nothing here is settled or built.** The open points are Q12 to Q15 in [decisions](../decisions.md#open-questions). The scale that makes room for giants is in [scale-and-movement](scale-and-movement.md), and how they turn is in [turning](turning.md).
+Large, clumsy enemies that are fought a limb at a time by a small, quick player. Written 2026-12-26. **Nothing here is built.** What is settled is in the rows of [decisions](../decisions.md#decisions) from Kinds of enemy to Turning; the rest is still a proposal. The scale that makes room for giants is in [scale-and-movement](scale-and-movement.md), and how they turn is in [turning](turning.md).
 
 A **giant** here is an enemy several times the player's height, whose torso leads its body.
 
@@ -32,7 +32,7 @@ The line between them is **what leads**, not who has a skeleton:
 
 ## The torso is driven, and the limbs lag
 
-**Proposed: not a full ragdoll.** The enemy's mind moves the torso along a path. Each limb is pulled towards an authored pose with limited strength, so it starts late, swings past and settles. That lag is the clumsiness.
+**Not a full ragdoll** (the Giant's body row in [decisions](../decisions.md#decisions))**.** The enemy's mind moves the torso along a path. Each limb is pulled towards an authored pose with limited strength, so it starts late, swings past and settles. That lag is the clumsiness.
 
 - **Legs don't hold the giant up.** They step to follow the torso, and look as if they do.
 - **Attacks are authored:** the poses, and the `startup`, `active` and `recovery` ticks. The strength of a limb has to be enough to arrive on time.
@@ -53,7 +53,7 @@ Considered:
 3. **Strike.** The arm is stuck where it landed. It is low, still and within reach.
 4. **Break.** Enough of that, and the giant loses the limb.
 
-**The giant's recovery is the opening.** A small player can't reach a shoulder from the ground, so either the giant brings a limb down, or the player climbs to it. Different ground makes the same giant a different fight.
+**The giant's recovery is the opening.** A small player can't reach a shoulder from the ground, so either the giant brings a limb down, or the player climbs to it, on the terrain or on the giant itself (the Climbing a giant and Limits of a climb rows in [decisions](../decisions.md#decisions)). Different ground makes the same giant a different fight.
 
 ### How long a warning has to be
 
@@ -86,13 +86,13 @@ Considered: **every limb must be broken**, as with the Moon Lord's eyes. It is c
 Tiles can't be destroyed, so a giant has to fit in the world:
 
 - **Its torso isn't stopped by small steps.** A wide box that collides as the player's does would catch on every tile. The torso keeps a height above the ground beneath it, and the feet find their own places.
-- **Its arms pass through tiles,** except that a slam stops where it lands. If they collided everywhere they would snag, and look broken more than clumsy (Q13).
-- **Cover then needs a rule.** If arms pass through rock, a player under a roof is still hit. Either that is so, and is shown plainly, or a slam stops at the first solid tile. The second is better: it makes the terrain a defence, which is the point.
+- **Its arms pass through tiles,** except while they could hit a player (the Giants and tiles row in [decisions](../decisions.md#decisions)). If they collided everywhere they would snag, and look broken more than clumsy.
+- **So a roof is cover.** An attack stops at the first solid tile, which makes the terrain a defence. That is the point. The other choice was that a player under a roof is still hit, and that this is shown plainly.
 - **It can't be led into a hole or stuck behind a wall.** The arena has to be made for it, or it has to climb.
 
 ## Fewer, larger encounters
 
-A giant takes a view of its own and several minutes. If every enemy is one, every fight is a boss fight, and there is nothing to learn the controls on or to fill the road between. Proposed: some enemies are the player's size and use the player's kind of body (Q12). That also keeps a use for the duel that the first fight built.
+A giant takes a view of its own and several minutes. If every enemy is one, every fight is a boss fight, and there is nothing to learn the controls on or to fill the road between. So some enemies are the player's size and use the player's kind of body (the Kinds of enemy row in [decisions](../decisions.md#decisions)). That also keeps a use for the duel that the first fight built.
 
 ## What it would change
 

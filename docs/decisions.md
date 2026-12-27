@@ -40,7 +40,11 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Kinematics format | A body, torso, head (optional), leg set, arm pair, limb, segment and joint are each their own file, linked by key (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |
 | Body sizes | In blocks (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |
 | Held weapon | Set on the creature, not in its body's files (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |
-| Player's size | A hitbox 1 block wide and 2 tall (2026-12-23) ([kinematics](spec/kinematics.md#the-files)) |
+| Scale | A tile is 32 canvas pixels, so the view is 60 x 33.75 tiles. Not built yet: it is 128 today (2026-12-26) ([rendering](spec/rendering.md#the-canvas)) |
+| Player's size | A hitbox 2 blocks wide and 4 tall. Not built yet: it is 1 x 2 today (2026-12-26, was 1 x 2 from 2026-12-23) ([kinematics](spec/kinematics.md#the-files)) |
+| Player's speed | A walk of 9 blocks/s and a jump 5 blocks high, as first values to tune, and one-block steps walked up with no key. Not built yet (2026-12-26) ([movement](spec/movement.md#deferred)) |
+| Ledge climb | Part of the new movement from the start: the player catches a ledge 6 to 8 blocks up and climbs it, slowly and exposed. Not built yet (2026-12-26) ([scale-and-movement](notes/scale-and-movement.md#moving-over-the-ground)) |
+| Grabbing | The player holds left Shift to catch a ledge or to hold on to a giant. Standing on top needs no key. Not built yet (2026-12-26) ([scale-and-movement](notes/scale-and-movement.md#moving-over-the-ground)) |
 | Parries | Decided by rules, not by weapons touching (2026-12-25) ([combat](spec/combat.md#parries)) |
 | Parried strikes | The strike does nothing, and pushes the attacker away from the defender. It counts as the attacker's own swing: by itself it makes a stumble at most, never a fall (2026-12-25) ([combat](spec/combat.md#parries)) |
 | Parry lines | Each parry move lists the lines it covers, so the weapon decides. A moveset has a list of parries, for the player to pick between later (2026-12-25) ([combat](spec/combat.md#parries)) |
@@ -52,6 +56,8 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Creature weight | The sum of the weights of its body's parts, from their files (2026-12-25) ([combat](spec/combat.md#push)) |
 | Moving during a move | A move says how much of the walk speed is left in each phase. No jump starts until it ends, and one begun in the air keeps its flight (2026-12-25) ([combat](spec/combat.md#moving-during-a-move)) |
 | Flight during a move | In the air during a move, A and D do nothing: the horizontal speed stays as it was until the creature lands or the move ends, and `friction` doesn't slow it (2026-12-25) ([combat](spec/combat.md#moving-during-a-move)) |
+| Player's swings | Short and mobile for a light weapon: about 30 ticks at around 60% of the walk, less in the blow, as first values to tune. A heavy weapon is slower. Still no turn, new jump or cancel. Not built yet (2026-12-26) ([combat](spec/combat.md#moving-during-a-move)) |
+| Stamina | Swings, parries and holding on to a giant cost it, and a strike made while holding on costs extra. Jumps are free. A swing or parry works if any stamina is left, and takes it to 0 at the least. Not built yet (2026-12-26) ([combat](spec/combat.md#deferred)) |
 | Length of a stumble | Until the creature has caught itself, and at least until the move it ended would have been over. One that a parry causes also lasts at least as long as the parry's file says (2026-12-25) ([combat](spec/combat.md#the-states), [parries](spec/combat.md#parries)) |
 | Cause of a stumble | A creature's own missed swing, or being parried. A hit alone makes a flinch, a step or a fall (2026-12-25) ([combat](spec/combat.md#the-states)) |
 | A hit soon after a miss | A hit counts at least as much as it would alone, so the push of a creature's own miss never softens it (2026-12-25) ([combat](spec/combat.md#the-states)) |
@@ -60,17 +66,20 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Swinging dummy | It starts a swing every 120 ticks, a constant beside its test scenes, and turns to face the player as it starts each one (2026-12-25) ([combat](spec/combat.md#the-dummy)) |
 | Weapon in hand | The item in the hotbar slot picked with 1 to 9. A new player has `test:iron_axe` in the first. Play shows the nine slots, with the picked one marked, but not under an open screen (2026-12-25) ([items](spec/items.md#the-weapon-in-hand)) |
 | Duck | A pose while S is held. It lowers the body, not the hitbox, far enough that a thrust at head height passes over, and slows the walk (2026-12-25) ([kinematics](spec/kinematics.md#the-duck)) |
+| Kinds of enemy | A mix: giants, and enemies the player's size with the player's kind of body. Not built yet (2026-12-26) ([giants](notes/giants.md#fewer-larger-encounters)) |
+| Giant's body | The torso is driven, and each limb is pulled towards authored poses with limited strength, so it lags. Only a broken limb or a dead body is limp. Not built yet (2026-12-26) ([giants](notes/giants.md#the-torso-is-driven-and-the-limbs-lag)) |
+| Killing a giant | Its head or core kills it, and is out of reach or covered at first. Breaking limbs, each with its own health, is the way there, and the player picks which. Not built yet (2026-12-26) ([giants](notes/giants.md#limbs)) |
+| Climbing a giant | The player can stand on and hold on to any part of one, even while it moves. Not built yet (2026-12-26) ([giants](notes/giants.md#the-loop-of-a-fight)) |
+| Limits of a climb | Holding on to a giant costs stamina, and at 0 the player falls. The giant can shake the player off as an action. When the limb the player is on is part of an attack or slam, its impact throws them off. Not built yet (2026-12-26) ([giants](notes/giants.md#the-loop-of-a-fight)) |
+| Giants and tiles | Arms and limbs like them pass through tiles, except while they could hit a player: then they stop at the first solid tile. Feet stand on the ground. Not built yet (2026-12-26) ([giants](notes/giants.md#giants-and-the-terrain)) |
+| Giants' attacks | Only slams and other high-intensity attacks. Not built yet (2026-12-26) ([giants](notes/giants.md#the-torso-is-driven-and-the-limbs-lag)) |
+| Turning | The player acts the new way at once, and the drawn body catches up in about 6 to 8 ticks. A giant's turn is an action of about 60 to 90 ticks, and it acts the new way only after it. The ticks are first values to tune. Some giants may be more or less symmetric. Not built yet: a turn takes one tick today (2026-12-26) ([turning](notes/turning.md#two-facings)) |
 
 ## Open questions
 
-Give a new question the next free number, Q16, and a recommendation. It isn't settled until the owner answers it. Q10 to Q15 were added on 2026-12-26, and the reasoning is in [notes/](notes/).
+Give a new question the next free number, Q16, and a recommendation. It isn't settled until the owner answers it. The reasoning behind the answers of 2026-12-26 is in [notes/](notes/).
 
-- **Q10: How large are the player and the tiles, and how fast is the player?** Today a tile is 128 canvas pixels, and the player is 1 x 2 tiles and walks 7 tiles/s. *Recommended:* tiles of 32 pixels, a player of 2 x 4 tiles, 9 tiles/s, a jump 5 tiles high, and one-tile steps walked up with no key. The numbers are to be tuned; the scale is the decision ([scale-and-movement](notes/scale-and-movement.md#scale)).
-- **Q11: How much does the player's own swing hold them?** Today it lasts 69 ticks at 40% of the walk or less. *Recommended:* about 30 ticks for a light weapon and around 60% of the walk, still with no turn, new jump or cancel ([scale-and-movement](notes/scale-and-movement.md#the-players-own-attacks)).
-- **Q12: Is every enemy a giant?** *Recommended:* no. Some are the player's size, with the player's kind of body, so that not every fight is a boss fight ([giants](notes/giants.md#fewer-larger-encounters)).
-- **Q13: Do a giant's limbs pass through tiles?** *Recommended:* arms do, except that a slam stops at the first solid tile, and feet stand on the ground ([giants](notes/giants.md#giants-and-the-terrain)).
-- **Q14: Can the player stand on or climb a giant?** *Recommended:* not at first. It suits the platforming, but needs a player who can stand on something that moves.
-- **Q15: What kills a giant, and is its body a full ragdoll?** *Recommended:* the head or core kills it, and breaking limbs is how to reach that. Its torso is driven and its limbs lag behind authored poses; only a broken limb or a dead body is limp ([giants](notes/giants.md#the-torso-is-driven-and-the-limbs-lag)).
+None.
 
 ## Notes
 
@@ -80,3 +89,11 @@ Give a new question the next free number, Q16, and a recommendation. It isn't se
 - 2026-12-22: Rewrite order (was Q5). Considered the rewrite first, partway through the kinematics rework, and just before headless frames. Partway won: the whole game can be compared before and after, and limb drawing is written once.
 - 2026-12-22: 2D drawing (was Q7). Considered our own small layer, a vector library such as Vello, and a framework such as ggez. Our own won: the game draws only sprites, rectangles, lines and text, and the window and headless frames are sure to share one path.
 - 2026-12-22: Headless formats and Content (was Q3). Considered JSON, RON, and JSON out with RON in, for headless files. The owner chose RON, and extended it to a large change: all JSON moves to RON over time, so the project ends with one format.
+- 2026-12-26: Scale, Player's size and Player's speed (was Q10). Considered 32-pixel tiles with a player 2 x 4 tiles, 64-pixel tiles with the same player, the old scale with a camera that pulls back, and a player 3 tiles tall. The first won: giants fit in the view, the player's poses can still be read, and the ground matters at a lower speed.
+- 2026-12-26: Giant's body (was part of Q15). Considered a driven torso with lagging limbs, a full ragdoll that moves by its own strength, and fully posed limbs. The first won: attacks keep authored timing and can be read, and the limbs still look heavy and move when hit.
+- 2026-12-26: Killing a giant (was the rest of Q15). Considered a head or core that kills, having to break every limb, and a hidden shared total. The first won: which limb to break is a real choice, and each broken limb has a purpose.
+- 2026-12-26: Kinds of enemy (was Q12). Considered a mix, giants only, and giants of several sizes. The mix won: short fights fill the road between giants and teach the controls, and the duel of the first fight stays in use.
+- 2026-12-26: Player's swings (was Q11). Considered short, mobile swings for light weapons, long swings for every weapon, and short swings that a jump or dash can cancel. The first won: the player stays nimble in a fight, and a swing still commits.
+- 2026-12-26: Giants and tiles, and Giants' attacks (was Q13). Considered arms that pass through tiles except in a slam, arms that pass through everything, and limbs that always collide. The owner chose the first and widened it: whatever could hit a player stops at a solid tile, so all of a giant's attacks can be hidden from. Arms don't snag the rest of the time.
+- 2026-12-26: Turning (never had a number). Considered a player who acts at once with a giant whose turn is an action, a turn that delays everyone, and giants that never turn. The first won: the controls stay instant, and getting behind a giant is an opening. The owner added that some giants may be more or less symmetric.
+- 2026-12-26: Limits of a climb (raised by Q14's answer). Considered stamina with a shake, a vital part that is covered until limbs break, and only the giant's movement. The first won: a climb is a short, risky raid, so the limbs still matter. The owner added that the impact of a limb's attack throws off whoever is on it.

@@ -2,7 +2,7 @@
 
 *Rationale only: the options considered and why. How the game works today is in the spec: [movement](../spec/movement.md), [world](../spec/world.md), [rendering](../spec/rendering.md), [combat](../spec/combat.md#moving-during-a-move).*
 
-How big the player is beside the tiles, how fast they move, and how platforming and slow combat can be one game. Written 2026-12-26. **Nothing here is settled or built.** The open points are Q10 and Q11 in [decisions](../decisions.md#open-questions). The enemies this makes room for are in [giants](giants.md).
+How big the player is beside the tiles, how fast they move, and how platforming and slow combat can be one game. Written 2026-12-26. **Nothing here is built.** What is settled is in the Scale, Player's size, Player's speed, Ledge climb, Grabbing, Player's swings and Stamina rows of [decisions](../decisions.md#decisions); the rest is still a proposal. The enemies this makes room for are in [giants](giants.md).
 
 ## The owner's direction
 
@@ -70,10 +70,10 @@ Each height of terrain asks for something different. This is what keeps the grid
 | --- | --- |
 | 1 tile | Walks up it, with no key pressed |
 | 2 to 5 tiles | Jumps |
-| 6 to 8 tiles | Jumps, catches the ledge and climbs, slowly and exposed |
+| 6 to 8 tiles | Jumps, catches the ledge with left Shift held and climbs, slowly and exposed |
 | More | Finds another way |
 
-Walking up one tile is needed, not a nicety: without it, finer ground means a jump every few steps. The body should rise over a few ticks, not snap. The ledge climb can come later.
+Walking up one tile is needed, not a nicety: without it, finer ground means a jump every few steps. The body should rise over a few ticks, not snap. The ledge climb is part of this from the start (the Ledge climb and Grabbing rows in [decisions](../decisions.md#decisions)).
 
 ## Weight without delay
 
@@ -96,7 +96,7 @@ The alternative is to keep the long swing for every weapon. Every hit is then a 
 
 ## What it would change
 
-These rows in [decisions](../decisions.md#decisions): **Player's size**, and **Moving during a move** if a jump could ever start in one. `TILE_SIZE` is a constant that isn't free to change (rule 9 of [AGENTS.md](../../AGENTS.md)), so its new value would be a decision too.
+The **Player's size** row in [decisions](../decisions.md#decisions) has changed. **Moving during a move** stays, as no jump can start in one. `TILE_SIZE` is a constant that isn't free to change (rule 9 of [AGENTS.md](../../AGENTS.md)), so its new value is a decision too: the **Scale** row.
 
 ## How to test it
 

@@ -2,7 +2,7 @@
 
 *Rationale only: the options considered and why. How a turn works today is in the spec: [kinematics](../spec/kinematics.md#facing).*
 
-How a creature goes from facing left to facing right without snapping. Written 2026-12-26. **Nothing here is settled or built.** The two kinds of body are in [giants](giants.md#two-kinds-of-body).
+How a creature goes from facing left to facing right without snapping. Written 2026-12-26. **Nothing here is built.** The two facings are settled, in the Turning row of [decisions](../decisions.md#decisions); how the body turns is still a proposal. The two kinds of body are in [giants](giants.md#two-kinds-of-body).
 
 ## The owner's direction
 
@@ -16,7 +16,7 @@ How a creature goes from facing left to facing right without snapping. Written 2
 
 A turn takes one tick. The body, the held weapon, the knees and the elbows all swap sides at once. On a small, fast body it looks abrupt, and on a giant it would remove all sense of weight.
 
-## Proposed: two facings
+## Two facings
 
 Keep apart the way the creature **acts** and the way it **looks**:
 
@@ -61,7 +61,7 @@ At 9 tiles/s, a player 2 tiles wide gets past a giant 8 tiles wide in about 67 t
 
 ### Giants that face the viewer
 
-Skeletron and the Moon Lord hardly have this problem, since they face the screen. Such a giant has a left arm and a right arm, not a front and a back. It leans and looks towards the player, and never turns.
+Skeletron and the Moon Lord hardly have this problem, since they face the screen. The owner said that some giants may be more or less symmetric. Such a giant has a left arm and a right arm, not a front and a back. It leans and looks towards the player, and never turns.
 
 This suits giants that float or stay in one place, and is the cheaper kind to build first. Only a giant that walks needs the turn above.
 

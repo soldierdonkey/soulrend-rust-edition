@@ -35,7 +35,7 @@ They let an agent run the game, see it and check it without a person at the keyb
 
 ## Later
 
-With no todo yet. All but the first are from the old readme:
+With no todo yet. All but the first and the last two are from the old readme:
 
 - A revised inventory, beyond the grid above.
 - Items defined by data alone, with conditionals in the data for special behaviour.
@@ -43,3 +43,5 @@ With no todo yet. All but the first are from the old readme:
 - Static fluids.
 - Enemies with their own movesets.
 - More of combat ([what the first fight left out](spec/combat.md#deferred)), death and the roguelite loop.
+- The new scale and movement: finer tiles, a player of 2 x 4 blocks, a ledge climb and shorter swings ([scale-and-movement](notes/scale-and-movement.md)).
+- Giants, and turning without snapping ([giants](notes/giants.md), [turning](notes/turning.md)).

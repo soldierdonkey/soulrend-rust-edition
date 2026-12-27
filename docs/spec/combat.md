@@ -22,6 +22,8 @@ So far there is a dummy to fight, which can swing back, the axe's overhead swing
 - The A hit soon after a miss row in [decisions](../decisions.md#decisions).
 - The Moving during a move row in [decisions](../decisions.md#decisions).
 - The Flight during a move row in [decisions](../decisions.md#decisions).
+- The Player's swings row in [decisions](../decisions.md#decisions).
+- The Stamina row in [decisions](../decisions.md#decisions).
 - The Fight buttons row in [decisions](../decisions.md#decisions).
 - The At 0 `hp` row in [decisions](../decisions.md#decisions).
 - The Swinging dummy row in [decisions](../decisions.md#decisions).
@@ -114,6 +116,8 @@ How a move goes:
 On the ground, the walk goes towards the phase's `walk` times the walk speed, the way that is held. It changes by `friction` and not at once, so a swing out of a run carries on a little. The creature keeps facing the locked way, even if it walks backwards. With a `walk` of 0 a move roots its owner.
 
 No jump can start until the move ends.
+
+**(planned)** A light weapon's swing gets shorter and keeps more of the walk, and a heavy one stays slower (the Player's swings row in [decisions](../decisions.md#decisions)). It has no todo yet. The first values are in [scale-and-movement](../notes/scale-and-movement.md#the-players-own-attacks).
 
 A move begun in the air keeps its flight: `walk` counts for nothing there, and the horizontal speed stays as it was, whatever is held. A wall still stops it.
 
@@ -297,7 +301,9 @@ As it starts a swing, it turns to face the player: to the side of its own middle
 
 ## Deferred
 
-Left out of the first fight, for later: picking between several parry moves, enemies that decide, dodges and rolls, stamina costs, more moves and follow-ups, wounds to single limbs, learning an enemy's moves, bodies that aren't humanoid, a hitbox that shrinks in a duck, and sound.
+**(planned)** Stamina costs, and giants, which are fought a limb at a time beside enemies the player's size. What is settled is in the Stamina row and the rows from Kinds of enemy to Turning in [decisions](../decisions.md#decisions), and the reasoning is in [giants](../notes/giants.md). They have no todo yet.
+
+Left out of the first fight, for later: picking between several parry moves, enemies that decide, dodges and rolls, more moves and follow-ups, wounds to single limbs of creatures that aren't giants, learning an enemy's moves, bodies that aren't humanoid, a hitbox that shrinks in a duck, and sound.
 
 The owner played the fight on 2026-12-26, and said this of it. Nothing about it is decided:
 

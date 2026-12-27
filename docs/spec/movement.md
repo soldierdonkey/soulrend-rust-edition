@@ -8,6 +8,9 @@ Movement turns a creature's actions into velocity and position each step, and st
 
 - The Units row in [decisions](../decisions.md#decisions).
 - The Physics row in [decisions](../decisions.md#decisions).
+- The Player's speed row in [decisions](../decisions.md#decisions).
+- The Ledge climb row in [decisions](../decisions.md#decisions).
+- The Grabbing row in [decisions](../decisions.md#decisions).
 
 ## Model
 
@@ -93,9 +96,11 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 
 ## Deferred
 
-The owner played the first fight on 2026-12-26, and may change these later. Nothing about them is decided:
+**(planned)** The player's new walk and jump, one-block steps walked up with no key, and a ledge climb with left Shift held. They are settled in the rows [above](#decisions), and have no todo yet. The first values, and what each height of terrain asks for, are in [scale-and-movement](../notes/scale-and-movement.md#scale).
 
-- **The height of a jump** may be tweaked. `movement.jump_speed` and `movement.gravity` set it. [scale-and-movement](../notes/scale-and-movement.md) proposes other values, with a new scale.
+The owner played the first fight on 2026-12-26, and may change these later. What isn't in a row isn't decided:
+
+- **The height of a jump** will change with the new scale (the Player's speed row), and may be tweaked after. `movement.jump_speed` and `movement.gravity` set it.
 - **How creatures collide with each other** may be tweaked. Today they pass through each other (the Physics row in [decisions](../decisions.md#decisions)).
 
 ## Rationale

@@ -11,6 +11,8 @@ Kinematics describe a creature's body as segments and joints, so it can be posed
 - The Held weapon row in [decisions](../decisions.md#decisions).
 - The Player's size row in [decisions](../decisions.md#decisions).
 - The Duck row in [decisions](../decisions.md#decisions).
+- The Turning row in [decisions](../decisions.md#decisions).
+- The Giant's body row in [decisions](../decisions.md#decisions).
 
 ## Model
 
@@ -51,7 +53,7 @@ Sizes and lengths are in blocks, except those the types give as a fraction of th
 
 What each arm pair holds is the creature's own state, not in its body's files, so creatures can share a body and carry different weapons.
 
-The player's body is `soulrend:test`. Its hitbox is 1 block wide and 2 tall, so the player doesn't fit under a ceiling one block high. Its torso, head, leg set and arm pair have the same key, each in its own type folder. Its poses are `soulrend:duck`, `soulrend:stumble` and `soulrend:get_up`. Its limbs, segments and joints are under `soulrend:test/`, such as `soulrend:test/arm_left`; both arms share their segments and joints, and so do both legs.
+The player's body is `soulrend:test`. Its hitbox is 1 block wide and 2 tall, so the player doesn't fit under a ceiling one block high. **(planned)** It becomes 2 wide and 4 tall, with the new [scale](rendering.md#the-canvas) (the Player's size row in [decisions](../decisions.md#decisions)). It has no todo yet. The body's torso, head, leg set and arm pair have the same key, each in its own type folder. Its poses are `soulrend:duck`, `soulrend:stumble` and `soulrend:get_up`. Its limbs, segments and joints are under `soulrend:test/`, such as `soulrend:test/arm_left`; both arms share their segments and joints, and so do both legs.
 
 ### Angles
 
@@ -263,7 +265,7 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 ## Deferred
 
 - **The legs in the air** gather below the hips [for now](#the-walk). To be revised: a jump holds the same pose as standing.
-- **Turning** will be revised later, the owner said on 2026-12-26. How isn't decided; [turning](../notes/turning.md) has a proposal. Today a turn takes [one tick](#facing).
+- **Turning** **(planned)** will be revised: the player acts at once and the drawn body catches up, and a giant's turn is an action (the Turning row in [decisions](../decisions.md#decisions)). It has no todo yet. How each part turns isn't decided; [turning](../notes/turning.md#how-the-body-turns) has a proposal. Today a turn takes [one tick](#facing).
 - **A stumble after a parry** looked mostly frozen, or heavily slowed, to the owner on 2026-12-26. Nothing about it is decided. Once the body has caught itself, it holds the pose `soulrend:stumble` until [the parry's `stumble`](combat.md#parries) is over.
 
 ## Rationale
