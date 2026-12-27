@@ -143,7 +143,7 @@ It doesn't decode PNGs or the font: one that is broken still stops the game at s
 | `TILE_SIZE` | same | One block on the canvas | canvas pixels |
 | `HOTBAR_SLOTS`, `INVENTORY_SLOTS` | same | How many [slots](items.md#the-inventory) a player has of each kind | slots |
 
-Those in `consts.rs` are constants, since other files are made to fit them. The screens' files name each slot by its number. The coordinates in every screen's file are for a canvas of `LOGICAL_WIDTH` by `LOGICAL_HEIGHT`. Textures have 32 pixels to a block, bodies are sized to be whole canvas pixels at 128 a block, and with the canvas `TILE_SIZE` sets how much of the map is in view, which the test scenes are made for.
+Those in `consts.rs` are constants, since other files are made to fit them. The screens' files name each slot by its number. The coordinates in every screen's file are for a canvas of `LOGICAL_WIDTH` by `LOGICAL_HEIGHT`. Textures have 32 pixels to a block, bodies are sized to be whole canvas pixels at 32 a block, and with the canvas `TILE_SIZE` sets how much of the map is in view, which the test scenes are made for.
 
 ## Edge cases
 

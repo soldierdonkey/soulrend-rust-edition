@@ -41,7 +41,7 @@ A data file is JSON or RON, by its extension: `DataFormat` in `assets.rs` parses
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
 | `LOGICAL_WIDTH`, `LOGICAL_HEIGHT` | `game/crates/data/src/consts.rs` | 1920, 1080 | The canvas |
-| `TILE_SIZE` | `game/crates/data/src/consts.rs` | 128 | Canvas pixels per block |
+| `TILE_SIZE` | `game/crates/data/src/consts.rs` | 32 | Canvas pixels per block |
 | `HOTBAR_SLOTS`, `INVENTORY_SLOTS` | `game/crates/data/src/consts.rs` | 9, 18 | The player's slots of each kind |
 
 These aren't free to change ([why](../spec/data.md#tunables)). What can be tuned is in `game/assets/config/params.ron`, and each of its values is in the table of the feature that owns it: [movement](movement.md#config--tunables), [kinematics](kinematics.md#config--tunables), [combat](combat.md#config--tunables), [world](world.md#config--tunables), [rendering](rendering.md#config--tunables), [menus](menus.md#config--tunables) and [items](items.md#config--tunables).
@@ -57,6 +57,7 @@ These aren't free to change ([why](../spec/data.md#tunables)). What can be tuned
 
 ## Changes
 
+- 2026-12-26: `TILE_SIZE` is 32, where it was 128 ([rendering](rendering.md#changes)), and every length in the params file doubled.
 - 2026-12-25: the params file's `fall` has `crawl_speed` ([combat](combat.md#changes)).
 - 2026-12-25: the params file's `fall` has `get_up` ([combat](combat.md#changes)).
 - 2026-12-25: the params file's `fall` has `settle`, `friction`, `drag` and `topple` ([combat](combat.md#changes)).

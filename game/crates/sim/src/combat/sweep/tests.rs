@@ -286,7 +286,7 @@ fn as_faced(place: EdgePlace, facing: Facing) -> EdgePlace {
     match facing {
         Facing::Right => place,
         Facing::Left => EdgePlace {
-            grip: vec2(1.0 - place.grip.x, place.grip.y),
+            grip: vec2(2.0 - place.grip.x, place.grip.y),
             angle: -place.angle,
             ..place
         },
@@ -307,35 +307,35 @@ fn the_part_met_first_is_hit() {
     let upper = |limb| Some(BodyPart::Limb(limb, LimbPart::Upper));
     let head = Some(BodyPart::Head);
     let short = |x, y| EdgePlace {
-        stretch: (0.0, 0.1),
+        stretch: (0.0, 0.2),
         ..upright(x, y)
     };
     for (from, to, expected, what) in [
         (
-            short(1.5, 0.75),
-            short(-0.5, 0.75),
+            short(3.0, 1.5),
+            short(-1.0, 1.5),
             [3, 2].map(upper),
             "in front",
         ),
         (
-            short(-0.5, 0.75),
-            short(1.5, 0.75),
+            short(-1.0, 1.5),
+            short(3.0, 1.5),
             [2, 3].map(upper),
             "behind",
         ),
         (
-            short(1.5, 0.2),
-            short(-0.5, 0.2),
+            short(3.0, 0.4),
+            short(-1.0, 0.4),
             [head; 2],
             "in front, high",
         ),
         (
-            level(0.2, -0.5, 0.6),
-            level(0.2, 1.5, 0.6),
+            level(0.4, -1.0, 1.2),
+            level(0.4, 3.0, 1.2),
             [head; 2],
             "above",
         ),
-        (short(1.5, -0.3), short(-0.5, -0.3), [None; 2], "over it"),
+        (short(3.0, -0.6), short(-1.0, -0.6), [None; 2], "over it"),
     ] {
         let found = hit_each_way(&PoseRegistryData::default(), from, to);
         assert_eq!(found, expected, "{what}");
@@ -347,11 +347,11 @@ fn the_part_met_first_is_hit() {
 fn of_parts_met_at_once_the_one_drawn_last_is_hit() {
     let upper = |limb| Some(BodyPart::Limb(limb, LimbPart::Upper));
     let pose = PoseRegistryData::default();
-    let across = level(0.0, 0.8, 1.0);
-    let after = level(0.0, 0.9, 1.0);
+    let across = level(0.0, 1.6, 2.0);
+    let after = level(0.0, 1.8, 2.0);
     assert_eq!(hit_each_way(&pose, across, across), [3, 2].map(upper));
     assert_eq!(hit_each_way(&pose, across, after), [3, 2].map(upper));
-    let middle = level(0.4, 0.8, 0.2);
+    let middle = level(0.8, 1.6, 0.4);
     let torso = Some(BodyPart::Torso);
     assert_eq!(hit_each_way(&pose, middle, across), [torso; 2]);
 
@@ -360,12 +360,12 @@ fn of_parts_met_at_once_the_one_drawn_last_is_hit() {
     // thousandth of the way, and by two.
     let elbow = |limb| Some(BodyPart::Limb(limb, LimbPart::Bend));
     let leaning = |angle, x| EdgePlace {
-        grip: vec2(x, 0.8),
+        grip: vec2(x, 1.6),
         angle,
-        stretch: (0.0, 0.25),
+        stretch: (0.0, 0.5),
     };
     for (angle, expected) in [(-0.01, [3, 2].map(elbow)), (-0.04, [3, 2].map(upper))] {
-        let [from, to] = [1.5, -0.5].map(|x| leaning(angle, x));
+        let [from, to] = [3.0, -1.0].map(|x| leaning(angle, x));
         assert_eq!(hit_each_way(&pose, from, to), expected, "{angle}");
     }
 }
@@ -376,9 +376,9 @@ fn half_a_turn_in_one_tick_doesnt_skip_an_arm() {
     for (facing, front_arm) in [(Facing::Right, 3), (Facing::Left, 2)] {
         let place = |angle: f32| {
             let place = EdgePlace {
-                grip: vec2(1.3, 0.9),
+                grip: vec2(2.6, 1.8),
                 angle: angle.to_radians(),
-                stretch: (0.1, 0.45),
+                stretch: (0.2, 0.9),
             };
             as_faced(place, facing)
         };
@@ -398,10 +398,10 @@ fn half_a_turn_in_one_tick_doesnt_skip_an_arm() {
 #[test]
 fn a_high_thrust_misses_a_duck() {
     let duck = PoseRegistryData {
-        hips: 0.3,
+        hips: 0.6,
         lean: 0.5,
-        front_hand: Some((0.35, -0.4)),
-        back_hand: Some((0.2, -0.6)),
+        front_hand: Some((0.7, -0.8)),
+        back_hand: Some((0.4, -1.2)),
         ..Default::default()
     };
     let parts = standing(Facing::Right);
@@ -411,7 +411,7 @@ fn a_high_thrust_misses_a_duck() {
     });
     let y = head.unwrap();
     // From in front of it, and from behind.
-    let ahead = (level(-1.5, y, 0.7), level(1.5, y, 0.7));
+    let ahead = (level(-3.0, y, 1.4), level(3.0, y, 1.4));
     let back = |place: EdgePlace| as_faced(place, Facing::Left);
     for (from, to) in [ahead, (back(ahead.0), back(ahead.1))] {
         let upright = hit_each_way(&PoseRegistryData::default(), from, to);
@@ -424,7 +424,7 @@ fn a_high_thrust_misses_a_duck() {
 #[test]
 fn the_weapon_of_the_one_that_is_hit_doesnt_count() {
     let held_out = PoseRegistryData {
-        front_hand: Some((0.6, 0.2)),
+        front_hand: Some((1.2, 0.4)),
         ..Default::default()
     };
     let mut target = body(&held_out, Facing::Right);
@@ -437,7 +437,7 @@ fn the_weapon_of_the_one_that_is_hit_doesnt_count() {
             Drawn::Part(_) => None,
         })
         .unwrap();
-    let beside = |along: f32| upright(grip.x + along * length, grip.y - 0.5);
+    let beside = |along: f32| upright(grip.x + along * length, grip.y - 1.0);
     assert_eq!(first_part(&beside(2.0), &beside(0.3), &target), None);
     let hand = Some(BodyPart::Limb(3, LimbPart::Connection));
     assert_eq!(first_part(&beside(2.0), &beside(0.0), &target), hand);

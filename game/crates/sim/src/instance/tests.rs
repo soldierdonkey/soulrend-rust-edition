@@ -8,11 +8,12 @@ use crate::dummy::DummyStart;
 use crate::kinematics::Facing;
 
 #[test]
-fn a_new_instance_has_a_player_in_a_scene_of_100_by_50() {
+fn a_new_instance_has_a_player_in_a_scene_as_large_as_the_params_say() {
     assets::init();
-    let instance = Instance::new(&Params::for_tests());
+    let params = Params::for_tests();
+    let instance = Instance::new(&params);
     let map = &instance.scene().tiles;
-    assert_eq!((map.width, map.height), (100, 50));
+    assert_eq!((map.width, map.height), params.terrain.size);
 }
 
 /// In the first hotbar slot, which is picked.
@@ -63,17 +64,17 @@ fn the_creatures_are_the_player_and_then_the_dummies_in_order() {
         let place = |creature: &Creature| (creature.name.clone(), creature.movement.position.x);
         instance.creatures().map(place).collect()
     };
-    assert_eq!(places(&instance), [("Player".to_string(), 4.0)]);
-    for x in [9.0, 7.0] {
+    assert_eq!(places(&instance), [("Player".to_string(), 8.0)]);
+    for x in [18.0, 14.0] {
         let start = DummyStart {
-            start: vec2(x, 9.0),
+            start: vec2(x, 18.0),
             facing: Facing::Left,
             weapon: None,
             swings_every: None,
         };
         instance.dummies.push(Dummy::new(&start, &params));
     }
-    let expected = [("Player", 4.0), ("Dummy", 9.0), ("Dummy", 7.0)];
+    let expected = [("Player", 8.0), ("Dummy", 18.0), ("Dummy", 14.0)];
     assert_eq!(
         places(&instance),
         expected.map(|(name, x)| (name.to_string(), x))

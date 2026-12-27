@@ -172,7 +172,7 @@ fn with_a_dummy(start: Vec2, params: &Params) -> Instance {
 fn a_dummy_in_the_air_falls_and_keeps_facing_its_way() {
     assets::init();
     let params = Params::for_tests();
-    let mut instance = with_a_dummy(vec2(10.0, 3.0), &params);
+    let mut instance = with_a_dummy(vec2(20.0, 6.0), &params);
     let mut right = Actions::new();
     right.direction = Direction::Right;
     step(&mut instance, &right, &params);
@@ -183,7 +183,7 @@ fn a_dummy_in_the_air_falls_and_keeps_facing_its_way() {
     }
     let dummy = &instance.dummies[0].creature;
     assert!(dummy.movement.is_grounded);
-    assert_eq!(dummy.movement.position, vec2(10.0, 6.0));
+    assert_eq!(dummy.movement.position, vec2(20.0, 12.0));
     assert_eq!(dummy.facing, Facing::Left);
     assert_eq!(dummy.actions, Actions::new());
 }
@@ -207,9 +207,9 @@ fn the_player_and_a_dummy_pass_through_each_other() {
         step(&mut alone, &right, &params);
     }
     assert!(instance.player == alone.player);
-    assert!(instance.player.creature.movement.position.x > 11.0);
+    assert!(instance.player.creature.movement.position.x > 22.0);
     assert!(instance.dummies[0] == standing);
-    assert_eq!(standing.creature.movement.position, vec2(10.0, 6.0));
+    assert_eq!(standing.creature.movement.position, vec2(20.0, 12.0));
 }
 
 /// By its own `actions`, as the swinging dummy does.
@@ -217,7 +217,7 @@ fn the_player_and_a_dummy_pass_through_each_other() {
 fn an_armed_dummy_strikes_and_the_player_doesnt() {
     assets::init();
     let params = Params::for_tests();
-    let mut instance = with_a_dummy(vec2(7.0, 6.0), &params);
+    let mut instance = with_a_dummy(vec2(14.0, 12.0), &params);
     let dummy = &mut instance.dummies[0].creature;
     dummy.hold(Some(HeldWeapon::OneHand("test:iron_axe".to_string())));
     dummy.actions.strike = true;
@@ -237,9 +237,9 @@ fn an_armed_dummy_strikes_and_the_player_doesnt() {
 fn a_swing_that_the_dummy_cant_start_is_dropped() {
     assets::init();
     let params = Params::for_tests();
-    let mut instance = with_a_dummy(vec2(12.0, 6.0), &params);
+    let mut instance = with_a_dummy(vec2(24.0, 12.0), &params);
     instance.tick = 118;
-    instance.player.creature.movement.position.x = 16.0;
+    instance.player.creature.movement.position.x = 32.0;
     let dummy = &mut instance.dummies[0];
     dummy.swings_every = Some(120);
     let creature = &mut dummy.creature;
@@ -260,16 +260,16 @@ fn a_swing_that_the_dummy_cant_start_is_dropped() {
     assert_eq!(dummy.facing, Facing::Right);
 }
 
-/// The dummy's scene has its ground 5 blocks further down than the player's.
+/// The dummy's scene has its ground 10 blocks further down than the player's.
 #[test]
 fn a_dummy_in_another_scene_stands_on_that_scenes_ground() {
     assets::init();
     let params = Params::for_tests();
-    let mut instance = with_a_dummy(vec2(7.0, 6.0), &params);
+    let mut instance = with_a_dummy(vec2(14.0, 12.0), &params);
     let mut lower = test_scenes::get("flat").unwrap().scene();
     let air = lower.tiles.tiles[0].clone();
-    lower.tiles.tiles.splice(0..0, vec![air; 5]);
-    lower.tiles.height += 5;
+    lower.tiles.tiles.splice(0..0, vec![air; 10]);
+    lower.tiles.height += 10;
     instance.environment.worlds[0].scenes.push(lower);
     instance.dummies[0].creature.scene = 1;
     for _ in 0..120 {
@@ -279,7 +279,7 @@ fn a_dummy_in_another_scene_stands_on_that_scenes_ground() {
         .creatures()
         .map(|creature| creature.movement.position.y)
         .collect();
-    assert_eq!(heights, [6.0, 11.0]);
+    assert_eq!(heights, [12.0, 22.0]);
 }
 
 /// Upright, from the grip to a block below it.
@@ -299,8 +299,8 @@ fn wide_strike(damage: f32) -> Option<Strike> {
 
 fn pushing_strike(damage: f32, push: f32) -> Option<Strike> {
     Some(Strike {
-        from: edge(0.0, 6.4),
-        to: edge(20.0, 6.4),
+        from: edge(0.0, 12.8),
+        to: edge(40.0, 12.8),
         damage,
         line: Line::High,
         push,
@@ -311,11 +311,11 @@ fn pushing_strike(damage: f32, push: f32) -> Option<Strike> {
 /// The last active tick of a strike that goes over everyone's head.
 fn missing_strike(own_push: f32) -> Option<Strike> {
     Some(Strike {
-        from: edge(0.0, -5.0),
-        to: edge(20.0, -5.0),
+        from: edge(0.0, -10.0),
+        to: edge(40.0, -10.0),
         damage: 1.0,
         line: Line::High,
-        push: 65.0,
+        push: 130.0,
         own_push: Some(own_push),
     })
 }
@@ -350,8 +350,8 @@ fn has_hit(creature: &Creature) -> Vec<usize> {
 fn two_swings_in_one_tick_both_land() {
     assets::init();
     let params = Params::for_tests();
-    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
-    let third = with_a_dummy(vec2(12.0, 6.0), &params).dummies.remove(0);
+    let mut instance = with_a_dummy(vec2(18.0, 12.0), &params);
+    let third = with_a_dummy(vec2(24.0, 12.0), &params).dummies.remove(0);
     instance.dummies.push(third);
     in_a_move(&mut instance.player.creature);
     in_a_move(&mut instance.dummies[0].creature);
@@ -370,7 +370,7 @@ fn two_swings_in_one_tick_both_land() {
 fn hp_stops_at_1_for_the_player_and_at_0_for_a_dummy() {
     assets::init();
     let params = Params::for_tests();
-    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+    let mut instance = with_a_dummy(vec2(18.0, 12.0), &params);
     let deadly = [wide_strike(500.0), wide_strike(500.0)];
     hit_with(&mut instance, &deadly);
     assert_eq!(hps(&instance), [1.0, 0.0]);
@@ -392,19 +392,19 @@ fn a_hit_pushes_the_way_the_attacker_faces() {
     assets::init();
     let params = Params::for_tests();
     for facing in [Facing::Right, Facing::Left] {
-        let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
-        let mut lighter = with_a_dummy(vec2(12.0, 6.0), &params).dummies.remove(0);
+        let mut instance = with_a_dummy(vec2(18.0, 12.0), &params);
+        let mut lighter = with_a_dummy(vec2(24.0, 12.0), &params).dummies.remove(0);
         lighter.creature.kinematics.arm_pairs.clear();
         instance.dummies.push(lighter);
         step(&mut instance, &Actions::new(), &params);
         instance.player.creature.facing = facing;
         let before = instance.dummies.clone();
-        hit_with(&mut instance, &[pushing_strike(1.0, 65.0), None, None]);
+        hit_with(&mut instance, &[pushing_strike(1.0, 130.0), None, None]);
         let pushes = [0, 1].map(|i| instance.dummies[i].creature.balance.push);
         let weights = [0, 1].map(|i| weight(&instance.dummies[i].creature));
         assert!(weights[1] < weights[0]);
         for i in [0, 1] {
-            let expected = 65.0 / weights[i] * facing.sign();
+            let expected = 130.0 / weights[i] * facing.sign();
             assert!((pushes[i] - expected).abs() < 1e-5, "{pushes:?}");
             let now = &instance.dummies[i].creature;
             assert_eq!(now.movement, before[i].creature.movement);
@@ -425,8 +425,8 @@ fn a_miss_pushes_its_owner_the_way_it_faces() {
     assets::init();
     let params = Params::for_tests();
     for facing in [Facing::Right, Facing::Left] {
-        let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
-        let bystander = with_a_dummy(vec2(12.0, 6.0), &params).dummies.remove(0);
+        let mut instance = with_a_dummy(vec2(18.0, 12.0), &params);
+        let bystander = with_a_dummy(vec2(24.0, 12.0), &params).dummies.remove(0);
         instance.dummies.push(bystander);
         let lighter = &mut instance.dummies[0].creature;
         lighter.kinematics.arm_pairs.clear();
@@ -434,12 +434,12 @@ fn a_miss_pushes_its_owner_the_way_it_faces() {
         instance.player.creature.facing = facing;
         step(&mut instance, &Actions::new(), &params);
         let before: Vec<Creature> = instance.creatures().cloned().collect();
-        let strikes = [missing_strike(65.0), missing_strike(65.0), None];
+        let strikes = [missing_strike(130.0), missing_strike(130.0), None];
         hit_with(&mut instance, &strikes);
         let weights: Vec<f32> = instance.creatures().map(weight).collect();
         assert!(weights[1] < weights[0]);
         for (i, now) in instance.creatures().enumerate() {
-            let own_push = [65.0, 65.0, 0.0][i];
+            let own_push = [130.0, 130.0, 0.0][i];
             let expected = own_push / weights[i] * facing.sign();
             assert!((now.balance.push - expected).abs() < 1e-5, "{i}");
             assert!(!now.balance.was_hit);
@@ -460,7 +460,7 @@ fn a_miss_pushes_its_owner_the_way_it_faces() {
 fn a_swing_that_hits_costs_nothing() {
     assets::init();
     let params = Params::for_tests();
-    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+    let mut instance = with_a_dummy(vec2(18.0, 12.0), &params);
     step(&mut instance, &Actions::new(), &params);
     let last = Some(Strike {
         own_push: Some(1000.0),
@@ -503,7 +503,7 @@ fn a_hit_during_the_stumble_of_a_miss_makes_a_fall() {
     };
     for facing in [Facing::Right, Facing::Left] {
         for from in [Facing::Right, Facing::Left] {
-            let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+            let mut instance = with_a_dummy(vec2(18.0, 12.0), &params);
             instance.dummies[0].creature.facing = from;
             instance.player.creature.facing = facing;
             step(&mut instance, &Actions::new(), &params);
@@ -547,7 +547,7 @@ fn a_hit_during_the_stumble_of_a_miss_makes_a_fall() {
 fn a_hit_in_the_tick_of_a_heavy_miss_makes_a_fall() {
     assets::init();
     let params = Params::for_tests();
-    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+    let mut instance = with_a_dummy(vec2(18.0, 12.0), &params);
     step(&mut instance, &Actions::new(), &params);
     let own_push = heavy_miss(&instance.player.creature, &params);
     let hit = own_push * 0.2;
@@ -576,12 +576,12 @@ fn holding_guard(push: f32, stumble: u32) -> Option<Guard<'static>> {
     guard(push).map(|guard| Guard { stumble, ..guard })
 }
 
-/// `flat`, with the player facing a dummy at 9, from the left or from the right. Both
+/// `flat`, with the player facing a dummy at 18, from the left or from the right. Both
 /// are in a move.
 fn face_to_face(facing: Facing, params: &Params) -> Instance {
-    let mut instance = with_a_dummy(vec2(9.0, 6.0), params);
+    let mut instance = with_a_dummy(vec2(18.0, 12.0), params);
     let (player, dummy) = (&mut instance.player, &mut instance.dummies[0]);
-    player.creature.movement.position = vec2(9.0 - 3.0 * facing.sign(), 6.0);
+    player.creature.movement.position = vec2(18.0 - 6.0 * facing.sign(), 12.0);
     player.creature.facing = facing;
     dummy.creature.facing = match facing {
         Facing::Left => Facing::Right,
@@ -679,7 +679,7 @@ fn a_parried_strike_is_spent_after_its_tick() {
     assets::init();
     let params = Params::for_tests();
     let mut instance = face_to_face(Facing::Right, &params);
-    let third = with_a_dummy(vec2(12.0, 6.0), &params).dummies.remove(0);
+    let third = with_a_dummy(vec2(24.0, 12.0), &params).dummies.remove(0);
     instance.dummies.push(third);
     let last = Some(Strike {
         own_push: Some(1000.0),
@@ -738,18 +738,18 @@ fn a_parry_stops_the_strike_in_front_and_not_the_one_behind() {
     for facing in [Facing::Right, Facing::Left] {
         let mut instance = face_to_face(facing, &params);
         let x = instance.player.creature.movement.position.x;
-        let behind = vec2(x - 3.0 * facing.sign(), 6.0);
+        let behind = vec2(x - 6.0 * facing.sign(), 12.0);
         let mut behind = with_a_dummy(behind, &params).dummies.remove(0);
         in_a_move(&mut behind.creature);
         instance.dummies.push(behind);
         let strikes = [None, wide_strike(10.0), wide_strike(25.0)];
-        meet(&mut instance, &strikes, &[guard(65.0), None, None]);
+        meet(&mut instance, &strikes, &[guard(130.0), None, None]);
         // The strikes also hit each other's owners.
         assert_eq!(hps(&instance), [75.0, 75.0, 90.0]);
         let [front, behind] = [0, 1].map(|i| &instance.dummies[i].creature);
         assert_eq!((has_hit(front), is_parried(front)), (vec![2], true));
         assert_eq!((has_hit(behind), is_parried(behind)), (vec![0, 1], false));
-        let expected = 65.0 / weight(front) * facing.sign();
+        let expected = 130.0 / weight(front) * facing.sign();
         assert!((front.balance.push - expected).abs() < 1e-5);
         assert_eq!(behind.balance.push, 0.0);
         let met = [(1, ParryResult::Parried), (2, ParryResult::FacesAway)];
@@ -762,13 +762,13 @@ fn each_of_two_that_parry_one_strike_pushes_its_owner() {
     assets::init();
     let params = Params::for_tests();
     let mut instance = face_to_face(Facing::Right, &params);
-    let third = with_a_dummy(vec2(12.0, 6.0), &params).dummies.remove(0);
+    let third = with_a_dummy(vec2(24.0, 12.0), &params).dummies.remove(0);
     instance.dummies.push(third);
     let strikes = [wide_strike(10.0), None, None];
-    meet(&mut instance, &strikes, &[None, guard(20.0), guard(45.0)]);
+    meet(&mut instance, &strikes, &[None, guard(40.0), guard(90.0)]);
     assert_eq!(hps(&instance), [100.0; 3]);
     let player = &instance.player.creature;
-    let expected = -65.0 / weight(player);
+    let expected = -130.0 / weight(player);
     assert!((player.balance.push - expected).abs() < 1e-5);
     assert!(!player.balance.was_hit);
 }
@@ -787,7 +787,7 @@ fn of_the_parries_of_one_strike_the_longest_stumble_counts() {
         [(0.0, 90), (1.0, 70)],
     ] {
         let mut instance = face_to_face(Facing::Right, &params);
-        let third = with_a_dummy(vec2(12.0, 6.0), &params).dummies.remove(0);
+        let third = with_a_dummy(vec2(24.0, 12.0), &params).dummies.remove(0);
         instance.dummies.push(third);
         instance.player.creature.current_move = None;
         let push = heavy_miss(&instance.player.creature, &params);
@@ -810,7 +810,7 @@ fn a_hit_in_the_tick_of_a_parry_makes_a_fall() {
     let params = Params::for_tests();
     for (parries, falls) in [(true, true), (false, false)] {
         let mut instance = face_to_face(Facing::Right, &params);
-        let third = with_a_dummy(vec2(12.0, 6.0), &params).dummies.remove(0);
+        let third = with_a_dummy(vec2(24.0, 12.0), &params).dummies.remove(0);
         instance.dummies.push(third);
         let push = heavy_miss(&instance.player.creature, &params);
         let strikes = [wide_strike(1.0), None, pushing_strike(1.0, 0.1)];
@@ -829,7 +829,7 @@ fn an_attacker_parried_in_the_air_stumbles_as_it_lands() {
     assets::init();
     let params = Params::for_tests();
     let mut instance = face_to_face(Facing::Right, &params);
-    instance.dummies[0].creature.movement.position.y = 3.0;
+    instance.dummies[0].creature.movement.position.y = 6.0;
     step(&mut instance, &Actions::new(), &params);
     let push = heavy_miss(&instance.dummies[0].creature, &params);
     let strikes = [None, wide_strike(10.0)];
@@ -852,7 +852,7 @@ fn an_attacker_parried_in_the_air_stumbles_as_it_lands() {
     assert_eq!(hps(&instance), [100.0, 100.0]);
 }
 
-/// The wall's face is at 12, right behind the attacker. In the open the same push is a
+/// The wall's face is at 24, right behind the attacker. In the open the same push is a
 /// step.
 #[test]
 fn a_parry_into_a_wall_makes_a_fall() {
@@ -861,13 +861,13 @@ fn a_parry_into_a_wall_makes_a_fall() {
     for (scene, falls) in [("wall", true), ("flat", false)] {
         let mut instance = Instance::starting_in(test_scenes::get(scene), &params);
         let start = DummyStart {
-            start: vec2(11.0, 6.0),
+            start: vec2(22.0, 12.0),
             facing: Facing::Left,
             weapon: None,
             swings_every: None,
         };
         instance.dummies.push(Dummy::new(&start, &params));
-        instance.player.creature.movement.position = vec2(8.0, 6.0);
+        instance.player.creature.movement.position = vec2(16.0, 12.0);
         step(&mut instance, &Actions::new(), &params);
         let push = 1.2 * params.balance.wall_speed * weight(&instance.dummies[0].creature);
         let strikes = [None, wide_strike(10.0)];
@@ -880,7 +880,7 @@ fn a_parry_into_a_wall_makes_a_fall() {
 }
 
 /// In `brink`: the first steps it to the edge, and the second carries it over and down
-/// two blocks. It falls at the wall, whose face is at 12, and gets up in the pit.
+/// four blocks. It falls at the wall, whose face is at 24, and gets up in the pit.
 #[test]
 fn two_hits_send_a_dummy_over_the_edge_and_into_the_wall() {
     assets::init();
@@ -890,8 +890,8 @@ fn two_hits_send_a_dummy_over_the_edge_and_into_the_wall() {
     step(&mut instance, &Actions::new(), &params);
     let gravity = params.movement.gravity;
     let body = Stability::of(&instance.dummies[0].creature, gravity);
-    // Each carries it three quarters of a block.
-    let push = 0.75 * body.omega * body.weight;
+    // Each carries it a block and a half.
+    let push = 1.5 * body.omega * body.weight;
     let mut hit = || {
         hit_with(&mut instance, &[pushing_strike(1.0, push), None]);
         let mut fell = false;
@@ -904,11 +904,11 @@ fn two_hits_send_a_dummy_over_the_edge_and_into_the_wall() {
         (dummy.movement.position, fell)
     };
     let (place, fell) = hit();
-    assert!(place.abs_diff_eq(vec2(9.75, 6.0), 1e-3), "{place}");
+    assert!(place.abs_diff_eq(vec2(19.5, 12.0), 1e-3), "{place}");
     assert!(!fell);
     let (place, fell) = hit();
-    assert_eq!(place.y, 8.0);
-    assert!((10.0..=11.0).contains(&place.x), "{place}");
+    assert_eq!(place.y, 16.0);
+    assert!((20.0..=22.0).contains(&place.x), "{place}");
     assert!(fell);
 }
 
@@ -919,7 +919,7 @@ fn in_pen(near_the_ledge: bool, params: &Params) -> Instance {
     instance.dummies[0].swings_every = None;
     if near_the_ledge {
         let player = &mut instance.player.creature;
-        player.movement.position.x = 5.5;
+        player.movement.position.x = 11.0;
         player.facing = Facing::Left;
         instance.dummies[0].creature.facing = Facing::Right;
     }
@@ -946,8 +946,8 @@ fn a_hit_or_a_parry_in_pen_ends_at_the_wall_or_in_the_pit() {
         assert_eq!(creature.balance, Balance::default());
         (creature.movement.position, fell)
     };
-    let at_the_wall = |(at, fell): (Vec2, bool)| fell && at.y == 6.0 && (1.0..2.0).contains(&at.x);
-    let in_the_pit = |(at, _): (Vec2, bool)| at.y == 8.0 && (6.0..=7.0).contains(&at.x);
+    let at_the_wall = |(at, fell): (Vec2, bool)| fell && at.y == 12.0 && (2.0..4.0).contains(&at.x);
+    let in_the_pit = |(at, _): (Vec2, bool)| at.y == 16.0 && (12.0..=14.0).contains(&at.x);
 
     for near_the_ledge in [false, true] {
         let mut instance = in_pen(near_the_ledge, &params);
@@ -955,7 +955,7 @@ fn a_hit_or_a_parry_in_pen_ends_at_the_wall_or_in_the_pit() {
         let body = Stability::of(&instance.player.creature, gravity);
         // What carries a body this far, in blocks.
         let push = |blocks: f32| blocks * body.omega * body.weight;
-        hit_with(&mut instance, &[None, pushing_strike(1.0, push(0.75))]);
+        hit_with(&mut instance, &[None, pushing_strike(1.0, push(1.5))]);
         let mut end = rest(&mut instance, 0);
         let is_there = if near_the_ledge {
             in_the_pit(end)
@@ -966,11 +966,11 @@ fn a_hit_or_a_parry_in_pen_ends_at_the_wall_or_in_the_pit() {
 
         let mut instance = in_pen(near_the_ledge, &params);
         for _ in 0..2 {
-            hit_with(&mut instance, &[pushing_strike(1.0, push(0.75)), None]);
+            hit_with(&mut instance, &[pushing_strike(1.0, push(1.5)), None]);
             end = rest(&mut instance, 1);
             assert!(!at_the_wall(end) && !in_the_pit(end), "too soon: {end:?}");
             let strikes = [None, wide_strike(1.0)];
-            meet(&mut instance, &strikes, &[guard(push(0.66)), None]);
+            meet(&mut instance, &strikes, &[guard(push(1.32)), None]);
             end = rest(&mut instance, 1);
         }
         let is_there = if near_the_ledge {
@@ -1000,7 +1000,7 @@ fn until_up(instance: &mut Instance, which: usize, params: &Params) -> u32 {
 fn in_a_trade_both_fall_and_lose_their_moves_a_tick_later() {
     assets::init();
     let params = Params::for_tests();
-    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+    let mut instance = with_a_dummy(vec2(18.0, 12.0), &params);
     step(&mut instance, &Actions::new(), &params);
     in_a_move(&mut instance.player.creature);
     in_a_move(&mut instance.dummies[0].creature);
@@ -1019,7 +1019,7 @@ fn in_a_trade_both_fall_and_lose_their_moves_a_tick_later() {
 fn a_dummy_out_of_hp_falls_and_gets_up_with_all_of_it() {
     assets::init();
     let params = Params::for_tests();
-    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+    let mut instance = with_a_dummy(vec2(18.0, 12.0), &params);
     instance.dummies[0].creature.max_hp = 70.0;
     step(&mut instance, &Actions::new(), &params);
     let deadly = wide_strike(500.0);
@@ -1047,7 +1047,7 @@ fn a_dummy_out_of_hp_falls_and_gets_up_with_all_of_it() {
 fn a_dummy_that_falls_with_hp_left_keeps_what_it_has() {
     assets::init();
     let params = Params::for_tests();
-    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+    let mut instance = with_a_dummy(vec2(18.0, 12.0), &params);
     step(&mut instance, &Actions::new(), &params);
     hit_with(&mut instance, &[pushing_strike(30.0, 1000.0), None]);
     assert!(instance.dummies[0].creature.balance.is_down());
@@ -1066,8 +1066,8 @@ fn a_hit_on_a_creature_that_is_down_keeps_it_down() {
     let lies: IsNow = |state| *state == BalanceState::Falling { left: 1 };
     let gets_up: IsNow = |state| matches!(state, BalanceState::GettingUp { left: 1 });
     for is_now in [lies, gets_up] {
-        for push in [300.0, 0.0] {
-            let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+        for push in [600.0, 0.0] {
+            let mut instance = with_a_dummy(vec2(18.0, 12.0), &params);
             step(&mut instance, &Actions::new(), &params);
             hit_with(&mut instance, &[pushing_strike(30.0, 1000.0), None]);
             while !is_now(&instance.dummies[0].creature.balance.state) {
@@ -1076,8 +1076,8 @@ fn a_hit_on_a_creature_that_is_down_keeps_it_down() {
             }
             // As low as a body that lies.
             let low = pushing_strike(30.0, push).map(|strike| Strike {
-                from: edge(0.0, 7.0),
-                to: edge(20.0, 7.0),
+                from: edge(0.0, 14.0),
+                to: edge(40.0, 14.0),
                 ..strike
             });
             hit_with(&mut instance, &[low, None]);
@@ -1089,7 +1089,7 @@ fn a_hit_on_a_creature_that_is_down_keeps_it_down() {
             assert!(ticks > wait + params.fall.get_up, "{ticks}");
             let to = instance.dummies[0].creature.movement.position;
             // Further with a push, and the way of it.
-            assert_eq!(to.x > from.x + 0.05, push > 0.0, "{from} {to}");
+            assert_eq!(to.x > from.x + 0.1, push > 0.0, "{from} {to}");
         }
     }
 }
@@ -1102,8 +1102,8 @@ fn the_same_falls_give_the_same_digests() {
     let params = Params::for_tests();
     let run = || {
         let mut instance = Instance::starting_in(test_scenes::get("wall"), &params);
-        for x in [4.0, 10.0] {
-            let mut others = with_a_dummy(vec2(x, 6.0), &params).dummies;
+        for x in [8.0, 20.0] {
+            let mut others = with_a_dummy(vec2(x, 12.0), &params).dummies;
             instance.dummies.append(&mut others);
         }
         step(&mut instance, &Actions::new(), &params);
@@ -1111,7 +1111,7 @@ fn the_same_falls_give_the_same_digests() {
         let mut were_down = [false; 3];
         for tick in 0..200 {
             if [0, 25, 60].contains(&tick) {
-                let strikes = [1000.0, 800.0, 100.0].map(|push| pushing_strike(1.0, push));
+                let strikes = [2000.0, 1600.0, 200.0].map(|push| pushing_strike(1.0, push));
                 hit_with(&mut instance, &strikes);
             }
             step(&mut instance, &Actions::new(), &params);
@@ -1133,7 +1133,7 @@ fn the_same_falls_give_the_same_digests() {
 fn creatures_that_fall_together_fall_the_same_in_any_order() {
     assets::init();
     let params = Params::for_tests();
-    let dummies = [("a", 7.0, 0.1), ("b", 10.0, 3.3), ("c", 13.0, 30.7)];
+    let dummies = [("a", 14.0, 0.2), ("b", 20.0, 6.6), ("c", 26.0, 61.4)];
     let orders = [
         [0, 1, 2],
         [0, 2, 1],
@@ -1144,9 +1144,9 @@ fn creatures_that_fall_together_fall_the_same_in_any_order() {
     ];
     let mut ends = orders.map(|order| {
         let mut instance = Instance::starting_in(test_scenes::get("flat"), &params);
-        let mut strikes = vec![pushing_strike(1.0, 600.0)];
+        let mut strikes = vec![pushing_strike(1.0, 1200.0)];
         for (name, x, push) in order.map(|i| dummies[i]) {
-            let mut dummy = with_a_dummy(vec2(x, 6.0), &params).dummies.remove(0);
+            let mut dummy = with_a_dummy(vec2(x, 12.0), &params).dummies.remove(0);
             dummy.creature.name = name.to_string();
             instance.dummies.push(dummy);
             strikes.push(pushing_strike(1.0, push));
@@ -1185,7 +1185,7 @@ fn creatures_that_crawl_do_the_same_in_any_order() {
             let Some(Fallen::Limp(limp)) = &mut dummy.creature.fallen else {
                 panic!("it isn't limp");
             };
-            let by = [0.0, -1.5, -4.5][i];
+            let by = [0.0, -3.0, -9.0][i];
             limp.points.iter_mut().for_each(|point| point.at.x += by);
             instance.dummies.push(dummy);
         }
@@ -1204,7 +1204,7 @@ fn creatures_that_crawl_do_the_same_in_any_order() {
         .iter()
         .map(|dummy| dummy.creature.movement.position.x)
         .collect();
-    assert_eq!(xs, [16.0, 16.0, 5.0]);
+    assert_eq!(xs, [32.0, 32.0, 10.0]);
     assert!(others[0] == *first);
 }
 
@@ -1271,7 +1271,7 @@ fn the_order_of_the_creatures_doesnt_matter() {
     assert_ne!((0.1_f32 + 3.3) + 30.7, (30.7_f32 + 3.3) + 0.1);
     assets::init();
     let params = Params::for_tests();
-    let dummies = [("a", 7.0, 0.1), ("b", 10.0, 3.3), ("c", 13.0, 30.7)];
+    let dummies = [("a", 14.0, 0.2), ("b", 20.0, 6.6), ("c", 26.0, 61.4)];
     let orders = [
         [0, 1, 2],
         [0, 2, 1],
@@ -1282,11 +1282,11 @@ fn the_order_of_the_creatures_doesnt_matter() {
     ];
     let ends = orders.map(|order| {
         let mut instance = Instance::starting_in(test_scenes::get("flat"), &params);
-        let mut strikes = vec![pushing_strike(12.3, 200.0)];
+        let mut strikes = vec![pushing_strike(12.3, 400.0)];
         let mut guards = vec![None];
         in_a_move(&mut instance.player.creature);
         for (name, x, damage) in order.map(|i| dummies[i]) {
-            let mut dummy = with_a_dummy(vec2(x, 6.0), &params).dummies.remove(0);
+            let mut dummy = with_a_dummy(vec2(x, 12.0), &params).dummies.remove(0);
             dummy.creature.name = name.to_string();
             in_a_move(&mut dummy.creature);
             instance.dummies.push(dummy);
@@ -1369,7 +1369,7 @@ fn axes_parry() -> CurrentMove {
 fn ready(facing: Facing, params: &Params) -> Instance {
     let mut instance = Instance::starting_in(test_scenes::get("flat"), params);
     let player = &mut instance.player.creature;
-    player.movement.position = vec2(9.0, 6.0);
+    player.movement.position = vec2(18.0, 12.0);
     player.facing = facing;
     player.stand();
     instance
@@ -1389,7 +1389,7 @@ fn in_the_way(facing: Facing, params: &Params) -> Vec2 {
         swept = current.swept.clone();
         step(&mut instance, &Actions::new(), params);
     }
-    let dummy = with_a_dummy(vec2(0.0, 6.0), params).dummies.remove(0);
+    let dummy = with_a_dummy(vec2(0.0, 12.0), params).dummies.remove(0);
     let torso = dummy
         .creature
         .parts()
@@ -1399,7 +1399,7 @@ fn in_the_way(facing: Facing, params: &Params) -> Vec2 {
             _ => None,
         })
         .unwrap();
-    let height = |point: &Vec2| (point.y - 6.0 - torso.y).abs();
+    let height = |point: &Vec2| (point.y - 12.0 - torso.y).abs();
     let point = swept
         .windows(2)
         .flat_map(|places| places[0].way(&places[1]))
@@ -1409,7 +1409,7 @@ fn in_the_way(facing: Facing, params: &Params) -> Vec2 {
         })
         .min_by(|a, b| height(a).total_cmp(&height(b)))
         .unwrap();
-    vec2(point.x - torso.x, 6.0)
+    vec2(point.x - torso.x, 12.0)
 }
 
 /// One swing after another. Beside the dummy that is in the way there is one behind
@@ -1425,7 +1425,7 @@ fn a_swing_hits_the_dummy_in_its_way_once() {
         let mut instance = ready(facing, &params);
         let other = test_scenes::get("flat").unwrap().scene();
         instance.environment.worlds[0].scenes.push(other);
-        let behind = vec2(9.0 - 3.0 * facing.sign(), 6.0);
+        let behind = vec2(18.0 - 6.0 * facing.sign(), 12.0);
         for (start, scene) in [(place, 0), (behind, 0), (place, 1)] {
             let mut dummy = with_a_dummy(start, &params).dummies.remove(0);
             dummy.creature.scene = scene;
@@ -1470,7 +1470,7 @@ fn a_dummys_swing_hits_the_player() {
     assets::init();
     let params = Params::for_tests();
     let place = in_the_way(Facing::Left, &params);
-    let mut instance = with_a_dummy(vec2(9.0, 6.0), &params);
+    let mut instance = with_a_dummy(vec2(18.0, 12.0), &params);
     instance.player.creature.movement.position = place;
     let dummy = &mut instance.dummies[0].creature;
     dummy.hold(Some(HeldWeapon::OneHand("test:iron_axe".to_string())));
@@ -1565,7 +1565,7 @@ fn the_swinging_dummy_hits_a_player_in_its_way() {
     assets::init();
     let params = Params::for_tests();
     for facing in [Facing::Left, Facing::Right] {
-        let from_attacker = in_the_way(facing, &params).x - 9.0;
+        let from_attacker = in_the_way(facing, &params).x - 18.0;
         let mut instance = Instance::starting_in(test_scenes::get("duel"), &params);
         let dummy = &instance.dummies[0];
         let every = dummy.swings_every.unwrap();
@@ -1600,7 +1600,7 @@ fn before_the_swing(facing: Facing, params: &Params) -> Instance {
         Facing::Left => Facing::Right,
         Facing::Right => Facing::Left,
     };
-    let from_attacker = in_the_way(dummy_faces, params).x - 9.0;
+    let from_attacker = in_the_way(dummy_faces, params).x - 18.0;
     let mut instance = Instance::starting_in(test_scenes::get("duel"), params);
     let dummy = &instance.dummies[0];
     let every = dummy.swings_every.unwrap();
@@ -1797,8 +1797,8 @@ fn the_axes_parry_holds_the_dummy_as_long_as_its_file_says() {
         assert!(ticks >= left, "{facing:?}: {ticks}");
         let at = last.movement.position;
         let strike = pushing_strike(1.0, 0.1).map(|strike| Strike {
-            from: edge(at.x - 1.0, at.y + 0.4),
-            to: edge(at.x + 2.0, at.y + 0.4),
+            from: edge(at.x - 2.0, at.y + 0.8),
+            to: edge(at.x + 4.0, at.y + 0.8),
             ..strike
         });
         instance.dummies[0].creature = last;
@@ -1914,7 +1914,7 @@ fn the_axes_miss_doesnt_soften_a_hit_from_the_front() {
     };
     for facing in [Facing::Right, Facing::Left] {
         let mut instance = ready(facing, &params);
-        let behind = vec2(9.0 - 3.0 * facing.sign(), 6.0);
+        let behind = vec2(18.0 - 6.0 * facing.sign(), 12.0);
         let mut dummy = with_a_dummy(behind, &params).dummies.remove(0);
         dummy.creature.facing = match facing {
             Facing::Right => Facing::Left,
@@ -1961,7 +1961,7 @@ fn a_fall_at_a_wall_in_the_last_active_tick_isnt_a_miss() {
     let mut wall = test_scenes::get("wall").unwrap().scene();
     std::mem::swap(&mut instance.environment.worlds[0].scenes[0], &mut wall);
     // Its face is at 12.
-    instance.player.creature.movement.position.x = 11.0;
+    instance.player.creature.movement.position.x = 22.0;
     let mut asked = Actions {
         strike: true,
         ..Actions::new()

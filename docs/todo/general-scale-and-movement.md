@@ -4,7 +4,7 @@ Bring the game to its new scale, and make crossing the ground part of the fight:
 
 - **Feature:** `general` (rendering, movement, kinematics, combat, items, world, data, debug-tools)
 - **Added:** 2026-12-26
-- **Progress:** 0/13 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 2/13 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player crosses rough ground at the new scale by walking, jumping and climbing ledges, still fights the dummy, with a light weapon too, and the owner says that crossing it is pleasant at the lower speed and that the route matters.
 
 ## Decisions
@@ -61,8 +61,8 @@ The new speeds come after that, so that a change in how a fight goes has one cau
 
 Each step ends with `./scripts/check.sh` and the headless command for its kind of change ([AGENTS.md](../../AGENTS.md#rules), rule 7). Each takes the **(planned)** mark off what it builds, and updates the specs and feature docs that it makes untrue.
 
-- [ ] 1. Double every length, with `TILE_SIZE` at 64, by the table above. Redo the test scenes so that each asks the same question of the larger body. Before starting, save pictures of the player standing, walking, ducking and in each phase of the axe's swing, and compare: the body is the same, the tiles are finer. The scripts in `game/crates/game/tests/scripts/` end the same way as before.
-- [ ] 2. `TILE_SIZE` to 32. Fix the tests that have 128 written in them (`game/crates/game/tests/headless.rs`). Look at a picture of `wall`, `duel` and the overlay: its lines and numbers are in canvas pixels, and may be too large beside the smaller body.
+- [x] 1. Double every length, with `TILE_SIZE` at 64, by the table above. Redo the test scenes so that each asks the same question of the larger body. Before starting, save pictures of the player standing, walking, ducking and in each phase of the axe's swing, and compare: the body is the same, the tiles are finer. The scripts in `game/crates/game/tests/scripts/` end the same way as before.
+- [x] 2. `TILE_SIZE` to 32. Fix the tests that have 128 written in them (`game/crates/game/tests/headless.rs`). Look at a picture of `wall`, `duel` and the overlay: its lines and numbers are in canvas pixels, and may be too large beside the smaller body.
 - [ ] 3. A larger map with wider hills: `terrain.size` of 400 x 100, and with it `frequency`, `amplitude`, `base_height` and `player.start`. Look at pictures of several places on it.
 - [ ] 4. A test scene, `rough`: a long crossing with one-block steps, rises of 2 to 5 blocks, ledges of 6 to 8, pits, and more than one route.
 - [ ] 5. The new walk and jump: 9 blocks/s, `gravity` about 71 and `jump_speed` about -27. Tests: a jump clears 5 blocks and not 6. Tune the pushes again, so that the axe's hit, miss and parry do what they did.

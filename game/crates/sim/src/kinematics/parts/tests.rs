@@ -38,24 +38,24 @@ fn boxes(creature: &Creature) -> Vec<Part<'_>> {
 fn with_no_pose_nothing_moves() {
     let creature = standing();
     let parts = boxes(&creature);
-    // From the hip, 0.675 down to the middle of the foot.
-    let knee = vec2((0.46875_f32.powi(2) - 0.3375_f32.powi(2)).sqrt(), 0.3375);
+    // From the hip, 1.35 down to the middle of the foot.
+    let knee = vec2((0.9375_f32.powi(2) - 0.675_f32.powi(2)).sqrt(), 0.675);
     let leg = |x: f32| {
-        let hip = vec2(x, 1.2);
-        let foot = hip + vec2(0.0, 0.675);
+        let hip = vec2(x, 2.4);
+        let foot = hip + vec2(0.0, 1.35);
         [
             hip + knee / 2.0,
-            foot + vec2(knee.x, -0.3375) / 2.0,
+            foot + vec2(knee.x, -0.675) / 2.0,
             hip + knee,
             foot,
         ]
     };
     let arm = |x: f32| {
-        let shoulder = vec2(x, 0.532);
-        [0.234375, 0.703125, 0.46875, 0.9375].map(|y| shoulder + vec2(0.0, y))
+        let shoulder = vec2(x, 1.064);
+        [0.46875, 1.40625, 0.9375, 1.875].map(|y| shoulder + vec2(0.0, y))
     };
-    let body = [vec2(0.5, 0.890625), vec2(0.5, 0.28125)];
-    let limbs = [leg(0.256), leg(0.744), arm(0.078), arm(0.922)];
+    let body = [vec2(1.0, 1.78125), vec2(1.0, 0.5625)];
+    let limbs = [leg(0.512), leg(1.488), arm(0.156), arm(1.844)];
     let expected: Vec<Vec2> = body
         .into_iter()
         .chain(limbs.into_iter().flatten())
@@ -82,13 +82,13 @@ fn posed(pose: &PoseRegistryData, facing: Facing) -> Creature {
 /// Sets everything, with nothing the same in front and at the back.
 fn whole_pose() -> PoseRegistryData {
     PoseRegistryData {
-        hips: 0.15,
+        hips: 0.3,
         lean: 0.3,
-        front_hand: Some((0.4, 0.5)),
-        back_hand: Some((0.2, -0.3)),
+        front_hand: Some((0.8, 1.0)),
+        back_hand: Some((0.4, -0.6)),
         weapon: Some(-2.6),
-        front_foot: Some((0.3, 0.0)),
-        back_foot: Some((-0.2, 0.1)),
+        front_foot: Some((0.6, 0.0)),
+        back_foot: Some((-0.4, 0.2)),
     }
 }
 
@@ -121,23 +121,19 @@ fn a_poses_hands_and_feet_are_where_it_says() {
     let parts = boxes(&creature);
     // The torso's middle goes to the right and down, so it leans forward.
     let lean = Vec2::from_angle(0.3);
-    let shoulder = |x: f32| lean.rotate(vec2(x, 0.532) - vec2(0.5, 1.2)) + vec2(0.5, 1.35);
+    let shoulder = |x: f32| lean.rotate(vec2(x, 1.064) - vec2(1.0, 2.4)) + vec2(1.0, 2.7);
     for (i, expected, what) in [
         (
             0,
-            lean.rotate(vec2(0.0, -0.309375)) + vec2(0.5, 1.35),
+            lean.rotate(vec2(0.0, -0.61875)) + vec2(1.0, 2.7),
             "torso",
         ),
-        (
-            1,
-            lean.rotate(vec2(0.0, -0.91875)) + vec2(0.5, 1.35),
-            "head",
-        ),
+        (1, lean.rotate(vec2(0.0, -1.8375)) + vec2(1.0, 2.7), "head"),
         // The left one is at the back. 1.875 is where a foot rests.
-        (5, vec2(0.256 - 0.2, 1.875 - 0.1), "back foot"),
-        (9, vec2(0.744 + 0.3, 1.875), "front foot"),
-        (13, shoulder(0.078) + vec2(0.2, 0.3), "back hand"),
-        (17, shoulder(0.922) + vec2(0.4, -0.5), "front hand"),
+        (5, vec2(0.512 - 0.4, 3.75 - 0.2), "back foot"),
+        (9, vec2(1.488 + 0.6, 3.75), "front foot"),
+        (13, shoulder(0.156) + vec2(0.4, 0.6), "back hand"),
+        (17, shoulder(1.844) + vec2(0.8, -1.0), "front hand"),
     ] {
         let found = parts[i].centre;
         assert!(
@@ -210,8 +206,8 @@ fn every_part_has_its_own_name_whichever_way_the_body_faces() {
 #[test]
 fn a_named_hand_is_where_that_limbs_hand_is() {
     for (facing, hand) in [
-        (Facing::Right, vec2(0.4, -0.5)),
-        (Facing::Left, vec2(-0.2, 0.3)),
+        (Facing::Right, vec2(0.8, -1.0)),
+        (Facing::Left, vec2(-0.4, 0.6)),
     ] {
         let creature = posed(&whole_pose(), facing);
         let named = |which| {
@@ -220,7 +216,7 @@ fn a_named_hand_is_where_that_limbs_hand_is() {
         };
         let right = named(BodyPart::Limb(3, LimbPart::Connection));
         let lean = Vec2::from_angle(0.3 * facing.sign());
-        let shoulder = lean.rotate(vec2(0.922, 0.532) - vec2(0.5, 1.2)) + vec2(0.5, 1.35);
+        let shoulder = lean.rotate(vec2(1.844, 1.064) - vec2(1.0, 2.4)) + vec2(1.0, 2.7);
         let expected = shoulder + hand;
         assert!(
             right.centre.abs_diff_eq(expected, 1e-4),
@@ -244,7 +240,7 @@ fn the_lean_turns_the_head_and_shoulders_about_the_hips() {
             feet(&upright).map(|foot| foot.y)
         );
         let (parts, before) = (boxes(&leaning), boxes(&upright));
-        let pivot = vec2(0.5, 1.2);
+        let pivot = vec2(1.0, 2.4);
         for (part, upright) in parts[..2].iter().zip(&before) {
             let (now, was) = (part.centre - pivot, upright.centre - pivot);
             let turned = Vec2::from_angle(0.5 * sign).rotate(was);
@@ -438,7 +434,7 @@ fn a_body_with_no_legs_leans_about_the_bottom_of_its_torso() {
     creature.kinematics.pose.now.lean = 0.5;
     let torso = boxes(&creature)[0];
     let bottom = torso.centre + Vec2::from_angle(0.5).rotate(vec2(0.0, torso.size.y / 2.0));
-    assert!(bottom.abs_diff_eq(vec2(0.5, 1.25), 1e-4), "{bottom}");
+    assert!(bottom.abs_diff_eq(vec2(1.0, 2.5), 1e-4), "{bottom}");
 }
 
 #[test]
@@ -458,10 +454,10 @@ fn the_arm_in_front_is_drawn_last_and_the_legs_keep_their_order() {
             .all(|(a, b)| (a - b).abs() < 1e-4);
         assert!(near, "{found:?}");
     };
-    near(joined_at(&creature), [0.256, 0.744, 0.078, 0.922]);
+    near(joined_at(&creature), [0.512, 1.488, 0.156, 1.844]);
     creature.facing = Facing::Left;
     settle(&mut creature);
-    near(joined_at(&creature), [0.256, 0.744, 0.922, 0.078]);
+    near(joined_at(&creature), [0.512, 1.488, 1.844, 0.156]);
 }
 
 #[test]

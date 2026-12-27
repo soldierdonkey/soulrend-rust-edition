@@ -4,6 +4,8 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
+- rendering: far more of the map is in view, 60 x 33.75 blocks where it was 15 x 8.4. Tiles are a quarter of the size, and the player is half as large on the screen.
+- kinematics: the player is two blocks wide and four high, where it was one by two.
 - combat: a fallen creature with a roof too low to stand under crawls, and gets up as soon as there is room. The player holds A or D for it.
 - combat: a creature that falls goes limp: it topples, lies where it lands and gets up again. It can roll off a ledge, and a hit while it is down keeps it there longer.
 - combat: the right mouse button parries with the axe. A blow from the front that lands just after the press takes no `hp`, and makes the attacker stumble back, long enough for a swing right after it to knock them down. Pressed too early, the player can fall.

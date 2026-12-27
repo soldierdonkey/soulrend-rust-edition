@@ -1,7 +1,7 @@
 // Half a limb: the upper and the lower segment are the same.
 (
-    length: 0.46875,
-    width: 0.1875,
+    length: 0.9375,
+    width: 0.375,
     weight: 3.5,
     sprite: "test:acacia_log",
 )

@@ -1,7 +1,7 @@
 // The player's body. The hitbox and every size are in blocks.
 (
-    width: 1.0,
-    height: 2.0,
+    width: 2.0,
+    height: 4.0,
     torso: "soulrend:test",
     head: "soulrend:test",
     leg_set: "soulrend:test",

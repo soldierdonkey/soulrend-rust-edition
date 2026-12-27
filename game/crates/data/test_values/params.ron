@@ -2,10 +2,10 @@
 // these: the game's are in game/assets/config/params.ron, which says what each is.
 (
     movement: (
-        gravity: 22.0,
-        walk_speed: 7.0,
-        jump_speed: -11.0,
-        friction: 25.0,
+        gravity: 44.0,
+        walk_speed: 14.0,
+        jump_speed: -22.0,
+        friction: 50.0,
         skin: 0.02,
         duck_walk: 0.4,
     ),
@@ -14,21 +14,21 @@
     ),
     balance: (
         leave: 0.8,
-        wall_speed: 2.0,
-        flinch: 0.08,
+        wall_speed: 4.0,
+        flinch: 0.04,
         step: 6,
     ),
     fall: (
         wait: 16,
         get_up: 16,
         settle: 26,
-        friction: 60.0,
+        friction: 120.0,
         drag: 0.4,
         topple: 60.0,
-        crawl_speed: 2.0,
+        crawl_speed: 4.0,
     ),
     player: (
-        start: (4.0, 9.0),
+        start: (8.0, 17.0),
         attributes: (
             max_hp: 100.0,
             max_mp: 100.0,
@@ -42,12 +42,12 @@
         ),
     ),
     terrain: (
-        size: (100, 50),
+        size: (200, 100),
         seed: 3,
         octaves: 4,
-        frequency: 0.09,
-        amplitude: 10.0,
-        base_height: 10.0,
+        frequency: 0.0636,
+        amplitude: 20.0,
+        base_height: 20.0,
     ),
     text: (
         size: 32.0,

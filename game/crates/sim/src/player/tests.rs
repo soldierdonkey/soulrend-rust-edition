@@ -12,10 +12,10 @@ use crate::scene::Scene;
 use crate::test_scenes;
 
 #[test]
-fn a_new_player_is_one_block_wide_and_two_tall() {
+fn a_new_player_is_two_blocks_wide_and_four_tall() {
     assets::init();
     let player = Player::new(&Params::for_tests());
-    assert_eq!(player.creature.movement.size, Vec2::new(1.0, 2.0));
+    assert_eq!(player.creature.movement.size, Vec2::new(2.0, 4.0));
 }
 
 /// In the instance creator's scene, with the game's own params: `player.start`
@@ -51,7 +51,7 @@ fn moving_the_player_moves_only_as_movement_does() {
     let map = test_scenes::get("flat").unwrap().map();
     let params = Params::for_tests();
     let mut player = Player::new(&params);
-    player.creature.movement.position = Vec2::new(4.0, 5.0);
+    player.creature.movement.position = Vec2::new(8.0, 10.0);
     let mut movement = player.creature.movement.clone();
 
     // (direction, vertical, steps)
@@ -84,7 +84,7 @@ fn moving_the_player_moves_only_as_movement_does() {
             jumped |= movement.velocity.y < 0.0;
         }
     }
-    assert!(jumped && movement.position.x != 4.0, "the script moves it");
+    assert!(jumped && movement.position.x != 8.0, "the script moves it");
 }
 
 #[test]

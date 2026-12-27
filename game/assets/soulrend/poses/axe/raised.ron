@@ -2,7 +2,7 @@
 // A weapon at -1.57 points straight ahead, at -3.14 straight up, and below that behind the head.
 (
     lean: -0.22,
-    front_hand: (-0.05, 0.68),
-    back_hand: (0.45, -0.1),
+    front_hand: (-0.1, 1.36),
+    back_hand: (0.9, -0.2),
     weapon: -3.75,
 )

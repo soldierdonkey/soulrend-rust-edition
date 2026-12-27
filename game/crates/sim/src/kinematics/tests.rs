@@ -504,12 +504,12 @@ fn one_leg_and_three_legs_can_walk() {
         let mut stepped = vec![false; count];
         let mut last_ends = leg_ends(&standing);
         for _ in 0..240 {
-            leg_set.update(7.0, height(), Facing::Right, &Pose::NONE, 1.0 / 240.0);
+            leg_set.update(14.0, height(), Facing::Right, &Pose::NONE, 1.0 / 240.0);
             assert!(leg_angles(&leg_set).iter().all(|angle| angle.is_finite()));
             let ends = leg_ends(&leg_set);
             for (i, (end, last)) in ends.iter().zip(&last_ends).enumerate() {
                 let moved = end.distance(*last);
-                assert!(moved < 0.2, "leg {i} of {count} jumped {moved}");
+                assert!(moved < 0.4, "leg {i} of {count} jumped {moved}");
             }
             last_ends = ends;
             for (i, leg) in leg_set.legs.iter().enumerate() {

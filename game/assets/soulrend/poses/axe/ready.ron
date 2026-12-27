@@ -1,7 +1,7 @@
 // Standing with an axe: held up in front, ready to swing.
 (
     lean: 0.05,
-    front_hand: (0.22, -0.45),
-    back_hand: (0.12, -0.8),
+    front_hand: (0.44, -0.9),
+    back_hand: (0.24, -1.6),
     weapon: -2.35,
 )

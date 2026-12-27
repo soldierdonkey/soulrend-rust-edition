@@ -51,18 +51,18 @@ The player's body, in `game/assets/soulrend/`. Only the sum of the weights has a
 
 | Key | File | Default | Effect |
 | --- | --- | --- | --- |
-| `width`, `height` | `kinematics/test.ron` | 1, 2 blocks | The hitbox |
+| `width`, `height` | `kinematics/test.ron` | 2, 4 blocks | The hitbox |
 | `width`, `height`, `vertical_offset`, `weight` | `torso/test.ron` | 0.84375, 0.359375, 0.0546875 of the hitbox, 20 | The torso's size and place |
-| `width`, `height`, `weight` | `head/test.ron` | 0.5, 0.5 blocks, 5 | The head |
+| `width`, `height`, `weight` | `head/test.ron` | 1, 1 blocks, 5 | The head |
 | `walk_speed` | `legs/test.ron` | 0.4 s | Time between one foot landing and the next |
 | `friction` | `legs/test.ron` | 1 per leg | How well a foot grips: 1 stays where it lands, 0 slides along under the body |
-| `stride` | `legs/test.ron` | 1.2 blocks | The most ground a foot covers in one step |
-| `step_height` | `legs/test.ron` | 0.2 blocks | How high a foot lifts in a full stride |
-| `pace_change` | `legs/test.ron` | 70 blocks/s² | How fast the feet take up a new speed |
+| `stride` | `legs/test.ron` | 2.4 blocks | The most ground a foot covers in one step |
+| `step_height` | `legs/test.ron` | 0.4 blocks | How high a foot lifts in a full stride |
+| `pace_change` | `legs/test.ron` | 140 blocks/s² | How fast the feet take up a new speed |
 | `connection_point` | `limbs/test/*.ron` | per limb, of the hitbox | Shoulders and hips |
 | `length`, `width`, `weight` | `segments/test/*.ron`, `joints/test/*.ron` | per part, blocks | Half limbs, and the joints over them |
-| `hips`, `lean` | `poses/duck.ron` | 0.3 blocks, 0.5 radians | How deep the duck is. Deeper, a knee goes further into the ground in the walk |
-| `front_hand`, `back_hand` | `poses/duck.ron` | (0.35, -0.4), (0.2, -0.6) blocks | Where its hands are, forward and up from the shoulders. Left to hang, the front one would be in the ground |
+| `hips`, `lean` | `poses/duck.ron` | 0.6 blocks, 0.5 radians | How deep the duck is. Deeper, a knee goes further into the ground in the walk |
+| `front_hand`, `back_hand` | `poses/duck.ron` | (0.7, -0.8), (0.4, -1.2) blocks | Where its hands are, forward and up from the shoulders. Left to hang, the front one would be in the ground |
 | all of it | `poses/stumble.ron`, `poses/get_up.ron` | In the files | How a creature looks that has lost its balance, and what one that has fallen gets up to. No feet, so that they step |
 | `poses.blend` | `game/assets/config/params.ron` | In the file | How many ticks a change of pose takes, such as into the duck |
 
@@ -71,7 +71,7 @@ The player's body, in `game/assets/soulrend/`. Only the sum of the weights has a
 ## Tests
 
 - `every_key_the_players_body_names_is_registered`: every part and sprite, from the body down to the joints.
-- `a_new_player_is_one_block_wide_and_two_tall` (`game/crates/sim/src/player/tests.rs`): `Player::new` works, and takes its size from the body.
+- `a_new_player_is_two_blocks_wide_and_four_tall` (`game/crates/sim/src/player/tests.rs`): `Player::new` works, and takes its size from the body.
 - `a_new_creature_has_the_limbs_its_body_names`: the keys in a new creature's state are those in the body's files. The player's limbs use one key for both `upper` and `lower`, so it wouldn't notice those two swapped.
 - `a_new_creature_is_at_rest`: the angles and the walk's starting state.
 - `a_limb_that_isnt_registered_panics`, `a_segment_that_isnt_registered_panics`.
@@ -147,6 +147,7 @@ How the walk looks in motion can only be judged in the running game.
 
 ## Changes
 
+- 2026-12-26: the player is 2 x 4 blocks, for the finer tiles ([rendering](rendering.md#changes)). Every length in the files of its body, its poses and the axe doubled, and `pace_change` with them. Fractions, angles, times and weights stay.
 - 2026-12-25: a creature that has fallen is drawn where the points of its [limp body](combat.md#changes) are, by `KinematicsData::lay` and `PoseBlend::set`. `soulrend:get_up` is now only the pose that it gets up to. With no fall nothing is drawn differently.
 - 2026-12-25: added `KinematicsData::lay` and `PoseBlend::set`, which put a body where the points of a limp one are, and `Trunk`, in `parts.rs`, where the torso and the head of a body with no pose are ([combat](combat.md#changes)). Nothing uses the first two yet, and nothing is drawn differently.
 - 2026-12-25: added the poses `soulrend:axe/guard` and `soulrend:axe/shove`, for the axe's parry ([combat](combat.md#changes)).

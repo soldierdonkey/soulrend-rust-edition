@@ -33,9 +33,9 @@ const INSET: f32 = 0.01;
 /// That, and what is lost to rounding on a wide map.
 const SLACK: f32 = 0.011;
 /// Half the size of a point that isn't a joint.
-const SMALL: f32 = 0.04;
+const SMALL: f32 = 0.08;
 /// The same, for the tip of a weapon.
-const TIP: f32 = 0.05;
+const TIP: f32 = 0.1;
 const TIP_WEIGHT: f32 = 1.0;
 /// Nothing weighs less, so that a file's 0 divides nothing.
 const LEAST_WEIGHT: f32 = 0.01;
@@ -45,14 +45,14 @@ const FOLDED: f32 = 0.35;
 /// How much of its speed each point keeps in a tick.
 const KEPT: f32 = 0.95;
 /// What moves slower than this has come to rest, in blocks per second.
-const STILL: f32 = 0.5;
+const STILL: f32 = 1.0;
 /// For how many ticks in a row the torso has to be that slow.
 const CALM: u32 = 3;
 /// How far below a body its ground can be, in blocks.
-const REACH: f32 = 1.0;
+const REACH: f32 = 2.0;
 /// How far beside its hips the place in which it stands up can begin, in blocks. An arm or
 /// its head can keep it from going the last bit into a narrow one.
-const BESIDE: f32 = 0.3;
+const BESIDE: f32 = 0.6;
 /// A torso that leans less than this, either way, isn't lying yet, in radians.
 const LYING: f32 = 1.3;
 /// One that has come to rest leaning less than this is sitting up. Between the two it can
@@ -406,7 +406,7 @@ impl Limp {
         let turn = Vec2::from_angle(carriage.lean);
         // Well inside the hitbox, for a point of this size.
         let start = |half: f32| {
-            let edge = Vec2::splat(half + 0.05);
+            let edge = Vec2::splat(half + 0.1);
             hips.max(clear + edge).min(clear + shape.hitbox - edge)
         };
         let mut points: Vec<Vec2> = Vec::with_capacity(shape.sizes.len());
@@ -569,7 +569,7 @@ impl Limp {
             }
             // One that a wall held away from its limb as the fall began isn't shot back.
             let change = (velocity - point.velocity).abs().max_element();
-            if self.is_new && change > 1.0 {
+            if self.is_new && change > 2.0 {
                 velocity = point.velocity;
             }
             // A trunk that crawls doesn't slide.
@@ -785,14 +785,21 @@ impl Bones {
 }
 
 /// How many columns a body crawls from a place until a hitbox of this size can stand on the
-/// ground. It goes down each drop on its way, and up no step.
+/// ground. It goes down each drop on its way, and up no step. As it lies it is about as high
+/// as its hitbox is wide, and goes through no gap lower than that.
 fn columns_to_room(map: &SceneMap, from: Vec2, size: Vec2, way: Facing) -> Option<i32> {
+    let height = size.x.ceil() as i32;
     let is_open = |x: i32, y: i32| map.is_clear(Rect::new(x as f32, y as f32, 1.0, 1.0));
     let mut row = from.y.floor() as i32;
     let start = from.x.floor() as i32;
     for columns in 0..map.width as i32 {
         let x = start + columns * way.sign() as i32;
-        if !is_open(x, row) {
+        let rows = if columns == 0 {
+            row..=row
+        } else {
+            row + 1 - height..=row
+        };
+        if !rows.clone().all(|y| is_open(x, y)) {
             return None;
         }
         while is_open(x, row + 1) {

@@ -1,4 +1,4 @@
-// Fractions of the hitbox: 108 x 92 canvas pixels, its top at the shoulders.
+// Fractions of the hitbox: 54 x 46 canvas pixels, its top at the shoulders.
 (
     width: 0.84375,
     height: 0.359375,

@@ -9,17 +9,17 @@
     // Before changing these, see the gotchas in docs/features/movement.md.
     movement: (
         // Blocks per second, each second.
-        gravity: 22.0,
+        gravity: 44.0,
         // Blocks per second.
-        walk_speed: 7.0,
+        walk_speed: 14.0,
         // Blocks per second. Negative is up. With `gravity` it sets the height
         // of a jump.
-        jump_speed: -11.0,
+        jump_speed: -22.0,
         // How fast a walk stops, in blocks per second, each second.
-        friction: 25.0,
+        friction: 50.0,
         // How far a body's box is inset on the axis it isn't moving along.
         skin: 0.02,
-        // How much of `walk_speed` is left in a duck: 1 is all of it. At 3
+        // How much of `walk_speed` is left in a duck: 1 is all of it. At 6
         // blocks per second or less, one foot is always on the ground.
         duck_walk: 0.4,
     ),
@@ -35,9 +35,9 @@
         // its feet: more than 0, and 1 is all of them.
         leave: 0.8,
         // The least push into a wall that makes it fall, in blocks per second.
-        wall_speed: 2.0,
+        wall_speed: 4.0,
         // How far it leans for each block per second of push, in radians.
-        flinch: 0.08,
+        flinch: 0.04,
         // How many ticks each foot takes to step out and catch it.
         step: 6,
     ),
@@ -55,7 +55,7 @@
         settle: 26,
         // How fast what slides over the ground stops, in blocks per second, each
         // second.
-        friction: 60.0,
+        friction: 120.0,
         // How much of its speed what touches the ground loses in each tick, from 0 to 1.
         drag: 0.4,
         // How hard a torso on the ground that sits up or stands on its head is turned
@@ -63,12 +63,12 @@
         topple: 60.0,
         // How fast the torso of a body with no room to stand crawls, in blocks per
         // second. The limbs that it drags along hold it back a little.
-        crawl_speed: 2.0,
+        crawl_speed: 4.0,
     ),
     player: (
         // The hitbox's top-left corner in a new instance. It has to be clear of
         // the terrain, and on it to start standing.
-        start: (4.0, 9.0),
+        start: (8.0, 17.0),
         attributes: (
             // Of every creature.
             max_hp: 100.0,
@@ -90,17 +90,17 @@
     // 40.0 and `base_height` 50.0.
     terrain: (
         // Tiles across and down.
-        size: (100, 50),
+        size: (200, 100),
         seed: 3,
         // Layers of detail, 1 to 32.
         octaves: 4,
         // Lower is wider hills. It counts twice: halving it makes them four
         // times as wide.
-        frequency: 0.09,
+        frequency: 0.0636,
         // Higher is taller hills.
-        amplitude: 10.0,
+        amplitude: 20.0,
         // The ground's mean height, from the top of the map.
-        base_height: 10.0,
+        base_height: 20.0,
     ),
     // Tooltips and the numbers of the debug overlay.
     text: (

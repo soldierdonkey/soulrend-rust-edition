@@ -43,7 +43,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 - `falls_and_lands_on_the_ground`, `jumps_only_from_the_ground`, `a_jump_press_jumps_whatever_is_held_and_only_from_the_ground` (`flat`) and `walks_into_a_wall_and_stops` (`wall`), with a small body.
 - `a_body_as_wide_as_a_gap_falls_through_it` and `a_body_as_wide_as_a_gap_walks_over_it`, in `flat` and `wall` with columns changed by the test.
-- `flat`: `a_body_with_no_input_stays_put`, `a_jump_rises_over_two_and_a_half_blocks`, `a_jump_carries_a_walk_almost_seven_blocks`. The scenes are sized from the last two.
+- `flat`: `a_body_with_no_input_stays_put`, `a_jump_rises_over_five_blocks`, `a_jump_carries_a_walk_almost_fourteen_blocks`. The scenes are sized from the last two.
 - `wall`: `a_body_of_the_players_size_stops_at_a_wall`.
 - `step`: `a_step_stops_a_walk_and_a_jump_gets_onto_it`.
 - `gap`: `a_walk_falls_into_a_gap`, `a_jump_clears_a_gap`.
@@ -73,6 +73,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-26: every speed and acceleration in the params file doubled with the body ([rendering](rendering.md#changes)), and `skin`, which is about the grid, stayed. The player starts at (8, 17). A run is the same as before in each tick, at twice the size.
 - 2026-12-25: a creature that has [fallen](combat.md#changes) makes no movement step: its hitbox follows its body. Nobody who hasn't fallen moves differently.
 - 2026-12-25: added `Creature::side_of`, on which side of a creature another is, for the dummy that [turns to the player](combat.md#changes). Nobody moves differently by it.
 - 2026-12-25: a [push](combat.md#changes) moves a creature on top of its walk. One that stumbles or has fallen doesn't walk, jump or turn. Nobody who isn't hit moves differently.

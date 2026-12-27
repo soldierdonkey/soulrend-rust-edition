@@ -222,11 +222,11 @@ fn a_dump_has_every_creature_and_only_the_player_walks() {
         assert_eq!((&player.name[..], &dummy.name[..]), ("Player", "Dummy"));
         assert!(player.position.x > last);
         last = player.position.x;
-        assert_eq!(dummy.position, Vec2 { x: 10.0, y: 6.0 });
+        assert_eq!(dummy.position, Vec2 { x: 20.0, y: 12.0 });
         assert_eq!(dummy.velocity, Vec2 { x: 0.0, y: 0.0 });
         assert_eq!(dummy.is_grounded, state.tick > 0);
     }
-    assert!(last > 11.0, "{last}");
+    assert!(last > 22.0, "{last}");
 }
 
 /// The scenes' own tests are in `sim`: this one is about the option.
@@ -236,8 +236,8 @@ fn a_test_scene_is_where_the_run_starts() {
     let states = states(&[&args[..], &["--every", "60"]].concat());
     assert!(states.iter().all(|state| state.scene == "wall"));
     let [start, end] = [0, 1].map(|line| &states[line].creatures[0]);
-    assert_eq!(start.position, Vec2 { x: 8.0, y: 6.0 });
-    assert_eq!(end.position, Vec2 { x: 11.0, y: 6.0 });
+    assert_eq!(start.position, Vec2 { x: 16.0, y: 12.0 });
+    assert_eq!(end.position, Vec2 { x: 22.0, y: 12.0 });
     assert_eq!(end.velocity, Vec2 { x: 0.0, y: 0.0 });
     assert!(end.is_grounded);
 }
@@ -349,7 +349,7 @@ fn a_script_swings_the_axe_at_the_dummy() {
         );
         // A hit pushes the way the player faces, and moves from the next tick on.
         assert_eq!((player.push, &player.balance), (0.0, &Balance::Steady));
-        let moved = dummy.position.x - 10.0;
+        let moved = dummy.position.x - 20.0;
         if last_hits.is_empty() {
             assert_eq!((dummy.push, &dummy.balance), (0.0, &Balance::Steady));
             assert_eq!(moved, 0.0);
@@ -576,9 +576,9 @@ fn a_script_jumps_the_gap() {
     let state: State = ron::from_str(&printed).unwrap();
     assert_eq!((state.scene.as_str(), state.tick), ("gap", 90));
     let player = &state.creatures[0];
-    // The far side starts at 11.
-    assert!(player.position.x > 11.0, "{player:?}");
-    assert_eq!(player.position.y, 6.0);
+    // The far side starts at 22.
+    assert!(player.position.x > 22.0, "{player:?}");
+    assert_eq!(player.position.y, 12.0);
     assert_eq!(player.velocity, Vec2 { x: 0.0, y: 0.0 });
     assert!(player.is_grounded);
     assert_eq!(run(JUMP_THE_GAP), printed);
@@ -590,11 +590,11 @@ fn a_script_jumps_the_gap() {
     let path = folder("walk_the_gap").join("walk.ron");
     fs::write(&path, walk).unwrap();
     let state: State = ron::from_str(&run(path.to_str().unwrap())).unwrap();
-    assert!(state.creatures[0].position.y > 10.0);
+    assert!(state.creatures[0].position.y > 20.0);
 }
 
 /// It has to give every frame a scene to draw, and not the same one: the map is
-/// 100 blocks by 50. It plays with the game's own params, as it does when frames
+/// 200 blocks by 100. It plays with the game's own params, as it does when frames
 /// are measured. If it fails after tuning, change the ticks in the script.
 #[test]
 fn the_frame_log_script_stays_on_the_map_and_covers_it() {
@@ -604,11 +604,11 @@ fn the_frame_log_script_stays_on_the_map_and_covers_it() {
     let end = states.last().unwrap().tick;
     assert!(end > 30 * 60, "--seconds 30 ends after the script: {end}");
     let places = states.iter().map(|state| &state.creatures[0].position);
-    assert!(places.clone().all(|at| (0.0..99.0).contains(&at.x)));
-    assert!(places.clone().all(|at| (0.0..48.0).contains(&at.y)));
+    assert!(places.clone().all(|at| (0.0..198.0).contains(&at.x)));
+    assert!(places.clone().all(|at| (0.0..96.0).contains(&at.y)));
     let left = places.clone().map(|at| at.x).fold(f32::MAX, f32::min);
     let right = places.map(|at| at.x).fold(f32::MIN, f32::max);
-    assert!(right - left > 30.0, "from {left} to {right}");
+    assert!(right - left > 60.0, "from {left} to {right}");
 }
 
 #[test]
@@ -653,17 +653,17 @@ fn edited(test: &str, from: &str, to: &str) -> PathBuf {
 /// The one program, with no rebuild in between.
 #[test]
 fn data_changes_a_run() {
-    let slow = edited("slow", "walk_speed: 7.0", "walk_speed: 3.5");
+    let slow = edited("slow", "walk_speed: 14.0", "walk_speed: 7.0");
     let walked = |folder: &str| {
         let args = ["--headless", "--test-scene", "flat", "--hold", "right"];
         let args = [&args[..], &["--ticks", "20", "--data", folder]].concat();
         let output = game_as_it_is(&args);
         let using = format!("Using params.ron in '{folder}', not the game's own.\n");
         assert_eq!(text(&output.stderr), using);
-        states_in(&args, &output)[0].creatures[0].position.x - 4.0
+        states_in(&args, &output)[0].creatures[0].position.x - 8.0
     };
     let (usual, slow) = (walked(TEST_VALUES), walked(slow.to_str().unwrap()));
-    assert!((usual - 7.0 / 3.0).abs() < 1e-4, "{usual}");
+    assert!((usual - 14.0 / 3.0).abs() < 1e-4, "{usual}");
     assert!((slow - usual / 2.0).abs() < 1e-4, "{slow}");
 }
 
@@ -671,7 +671,7 @@ fn data_changes_a_run() {
 /// about the ones that were meant.
 #[test]
 fn a_bad_data_folder_is_an_error() {
-    let (gravity, octaves) = ("        gravity: 22.0,\n", "octaves: 4");
+    let (gravity, octaves) = ("        gravity: 44.0,\n", "octaves: 4");
     // (folder, what the message names)
     let cases = [
         (folder("no_params"), ""),
@@ -759,10 +759,10 @@ fn out_saves_the_last_tick_as_a_png() {
     let colours: HashSet<&[u8; 4]> = pixels.iter().collect();
     assert!(colours.len() > 10, "{} colours", colours.len());
     assert!(colours.iter().all(|colour| colour[3] == 255));
-    // The wall is the map's column 12, and the view starts at column 1.
+    // The wall is the map's columns 24 and 25, and the view starts at its left end.
     let row = |x| picture.get(x, 300);
-    assert_eq!([row(1407), row(1536)], [BACKGROUND; 2]);
-    assert_ne!(row(1450), BACKGROUND);
+    assert_eq!([row(767), row(832)], [BACKGROUND; 2]);
+    assert_ne!(row(800), BACKGROUND);
 }
 
 /// What a run with `--screen` prints, and the picture it saves at `path`.
@@ -934,15 +934,15 @@ fn a_script_picks_a_slot_and_the_picture_shows_it() {
     };
     let (first, second) = (run(0), run(1));
     let changed = |columns, rows| differences(&first, &second, columns, rows);
-    // The player's hitbox ends at column 640. The axe reaches out in front of it, and
+    // The player's hitbox ends at column 320. The axe reaches out in front of it, and
     // with an empty hand the body leaves its stance. How far is for the axe's files.
-    let axe = changed(640..1920, 0..972);
+    let axe = changed(320..1920, 0..972);
     let (above, slots) = (changed(0..1920, 0..972), changed(480..684, 972..1068));
     assert!(axe > 0 && slots > 0, "{axe}, {slots}");
     assert_eq!(changed(0..1920, 0..1080), above + slots);
 }
 
-/// Not between the last two, as in the window. A tick of walking is 15 pixels.
+/// Not between the last two, as in the window. A tick of walking is 7 pixels.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_picture_is_of_the_last_tick_itself() {
@@ -953,14 +953,14 @@ fn the_picture_is_of_the_last_tick_itself() {
     fs::write(&script, text).unwrap();
     let args = ["--script", script.to_str().unwrap()];
     let (state, picture) = picture(&args, &folder.join("walk.png"));
-    // The view is still at the map's left edge. The head's sprite is 32 pixels
+    // The view is still at the map's left edge. The head's sprite is 16 pixels
     // into the hitbox, and nothing else near it is on this row.
-    let hitbox = (state.creatures[0].position.x * 128.0).round() as u32;
-    let head = (700..1000).find(|&x| picture.get(x, 432) != BACKGROUND);
-    assert_eq!(head, Some(hitbox + 32));
+    let hitbox = (state.creatures[0].position.x * 32.0).round() as u32;
+    let head = (300..600).find(|&x| picture.get(x, 486) != BACKGROUND);
+    assert_eq!(head, Some(hitbox + 16));
 }
 
-/// The view is 15 blocks wide, and a little over 8 high.
+/// The view is 60 blocks wide and 33.75 high, and the map 64 by 36.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_camera_moves_the_picture_and_stays_on_the_map() {
@@ -972,15 +972,15 @@ fn the_camera_moves_the_picture_and_stays_on_the_map() {
     // Where the wall starts, on a row that nothing else is on.
     let left = |picture: &Pixels| (0..1920).find(|&x| picture.get(x, 300) != BACKGROUND);
     let player = wall(&[]);
-    assert_eq!(left(&player), Some(11 * 128));
-    // The middle of the player, who is at 8,6: the same picture.
-    assert!(wall(&["--camera", "8.5,7"]) == player);
-    // The view starts at 2, and the wall is at 12.
-    assert_eq!(left(&wall(&["--camera", "9.5,7"])), Some(10 * 128));
-    // The last 15 of the map's 20 blocks.
+    assert_eq!(left(&player), Some(24 * 32));
+    // The middle of the player, who is at 16,12: the same picture.
+    assert!(wall(&["--camera", "17,14"]) == player);
+    // The view starts at 2, and the wall is at 24.
+    assert_eq!(left(&wall(&["--camera", "32,14"])), Some(22 * 32));
+    // The last 60 of the map's 64 blocks.
     let corner = wall(&["--camera", "100,100"]);
-    assert_eq!(left(&corner), Some(7 * 128));
-    assert!(wall(&["--camera", "12.5,5.78125"]) == corner);
+    assert_eq!(left(&corner), Some(20 * 32));
+    assert!(wall(&["--camera", "34,19.125"]) == corner);
 }
 
 #[test]
@@ -992,7 +992,7 @@ fn a_picture_changes_nothing_in_the_dump() {
     assert_eq!(text(&game(&out).stdout), text(&game(&args).stdout));
 }
 
-/// The player stands at 11,6 against the wall. The view's corner is at 4,1.5625.
+/// The player stands at 22,12 against the wall. The view's corner is at 0,0.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_overlay_is_in_the_picture_and_not_in_the_state() {
@@ -1011,9 +1011,9 @@ fn the_overlay_is_in_the_picture_and_not_in_the_state() {
     assert_eq!(state_with, state);
     // The corners of the hitbox and of the wall's tile beside its head.
     let (green, cyan) = ([0, 255, 0, 255], [0, 255, 255, 255]);
-    for (x, colour) in [(896, green), (1024, cyan)] {
-        assert_eq!(with.get(x, 568), colour, "{x}");
-        assert_ne!(without.get(x, 568), colour, "{x}");
+    for (x, colour) in [(704, green), (768, cyan)] {
+        assert_eq!(with.get(x, 384), colour, "{x}");
+        assert_ne!(without.get(x, 384), colour, "{x}");
     }
     // The prompt is over the overlay, and above it.
     assert_eq!(differences(&with, &without, 0..1920, 0..96), 0);

@@ -30,7 +30,7 @@ const HIT_COLOR: Color = Color::from_rgba(255, 0, 0, 255);
 const PANEL_COLOR: Color = Color::from_rgba(0, 0, 0, 160);
 
 /// The thickness of every line, in canvas pixels.
-const LINE: f32 = 4.0;
+const LINE: f32 = 2.0;
 /// In seconds. The velocity line ends where the body would be after this long
 /// at its present speed, and the push's line where the push alone would take it.
 const VELOCITY_LINE_TIME: f32 = 0.2;
@@ -40,7 +40,10 @@ const VELOCITY_LINE_TIME: f32 = 0.2;
 const PANEL: Vec2 = Vec2::new(0.0, 96.0);
 /// The panel's least width, so that it keeps still while the numbers change. What came
 /// of a parry can be wider.
-const PANEL_WIDTH: f32 = 600.0;
+const PANEL_WIDTH: f32 = 320.0;
+/// The numbers are this much smaller than other text, so that the panel stays clear of
+/// the bodies in the test scenes.
+const TEXT_SCALE: f32 = 0.5;
 /// From the panel's edge to the text. The prompt starts as far in.
 const PADDING: f32 = 10.0;
 
@@ -225,16 +228,17 @@ fn numbers_of(creature: &Creature) -> [String; 4] {
 }
 
 fn draw_numbers(canvas: &mut Canvas, lines: &[String], style: &TextParams) {
+    let (size, line_height) = (style.size * TEXT_SCALE, style.line_height * TEXT_SCALE);
     let widths = lines
         .iter()
-        .map(|line| measure_line_of_text(line, style.size).width + 2.0 * PADDING);
+        .map(|line| measure_line_of_text(line, size).width + 2.0 * PADDING);
     let width = widths.fold(PANEL_WIDTH, f32::max);
-    let height = lines.len() as f32 * style.line_height + 2.0 * PADDING;
+    let height = lines.len() as f32 * line_height + 2.0 * PADDING;
     canvas.rect(Rect::new(PANEL.x, PANEL.y, width, height), PANEL_COLOR);
 
-    let mut baseline = PANEL.y + PADDING + style.size;
+    let mut baseline = PANEL.y + PADDING + size;
     for line in lines {
-        draw_line_of_text(canvas, line, PANEL.x + PADDING, baseline, style.size, WHITE);
-        baseline += style.line_height;
+        draw_line_of_text(canvas, line, PANEL.x + PADDING, baseline, size, WHITE);
+        baseline += line_height;
     }
 }

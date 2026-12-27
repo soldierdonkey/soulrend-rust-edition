@@ -1,9 +1,9 @@
 // The weight of the axe pulls the body a little further down. The feet are free
 // again: with a key held the body already moves on, and planted feet would skate.
 (
-    hips: 0.18,
+    hips: 0.36,
     lean: 0.48,
-    front_hand: (0.5, -0.26),
-    back_hand: (-0.3, -0.7),
+    front_hand: (1.0, -0.52),
+    back_hand: (-0.6, -1.4),
     weapon: -1.0,
 )

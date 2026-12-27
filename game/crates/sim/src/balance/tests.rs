@@ -102,8 +102,8 @@ fn on_the_ground_a_push_dies_away_and_carries_as_far_as_it_says() {
             let (distance, ticks) = slide_to_rest(push);
             let expected = push / BODY.omega;
             assert!((distance - expected).abs() < 1e-4, "{push}: {distance}");
-            // To 0.01, as e^(-5t).
-            let time = (push.abs() / 0.01).ln() / 5.0;
+            // To 0.02, as e^(-5t).
+            let time = (push.abs() / 0.02).ln() / 5.0;
             assert!((ticks as f32 - time * 60.0).abs() <= 1.0 || ticks == 1);
         }
     }

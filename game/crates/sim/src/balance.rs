@@ -17,7 +17,7 @@ use crate::kinematics::Limb;
 pub(crate) const MOST: f32 = 60.0;
 /// A push that dies away counts as none below this, so that a creature comes fully
 /// to rest.
-const LEAST: f32 = 0.01;
+const LEAST: f32 = 0.02;
 
 /// One creature's balance. The default is that of one at rest.
 #[derive(Debug, Clone, Copy, PartialEq, Deserialize)]

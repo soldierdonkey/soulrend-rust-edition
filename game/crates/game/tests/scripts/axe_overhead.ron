@@ -1,4 +1,4 @@
-// Walks up to the dummy and swings the axe at it, from 0.9 blocks away.
+// Walks up to the dummy and swings the axe at it, from 1.7 blocks away.
 (
     version: 1,
     scene: "dummy",

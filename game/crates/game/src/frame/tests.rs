@@ -31,6 +31,10 @@ const BORDER_BYTES: [u8; 4] = [48, 48, 48, 255];
 
 /// The middle of the play button. Its screen's file puts it 300 below the
 /// middle of the canvas.
+/// Where the top of the hitbox of a new instance's player is on the canvas, once it
+/// stands: at 17 on the map, in a view whose top is 14.875 blocks above that.
+const TOP: u32 = 476;
+
 const PLAY_BUTTON: Vec2 = vec2(960.0, 840.0);
 /// The button's first and last columns and rows: 960x240 about its middle, by
 /// the same file.
@@ -335,12 +339,12 @@ fn a_test_scene_starts_in_play_and_escape_leaves_it() {
     game.start(test_scenes::get("wall"));
     let picture = frame(&mut game, &Inputs::default());
     assert!(matches!(game.current_state, GameState::InGame(_)));
-    // The view is 15 of the map's 20 blocks, from x = 1, and the wall is at 12.
+    // The view is from the map's left end, and the wall is columns 24 and 25.
     // These rows are below the prompt and above the player.
     let wall = bounds(&picture, |x, y| {
-        (200..400).contains(&y) && picture.get(x, y) != BACKGROUND_BYTES
+        (200..380).contains(&y) && picture.get(x, y) != BACKGROUND_BYTES
     });
-    assert_eq!(wall, Some([1408, 200, 1535, 399]));
+    assert_eq!(wall, Some([768, 200, 831, 379]));
     frame(&mut game, &pressing(Key::Escape));
     assert_eq!(menus(&game), [MAIN_MENU, INSTANCE_MANAGER]);
 }
@@ -356,7 +360,7 @@ fn escape_leaves_a_script() {
     let GameState::InGame(state) = &game.current_state else {
         panic!("the script hasn't started");
     };
-    assert_eq!(state.instance.player.creature.movement.position.x, 4.0);
+    assert_eq!(state.instance.player.creature.movement.position.x, 8.0);
     frame(&mut game, &pressing(Key::Escape));
     assert_eq!(menus(&game), [MAIN_MENU, INSTANCE_MANAGER]);
     assert!(!game.script_is_over());
@@ -414,9 +418,9 @@ fn the_player_is_drawn_in_play() {
     let GameState::InGame(state) = &game.current_state else {
         panic!("play ended");
     };
-    // The middle of the head, 64 and 36 pixels from the hitbox's corner.
+    // The middle of the head, 32 and 18 pixels from the hitbox's corner.
     let left = (state.instance.player.creature.movement.position.x * TILE_SIZE).round();
-    let head = picture.get(left as u32 + 64, 412 + 36);
+    let head = picture.get(left as u32 + 32, TOP + 18);
     assert_ne!(head, BACKGROUND_BYTES);
 }
 
@@ -429,7 +433,7 @@ fn in_flat(x: f32, dummies: Vec<Dummy>) -> Runtime {
     instance.player.creature.movement.position.x = x;
     instance.dummies = dummies;
     let mut state = InGameState::new(instance);
-    state.camera = Some(vec2(7.5, 6.0));
+    state.camera = Some(vec2(30.0, 16.0));
     game.current_state = GameState::InGame(state);
     game
 }
@@ -438,7 +442,7 @@ fn in_flat(x: f32, dummies: Vec<Dummy>) -> Runtime {
 fn dummy_at(x: f32) -> Dummy {
     graphics();
     let start = DummyStart {
-        start: vec2(x, 6.0),
+        start: vec2(x, 12.0),
         facing: Facing::Left,
         weapon: Some("test:iron_axe"),
         swings_every: None,
@@ -454,13 +458,13 @@ fn still(mut game: Runtime) -> Pixels {
     gpu.read(&target.texture)
 }
 
-/// It looks as the player would there. The hitbox is at 1280 to 1407.
+/// It looks as the player would there. The hitbox is at 640 to 703.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn a_dummy_is_drawn_where_it_stands() {
-    let without = still(in_flat(4.0, Vec::new()));
-    let with = still(in_flat(4.0, vec![dummy_at(10.0)]));
-    let mut player = in_flat(10.0, Vec::new());
+    let without = still(in_flat(8.0, Vec::new()));
+    let with = still(in_flat(8.0, vec![dummy_at(20.0)]));
+    let mut player = in_flat(20.0, Vec::new());
     let GameState::InGame(state) = &mut player.current_state else {
         panic!("play hasn't started");
     };
@@ -468,30 +472,30 @@ fn a_dummy_is_drawn_where_it_stands() {
     creature.facing = Facing::Left;
     creature.stand();
     creature.hold(
-        dummy_at(10.0).creature.kinematics.arm_pairs[0]
+        dummy_at(20.0).creature.kinematics.arm_pairs[0]
             .weapon
             .clone(),
     );
     state.previous = vec![creature.clone()];
     let player = still(player);
     for (x, y) in (0..with.height).flat_map(|y| (0..with.width).map(move |x| (x, y))) {
-        let expected = if x < 900 { &without } else { &player };
+        let expected = if x < 450 { &without } else { &player };
         assert_eq!(with.get(x, y), expected.get(x, y), "{x}, {y}");
     }
-    assert!((900..1920).any(|x| with.get(x, 600) != without.get(x, 600)));
+    assert!((450..1920).any(|x| with.get(x, 450) != without.get(x, 450)));
 }
 
-/// The dummy is half a block to the right, with its axe across the player.
+/// The dummy is a block to the right, with its axe across the player.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_player_is_drawn_over_a_dummy() {
-    let nobody = still(in_flat(12.0, Vec::new()));
-    let player = still(in_flat(4.0, Vec::new()));
-    let dummy = still(in_flat(12.0, vec![dummy_at(4.5)]));
-    let both = still(in_flat(4.0, vec![dummy_at(4.5)]));
+    let nobody = still(in_flat(24.0, Vec::new()));
+    let player = still(in_flat(8.0, Vec::new()));
+    let dummy = still(in_flat(24.0, vec![dummy_at(9.0)]));
+    let both = still(in_flat(8.0, vec![dummy_at(9.0)]));
     let (mut over, mut beside) = (0, 0);
     // Left of where the player is moved out of the way to.
-    for (x, y) in (0..both.height).flat_map(|y| (0..1400).map(move |x| (x, y))) {
+    for (x, y) in (0..both.height).flat_map(|y| (0..700).map(move |x| (x, y))) {
         let is_player = player.get(x, y) != nobody.get(x, y);
         let top = if is_player { &player } else { &dummy };
         assert_eq!(both.get(x, y), top.get(x, y), "{x}, {y}");
@@ -499,30 +503,30 @@ fn the_player_is_drawn_over_a_dummy() {
         over += u32::from(is_player && is_dummy && player.get(x, y) != dummy.get(x, y));
         beside += u32::from(is_dummy && !is_player);
     }
-    assert!(over > 1000 && beside > 1000, "{over}, {beside}");
+    assert!(over > 60 && beside > 60, "{over}, {beside}");
 }
 
 /// It has a scene number that isn't there: nothing here may look for it.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn a_dummy_in_another_scene_or_world_isnt_drawn() {
-    let mut without = in_flat(4.0, Vec::new());
+    let mut without = in_flat(8.0, Vec::new());
     without.overlay = true;
-    let mut elsewhere = [dummy_at(8.0), dummy_at(10.0)];
+    let mut elsewhere = [dummy_at(16.0), dummy_at(20.0)];
     elsewhere[0].creature.scene = 1;
     elsewhere[1].creature.world = 1;
-    let mut with = in_flat(4.0, elsewhere.into());
+    let mut with = in_flat(8.0, elsewhere.into());
     with.overlay = true;
     assert!(still(with) == still(without));
 }
 
-/// The map is 20 blocks wide and the view 15, so it has room to follow either.
+/// The map is 320 blocks wide and the view 60, so it has room to follow either.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn the_view_follows_the_player_and_not_a_dummy() {
     graphics();
     let params = Params::for_tests();
-    let instance = || Instance::starting_in(test_scenes::get("dummy"), &params);
+    let instance = || Instance::starting_in(test_scenes::get("duel"), &params);
     let picture = |camera: Option<Vec2>| {
         let mut state = InGameState::new(instance());
         state.camera = camera;
@@ -589,7 +593,7 @@ fn comma_turns_the_overlay_on_and_off_in_play() {
         let has_overlay = |game: &mut Runtime, inputs: &Inputs| {
             let picture = frame(game, inputs);
             // The panel darkens the background here.
-            picture.get(540, 270) != BACKGROUND_BYTES
+            picture.get(310, 200) != BACKGROUND_BYTES
         };
         let mut held = pressing(Key::Comma);
         held.keys_pressed.clear();
@@ -643,11 +647,11 @@ fn the_overlay_moves_with_the_drawn_player() {
         draw_frame(&mut game, painter, &target, &pressing(Key::D), frame_time);
         let picture = gpu.read(&target.texture);
         // A row beside the head, below the hitbox's top edge.
-        (0..1920).find(|&x| picture.get(x, 432) == GREEN.to_bytes())
+        (0..1920).find(|&x| picture.get(x, TOP + 10) == GREEN.to_bytes())
     };
-    // One tick of walking, then half of the next, which is 15 pixels.
-    assert_eq!(left(1.0 / 60.0), Some(512));
-    assert_eq!(left(1.0 / 120.0), Some(519));
+    // One tick of walking, then half of the next, which is 7 pixels.
+    assert_eq!(left(1.0 / 60.0), Some(256));
+    assert_eq!(left(1.0 / 120.0), Some(260));
 }
 
 /// Half a tick after the first tick of holding D, the head is halfway along what
@@ -671,14 +675,14 @@ fn a_frame_between_two_ticks_draws_the_player_between_them() {
         draw_frame(&mut game, painter, &target, &inputs, frame_time);
         let picture = gpu.read(&target.texture);
         // A row through the head, which nothing else is on near the player.
-        (500..700).find(|&x| picture.get(x, 432) != BACKGROUND_BYTES)
+        (250..350).find(|&x| picture.get(x, TOP + 10) != BACKGROUND_BYTES)
     };
-    // The hitbox is at 4 blocks, and the head 32 pixels into it.
-    assert_eq!(head(0.0), Some(544));
+    // The hitbox is at 8 blocks, and the head 16 pixels into it.
+    assert_eq!(head(0.0), Some(272));
     // One tick, and none of the next: still where it was before the tick.
-    assert_eq!(head(1.0 / 60.0), Some(544));
-    // A tick at 7 blocks a second is 15 pixels.
-    assert_eq!(head(1.0 / 120.0), Some(551));
+    assert_eq!(head(1.0 / 60.0), Some(272));
+    // A tick at 14 blocks a second is 7 pixels.
+    assert_eq!(head(1.0 / 120.0), Some(276));
 }
 
 /// The screen alone, with no play behind it.
@@ -1000,18 +1004,18 @@ fn the_screens_below_the_top_one_arent_drawn_or_clicked() {
     assert_eq!(menus(&game), [MAIN_MENU, INSTANCE_MANAGER]);
 }
 
-/// The view is 15 blocks wide and a little over 8 high, and stays on the map.
+/// The view is 60 blocks wide and 33.75 high, and stays on the map.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn a_tile_is_drawn_at_its_place_in_the_view() {
     let (gpu, painter) = graphics();
     let terrain = Params::for_tests().terrain;
     let mut scene = Scene::new("a".into(), "b".into(), "c".into(), &terrain);
-    scene.tiles = SceneMap::new(20, 12);
-    scene.tiles.tiles[6][5] = Tile::new("test:grass".into(), 5, 6, TILE_SIZE);
+    scene.tiles = SceneMap::new(80, 45);
+    scene.tiles.tiles[12][10] = Tile::new("test:grass".into(), 10, 12, TILE_SIZE);
     for (centre, expected) in [
-        ((8.5, 6.0), [512, 540, 639, 667]),
-        ((0.0, 0.0), [640, 768, 767, 895]),
+        ((34.0, 20.0), [192, 284, 223, 315]),
+        ((0.0, 0.0), [320, 384, 351, 415]),
     ] {
         let target = new_canvas(painter);
         let mut canvas = Canvas::new(painter, &target.texture, BLACK);

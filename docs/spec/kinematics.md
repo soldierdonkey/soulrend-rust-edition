@@ -53,7 +53,7 @@ Sizes and lengths are in blocks, except those the types give as a fraction of th
 
 What each arm pair holds is the creature's own state, not in its body's files, so creatures can share a body and carry different weapons.
 
-The player's body is `soulrend:test`. Its hitbox is 1 block wide and 2 tall, so the player doesn't fit under a ceiling one block high. **(planned)** It becomes 2 wide and 4 tall, with the new [scale](rendering.md#the-canvas) (the Player's size row in [decisions](../decisions.md#decisions)). The todo is [general-scale-and-movement](../todo/general-scale-and-movement.md). The body's torso, head, leg set and arm pair have the same key, each in its own type folder. Its poses are `soulrend:duck`, `soulrend:stumble` and `soulrend:get_up`. Its limbs, segments and joints are under `soulrend:test/`, such as `soulrend:test/arm_left`; both arms share their segments and joints, and so do both legs.
+The player's body is `soulrend:test`. Its hitbox is 2 blocks wide and 4 tall, so the player doesn't fit under a ceiling three blocks high (the Player's size row in [decisions](../decisions.md#decisions)). The body's torso, head, leg set and arm pair have the same key, each in its own type folder. Its poses are `soulrend:duck`, `soulrend:stumble` and `soulrend:get_up`. Its limbs, segments and joints are under `soulrend:test/`, such as `soulrend:test/arm_left`; both arms share their segments and joints, and so do both legs.
 
 ### Angles
 
@@ -108,7 +108,7 @@ Each update works out where every foot is, measured from its own hip, and [bends
 
 Forward is the way `pace` points. `half` shrinks with `pace`, so a slow walk takes small, low steps.
 
-At the player's 7 blocks per second a foot crosses its `stride` in 0.171 s, less than half of `walk_speed`. It then lifts, and both feet are off the ground for the 0.229 s until the next landing: a run. At 3 blocks per second or less, one foot is always down.
+At the player's 14 blocks per second a foot crosses its `stride` in 0.171 s, less than half of `walk_speed`. It then lifts, and both feet are off the ground for the 0.229 s until the next landing: a run. At 6 blocks per second or less, one foot is always down.
 
 | Situation | Feet |
 | --- | --- |
@@ -118,14 +118,14 @@ At the player's 7 blocks per second a foot crosses its `stride` in 0.171 s, less
 | Pushing a wall | At rest, since the wall stops the velocity |
 | In the air | They gather below the hips, at the bottom of the hitbox |
 
-**`friction`** is how well a foot grips the ground, one number per leg. With the player's numbers, at 7 blocks per second:
+**`friction`** is how well a foot grips the ground, one number per leg. With the player's numbers, at 14 blocks per second:
 
 | `friction` | On the ground for | Slides over the ground at | Reach each side |
 | --- | --- | --- | --- |
-| 1 | 0.171 s | 0 | 0.6 blocks |
-| 0.5 | 0.343 s | 3.5 blocks/s | 0.6 blocks |
-| 0.2 | 0.4 s | 5.6 blocks/s | 0.28 blocks |
-| 0 | always | 7 blocks/s | 0: it glides below its hip |
+| 1 | 0.171 s | 0 | 1.2 blocks |
+| 0.5 | 0.343 s | 7 blocks/s | 1.2 blocks |
+| 0.2 | 0.4 s | 11.2 blocks/s | 0.56 blocks |
+| 0 | always | 14 blocks/s | 0: it glides below its hip |
 
 ### Arms and other limbs
 
@@ -257,9 +257,9 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 - **`friction` shorter than `legs`:** the legs left out grip, as at 1. Extra values are ignored.
 - **`walk_speed`, `stride` and `pace_change` must be more than 0.** At a `walk_speed` of 0 the update would never end. The game doesn't check; a test does, for every leg set in `game/assets/`.
 - **A `stride` longer than the leg reaches** leaves the leg straight towards the foot's place.
-- **A knee can go below the ground** if the leg is long for the height of its hip, and it is then drawn over the tiles. Without a pose, the player's can't: with a thigh straight down, the lowest corner of the knee's sprite is at most 83 canvas pixels below the hip, and the ground is 102 below it. In a duck the hips are lower: standing still, nothing goes into the ground, but in the walk the trailing knee does for most of each step, by up to 18 canvas pixels.
+- **A knee can go below the ground** if the leg is long for the height of its hip, and it is then drawn over the tiles. Without a pose, the player's can't: with a thigh straight down, the lowest corner of the knee's sprite is at most 41 canvas pixels below the hip, and the ground is 51 below it. In a duck the hips are lower: standing still, nothing goes into the ground, but in the walk the trailing knee does for most of each step, by up to 5 canvas pixels.
 - **A long step** can pass several landings in one update. Play never has one: its steps are all one [tick](main-loop.md#the-tick).
-- **A knee or an elbow can jump** as a fallen body [gets up](combat.md#getting-up), by up to 0.94 blocks in one tick, when its foot or hand passes close to the hip or shoulder and the limb turns round. It was so in 1 of 8,635 falls in `duel`, and in about 1 of 100 that began in any tick of a walk or a swing.
+- **A knee or an elbow can jump** as a fallen body [gets up](combat.md#getting-up), by up to 1.9 blocks in one tick, when its foot or hand passes close to the hip or shoulder and the limb turns round. It was so in 1 of 8,635 falls in `duel`, and in about 1 of 100 that began in any tick of a walk or a swing.
 - **A body whose key isn't registered** makes `Movement::new` panic, with suggestions. A leg set, arm pair, limb, segment or joint that isn't registered makes `Creature::new` panic, also with suggestions. A pose that isn't registered panics when a creature first goes to it. A torso or head that isn't registered makes `Creature::parts` panic, and a sprite `draw_creature`, the first time the body is drawn.
 
 ## Deferred
@@ -270,17 +270,15 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 
 ## Rationale
 
-The player covers 2.8 blocks in one `walk_speed`. To stay planted until the next one lands, a foot would have to reach 1.4 blocks to each side, and the leg reaches 0.65 along the ground. So a foot has to slide, step faster, or leave the ground early. Leaving early keeps both the player's speed and `walk_speed`, and a gripping foot never slides.
+The player covers 5.6 blocks in one `walk_speed`. To stay planted until the next one lands, a foot would have to reach 2.8 blocks to each side, and the leg reaches 1.3 along the ground. So a foot has to slide, step faster, or leave the ground early. Leaving early keeps both the player's speed and `walk_speed`, and a gripping foot never slides.
 
-The player's `stride` of 1.2 takes 0.6 blocks to each side, close to all the leg reaches. It makes the steps long, and still leaves the knee a little bent as the foot lands. `walk_speed` is 0.4 s for slower steps: at 0.2 s, both feet were off the ground for only 0.029 s of each step.
+The player's `stride` of 2.4 takes 1.2 blocks to each side, close to all the leg reaches. It makes the steps long, and still leaves the knee a little bent as the foot lands. `walk_speed` is 0.4 s for slower steps: at 0.2 s, both feet were off the ground for only 0.029 s of each step.
 
 The player's hips are high enough that each half of a standing leg is 44° from vertical. With lower hips it stood in a crouch. Shorter legs would also stand straighter, but they reach less far, so the steps would be shorter.
 
-The player is twice its first size. Longer legs suit its speed.
-
 `friction` could have been drag, with 1 for a leg dragged behind. Grip is what the word means, and it covers a limp and a shuffle.
 
-The player's duck lowers the hips by 0.3 blocks and leans by 0.5, so that a thrust at the middle of a standing head passes over. The knee goes into the ground only a little, and only while walking. Lowering them by 0.2 and by 0.45 was considered too, and a rule that keeps knees above the ground, which would make a planted foot slide.
+The player's duck lowers the hips by 0.6 blocks and leans by 0.5, so that a thrust at the middle of a standing head passes over. The knee goes into the ground only a little, and only while walking. Lowering them by 0.4 and by 0.9 was considered too, and a rule that keeps knees above the ground, which would make a planted foot slide.
 
 ### The version before the rework
 

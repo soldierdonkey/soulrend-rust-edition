@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use data::assets;
+use data::consts::{LOGICAL_HEIGHT, LOGICAL_WIDTH, TILE_SIZE};
 use data::items::ItemType;
 use data::params::Params;
 
@@ -21,12 +22,13 @@ fn every_scene_is_well_formed() {
     for scene in &TEST_SCENES {
         let name = scene.name;
         let map = scene.map();
-        assert_eq!(map.tiles.len(), scene.rows.len(), "{name}");
+        assert_eq!(map.tiles.len(), map.height as usize, "{name}");
         for row in scene.rows {
-            assert_eq!(row.len(), map.width as usize, "{name}");
+            assert_eq!(row.len(), scene.rows[0].len(), "{name}");
         }
-        // The view is 15 blocks wide and a little over 8 high.
-        assert!(map.width >= 15 && map.height >= 9, "{name}");
+        let view = vec2(LOGICAL_WIDTH, LOGICAL_HEIGHT) / TILE_SIZE;
+        assert!(map.width as f32 > view.x, "{name}");
+        assert!(map.height as f32 > view.y, "{name}");
     }
 }
 
@@ -35,11 +37,15 @@ fn a_map_has_the_tiles_its_rows_show() {
     assets::init();
     let map = get("step").unwrap().map();
     for (x, y, solid) in [
-        (9, 7, false),
-        (10, 7, true),
-        (10, 6, false),
-        (0, 8, true),
-        (19, 9, true),
+        (19, 14, false),
+        (20, 14, true),
+        (20, 13, false),
+        (0, 16, true),
+        (39, 19, true),
+        // Past its rows' ends, to the right and down.
+        (63, 14, true),
+        (63, 13, false),
+        (0, 35, true),
     ] {
         assert_eq!(map.tiles[y][x].tile_data.is_solid, solid, "({x}, {y})");
     }
@@ -69,7 +75,7 @@ fn the_player_starts_at_the_scenes_start_and_clear_of_solid_tiles() {
         let movement = &instance.player.creature.movement;
         assert_eq!(movement.position, scene.start, "{name}");
         // The maps are sized for this body.
-        assert_eq!(movement.size, vec2(1.0, 2.0));
+        assert_eq!(movement.size, vec2(2.0, 4.0));
         assert_clear(&instance.player.creature, &instance.scene().tiles, name);
     }
 }
@@ -117,7 +123,7 @@ fn a_scenes_dummy_stands_across_from_the_player() {
         let dummy = &instance.dummies[0].creature;
         assert_clear(dummy, &instance.scene().tiles, name);
         let to_player = scene.start.x - start.start.x;
-        assert!(to_player.abs() < 7.0, "{name}: too far to see");
+        assert!(to_player.abs() < 28.0, "{name}: too far to see");
         let towards = if to_player < 0.0 {
             Facing::Left
         } else {
@@ -196,7 +202,7 @@ fn everyone_in_crawl_crawls_out() {
         }
         let dummy = &instance.dummies[0].creature;
         assert!(dummy.can_act());
-        assert_eq!(dummy.movement.position, vec2(16.0, 6.0));
+        assert_eq!(dummy.movement.position, vec2(32.0, 12.0));
         let player = &instance.player.creature;
         let x = player.can_act().then_some(player.movement.position.x);
         (x, digests)
@@ -204,8 +210,8 @@ fn everyone_in_crawl_crawls_out() {
     // On to the walls.
     for (direction, x) in [
         (Direction::None, None),
-        (Direction::Left, Some(1.0)),
-        (Direction::Right, Some(22.0)),
+        (Direction::Left, Some(2.0)),
+        (Direction::Right, Some(44.0)),
     ] {
         let (found, digests) = run(direction.clone());
         assert_eq!(found, x, "{direction:?}");

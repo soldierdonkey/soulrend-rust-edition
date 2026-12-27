@@ -30,7 +30,7 @@ fn new_game_with_a_dummy() -> InGameState {
     let params = Params::for_tests();
     let mut instance = Instance::new(&params);
     let start = DummyStart {
-        start: vec2(8.0, 2.0),
+        start: vec2(16.0, 4.0),
         facing: Facing::Left,
         weapon: None,
         swings_every: None,
@@ -103,8 +103,8 @@ fn a_stall_doesnt_pass_the_player_through_a_tile() {
     }
     let mut state = InGameState::new(Instance::with_scene(scene, &params));
     let creature = &mut state.instance.player.creature;
-    creature.movement.position = vec2(8.0, 17.0);
-    creature.movement.velocity.y = 40.0;
+    creature.movement.position = vec2(8.0, 15.0);
+    creature.movement.velocity.y = 80.0;
 
     // In one step of the whole stall it would pass through.
     let mut in_one_step = creature.clone();
@@ -113,7 +113,7 @@ fn a_stall_doesnt_pass_the_player_through_a_tile() {
 
     frame(&mut state, &Inputs::default(), STALL);
     let movement = &state.instance.player.creature.movement;
-    assert_eq!(movement.position, vec2(8.0, 18.0));
+    assert_eq!(movement.position, vec2(8.0, 16.0));
     assert!(movement.is_grounded);
 }
 
@@ -195,7 +195,7 @@ fn a_tap_counts_for_the_first_of_the_ticks_in_a_frame() {
     }
     let movement = &state.instance.player.creature.movement;
     assert!(movement.is_grounded);
-    assert_eq!(movement.position.y, 9.0);
+    assert_eq!(movement.position.y, 17.0);
 }
 
 /// It isn't kept for the landing.
@@ -499,7 +499,7 @@ fn a_held_key_counts_again_when_the_screen_closes() {
     frame(&mut state, &with_e, 1.0 / 60.0);
     frame(&mut state, &holding(&[Key::D]), 1.0 / 60.0);
     let movement = &state.instance.player.creature.movement;
-    assert_eq!((movement.position.x, movement.velocity.x), (4.0, 0.0));
+    assert_eq!((movement.position.x, movement.velocity.x), (8.0, 0.0));
     frame(&mut state, &with_e, 1.0 / 60.0);
     assert!(state.instance.player.creature.movement.velocity.x > 0.0);
 }

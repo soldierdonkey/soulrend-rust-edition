@@ -91,8 +91,8 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 - **The map's edge isn't solid:** a body walks off it and falls.
 - **A body that starts inside solid tiles** is moved out of them in its first step: upwards, or sideways if it is walking. Inside by `skin` or more, it is on neither side of the tile, so its velocity decides: one that starts out rising is moved down instead, and if there is ground below it comes up over the next steps.
 - **A body wider or taller than a tile, or a stack of tiles:** each tile is resolved alone, by the same rules. In a corridor just as high as the body, it touches the roof and the floor in one step and walks on.
-- **A gap as wide as the body:** at 60 steps a second, a body one block wide walks over a gap one block wide. A step can end in line with the gap, but the body then drops by less than `skin`, so the next step carries it on and puts it back on top. The drop in one step is `gravity` × the step's length squared. With today's values that is 0.006 blocks at 60 steps a second, and more than `skin` below about 33, where the body could fall in. Play always steps 60 times a second. Dropped in line with the gap, it falls through.
-- **A body that moves further in one step than its own size and a tile's together** can pass through the tile. For the player, whose size is in its body's file, that is 180 blocks/s down or 120 sideways.
+- **A gap as wide as the body:** at 60 steps a second, a body two blocks wide walks over a gap two blocks wide. A step can end in line with the gap, but the body then drops by less than `skin`, so the next step carries it on and puts it back on top. The drop in one step is `gravity` × the step's length squared. With today's values that is 0.012 blocks at 60 steps a second, and more than `skin` below about 47, where the body could fall in. Play always steps 60 times a second. Dropped in line with the gap, it falls through.
+- **A body that moves further in one step than its own size and a tile's together** can pass through the tile. For the player, whose size is in its body's file, that is 300 blocks/s down or 180 sideways.
 
 ## Deferred
 

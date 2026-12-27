@@ -18,7 +18,7 @@ fn a_new_dummy_is_as_its_start_says_with_full_hp() {
         (Facing::Right, Some("test:iron_axe"), Some(90)),
     ] {
         let start = DummyStart {
-            start: vec2(3.0, 5.0),
+            start: vec2(6.0, 10.0),
             facing,
             weapon,
             swings_every,
@@ -28,7 +28,7 @@ fn a_new_dummy_is_as_its_start_says_with_full_hp() {
         let creature = dummy.creature;
         assert_eq!(creature.name, "Dummy");
         assert_eq!(creature.actions, Actions::new());
-        assert_eq!(creature.movement.position, vec2(3.0, 5.0));
+        assert_eq!(creature.movement.position, vec2(6.0, 10.0));
         assert_eq!(creature.facing, facing);
         // The player's most, and not what the player starts with.
         assert_eq!((creature.hp, creature.max_hp), (70.0, 70.0));
@@ -43,7 +43,7 @@ fn a_new_dummy_already_stands() {
     assets::init();
     for facing in [Facing::Left, Facing::Right] {
         let start = DummyStart {
-            start: vec2(3.0, 5.0),
+            start: vec2(6.0, 10.0),
             facing,
             weapon: Some("test:iron_axe"),
             swings_every: None,
@@ -64,13 +64,13 @@ fn a_swinging_dummy_asks_for_a_strike_in_each_tick_its_number_divides() {
     let params = Params::for_tests();
     let map = SceneMap::new(20, 10);
     let start = DummyStart {
-        start: vec2(3.0, 5.0),
+        start: vec2(6.0, 10.0),
         facing: Facing::Left,
         weapon: None,
         swings_every: Some(120),
     };
     let mut dummy = Dummy::new(&start, &params);
-    let behind = Creature::new("Player", vec2(6.0, 5.0), &params);
+    let behind = Creature::new("Player", vec2(12.0, 10.0), &params);
     let mut asked_in = Vec::new();
     for tick in 1..=400 {
         dummy.ask(tick, &behind, &map);
@@ -109,7 +109,7 @@ fn a_dummy_turns_to_the_player_only_as_it_starts_a_swing() {
     let stumbling = BalanceState::Stumbling { left: 9 };
     for facing in [Facing::Left, Facing::Right] {
         let start = DummyStart {
-            start: vec2(6.0, 5.0),
+            start: vec2(12.0, 10.0),
             facing,
             weapon: Some("test:iron_axe"),
             swings_every: Some(120),
@@ -124,8 +124,8 @@ fn a_dummy_turns_to_the_player_only_as_it_starts_a_swing() {
         let strike = CurrentMove::new("soulrend:axe/overhead", 1.0);
         in_a_move.creature.current_move = Some(strike);
         assert!(in_a_move.creature.is_in_a_move());
-        for (x, side) in [(2.0, Facing::Left), (9.0, Facing::Right), (6.0, facing)] {
-            let player = Creature::new("Player", vec2(x, 5.0), &params);
+        for (x, side) in [(4.0, Facing::Left), (18.0, Facing::Right), (12.0, facing)] {
+            let player = Creature::new("Player", vec2(x, 10.0), &params);
             let mut elsewhere = player.clone();
             elsewhere.scene = 1;
             for (dummy, player, tick, expected) in [
@@ -148,30 +148,30 @@ fn a_dummy_turns_to_the_player_only_as_it_starts_a_swing() {
     }
 }
 
-/// The nearer way, in a gap one block high that is open at 3 and at 14, once its wait is
+/// The nearer way, in a gap two blocks high that is open up to 8 and from 28, once its wait is
 /// over. One that doesn't swing does too. What it was asked for before it fell is gone.
 #[test]
 fn a_dummy_with_no_room_asks_for_the_way_out() {
     assets::init();
     let params = Params::for_tests();
-    let mut map = SceneMap::new(20, 10);
+    let mut map = SceneMap::new(40, 20);
     let solid = |map: &mut SceneMap, row: usize, columns: std::ops::Range<usize>| {
         for tile in &mut map.tiles[row][columns] {
             tile.update("test:grass".to_string());
         }
     };
-    solid(&mut map, 7, 0..20);
-    solid(&mut map, 5, 4..14);
+    solid(&mut map, 14, 0..40);
+    solid(&mut map, 11, 8..28);
     for swings_every in [None, Some(120)] {
-        for (x, expected) in [(5.5, Direction::Left), (11.5, Direction::Right)] {
+        for (x, expected) in [(11.0, Direction::Left), (23.0, Direction::Right)] {
             let start = DummyStart {
-                start: vec2(x, 5.0),
+                start: vec2(x, 10.0),
                 facing: Facing::Left,
                 weapon: None,
                 swings_every,
             };
             let mut dummy = Dummy::new(&start, &params);
-            let player = Creature::new("Player", vec2(1.0, 5.0), &params);
+            let player = Creature::new("Player", vec2(2.0, 10.0), &params);
             let ask = |dummy: &mut Dummy| {
                 dummy.ask(1, &player, &map);
                 dummy.creature.actions.direction.clone()
@@ -179,12 +179,12 @@ fn a_dummy_with_no_room_asks_for_the_way_out() {
             dummy.creature.actions.direction = Direction::Up;
             assert_eq!(ask(&mut dummy), Direction::Up);
 
-            // Its hips are at a height of 1 block or less, in the gap.
+            // Its hips are at a height of 2 blocks or less, in the gap.
             let creature = &mut dummy.creature;
             creature.kinematics.pose.start(Some("soulrend:get_up"), 0);
             let shape = Shape::of(creature);
             let at = creature.movement.position;
-            let mut limp = Limp::new(creature, &shape, &SceneMap::new(20, 10), Vec2::ZERO, at);
+            let mut limp = Limp::new(creature, &shape, &SceneMap::new(40, 20), Vec2::ZERO, at);
             limp.is_grounded = true;
             creature.fallen = Some(Fallen::Limp(limp));
             for (state, expected) in [

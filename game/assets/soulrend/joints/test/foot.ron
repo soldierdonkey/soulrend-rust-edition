@@ -1,6 +1,6 @@
 (
-    length: 0.25,
-    width: 0.25,
+    length: 0.5,
+    width: 0.5,
     weight: 1.0,
     sprite: "test:basalt_top",
     balance: Flat,

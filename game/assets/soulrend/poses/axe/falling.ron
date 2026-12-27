@@ -1,9 +1,9 @@
 // Coming down in front, with a step forward under it.
 (
-    hips: 0.08,
+    hips: 0.16,
     lean: 0.25,
-    front_hand: (0.6, 0.42),
-    back_hand: (0.0, -0.6),
+    front_hand: (1.2, 0.84),
+    back_hand: (0.0, -1.2),
     weapon: -2.0,
-    front_foot: (0.2, 0.08),
+    front_foot: (0.4, 0.16),
 )

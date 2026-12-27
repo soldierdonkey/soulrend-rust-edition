@@ -15,16 +15,16 @@ use crate::color::BLANK;
 use crate::pixels::Pixels;
 use crate::threepatch::tests::graphics;
 
-/// The hitbox's top-left corner on the canvas, for a `player` at 8,6 in a view
-/// around the middle of its hitbox.
-const CORNER: (u32, u32) = (896, 412);
+/// The hitbox's top-left corner on the canvas, for a `player` at 16,12 in the
+/// view of the top left corner of a map.
+const CORNER: (u32, u32) = (512, 384);
 
-/// Standing, with the hitbox's corner at 8,6 on the map.
+/// Standing, with the hitbox's corner at 16,12 on the map.
 fn player(facing: Facing) -> Player {
     graphics();
     let mut player = Player::new(&Params::for_tests());
     let creature = &mut player.creature;
-    creature.movement.position = vec2(8.0, 6.0);
+    creature.movement.position = vec2(16.0, 12.0);
     creature.facing = facing;
     let height = creature.movement.size.y;
     creature.kinematics.update(0.0, height, facing, 1.0 / 60.0);
@@ -37,9 +37,9 @@ fn draw(player: &Player) -> Pixels {
     let target = painter.target(LOGICAL_WIDTH as u32, LOGICAL_HEIGHT as u32);
     let mut canvas = Canvas::new(painter, &target.texture, BLANK);
     let mut terrain = Params::for_tests().terrain;
-    terrain.size = (20, 12);
+    terrain.size = (64, 36);
     let scene = Scene::new("a".into(), "b".into(), "c".into(), &terrain);
-    draw_creature(&mut canvas, &player.creature, &scene, (8.5, 7.0));
+    draw_creature(&mut canvas, &player.creature, &scene, (17.0, 14.0));
     canvas.finish();
     gpu.read(&target.texture)
 }
@@ -71,15 +71,15 @@ fn textures() -> HashMap<[u8; 4], String> {
     colours
 }
 
-/// The soles are on the hitbox's last row, 667, and the knees stick out of it to
+/// The soles are on the hitbox's last row, 511, and the knees stick out of it to
 /// the front.
 #[test]
 #[cfg_attr(no_graphics, ignore = "draws")]
 fn a_standing_player_covers_the_right_pixels() {
     let right = draw(&player(Facing::Right));
-    assert_eq!(bounds(&right), [894, 416, 1048, 667]);
+    assert_eq!(bounds(&right), [511, 386, 587, 511]);
     let left = draw(&player(Facing::Left));
-    assert_eq!(bounds(&left), [871, 416, 1025, 667]);
+    assert_eq!(bounds(&left), [500, 386, 576, 511]);
 }
 
 /// Pixels are from the hitbox's corner. A turn the wrong way leaves the ones
@@ -93,22 +93,22 @@ fn every_part_is_in_its_place_and_order() {
     let picture = draw(&player(Facing::Right));
     let textures = textures();
     for (x, y, expected, part) in [
-        (64, 20, STONE, "head"),
-        (64, 120, STONE, "torso"),
-        (8, 80, WOOD, "upper arm"),
-        (8, 160, WOOD, "forearm"),
-        (8, 128, STONE, "elbow, over the arm"),
-        (8, 188, STONE, "hand, over the arm"),
-        (102, 150, SLATE, "right thigh, over the torso *"),
-        (114, 242, SLATE, "right shin *"),
-        (140, 200, STONE, "right knee"),
-        (94, 252, STONE, "right foot"),
-        (116, 188, STONE, "right hand, over the right thigh"),
-        (8, 118, STONE, "elbow, near its top"),
-        (8, 198, STONE, "hand, near its bottom"),
-        (0, 100, WOOD, "upper arm, at its left edge"),
-        (64, 2, None, "above the head"),
-        (8, 202, None, "below the hand"),
+        (32, 10, STONE, "head"),
+        (32, 60, STONE, "torso"),
+        (4, 40, WOOD, "upper arm"),
+        (4, 80, WOOD, "forearm"),
+        (4, 64, STONE, "elbow, over the arm"),
+        (4, 94, STONE, "hand, over the arm"),
+        (51, 75, SLATE, "right thigh, over the torso *"),
+        (58, 117, SLATE, "right shin *"),
+        (70, 100, STONE, "right knee"),
+        (47, 126, STONE, "right foot"),
+        (58, 94, STONE, "right hand, over the right thigh"),
+        (4, 59, STONE, "elbow, near its top"),
+        (4, 99, STONE, "hand, near its bottom"),
+        (0, 50, WOOD, "upper arm, at its left edge"),
+        (32, 1, None, "above the head"),
+        (4, 101, None, "below the hand"),
     ] {
         let colour = picture.get(CORNER.0 + x, CORNER.1 + y);
         let found = textures.get(&colour).map(String::as_str);
@@ -128,7 +128,7 @@ fn a_limb_is_drawn_over_the_joints_of_the_one_before() {
     left.upper.angle = -FRAC_PI_2;
     left.lower.angle = 0.0;
     let picture = draw(&player);
-    let colour = picture.get(CORNER.0 + 96, CORNER.1 + 160);
+    let colour = picture.get(CORNER.0 + 48, CORNER.1 + 80);
     assert_eq!(textures()[&colour], "test:deepslate");
 }
 
@@ -137,11 +137,11 @@ fn a_limb_is_drawn_over_the_joints_of_the_one_before() {
 fn a_player_between_pixels_is_drawn_at_the_nearest_whole_one() {
     let mut player = player(Facing::Right);
     let whole = draw(&player);
-    player.creature.movement.position.x = 8.0 + 0.3 / TILE_SIZE;
+    player.creature.movement.position.x = 16.0 + 0.3 / TILE_SIZE;
     // Not `assert_eq`, which would print every byte.
     assert!(draw(&player) == whole);
-    player.creature.movement.position.x = 8.0 + 0.6 / TILE_SIZE;
-    assert_eq!(bounds(&draw(&player)), [895, 416, 1049, 667]);
+    player.creature.movement.position.x = 16.0 + 0.6 / TILE_SIZE;
+    assert_eq!(bounds(&draw(&player)), [512, 386, 588, 511]);
 }
 
 /// A sprite 32 pixels wide and 16 tall, whose line from grip to tip goes 12
@@ -202,7 +202,7 @@ fn a_weapon_is_over_the_torso_and_under_the_hand() {
     let mut player = player(Facing::Right);
     let creature = &mut player.creature;
     creature.kinematics.pose.now = Pose::of(&PoseRegistryData {
-        front_hand: Some((-0.4, -0.3)),
+        front_hand: Some((-0.8, -0.6)),
         weapon: Some(0.0),
         ..Default::default()
     });
@@ -215,12 +215,12 @@ fn a_weapon_is_over_the_torso_and_under_the_hand() {
         let (x, y) = (CORNER.0 + x, CORNER.1 + y);
         with.get(x, y) != without.get(x, y)
     };
-    // The hand is 24 x 24 pixels around 66,106, and the torso ends at 160.
-    for (x, y) in (56..77).flat_map(|x| (96..117).map(move |y| (x, y))) {
+    // The hand is 12 x 12 pixels around 33,53, and the torso ends at 80.
+    for (x, y) in (28..38).flat_map(|x| (48..58).map(move |y| (x, y))) {
         assert!(!changed(x, y), "{x},{y} is the hand");
     }
-    for y in [125, 140, 155] {
-        assert!(changed(66, y), "{y} is the shaft, over the torso");
+    for y in [63, 70, 77] {
+        assert!(changed(33, y), "{y} is the shaft, over the torso");
     }
 }
 

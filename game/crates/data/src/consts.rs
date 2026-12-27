@@ -9,7 +9,7 @@ pub const LOGICAL_HEIGHT: f32 = 1080.0;
 /// pixels to a block, so it is a multiple of 32, and the sizes of bodies are
 /// chosen to be whole canvas pixels at it. With the canvas it sets how much of
 /// the map is in view, which the test scenes are made for.
-pub const TILE_SIZE: f32 = 128.0;
+pub const TILE_SIZE: f32 = 32.0;
 
 /// How many slots a player has of each kind (docs/decisions.md, Inventory). The
 /// files of the screens name every slot by its number, and the keys 1 to 9 pick

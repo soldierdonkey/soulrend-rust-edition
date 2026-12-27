@@ -190,7 +190,7 @@ fn a_foot_half_way_to_its_place_is_half_way_from_its_walk() {
             (&mut at_the_place, placed),
             (&mut between, half),
         ] {
-            legs.update(3.0, 2.0, Facing::Right, &pose, 1.0 / 60.0);
+            legs.update(6.0, 4.0, Facing::Right, &pose, 1.0 / 60.0);
         }
         let (a, b) = (feet(&walking), feet(&at_the_place));
         for (i, foot) in feet(&between).into_iter().enumerate() {
@@ -199,8 +199,8 @@ fn a_foot_half_way_to_its_place_is_half_way_from_its_walk() {
         }
         assert!(a[0] != last, "it walks");
         last = a[0];
-        // The right leg is the front one. Both rest 0.675 below their hips.
-        assert!(b[1].abs_diff_eq(vec2(0.25, 0.675), 1e-4), "{}", b[1]);
-        assert!(b[0].abs_diff_eq(vec2(-0.25, 0.55), 1e-4), "{}", b[0]);
+        // The right leg is the front one. Both rest 1.35 below their hips.
+        assert!(b[1].abs_diff_eq(vec2(0.25, 1.35), 1e-4), "{}", b[1]);
+        assert!(b[0].abs_diff_eq(vec2(-0.25, 1.225), 1e-4), "{}", b[0]);
     }
 }

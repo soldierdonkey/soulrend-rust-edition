@@ -1,9 +1,9 @@
 // Folded over its knees, lower than a duck. A creature that has fallen gets up to it,
 // and goes on to its stance from there.
 (
-    hips: 0.28,
+    hips: 0.56,
     lean: 0.9,
-    front_hand: (0.35, -0.35),
-    back_hand: (0.35, -0.75),
+    front_hand: (0.7, -0.7),
+    back_hand: (0.7, -1.5),
     weapon: -2.0,
 )

@@ -40,8 +40,8 @@ A row says only what was chosen, and links the spec section. The details go in t
 | Kinematics format | A body, torso, head (optional), leg set, arm pair, limb, segment and joint are each their own file, linked by key (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |
 | Body sizes | In blocks (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |
 | Held weapon | Set on the creature, not in its body's files (2026-12-22) ([kinematics](spec/kinematics.md#the-files)) |
-| Scale | A tile is 32 canvas pixels, so the view is 60 x 33.75 tiles. Not built yet: it is 128 today (2026-12-26) ([rendering](spec/rendering.md#the-canvas)) |
-| Player's size | A hitbox 2 blocks wide and 4 tall. Not built yet: it is 1 x 2 today (2026-12-26, was 1 x 2 from 2026-12-23) ([kinematics](spec/kinematics.md#the-files)) |
+| Scale | A tile is 32 canvas pixels, so the view is 60 x 33.75 tiles (2026-12-26) ([rendering](spec/rendering.md#the-canvas)) |
+| Player's size | A hitbox 2 blocks wide and 4 tall (2026-12-26, was 1 x 2 from 2026-12-23) ([kinematics](spec/kinematics.md#the-files)) |
 | Player's speed | A walk of 9 blocks/s and a jump 5 blocks high, as first values to tune, and one-block steps walked up with no key. Not built yet (2026-12-26) ([movement](spec/movement.md#deferred)) |
 | Ledge climb | Part of the new movement from the start: the player catches a ledge 6 to 8 blocks up and climbs it, slowly and exposed. Not built yet (2026-12-26) ([scale-and-movement](notes/scale-and-movement.md#moving-over-the-ground)) |
 | Grabbing | The player holds left Shift to catch a ledge or to hold on to a giant. Standing on top needs no key. Not built yet (2026-12-26) ([scale-and-movement](notes/scale-and-movement.md#moving-over-the-ground)) |

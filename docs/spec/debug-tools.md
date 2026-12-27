@@ -30,20 +30,20 @@ Small maps built for one question each. They are in `sim`, so that tests, headle
 
 | Name | Question | Start |
 | --- | --- | --- |
-| `flat` | Does a body stay put, and how high and far does it jump? | (4, 6) |
-| `wall` | Does a wall stop a walk? | (8, 6), 3 blocks from it |
-| `step` | Does a step one block high stop a walk, and does a jump get onto it? | (6, 6), 3 blocks from it |
-| `gap` | Does a jump clear a gap that a walk falls into? It is 5 blocks wide | (4, 6), 1 block from it |
-| `ceiling` | Does a low roof cut a jump short? It is one block above the head | (9, 6), under it |
-| `corner` | Does pushing a wall slow a fall, or count as ground? | (5, 1), in the air, touching a wall on its left |
-| `edge` | What happens at the map's end? | (16, 6), 3 blocks from it |
-| `dummy` | Does a swing hit a dummy, and does a walk pass through it? | (6, 6). The dummy is at (10, 6), so 3 blocks from it, and faces the player with an empty hand |
-| `brink` | Does a hit push a dummy off a ledge, and into a wall? | (5, 6). The dummy is at (9, 6), as in `dummy`, with its back to the edge of a pit two blocks wide and two deep. Behind that is a wall |
-| `duel` | What does a dummy that swings back do to the player? | (96, 6). The dummy is at (100, 6), 3 blocks away, with an axe, and [swings every 120 ticks](combat.md#the-dummy). The map is 160 wide, with a wall at each end |
-| `pen` | What does a hit or a parry do with a wall or a ledge close behind? | (1.2, 6), with a wall 0.2 blocks behind. The dummy is at (3.3, 6), in reach, with an axe, and swings as in `duel`. The ground behind it ends at 6, at the edge of a pit like that in `brink`, with a wall on its far side. A body that falls into the pit gets up there. The player gets out by a jump, and the dummy never does, so to start again, run the command again |
-| `crawl` | Does a fallen creature crawl out of a gap one block high? | (8.5, 6), under a roof from 6 to 16, with 1 block of air under it. The dummy is at (13, 6), with an empty hand. Both start [down](combat.md#falls), with no speed. The player has 3 columns of tiles to the left end, and the dummy 2 to the right one. There is a wall at each end of the map |
+| `flat` | Does a body stay put, and how high and far does it jump? | (8, 12) |
+| `wall` | Does a wall stop a walk? | (16, 12), 6 blocks from it |
+| `step` | Does a step two blocks high stop a walk, and does a jump get onto it? | (12, 12), 6 blocks from it |
+| `gap` | Does a jump clear a gap that a walk falls into? It is 10 blocks wide | (8, 12), 2 blocks from it |
+| `ceiling` | Does a low roof cut a jump short? It is two blocks above the head | (18, 12), under it |
+| `corner` | Does pushing a wall slow a fall, or count as ground? | (10, 2), in the air, touching a wall on its left |
+| `edge` | What happens at the map's end? | (56, 12), 6 blocks from it |
+| `dummy` | Does a swing hit a dummy, and does a walk pass through it? | (12, 12). The dummy is at (20, 12), so 6 blocks from it, and faces the player with an empty hand |
+| `brink` | Does a hit push a dummy off a ledge, and into a wall? | (10, 12). The dummy is at (18, 12), as in `dummy`, with its back to the edge of a pit four blocks wide and four deep. Behind that is a wall |
+| `duel` | What does a dummy that swings back do to the player? | (192, 12). The dummy is at (200, 12), 6 blocks away, with an axe, and [swings every 120 ticks](combat.md#the-dummy). The map is 320 wide, with a wall at each end |
+| `pen` | What does a hit or a parry do with a wall or a ledge close behind? | (2.4, 12), with a wall 0.4 blocks behind. The dummy is at (6.6, 12), in reach, with an axe, and swings as in `duel`. The ground behind it ends at 12, at the edge of a pit like that in `brink`, with a wall on its far side. A body that falls into the pit gets up there. The player gets out by a jump, and the dummy never does, so to start again, run the command again |
+| `crawl` | Does a fallen creature crawl out of a gap two blocks high? | (17, 12), under a roof from 12 to 32, with 2 blocks of air under it. The dummy is at (26, 12), with an empty hand. Both start [down](combat.md#falls), with no speed. The player is nearer to the left end, and the dummy to the right one. There is a wall at each end of the map |
 
-The start is the top-left corner of the player's hitbox, in blocks. The maps are drawn in the code (`TEST_SCENES`): `#` is `test:grass`, which is solid, and `.` is `utility:air`. Apart from its scene, its start, its dummy and that everyone in `crawl` starts down, the instance is [a new one](world.md#a-new-instance), and the scene's name is its `scene_id`.
+The start is the top-left corner of the player's hitbox, in blocks. The maps are drawn in the code (`TEST_SCENES`): `#` is `test:grass`, which is solid, and `.` is `utility:air`. A map is at least 64 x 36 tiles, a little more than [the view](rendering.md#the-canvas): where the drawing is smaller, its last column goes on to the right and its last row goes on down. Apart from its scene, its start, its dummy and that everyone in `crawl` starts down, the instance is [a new one](world.md#a-new-instance), and the scene's name is its `scene_id`.
 
 ### Replays
 
@@ -196,13 +196,14 @@ It takes over the screen for 30 seconds, so an agent asks the owner before each 
 | `VELOCITY_LINE_TIME` | `game/crates/render/src/overlay.rs` | How far ahead the lines of the velocity and the push reach | s |
 | `LINE` | same | The thickness of the overlay's lines | canvas pixels |
 | `PANEL`, `PANEL_WIDTH`, `PADDING` | same | The panel's corner, its least width, and the space inside it | canvas pixels |
+| `TEXT_SCALE` | same | How large its numbers are beside other text (`text` in [the params](data.md#the-params-file)) | fraction |
 | `SKIPPED` | `game/crates/game/src/frame_log.rs` | How much of a run's start the frame log leaves out | s |
 | `SWING_EVERY` | `game/crates/sim/src/test_scenes.rs` | How long from one swing of the dummy in `duel` and in `pen` to the next | ticks |
 
 ## Edge cases
 
 - **A player outside the view,** past the map's end, has no hitbox to see in the overlay. The numbers are still right.
-- **At a map's top left** the panel can cover the player. It gets 200 canvas pixels longer with each other creature.
+- **At a map's top left** the panel can cover the player. It gets 100 canvas pixels longer with each other creature.
 - **After Escape,** a script's window goes on as an ordinary game, which isn't recorded.
 - **A new instance left at once** is still the last one played, so its recording replaces the one before.
 

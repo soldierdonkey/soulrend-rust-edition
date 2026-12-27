@@ -1,8 +1,8 @@
 // As far back as it goes, with the body leaning away.
 (
-    hips: 0.06,
+    hips: 0.12,
     lean: -0.3,
-    front_hand: (-0.14, 0.62),
-    back_hand: (0.5, 0.0),
+    front_hand: (-0.28, 1.24),
+    back_hand: (1.0, 0.0),
     weapon: -3.95,
 )
