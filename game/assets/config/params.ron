@@ -68,7 +68,7 @@
     player: (
         // The hitbox's top-left corner in a new instance. It has to be clear of
         // the terrain, and on it to start standing.
-        start: (8.0, 17.0),
+        start: (2.0, 47.0),
         attributes: (
             // Of every creature.
             max_hp: 100.0,
@@ -86,21 +86,20 @@
             stamina: 100.0,
         ),
     ),
-    // Steeper hills, which nothing has used yet: `frequency` 0.2, `amplitude`
-    // 40.0 and `base_height` 50.0.
+    // With these the ground goes up and down a block at a time.
     terrain: (
         // Tiles across and down.
-        size: (200, 100),
+        size: (400, 100),
         seed: 3,
         // Layers of detail, 1 to 32.
         octaves: 4,
         // Lower is wider hills. It counts twice: halving it makes them four
         // times as wide.
-        frequency: 0.0636,
+        frequency: 0.11,
         // Higher is taller hills.
-        amplitude: 20.0,
+        amplitude: 50.0,
         // The ground's mean height, from the top of the map.
-        base_height: 20.0,
+        base_height: 50.0,
     ),
     // Tooltips and the numbers of the debug overlay.
     text: (

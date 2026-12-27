@@ -41,6 +41,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 ## Changes
 
+- 2026-12-26: a new instance's map is 400 x 100 tiles, about seven views across and three high, where it was 100 x 50 larger tiles. Its hills go from row 34 to row 63, and the ground goes up and down by one block at a time everywhere. The player starts at (2, 47). The params for tests keep a smaller map. Looked at in headless pictures of four places along it. `player.start` has to be on flat ground: a test walks both ways from it.
 - 2026-12-25: `Instance::creatures_mut` gives each creature with the map it is on, for the [bodies](combat.md#changes) that fall there, and `sim::step` updates every creature by it.
 - 2026-12-25: added `SceneMap::is_clear`, whether a box is out of every solid tile ([combat](combat.md#changes)).
 - 2026-12-25: added `Instance::creatures_mut`, for what changes every creature after all have acted, such as hits ([combat](combat.md#changes)).
