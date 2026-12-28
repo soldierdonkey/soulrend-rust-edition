@@ -12,15 +12,23 @@ Add the two parts of the ledge climb that were left for later: a jump away from 
 - The Ledge climb row in [decisions](../decisions.md#decisions), and how the climb works today: [a ledge](../spec/movement.md#a-ledge).
 - The jump away is W with the direction away from the wall, while hanging.
 
-## Open questions
+## Decisions
 
-Answer Q37 in [decisions](../decisions.md#open-questions) first, with `/resolve`.
+Settled on 2026-12-28. Change them here if the plan changes.
+
+| Topic | Decision |
+| --- | --- |
+| Light hits (was Q37) | A hit whose push is under `hold_push`, a number in the params file, only shakes the creature. One at or over it throws the creature off. It starts at 6.0: the sword's slash is 4.0 on the player, the axe's overhead 9.9 |
+| Light hits that follow each other | They add up over a short time: the push fades on a ledge as it does on the ground, a new hit adds to what is left, and the sum is what counts |
+| A light hit during a climb | The climb pauses for as long as the shake lasts, about 10 ticks (a field in the params file), then goes on |
+| Speed of the jump away | As from the ground to start with: 28 up and 9 away from the wall, in blocks per second. Both are fields of their own in the params file |
+| W and the direction away during a climb | Nothing: the jump away is only from hanging, and a climb goes to its end by itself |
 
 ## Steps
 
 - [ ] Write both into [the spec](../spec/movement.md#a-ledge)
-- [ ] `sim`: the jump away. It leaves the wall with a speed of its own, a field in the params file, and the creature can catch another ledge. Tests: W alone still climbs, and the same ledge isn't caught again at once
-- [ ] `sim`: a light hit takes `hp` and shakes the creature, and a heavy one throws it off as now, as Q37 settles. Tests for each side of the line, hanging and climbing
+- [ ] `sim`: the jump away. It leaves the wall with speeds of its own, up and away, fields in the params file, and the creature can catch another ledge. Tests: W alone still climbs, and the same ledge isn't caught again at once
+- [ ] `sim`: a light hit takes `hp` and shakes the creature, and a heavy one throws it off as now, by `hold_push`. A climb pauses while it shakes. Tests for each side of the line, hanging and climbing, for two light hits close together and far apart, and for the pause
 - [ ] The shake can be seen in the body
 - [ ] A test scene with two walls, a script played by a test, and headless pictures
 - [ ] Checked in the running game by the owner
@@ -40,3 +48,4 @@ Answer Q37 in [decisions](../decisions.md#open-questions) first, with `/resolve`
 ## Notes
 
 - 2026-12-28: this is small and depends on no other todo, so it can be done at any time.
+- 2026-12-28: Light hits (was Q37). Considered the push against a number in the params file, a field in each move's file, and the balance rule used on the ground. The first won: weight counts, every new move has an answer, and it can be tuned apart from fights on the ground.
