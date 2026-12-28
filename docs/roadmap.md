@@ -41,6 +41,10 @@ They let an agent run the game, see it and check it without a person at the keyb
 
 `general-player-body`: the player and creatures of their size turn without snapping, and their swings and parries cost stamina ([kinematics](features/kinematics.md), [combat](features/combat.md)). Done. It comes before giants, which need stamina for holding on, and before enemies the player's size, which use the same body.
 
+## Then: the rest of the ledge climb
+
+`movement-ledge-jump-and-shake`: a jump away from the wall while hanging, and light hits that only shake ([movement](features/movement.md)). Done.
+
 ## Next: giants
 
 The second builds on the first, and the third and fourth both build on the second. The reasoning is in [giants](notes/giants.md).
@@ -50,10 +54,9 @@ The second builds on the first, and the third and fourth both build on the secon
 3. `general-giant-climb`: the player stands on it and holds on ([todo](todo/general-giant-climb.md)).
 4. `general-giant-walking`: one with legs, which walks and turns ([todo](todo/general-giant-walking.md)).
 
-Two others depend on none of these, and can be done at any time:
+Another depends on none of these, and can be done at any time:
 
 - `general-first-enemy`: an enemy the player's size that decides for itself ([todo](todo/general-first-enemy.md)).
-- `movement-ledge-jump-and-shake`: the rest of the ledge climb ([todo](todo/movement-ledge-jump-and-shake.md)).
 
 ## Later
 

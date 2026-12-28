@@ -104,6 +104,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-28: the rest of the ledge climb (`movement-ledge-jump-and-shake`) is finished. The owner checked the jump away and the light hits in the running game: everything works, and no number was changed.
 - 2026-12-28: added the test scene `shaft` and the scripts `jump_between_ledges.ron` and `shaken_on_a_ledge.ron`. `game/crates/game/tests/headless.rs` plays them: `the_jump_script_goes_up_between_two_walls` and `the_shake_script_holds_on_through_the_sword`.
 - 2026-12-28: a hit with a push under `movement.hold_push`, such as the sword's, only shakes a creature on a ledge, and a climb waits 10 ticks. Two close together still throw it off. Looked at in headless pictures of `shaken_on_a_ledge.ron`: the body swings to the wall and back, and the hand stays on the corner. Not checked in the running game.
 - 2026-12-28: from a ledge the player jumps away from the wall with W and the direction away. Without that press nothing moves differently. Not checked in the running game.

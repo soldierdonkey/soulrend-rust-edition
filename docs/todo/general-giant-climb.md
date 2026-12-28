@@ -33,7 +33,7 @@ Answer Q33 in [decisions](../decisions.md#open-questions) first, with `/resolve`
 ## Not in this todo
 
 - Holding on to creatures the player's size.
-- More of the ledge climb ([movement-ledge-jump-and-shake](movement-ledge-jump-and-shake.md)).
+- More of the ledge climb ([a ledge](../spec/movement.md#a-ledge)).
 
 ## Files
 
