@@ -16,6 +16,8 @@
         hang: 0.75,
         grab_reach: 0.5,
         climb: 30,
+        ledge_jump_speed: -28.0,
+        ledge_jump_away: 9.0,
     ),
     poses: (
         blend: 6,

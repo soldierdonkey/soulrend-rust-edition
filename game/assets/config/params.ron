@@ -43,6 +43,11 @@
         grab_reach: 0.5,
         // How many ticks it takes to climb onto a ledge.
         climb: 30,
+        // The jump away from a ledge, in blocks per second: up, where negative is up as
+        // for `jump_speed`, and away from the wall. In the air a held key brings the
+        // second to `walk_speed`, by `air_change`.
+        ledge_jump_speed: -28.0,
+        ledge_jump_away: 9.0,
     ),
     poses: (
         // How many ticks a change of pose takes outside a move, such as going

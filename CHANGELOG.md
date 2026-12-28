@@ -4,6 +4,7 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
+- movement: hanging from a ledge, the player jumps away from the wall with W and the direction away from it, and can catch another ledge.
 - combat: swings and parries cost stamina, the dummy's too. It comes back quickly once the player holds off for a moment. With none left a click does nothing.
 - menus: play shows the player's `hp` and stamina in two bars at the bottom left. The stamina's flashes at a click for which none is left.
 - debug-tools: Comma also shows each creature's stamina.

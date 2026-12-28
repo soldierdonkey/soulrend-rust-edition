@@ -4,7 +4,7 @@ Add the two parts of the ledge climb that were left for later: a jump away from 
 
 - **Feature:** `movement` ([doc](../features/movement.md))
 - **Added:** 2026-12-28
-- **Progress:** 0/7 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 1/7 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player jumps from one wall to another by its ledges, and a light hit doesn't throw them off one.
 
 ## What is settled
@@ -27,7 +27,7 @@ Settled on 2026-12-28. Change them here if the plan changes.
 ## Steps
 
 - [ ] Write both into [the spec](../spec/movement.md#a-ledge)
-- [ ] `sim`: the jump away. It leaves the wall with speeds of its own, up and away, fields in the params file, and the creature can catch another ledge. Tests: W alone still climbs, and the same ledge isn't caught again at once
+- [x] `sim`: the jump away. It leaves the wall with speeds of its own, up and away, fields in the params file, and the creature can catch another ledge. Tests: W alone still climbs, and the same ledge isn't caught again at once
 - [ ] `sim`: a light hit takes `hp` and shakes the creature, and a heavy one throws it off as now, by `hold_push`. A climb pauses while it shakes. Tests for each side of the line, hanging and climbing, for two light hits close together and far apart, and for the pause
 - [ ] The shake can be seen in the body
 - [ ] A test scene with two walls, a script played by a test, and headless pictures

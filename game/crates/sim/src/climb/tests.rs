@@ -292,6 +292,98 @@ fn a_held_w_neither_climbs_nor_jumps_on_top() {
     assert!(!creature.movement.is_grounded);
 }
 
+/// W pressed with the way away from the wall held.
+fn go_away(side: Facing) -> Actions {
+    Actions {
+        direction: way(side.other()),
+        ..go_up()
+    }
+}
+
+/// As high as a jump from the ground, and as far. It faces the way it goes, and the press
+/// doesn't count again as it lands.
+#[test]
+fn w_and_the_way_away_jump_off_the_wall() {
+    for side in SIDES {
+        let (mut creature, map) = hanging(side);
+        let from = creature.movement.position;
+        tick(&mut creature, &map, &go_away(side));
+        assert_eq!(creature.hold, None);
+        assert_eq!(creature.facing, side.other());
+        assert_eq!(creature.movement.velocity.x, -9.0 * side.sign());
+        assert_eq!(creature.movement.velocity.y, -28.0 + 71.0 * DT);
+        assert_eq!(creature.movement.press_left, 0);
+        let mut top = from.y;
+        let mut across = 0.0;
+        let away = Actions {
+            direction: way(side.other()),
+            ..grab()
+        };
+        for _ in 0..90 {
+            top = top.min(creature.movement.position.y);
+            if creature.movement.position.y < from.y {
+                across = (creature.movement.position.x - from.x).abs();
+            }
+            tick(&mut creature, &map, &away);
+        }
+        assert!((5.2..5.4).contains(&(from.y - top)), "{top}");
+        assert!((6.8..7.3).contains(&across), "{across}");
+        assert!(creature.movement.is_grounded);
+    }
+}
+
+/// W alone, or with the way to the wall, still climbs. Away alone does nothing, and nor
+/// does the jump during a climb.
+#[test]
+fn only_w_with_the_way_away_jumps_off() {
+    for side in SIDES {
+        let towards = Actions {
+            direction: way(side),
+            ..go_up()
+        };
+        for actions in [go_up(), towards] {
+            let (mut creature, map) = hanging(side);
+            tick(&mut creature, &map, &actions);
+            assert_eq!(state(&creature), Some(HoldState::Climbing { left: 29 }));
+        }
+        let (mut creature, map) = hanging(side);
+        let held = Actions {
+            jump: false,
+            vertical: Direction::Up,
+            ..go_away(side)
+        };
+        for _ in 0..10 {
+            tick(&mut creature, &map, &held);
+            assert_eq!(state(&creature), Some(HoldState::Hanging));
+        }
+        let (mut creature, map) = climbing(side, 5);
+        tick(&mut creature, &map, &go_away(side));
+        assert_eq!(state(&creature), Some(HoldState::Climbing { left: 24 }));
+    }
+}
+
+/// Whatever is held after it. Back towards the wall, it rises far enough to land on top.
+#[test]
+fn a_jump_away_doesnt_catch_the_same_ledge_again() {
+    for side in SIDES {
+        for direction in [way(side), Direction::None, way(side.other())] {
+            let (mut creature, map) = hanging(side);
+            let held = Actions {
+                direction: direction.clone(),
+                ..grab()
+            };
+            tick(&mut creature, &map, &go_away(side));
+            for _ in 0..90 {
+                tick(&mut creature, &map, &held);
+                assert_eq!(creature.hold, None, "{side:?} {direction:?}");
+            }
+            assert!(creature.movement.is_grounded);
+            let is_on_top = creature.movement.position.y == GROUND as f32 - 11.0;
+            assert_eq!(is_on_top, direction == way(side));
+        }
+    }
+}
+
 /// From either side, hanging and in every tick of a climb.
 #[test]
 fn a_hit_throws_the_player_off() {
@@ -571,6 +663,23 @@ fn no_climb_goes_through_a_tile() {
         }
     }
     assert!(climbs > 100, "{climbs}");
+}
+
+#[test]
+fn each_number_of_the_jump_away_changes_it() {
+    let run = |params: &Params| {
+        let (mut creature, map) = hanging(Facing::Right);
+        creature.actions = go_away(Facing::Right);
+        creature.update(&map, DT, params);
+        creature.movement.velocity
+    };
+    let mut params = Params::for_tests();
+    params.movement.ledge_jump_speed = -20.0;
+    params.movement.ledge_jump_away = 13.0;
+    let velocity = run(&params);
+    assert_eq!(velocity.y, -20.0 + 71.0 * DT);
+    // The held key brings it down to the walk's.
+    assert_eq!(velocity.x, -13.0 + 90.0 * DT);
 }
 
 #[test]

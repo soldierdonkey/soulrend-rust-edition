@@ -50,6 +50,8 @@ pub struct MovementParams {
     pub hang: f32,
     pub grab_reach: f32,
     pub climb: u32,
+    pub ledge_jump_speed: f32,
+    pub ledge_jump_away: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -212,6 +214,8 @@ impl Params {
                     grab_reach,
                     // Any number of ticks works.
                     climb: _,
+                    ledge_jump_speed,
+                    ledge_jump_away,
                 },
             // Any number of ticks works, 0 too.
             poses: PoseParams { blend: _, turn: _ },
@@ -298,6 +302,8 @@ impl Params {
             ("movement.step_rise", step_rise),
             ("movement.hang", hang),
             ("movement.grab_reach", grab_reach),
+            ("movement.ledge_jump_speed", ledge_jump_speed),
+            ("movement.ledge_jump_away", ledge_jump_away),
             ("balance.leave", leave),
             ("balance.wall_speed", wall_speed),
             ("balance.flinch", flinch),
@@ -351,9 +357,20 @@ impl Params {
             }
         }
         // The likeliest slip, since y grows downward.
-        if jump_speed >= 0.0 {
+        for (field, speed) in [
+            ("movement.jump_speed", jump_speed),
+            ("movement.ledge_jump_speed", ledge_jump_speed),
+        ] {
+            if speed >= 0.0 {
+                return Err(format!(
+                    "`{field}` must be less than 0, which is up, not {speed}"
+                ));
+            }
+        }
+        // Less would be into the wall.
+        if ledge_jump_away < 0.0 {
             return Err(format!(
-                "`movement.jump_speed` must be less than 0, which is up, not {jump_speed}"
+                "`movement.ledge_jump_away` must be at least 0, not {ledge_jump_away}"
             ));
         }
         // Inset by more from both sides, a body one block wide would have no

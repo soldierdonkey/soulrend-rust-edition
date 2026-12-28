@@ -68,11 +68,12 @@ A creature in the air catches a ledge while `grab` is held, hangs from it, and c
 - **Not then:** in a [move](combat.md#moves), with a [push](combat.md#push), in a stumble or a fall. The hands aren't free.
 - **Hanging.** It stays for as long as `grab` is held. Let go, it falls from rest in that tick, and can steer and strike again.
 - **Climbing.** A press of W (`jump`) begins it. A W that is still held from the jump doesn't. It takes `climb` ticks: in the first two thirds the hitbox goes up beside the ledge, and in the rest over it. It goes to its end by itself, whatever is held or let go. Then the creature stands on top, and can act in the next tick. A W held through the climb doesn't jump there until it is let go.
+- **The jump away.** A press of W with the direction away from the wall held, while it hangs, is a jump off the wall: `ledge_jump_speed` up and `ledge_jump_away` away from it, from that tick on. It has let go, so it faces the way it goes, steers and can strike as in any jump, and with `grab` still held it catches the next [ledge](#a-ledge) that its hands pass. It is past the one it left, and catches that again only on its way down. During a climb it is nothing, and neither is the direction alone.
 - **Room.** A climb ends a whole width over the ledge, or one block where there is no more room, as on a slope that goes on up. If a tile is in the way of either, or of the way up, it doesn't start, and the creature hangs on.
 - **Nothing else.** On a ledge it doesn't walk, turn, strike, parry or change its weapon, and what is pressed is dropped.
 - **A hit,** hanging or climbing, makes it let go and fly with its push, as any [hit in the air](combat.md#the-states). It catches no ledge after that until `grab` is let go and held again, or it has landed.
 
-With the first values a jump reaches a ledge of 8 blocks and not one of 9. How the body looks is in [kinematics](kinematics.md#on-a-ledge).
+With the first values a jump reaches a ledge of 8 blocks and not one of 9. A jump away is as high as one from the ground and carries as far, about 7 blocks at the same height. Steered back at once, it lands on top of the ledge it left, if there is room. How the body looks is in [kinematics](kinematics.md#on-a-ledge).
 
 ### Collision
 
@@ -123,6 +124,8 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 | `movement.hang` | same | How far below the top of the hitbox the hands [catch a ledge](#a-ledge). With the height of a jump, it sets the highest one | blocks |
 | `movement.grab_reach` | same | How far away the side of a ledge can be. Only the nearest column of tiles counts, so more than 1 does no more | blocks |
 | `movement.climb` | same | How long a climb takes. 0 counts as 1 | ticks |
+| `movement.ledge_jump_speed` | same | Vertical speed at [a jump away](#a-ledge) from a ledge, negative | blocks/s |
+| `movement.ledge_jump_away` | same | How fast that goes away from the wall, at least 0. With a direction held, it goes towards the walk's speed by `air_change` | blocks/s |
 | `movement.step_rise` | same | How fast the drawn body follows its hitbox [over a step](kinematics.md#over-a-step) | blocks/s |
 | `player.attributes`, `player.stats` | same | A new player's `hp` and `stamina`, and the `max_hp` and `max_stamina` of every creature ([hits](combat.md#hits), [stamina](combat.md#stamina)). `mp` and `max_mp` aren't used yet | points, points/s, ticks |
 
@@ -137,7 +140,7 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 
 ## Deferred
 
-**(planned)** Later parts of the [ledge](#a-ledge) climb: a jump away from the wall while hanging, with W and the direction away from it, and a light hit that only shakes the creature (the Ledge climb row in [decisions](../decisions.md#decisions)). They are in [movement-ledge-jump-and-shake](../todo/movement-ledge-jump-and-shake.md).
+**(planned)** A later part of the [ledge](#a-ledge) climb: a light hit that only shakes the creature (the Ledge climb row in [decisions](../decisions.md#decisions)). It is in [movement-ledge-jump-and-shake](../todo/movement-ledge-jump-and-shake.md).
 
 The owner played the first fight on 2026-12-26, and may change these later. What isn't in a row isn't decided:
 

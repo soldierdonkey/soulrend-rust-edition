@@ -27,7 +27,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 After the x pass, `has_step` asks whether what stopped the body is a step of one block, and after the y pass `is_over_step` whether the ground is one block down. Both use `SceneMap::is_clear`. `jumps` keeps the count of the ticks in which a press still counts. What a step came to is a `Moved`: the wall, and the blocks that were climbed, which `Creature::go` hands to `KinematicsData::follow_steps`.
 
-After the step `Creature::catch_ledge` asks `Hold::find` for a ledge that the hands passed. While there is a `Creature::hold`, `Creature::update` calls `hold_on` in place of all the above: `Hold::room` says whether a climb can start, and `Hold::place` where the hitbox is in each tick. It is moved there without a collision, since the whole way was clear as the climb began. `reach_for_ledge` keeps the front hand on the corner. `settle` lets go at a hit, and `thrown_off` keeps the key that is still held from catching on again.
+After the step `Creature::catch_ledge` asks `Hold::find` for a ledge that the hands passed. While there is a `Creature::hold`, `Creature::update` calls `hold_on` in place of all the above, unless `jumps_away` says that it leaves by a jump: then it sets the velocity and goes on as in the air. In `hold_on`, `Hold::room` says whether a climb can start, and `Hold::place` where the hitbox is in each tick. It is moved there without a collision, since the whole way was clear as the climb began. `reach_for_ledge` keeps the front hand on the corner. `settle` lets go at a hit, and `thrown_off` keeps the key that is still held from catching on again.
 
 `Movement::update` moves its `hitbox` on one axis at a time, and gives it to `SceneMap::handle_collisions` after each, with the box `before` that move. That compares it with the tiles from `solid_tiles_near`, one after the other, by row. In each pass, `before` with the other pass's `inset` tells which side of a tile the body came from: a tile that the other pass let it past is clear of that box ([collision](../spec/movement.md#collision)).
 
@@ -46,6 +46,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 | `movement.hang` | `game/assets/config/params.ron` | How far below the top of the hitbox the hands catch a ledge |
 | `movement.grab_reach` | `game/assets/config/params.ron` | How far away a ledge can be caught |
 | `movement.climb` | `game/assets/config/params.ron` | How many ticks a climb takes |
+| `movement.ledge_jump_speed`, `movement.ledge_jump_away` | `game/assets/config/params.ron` | The jump away from a ledge: up, and away from the wall. Negative is up |
 | `movement.friction` | `game/assets/config/params.ron` | How fast a walk stops, and changes during a move |
 | `movement.skin` | `game/assets/config/params.ron` | The collision inset |
 | `movement.duck_walk` | `game/assets/config/params.ron` | How much of the walk speed is left while S is held |
@@ -57,6 +58,7 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 
 - `ledges_of_six_to_eight_blocks_are_climbed_and_one_of_nine_isnt`, from right beside the wall and out of a run; `a_rising_and_a_falling_player_both_catch`; `nothing_is_caught_unless_the_player_reaches_for_it`, `nothing_is_caught_in_a_move` and `a_pushed_creature_catches_nothing`.
 - `letting_go_drops_a_player_who_hangs_and_doesnt_stop_a_climb`, `a_held_w_neither_climbs_nor_jumps_on_top` and `a_player_on_a_ledge_does_nothing_else`.
+- `w_and_the_way_away_jump_off_the_wall`, `only_w_with_the_way_away_jumps_off`, `a_jump_away_doesnt_catch_the_same_ledge_again` and `each_number_of_the_jump_away_changes_it`.
 - `a_hit_throws_the_player_off`, hanging and in every tick of a climb, from each side, and `a_player_thrown_off_catches_again_only_with_a_new_press`.
 - `a_climb_with_no_room_on_top_doesnt_start`, `a_climb_onto_a_slope_ends_a_block_over_the_ledge`, and `no_climb_goes_through_a_tile`, for more than 100 climbs in random terrain with random keys.
 - `the_front_hand_stays_on_the_edge`, `each_number_of_a_ledge_changes_a_climb`, `the_ledges_of_the_scene_are_what_it_says` and `the_ledges_of_rough_can_be_climbed`.
@@ -99,6 +101,7 @@ The other tests:
 
 ## Changes
 
+- 2026-12-28: from a ledge the player jumps away from the wall with W and the direction away. Without that press nothing moves differently. Not checked in the running game.
 - 2026-12-27: `stamina` and `max_stamina` moved from `Stats` and `Attributes` to `Creature`, and `stamina_regen` is read from the params ([combat](combat.md#changes)). `Stats::update` is gone.
 - 2026-12-27: a creature that is down has `KinematicsData::is_down`, and one that crawls the other way keeps its front hand in front ([kinematics](kinematics.md#changes)).
 - 2026-12-26: the new scale and movement (`general-scale-and-movement`) is finished. The owner played it in the running game: `rough`, the ledge climb, `duel` with the axe and the sword, and a new instance. It feels right, and no number was changed. What is left for later is in [the spec](../spec/movement.md#deferred).

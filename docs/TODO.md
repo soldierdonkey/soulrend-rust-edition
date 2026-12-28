@@ -11,7 +11,7 @@ Progress = done steps / total steps in the todo file (rough).
 | The player stands on a giant and holds on to it, at the cost of stamina | 2026-12-28 | 0/10 | [todo/general-giant-climb.md](todo/general-giant-climb.md) |
 | A giant that walks on legs, turns slowly, and drops to its knees | 2026-12-28 | 0/10 | [todo/general-giant-walking.md](todo/general-giant-walking.md) |
 | A first enemy the player's size that decides for itself, and dies | 2026-12-28 | 0/9 | [todo/general-first-enemy.md](todo/general-first-enemy.md) |
-| While hanging from a ledge, the player can jump away, and a light hit only shakes them | 2026-12-28 | 0/7 | [todo/movement-ledge-jump-and-shake.md](todo/movement-ledge-jump-and-shake.md) |
+| While hanging from a ledge, the player can jump away, and a light hit only shakes them | 2026-12-28 | 1/7 | [todo/movement-ledge-jump-and-shake.md](todo/movement-ledge-jump-and-shake.md) |
 
 <!--
 Row template (copy below the header row):

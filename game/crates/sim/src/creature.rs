@@ -115,11 +115,17 @@ impl Creature {
             self.stay_down(scene_map, dt, params);
             return;
         }
+        let mut jumps_away = false;
         if let Some(hold) = self.hold.take()
             && (hold.climb.is_some() || self.actions.grab)
         {
-            self.hold_on(hold, scene_map, dt, params);
-            return;
+            jumps_away = self.jumps_away(&hold);
+            if !jumps_away {
+                self.hold_on(hold, scene_map, dt, params);
+                return;
+            }
+            let away = hold.side.other().sign() * params.movement.ledge_jump_away;
+            self.movement.velocity = Vec2::new(away, params.movement.ledge_jump_speed);
         }
         let before = self.movement.hitbox();
         if self.balance.can_act() {
@@ -129,6 +135,10 @@ impl Creature {
             self.current_move = None;
         }
         self.go(scene_map, dt, params);
+        if jumps_away {
+            // The press is used up, and doesn't count again on landing.
+            self.movement.press_left = 0;
+        }
         if self.fallen.is_some() {
             // At once, so it neither strikes nor parries in this tick. The body takes its
             // first step in the next.
@@ -232,6 +242,12 @@ impl Creature {
             movement.press_left = 0;
             movement.ledge_left = 0;
         }
+    }
+
+    /// Whether it leaves the ledge that it hangs from by a jump away from the wall: W
+    /// pressed with that way held. A climb goes to its end by itself.
+    fn jumps_away(&self, hold: &Hold) -> bool {
+        hold.climb.is_none() && self.actions.jump && self.asked_way() == Some(hold.side.other())
     }
 
     /// One tick on a ledge: it hangs, or climbs once W is pressed and there is room. It
