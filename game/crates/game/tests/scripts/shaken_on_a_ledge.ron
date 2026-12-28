@@ -1,0 +1,14 @@
+// In the scene `shaft`: hangs over the dummy, whose sword hits it once as it hangs and once as
+// it climbs. It holds on through both and gets up.
+(
+    version: 1,
+    scene: "shaft",
+    ticks: 300,
+    inputs: [
+        (tick: 1, actions: (direction: Left, grab: true)),
+        (tick: 60, actions: (direction: Left, grab: true, jump: true)),
+        (tick: 61, actions: (direction: Left, grab: true)),
+        (tick: 245, actions: (grab: true, jump: true)),
+        (tick: 246),
+    ],
+)

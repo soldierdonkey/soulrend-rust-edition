@@ -102,7 +102,7 @@ The overlay's colours are constants beside them. `VERSION` in `replay.rs` is the
 
 ## Tests
 
-- `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, the player starts clear of solid tiles, on the ground except in `corner` and `crawl`, and a scene's dummy stands clear of them too, in view and facing the player. Only those in `duel` and `pen` swing, and what they hold has a strike. Their maps and that of `crawl` have a wall at each end. In `crawl` the dummy gets out by itself, the player by A or D and not without a key, and a run twice gives the same digests.
+- `test_scenes/tests.rs`: every map is a full rectangle that fills the view, names are unique, the player starts clear of solid tiles, on the ground except in `corner` and `crawl`, and a scene's dummy stands clear of them too, in view and facing the player. Only those in `duel`, `pen` and `shaft` swing, and what they hold has a strike. Their maps and those of `crawl` and `rough` have a wall at each end. In `crawl` the dummy gets out by itself, the player by A or D and not without a key, and a run twice gives the same digests.
 - [movement](movement.md#tests)'s tests answer each scene's question, and [combat](combat.md#tests)'s those of `dummy`, `brink`, `duel` and `pen`. That of `crawl` is in `test_scenes/tests.rs`.
 - [headless-render](headless-render.md#tests)'s and [main-loop](main-loop.md#tests)'s cover `--test-scene`: the parsing, a headless run, and the window's first state.
 - `replay/tests.rs`: what may be left out, how long an input and a press last, a pick among them, the end of a replay, another version, another build, a different end, when a swap is made, what a recording is written as, that it reads back the same, and the message for each kind of bad file.
@@ -159,6 +159,7 @@ On 2026-12-26, at `0aaa588`, with tiles of 32 pixels and about 15 times as many 
 
 ## Changes
 
+- 2026-12-28: added the test scene `shaft`, and the scripts `jump_between_ledges.ron` and `shaken_on_a_ledge.ron` ([movement](movement.md#changes)).
 - 2026-12-27: the overlay shows each creature's stamina, on a panel 448 pixels wide where it was 320. Added the script `out_of_stamina.ron` ([combat](combat.md#changes)).
 - 2026-12-27: added the script `turn.ron` ([kinematics](kinematics.md#changes)).
 - 2026-12-26: added the test scene `ledge`, and the script `climb_a_ledge.ron` in it.

@@ -216,7 +216,8 @@ A creature on [a ledge](movement.md#a-ledge) is in the pose `hang` of its body's
 - **The front hand** is on the ledge's corner, wherever the pose has it, and the arm bends to reach. So it stays there while the body rises. Its weapon lies on top of the ledge.
 - **A climb** goes to the pose `climb`, folded over the ledge, while the hitbox goes up. As it goes over, the hand lets go and the body stands up into its [stance](#poses).
 - A body with no `hang` can't hold a ledge. One with no `climb` stays as it hangs until it is up.
-- After a hit the body goes back to its stance in `poses.blend` ticks, as it falls.
+- **A light hit** [shakes](movement.md#a-ledge) it: the body leans the way of the push, by `movement.shake_lean`, then swings to and fro one and a half times, less each time, and is still after `movement.shake` ticks. The hand stays on the corner. In a climb the pose waits too.
+- After a hit that throws it off, the body goes back to its stance in `poses.blend` ticks, as it falls.
 - **A turn** that is under way goes on. The hand goes to the corner all the same, as far as the arm reaches.
 
 ### In a fall

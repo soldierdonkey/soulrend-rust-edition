@@ -16,7 +16,7 @@ Movement turns a creature's actions into velocity and position each step, and st
 
 - **`Walk`** (`sim`): what a creature's own feet can do in a tick: `Free`, or `InMove` during a [move](combat.md#moving-during-a-move) or a stumble. Each has how much of the walk speed is left.
 - **`Movement`** (`sim`): `position` (the box's top-left corner, in blocks), `velocity` (blocks per second), `size`, `is_grounded`, `friction`, `kinematics_id`, and for how many ticks a [jump](#a-jump) can still come of a press (`press_left`) and of a ledge it left (`ledge_left`), and whether Up has been held since a climb (`up_climbed`).
-- **`Hold`** (`sim`): the [ledge](#a-ledge) that a creature holds: its `edge`, the corner that the hand is on, on which `side` it is, and the `Climb` under way, if there is one. It is `Creature::hold`.
+- **`Hold`** (`sim`): the [ledge](#a-ledge) that a creature holds: its `edge`, the corner that the hand is on, on which `side` it is, the `Climb` under way, if there is one, and what is left of the light hits it took there: their `push`, and for how many ticks they still `shake` it. It is `Creature::hold`.
 - **`Actions`** (`sim`): what a creature is asked for in one [tick](main-loop.md#the-tick): `direction` and `vertical` (`Up` jumps, `Down` [ducks](kinematics.md#the-duck)), and `grab` ([a ledge](#a-ledge)), which are held, and `jump`, `dash`, `strike`, `parry` and `pick`, which are presses and count for one tick. `strike` and `parry` ask for a [move](combat.md#moves). `pick` is a hotbar slot, counted from 0, and does something only for the player ([items](items.md#the-weapon-in-hand)). A [replay](debug-tools.md#replays) stores them by these names.
 - **`Creature`** (`sim`): what every creature has: its `name`, the `actions` it is asked for this tick, `hp` and `max_hp`, `stamina` and `max_stamina`, a `Movement`, its `KinematicsData`, which way it is `facing` ([kinematics](kinematics.md#facing)), the move it is in ([combat](combat.md#moves)), its [balance](combat.md#push), its body while it is [down](combat.md#falls), and which `world` and `scene` it is in. **`Player`** holds one, with what only the player has: `Inventory`, `Attributes` and `Stats`.
 - **`Rect`** (`sim`): an axis-aligned box. Touching edges count as overlapping. A point on the left or top edge is inside; one on the right or bottom edge isn't.
@@ -71,7 +71,8 @@ A creature in the air catches a ledge while `grab` is held, hangs from it, and c
 - **The jump away.** A press of W with the direction away from the wall held, while it hangs, is a jump off the wall: `ledge_jump_speed` up and `ledge_jump_away` away from it, from that tick on. It has let go, so it faces the way it goes, steers and can strike as in any jump, and with `grab` still held it catches the next [ledge](#a-ledge) that its hands pass. It is past the one it left, and catches that again only on its way down. During a climb it is nothing, and neither is the direction alone.
 - **Room.** A climb ends a whole width over the ledge, or one block where there is no more room, as on a slope that goes on up. If a tile is in the way of either, or of the way up, it doesn't start, and the creature hangs on.
 - **Nothing else.** On a ledge it doesn't walk, turn, strike, parry or change its weapon, and what is pressed is dropped.
-- **A hit,** hanging or climbing, makes it let go and fly with its push, as any [hit in the air](combat.md#the-states). It catches no ledge after that until `grab` is let go and held again, or it has landed.
+- **A light hit** takes `hp` and only shakes it, hanging or climbing. The hits of a tick are added up as any [push](combat.md#push) is, with what is left of those that it held on through before (`Hold::push`), which dies away as a push does on the ground. Under `hold_push`, either way, the hit is light. The creature stays where it is, and its [balance](combat.md#the-states) isn't touched. A climb waits for `shake` ticks, and then goes on. It can let go, or jump away, meanwhile. What is left of the push is gone once it is off the ledge by itself.
+- **A heavy hit,** of `hold_push` or more, makes it let go and fly with that push, as any [hit in the air](combat.md#the-states). So does one that leaves a dummy with no `hp`. It catches no ledge after that until `grab` is let go and held again, or it has landed.
 
 With the first values a jump reaches a ledge of 8 blocks and not one of 9. A jump away is as high as one from the ground and carries as far, about 7 blocks at the same height. Steered back at once, it lands on top of the ledge it left, if there is room. How the body looks is in [kinematics](kinematics.md#on-a-ledge).
 
@@ -126,6 +127,9 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 | `movement.climb` | same | How long a climb takes. 0 counts as 1 | ticks |
 | `movement.ledge_jump_speed` | same | Vertical speed at [a jump away](#a-ledge) from a ledge, negative | blocks/s |
 | `movement.ledge_jump_away` | same | How fast that goes away from the wall, at least 0. With a direction held, it goes towards the walk's speed by `air_change` | blocks/s |
+| `movement.hold_push` | same | The push that throws a creature off [a ledge](#a-ledge). On the player the sword's hit is 4.0 and the axe's 9.9. At 0 every hit does | blocks/s |
+| `movement.shake` | same | How long a lighter hit shakes it, and a climb waits | ticks |
+| `movement.shake_lean` | same | How far the body [leans](kinematics.md#on-a-ledge) in a shake, for each block per second of push | radians |
 | `movement.step_rise` | same | How fast the drawn body follows its hitbox [over a step](kinematics.md#over-a-step) | blocks/s |
 | `player.attributes`, `player.stats` | same | A new player's `hp` and `stamina`, and the `max_hp` and `max_stamina` of every creature ([hits](combat.md#hits), [stamina](combat.md#stamina)). `mp` and `max_mp` aren't used yet | points, points/s, ticks |
 
@@ -139,8 +143,6 @@ A velocity that is kept leads away from the face. So a rising body goes on up an
 - **A body that moves further in one step than its own size and a tile's together** can pass through the tile. For the player, whose size is in its body's file, that is 300 blocks/s down or 180 sideways.
 
 ## Deferred
-
-**(planned)** A later part of the [ledge](#a-ledge) climb: a light hit that only shakes the creature (the Ledge climb row in [decisions](../decisions.md#decisions)). It is in [movement-ledge-jump-and-shake](../todo/movement-ledge-jump-and-shake.md).
 
 The owner played the first fight on 2026-12-26, and may change these later. What isn't in a row isn't decided:
 

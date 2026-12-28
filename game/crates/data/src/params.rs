@@ -52,6 +52,9 @@ pub struct MovementParams {
     pub climb: u32,
     pub ledge_jump_speed: f32,
     pub ledge_jump_away: f32,
+    pub hold_push: f32,
+    pub shake: u32,
+    pub shake_lean: f32,
 }
 
 #[derive(Debug, Clone, PartialEq, Deserialize)]
@@ -216,6 +219,10 @@ impl Params {
                     climb: _,
                     ledge_jump_speed,
                     ledge_jump_away,
+                    hold_push,
+                    // The same.
+                    shake: _,
+                    shake_lean,
                 },
             // Any number of ticks works, 0 too.
             poses: PoseParams { blend: _, turn: _ },
@@ -304,6 +311,8 @@ impl Params {
             ("movement.grab_reach", grab_reach),
             ("movement.ledge_jump_speed", ledge_jump_speed),
             ("movement.ledge_jump_away", ledge_jump_away),
+            ("movement.hold_push", hold_push),
+            ("movement.shake_lean", shake_lean),
             ("balance.leave", leave),
             ("balance.wall_speed", wall_speed),
             ("balance.flinch", flinch),

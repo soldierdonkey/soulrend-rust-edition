@@ -86,6 +86,12 @@ fn a_value_that_cant_work_is_named() {
             "ledge_jump_away: -1.0",
             "`movement.ledge_jump_away`",
         ),
+        ("hold_push: 6.0", "hold_push: NaN", "`movement.hold_push`"),
+        (
+            "shake_lean: 0.05",
+            "shake_lean: inf",
+            "`movement.shake_lean`",
+        ),
         ("skin: 0.02", "skin: 0.5", "`movement.skin`"),
         ("skin: 0.02", "skin: -0.01", "`movement.skin`"),
         ("leave: 0.8", "leave: 0.0", "`balance.leave`"),

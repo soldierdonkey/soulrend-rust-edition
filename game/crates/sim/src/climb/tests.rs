@@ -5,7 +5,7 @@ use data::items::HeldWeapon;
 use data::params::Params;
 
 use super::*;
-use crate::balance::Stability;
+use crate::balance::{Balance, Stability};
 use crate::creature::Creature;
 use crate::helper::direction::Direction;
 use crate::kinematics::{BodyPart, Drawn, LimbPart, Turn};
@@ -386,11 +386,11 @@ fn a_jump_away_doesnt_catch_the_same_ledge_again() {
 
 /// From either side, hanging and in every tick of a climb.
 #[test]
-fn a_hit_throws_the_player_off() {
+fn a_heavy_hit_throws_the_player_off() {
     let params = &*PARAMS;
     for side in SIDES {
         for ticks in 0..30 {
-            for push in [-6.0, 0.0, 6.0] {
+            for push in [-6.0, 6.0] {
                 let (mut creature, map) = match ticks {
                     0 => hanging(side),
                     _ => climbing(side, ticks),
@@ -421,6 +421,153 @@ fn a_hit_throws_the_player_off() {
     }
 }
 
+/// The end of a tick with hits of these pushes, in blocks per second.
+fn hit(creature: &mut Creature, map: &SceneMap, pushes: &[f32], params: &Params) {
+    let weight = Stability::of(creature, params.movement.gravity).weight;
+    let hits: Vec<_> = pushes
+        .iter()
+        .map(|push| (BodyPart::Torso, push * weight))
+        .collect();
+    creature.settle(&hits, &[], 0, false, map, params);
+}
+
+/// Just under the line, from either side, hanging and in every tick of a climb. The climb
+/// waits while the body shakes, and ends as far on as ever.
+#[test]
+fn a_light_hit_only_shakes_the_player() {
+    for side in SIDES {
+        for ticks in 0..30 {
+            for push in [-5.99, 0.0, 5.99] {
+                let (mut creature, map) = match ticks {
+                    0 => hanging(side),
+                    _ => climbing(side, ticks),
+                };
+                let (from, before) = (creature.movement.position, state(&creature));
+                hit(&mut creature, &map, &[push], &PARAMS);
+                for _ in 0..10 {
+                    tick(&mut creature, &map, &grab());
+                    assert_eq!(state(&creature), before, "{side:?} {ticks} {push}");
+                    assert_eq!(creature.movement.position, from);
+                    assert!(creature.balance == Balance::default());
+                }
+                assert_eq!(creature.kinematics.flinch, 0.0);
+                for _ in ticks..30 {
+                    assert!(creature.hold.is_some());
+                    let held = if ticks == 0 { go_up() } else { Actions::new() };
+                    tick(&mut creature, &map, &held);
+                }
+                assert_eq!(creature.hold, None);
+                assert_eq!(creature.movement.position.y, GROUND as f32 - 11.0);
+            }
+        }
+    }
+}
+
+/// Those of one tick, and those of a short time. The push dies away as on the ground.
+#[test]
+fn light_hits_add_up_if_they_are_close_together() {
+    let (mut creature, map) = hanging(Facing::Right);
+    hit(&mut creature, &map, &[4.0, 4.0], &PARAMS);
+    assert_eq!(creature.hold, None);
+    assert_eq!(creature.balance.push, 8.0);
+    // From both sides they cancel.
+    let (mut creature, map) = hanging(Facing::Right);
+    hit(&mut creature, &map, &[4.0, -4.0], &PARAMS);
+    assert!(creature.hold.is_some());
+
+    // 4.0 is down to 2.0 after 6.2 ticks.
+    for (apart, holds) in [(1, false), (6, false), (7, true), (30, true)] {
+        let (mut creature, map) = hanging(Facing::Right);
+        hit(&mut creature, &map, &[4.0], &PARAMS);
+        let omega = Stability::of(&creature, PARAMS.movement.gravity).omega;
+        for _ in 1..apart {
+            tick(&mut creature, &map, &grab());
+        }
+        creature.actions = grab();
+        creature.update(&map, DT, &PARAMS);
+        hit(&mut creature, &map, &[4.0], &PARAMS);
+        assert_eq!(creature.hold.is_some(), holds, "{apart}");
+        if !holds {
+            let left = 4.0 * (-omega * DT * apart as f32).exp();
+            assert!((creature.balance.push - left - 4.0).abs() < 1e-3);
+        }
+    }
+}
+
+/// First the way of the push, then back. The hand stays on the edge.
+#[test]
+fn a_light_hit_can_be_seen_in_the_body() {
+    for side in SIDES {
+        for push in [-4.0, 4.0] {
+            let (mut creature, map) = hanging(side);
+            hit(&mut creature, &map, &[push], &PARAMS);
+            let mut leans = Vec::new();
+            for _ in 0..10 {
+                tick(&mut creature, &map, &grab());
+                leans.push(creature.kinematics.flinch * f32::signum(push));
+                assert!(hand_off(&creature) < 0.05, "{}", hand_off(&creature));
+            }
+            assert!(leans[0] > 0.15, "{leans:?}");
+            assert!(leans.iter().any(|lean| *lean < -0.05), "{leans:?}");
+            assert_eq!(leans[9], 0.0);
+        }
+    }
+}
+
+/// With no `hp` left it falls, however light the last hit was.
+#[test]
+fn a_creature_with_no_hp_left_holds_on_to_nothing() {
+    let (mut creature, map) = hanging(Facing::Right);
+    let light = [(BodyPart::Torso, 0.0)];
+    creature.settle(&light, &[], 0, true, &map, &PARAMS);
+    assert_eq!(creature.hold, None);
+    assert!(creature.balance.is_down());
+}
+
+#[test]
+fn a_shaken_player_can_jump_away() {
+    let (mut creature, map) = hanging(Facing::Right);
+    hit(&mut creature, &map, &[4.0], &PARAMS);
+    tick(&mut creature, &map, &go_away(Facing::Right));
+    assert_eq!(creature.hold, None);
+    assert_eq!(creature.movement.velocity.x, -9.0);
+}
+
+#[test]
+fn each_number_of_a_light_hit_changes_it() {
+    let run = |params: &Params| {
+        let (mut creature, map) = climbing(Facing::Right, 5);
+        hit(&mut creature, &map, &[4.0], params);
+        let mut ticks = 0;
+        while creature.hold.is_some() {
+            creature.actions = Actions::new();
+            creature.update(&map, DT, params);
+            ticks += 1;
+        }
+        ticks
+    };
+    let mut params = Params::for_tests();
+    assert_eq!(run(&params), 35);
+    for shake in [0, 1, 20] {
+        params.movement.shake = shake;
+        assert_eq!(run(&params), 25 + shake);
+    }
+    params.movement.hold_push = 3.9;
+    assert_eq!(run(&params), 0);
+
+    let mut params = Params::for_tests();
+    let lean = |params: &Params| {
+        let (mut creature, map) = hanging(Facing::Right);
+        hit(&mut creature, &map, &[4.0], params);
+        creature.actions = grab();
+        creature.update(&map, DT, params);
+        creature.kinematics.flinch
+    };
+    let usual = lean(&params);
+    params.movement.shake_lean *= 2.0;
+    assert_eq!(lean(&params), 2.0 * usual);
+}
+
 /// Once the key is let go and pressed again, another ledge can save it.
 #[test]
 fn a_player_thrown_off_catches_again_only_with_a_new_press() {
@@ -428,7 +575,9 @@ fn a_player_thrown_off_catches_again_only_with_a_new_press() {
         let (mut creature, map) = climbing(Facing::Right, 15);
         // One of no strength, so that nothing else keeps it from the ledge.
         let hit = [(BodyPart::Torso, 0.0)];
-        creature.settle(&hit, &[], 0, false, &map, &PARAMS);
+        let mut params = Params::for_tests();
+        params.movement.hold_push = 0.0;
+        creature.settle(&hit, &[], 0, false, &map, &params);
         assert_eq!(creature.hold, None);
         if lets_go {
             tick(&mut creature, &map, &Actions::new());

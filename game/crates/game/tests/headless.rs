@@ -261,7 +261,7 @@ fn an_unknown_test_scene_lists_the_ones_there_are() {
     assert_eq!(output.status.code(), Some(2));
     assert_eq!(text(&output.stdout), "");
     let scenes = "The scenes are: flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel, \
-                  pen, crawl, rough, ledge.";
+                  pen, crawl, rough, ledge, shaft.";
     let stderr = text(&output.stderr);
     assert!(stderr.contains("'nope'") && stderr.contains(scenes));
 }
@@ -297,6 +297,48 @@ fn the_climb_script_hangs_and_gets_up() {
     assert_eq!(player.ledge, None);
     assert!(player.is_grounded);
     assert_eq!(player.position, Vec2 { x: 28.0, y: 16.0 });
+}
+
+/// From one wall to the other three times, each ledge higher than the last, and up.
+#[test]
+fn the_jump_script_goes_up_between_two_walls() {
+    let states = play("jump_between_ledges.ron");
+    for (tick, x, y) in [
+        (169, 32.0, 18.25),
+        (219, 27.0, 15.25),
+        (269, 32.0, 12.25),
+        (319, 27.0, 9.25),
+    ] {
+        let player = &states[tick].creatures[0];
+        assert_eq!(player.ledge, Some(Ledge::Hanging), "{tick}");
+        assert_eq!(player.position, Vec2 { x, y }, "{tick}");
+        assert_eq!(states[tick + 1].creatures[0].ledge.is_none(), tick != 319);
+    }
+    let player = &states.last().unwrap().creatures[0];
+    assert!(player.is_grounded);
+    assert_eq!(player.position, Vec2 { x: 25.0, y: 6.0 });
+}
+
+/// If tuning the sword or `hold_push` breaks it, the sword's hit isn't a light one any more.
+#[test]
+fn the_shake_script_holds_on_through_the_sword() {
+    let states = play("shaken_on_a_ledge.ron");
+    let player = |tick: usize| &states[tick].creatures[0];
+    let hit: Vec<usize> = (1..states.len())
+        .filter(|tick| player(*tick).hp < player(tick - 1).hp)
+        .collect();
+    assert_eq!(hit.len(), 2, "{hit:?}");
+    assert_eq!(player(hit[0]).ledge, Some(Ledge::Hanging));
+    for tick in hit[0]..245 {
+        assert_eq!(player(tick).ledge, Some(Ledge::Hanging), "{tick}");
+    }
+    // The climb waits.
+    assert!(matches!(player(hit[1]).ledge, Some(Ledge::Climbing { .. })));
+    assert_eq!(player(hit[1]).ledge, player(hit[1] + 10).ledge);
+    assert_ne!(player(hit[1]).ledge, player(hit[1] + 11).ledge);
+    let last = &states.last().unwrap().creatures[0];
+    assert!(last.is_grounded);
+    assert_eq!(last.position, Vec2 { x: 2.0, y: 16.0 });
 }
 
 /// At a walk, in the air, and with the sword: it faces and goes the new way at once, and

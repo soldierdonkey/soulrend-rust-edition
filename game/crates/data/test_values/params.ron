@@ -18,6 +18,9 @@
         climb: 30,
         ledge_jump_speed: -28.0,
         ledge_jump_away: 9.0,
+        hold_push: 6.0,
+        shake: 10,
+        shake_lean: 0.05,
     ),
     poses: (
         blend: 6,

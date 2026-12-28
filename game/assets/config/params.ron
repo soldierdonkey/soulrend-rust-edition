@@ -48,6 +48,15 @@
         // second to `walk_speed`, by `air_change`.
         ledge_jump_speed: -28.0,
         ledge_jump_away: 9.0,
+        // The push that throws a creature off a ledge, in blocks per second. A hit under it
+        // only shakes: on the player, the sword's is 4.0 and the axe's 9.9. What is left of
+        // the hits before counts too, and dies away as on the ground.
+        hold_push: 6.0,
+        // For how many ticks such a hit shakes the body. A climb waits for as long.
+        shake: 10,
+        // How far it leans in that for each block per second of push, in radians. With much
+        // more, the arm is too short at the first swing and the hand leaves the edge.
+        shake_lean: 0.05,
     ),
     poses: (
         // How many ticks a change of pose takes outside a move, such as going

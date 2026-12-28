@@ -187,6 +187,8 @@ fn a_dump_has_the_ledge_that_a_creature_holds() {
             edge: Vec2::ZERO,
             side: Facing::Right,
             climb,
+            push: 0.0,
+            shake: 0,
         });
         let line = dump(&instance).unwrap();
         assert!(

@@ -59,7 +59,7 @@ fn a_scene_is_found_by_its_name() {
     assert_eq!(get("nope"), None);
     assert_eq!(
         names(),
-        "flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel, pen, crawl, rough, ledge"
+        "flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel, pen, crawl, rough, ledge, shaft"
     );
 }
 
@@ -138,18 +138,21 @@ fn a_scenes_dummy_stands_across_from_the_player() {
         assert!(movement.is_grounded, "{name}");
         assert_eq!(movement.position, start.start, "{name}");
     }
-    assert_eq!(with_a_dummy, ["dummy", "brink", "duel", "pen", "crawl"]);
+    assert_eq!(
+        with_a_dummy,
+        ["dummy", "brink", "duel", "pen", "crawl", "shaft"]
+    );
 }
 
 /// With a weapon that has a strike, or it would ask for one in vain.
 #[test]
-fn only_the_dummies_in_duel_and_pen_swing() {
+fn only_the_dummies_in_duel_pen_and_shaft_swing() {
     assets::init();
     for scene in &TEST_SCENES {
         let Some(dummy) = &scene.dummy else {
             continue;
         };
-        let swings = ["duel", "pen"].contains(&scene.name);
+        let swings = ["duel", "pen", "shaft"].contains(&scene.name);
         let expected = swings.then_some(SWING_EVERY);
         assert_eq!(dummy.swings_every, expected, "{}", scene.name);
         if expected.is_some() {
@@ -167,9 +170,9 @@ fn only_the_dummies_in_duel_and_pen_swing() {
 /// a player who still holds the key that they crawled out with. In `pen` the wall is part of
 /// the question.
 #[test]
-fn duel_pen_crawl_and_rough_have_a_wall_at_each_end() {
+fn some_scenes_have_a_wall_at_each_end() {
     assets::init();
-    for name in ["duel", "pen", "crawl", "rough"] {
+    for name in ["duel", "pen", "crawl", "rough", "shaft"] {
         for row in &get(name).unwrap().map().tiles {
             for end in [row.first(), row.last()] {
                 assert!(end.unwrap().tile_data.is_solid, "{name}");

@@ -52,6 +52,8 @@ fn hold(climb: Option<Climb>) -> Hold {
         edge: vec2(3.0, 8.0),
         side: Facing::Left,
         climb,
+        push: 0.0,
+        shake: 0,
     }
 }
 
@@ -91,7 +93,7 @@ fn equal_runs_have_equal_digests() {
 #[test]
 fn any_change_to_the_state_changes_the_digest() {
     type Change = fn(&mut Instance);
-    let changes: [(&str, Change); 40] = [
+    let changes: [(&str, Change); 42] = [
         ("position", |i| {
             let x = &mut i.player.creature.movement.position.x;
             *x = x.next_up();
@@ -195,6 +197,17 @@ fn any_change_to_the_state_changes_the_digest() {
         }),
         ("a climb", |i| {
             i.player.creature.hold = Some(hold(Some(Climb::new(30, 2.0))));
+        }),
+        ("a push that it held on through", |i| {
+            let push = 1.0;
+            i.player.creature.hold = Some(Hold { push, ..hold(None) });
+        }),
+        ("how long that still shakes it", |i| {
+            let shake = 3;
+            i.player.creature.hold = Some(Hold {
+                shake,
+                ..hold(None)
+            });
         }),
         ("that it was thrown off one", |i| {
             i.player.creature.thrown_off = true;

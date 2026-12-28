@@ -134,8 +134,7 @@ impl Balance {
         if !on_ground || began == 0.0 || body.omega == 0.0 {
             return began;
         }
-        let after = began * (-body.omega * dt).exp();
-        self.push = if after.abs() < LEAST { 0.0 } else { after };
+        self.push = body.fade(began, dt);
         within(body.carries(began - self.push) / dt)
     }
 
@@ -301,12 +300,18 @@ impl Stability {
         if push == 0.0 { 0.0 } else { push / self.omega }
     }
 
+    /// What is left of a push after a tick in which the body has something to brake it.
+    pub fn fade(&self, push: f32, dt: f32) -> f32 {
+        let after = push * (-self.omega * dt).exp();
+        if after.abs() < LEAST { 0.0 } else { after }
+    }
+
     /// The largest push that a whole step can catch.
     pub fn most_caught(&self) -> f32 {
         self.omega * (self.feet + self.step)
     }
 }
 
-fn within(push: f32) -> f32 {
+pub(crate) fn within(push: f32) -> f32 {
     push.clamp(-MOST, MOST)
 }

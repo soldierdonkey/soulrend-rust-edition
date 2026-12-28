@@ -9,7 +9,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 - `game/crates/sim/src/climb.rs`: `Hold`, `Climb` and `HoldState`: which ledge a creature catches, and the way over it
 - `game/crates/sim/src/climb/tests.rs`: its tests
 - `game/assets/soulrend/poses/hang.ron`, `game/assets/soulrend/poses/climb.ron`: the poses for it
-- `game/crates/game/tests/scripts/climb_a_ledge.ron`: a script, which the tests play
+- `game/crates/game/tests/scripts/climb_a_ledge.ron`, `game/crates/game/tests/scripts/jump_between_ledges.ron`, `game/crates/game/tests/scripts/shaken_on_a_ledge.ron`: scripts, which the tests play
 - `game/crates/sim/src/scene.rs`, `game/crates/sim/src/scene/tests.rs`: `SceneMap::handle_collisions`, which finds the tiles and snaps the box to them, and its tests (`scene.rs` belongs to [world](world.md))
 - `game/crates/sim/src/rect.rs`: `Rect`
 - `game/crates/sim/src/rect/tests.rs`: its tests
@@ -27,7 +27,7 @@ Walking, jumping, falling and stopping at solid tiles. Behaviour is in the spec:
 
 After the x pass, `has_step` asks whether what stopped the body is a step of one block, and after the y pass `is_over_step` whether the ground is one block down. Both use `SceneMap::is_clear`. `jumps` keeps the count of the ticks in which a press still counts. What a step came to is a `Moved`: the wall, and the blocks that were climbed, which `Creature::go` hands to `KinematicsData::follow_steps`.
 
-After the step `Creature::catch_ledge` asks `Hold::find` for a ledge that the hands passed. While there is a `Creature::hold`, `Creature::update` calls `hold_on` in place of all the above, unless `jumps_away` says that it leaves by a jump: then it sets the velocity and goes on as in the air. In `hold_on`, `Hold::room` says whether a climb can start, and `Hold::place` where the hitbox is in each tick. It is moved there without a collision, since the whole way was clear as the climb began. `reach_for_ledge` keeps the front hand on the corner. `settle` lets go at a hit, and `thrown_off` keeps the key that is still held from catching on again.
+After the step `Creature::catch_ledge` asks `Hold::find` for a ledge that the hands passed. While there is a `Creature::hold`, `Creature::update` calls `hold_on` in place of all the above, unless `jumps_away` says that it leaves by a jump: then it sets the velocity and goes on as in the air. In `hold_on`, `Hold::room` says whether a climb can start, and `Hold::place` where the hitbox is in each tick. It is moved there without a collision, since the whole way was clear as the climb began. `reach_for_ledge` keeps the front hand on the corner. `settle` asks `holds_on` first: a light hit goes into the `Hold` alone, as `push` and `shake`, and the rest of `settle` sees no hit. While it shakes, `hold_on` advances neither the climb nor its pose, and `Hold::lean` is the body's flinch. At a heavy one it lets go, and `thrown_off` keeps the key that is still held from catching on again.
 
 `Movement::update` moves its `hitbox` on one axis at a time, and gives it to `SceneMap::handle_collisions` after each, with the box `before` that move. That compares it with the tiles from `solid_tiles_near`, one after the other, by row. In each pass, `before` with the other pass's `inset` tells which side of a tile the body came from: a tile that the other pass let it past is clear of that box ([collision](../spec/movement.md#collision)).
 
@@ -47,6 +47,8 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 | `movement.grab_reach` | `game/assets/config/params.ron` | How far away a ledge can be caught |
 | `movement.climb` | `game/assets/config/params.ron` | How many ticks a climb takes |
 | `movement.ledge_jump_speed`, `movement.ledge_jump_away` | `game/assets/config/params.ron` | The jump away from a ledge: up, and away from the wall. Negative is up |
+| `movement.hold_push` | `game/assets/config/params.ron` | The push that throws a creature off a ledge |
+| `movement.shake`, `movement.shake_lean` | `game/assets/config/params.ron` | How long a lighter one shakes it, and how far it leans |
 | `movement.friction` | `game/assets/config/params.ron` | How fast a walk stops, and changes during a move |
 | `movement.skin` | `game/assets/config/params.ron` | The collision inset |
 | `movement.duck_walk` | `game/assets/config/params.ron` | How much of the walk speed is left while S is held |
@@ -59,7 +61,8 @@ The values are in the file, and only there ([data](data.md#how-it-works)).
 - `ledges_of_six_to_eight_blocks_are_climbed_and_one_of_nine_isnt`, from right beside the wall and out of a run; `a_rising_and_a_falling_player_both_catch`; `nothing_is_caught_unless_the_player_reaches_for_it`, `nothing_is_caught_in_a_move` and `a_pushed_creature_catches_nothing`.
 - `letting_go_drops_a_player_who_hangs_and_doesnt_stop_a_climb`, `a_held_w_neither_climbs_nor_jumps_on_top` and `a_player_on_a_ledge_does_nothing_else`.
 - `w_and_the_way_away_jump_off_the_wall`, `only_w_with_the_way_away_jumps_off`, `a_jump_away_doesnt_catch_the_same_ledge_again` and `each_number_of_the_jump_away_changes_it`.
-- `a_hit_throws_the_player_off`, hanging and in every tick of a climb, from each side, and `a_player_thrown_off_catches_again_only_with_a_new_press`.
+- `a_light_hit_only_shakes_the_player`, `light_hits_add_up_if_they_are_close_together`, `a_light_hit_can_be_seen_in_the_body`, `a_creature_with_no_hp_left_holds_on_to_nothing`, `a_shaken_player_can_jump_away` and `each_number_of_a_light_hit_changes_it`.
+- `a_heavy_hit_throws_the_player_off`, hanging and in every tick of a climb, from each side, and `a_player_thrown_off_catches_again_only_with_a_new_press`.
 - `a_climb_with_no_room_on_top_doesnt_start`, `a_climb_onto_a_slope_ends_a_block_over_the_ledge`, and `no_climb_goes_through_a_tile`, for more than 100 climbs in random terrain with random keys.
 - `the_front_hand_stays_on_the_edge`, `each_number_of_a_ledge_changes_a_climb`, `the_ledges_of_the_scene_are_what_it_says` and `the_ledges_of_rough_can_be_climbed`.
 
@@ -101,6 +104,8 @@ The other tests:
 
 ## Changes
 
+- 2026-12-28: added the test scene `shaft` and the scripts `jump_between_ledges.ron` and `shaken_on_a_ledge.ron`. `game/crates/game/tests/headless.rs` plays them: `the_jump_script_goes_up_between_two_walls` and `the_shake_script_holds_on_through_the_sword`.
+- 2026-12-28: a hit with a push under `movement.hold_push`, such as the sword's, only shakes a creature on a ledge, and a climb waits 10 ticks. Two close together still throw it off. Looked at in headless pictures of `shaken_on_a_ledge.ron`: the body swings to the wall and back, and the hand stays on the corner. Not checked in the running game.
 - 2026-12-28: from a ledge the player jumps away from the wall with W and the direction away. Without that press nothing moves differently. Not checked in the running game.
 - 2026-12-27: `stamina` and `max_stamina` moved from `Stats` and `Attributes` to `Creature`, and `stamina_regen` is read from the params ([combat](combat.md#changes)). `Stats::update` is gone.
 - 2026-12-27: a creature that is down has `KinematicsData::is_down`, and one that crawls the other way keeps its front hand in front ([kinematics](kinematics.md#changes)).

@@ -1,0 +1,21 @@
+// In the scene `shaft`: catches the ledge of 7 blocks on the right wall, jumps away to the
+// one of 10 on the left, back to the one of 13 on the right, and to the top of the left
+// wall, which it climbs.
+(
+    version: 1,
+    scene: "shaft",
+    ticks: 360,
+    inputs: [
+        (tick: 10, actions: (direction: Right, grab: true)),
+        (tick: 120, actions: (direction: Right, grab: true, jump: true)),
+        (tick: 121, actions: (direction: Right, grab: true)),
+        (tick: 170, actions: (direction: Left, grab: true, jump: true)),
+        (tick: 171, actions: (direction: Left, grab: true)),
+        (tick: 220, actions: (direction: Right, grab: true, jump: true)),
+        (tick: 221, actions: (direction: Right, grab: true)),
+        (tick: 270, actions: (direction: Left, grab: true, jump: true)),
+        (tick: 271, actions: (direction: Left, grab: true)),
+        (tick: 320, actions: (grab: true, jump: true)),
+        (tick: 321),
+    ],
+)

@@ -66,7 +66,7 @@ Options:
                   Start in a small map made to test movement or a fight, in the window
                   or with --headless. The window skips the menus. NAME is one of:
                   flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel,
-                  pen, crawl, rough, ledge.";
+                  pen, crawl, rough, ledge, shaft.";
 
 /// What the command line asks for. The default is to open the game.
 #[derive(Debug, Default, PartialEq)]

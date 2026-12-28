@@ -713,7 +713,7 @@ fn a_bad_command_line_is_an_error_that_says_what_is_wrong() {
         (
             &["--test-scene", "nope"],
             "'--test-scene' can't be 'nope'. \
-             The scenes are: flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel, pen, crawl, rough, ledge.",
+             The scenes are: flat, wall, step, gap, ceiling, corner, edge, dummy, brink, duel, pen, crawl, rough, ledge, shaft.",
         ),
     ];
     for (args, message) in cases {

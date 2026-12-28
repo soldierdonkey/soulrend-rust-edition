@@ -4,7 +4,7 @@ Add the two parts of the ledge climb that were left for later: a jump away from 
 
 - **Feature:** `movement` ([doc](../features/movement.md))
 - **Added:** 2026-12-28
-- **Progress:** 1/7 (keep in sync with the row in [../TODO.md](../TODO.md))
+- **Progress:** 5/7 (keep in sync with the row in [../TODO.md](../TODO.md))
 - **Done when:** in the running game, the player jumps from one wall to another by its ledges, and a light hit doesn't throw them off one.
 
 ## What is settled
@@ -26,11 +26,11 @@ Settled on 2026-12-28. Change them here if the plan changes.
 
 ## Steps
 
-- [ ] Write both into [the spec](../spec/movement.md#a-ledge)
+- [x] Write both into [the spec](../spec/movement.md#a-ledge)
 - [x] `sim`: the jump away. It leaves the wall with speeds of its own, up and away, fields in the params file, and the creature can catch another ledge. Tests: W alone still climbs, and the same ledge isn't caught again at once
-- [ ] `sim`: a light hit takes `hp` and shakes the creature, and a heavy one throws it off as now, by `hold_push`. A climb pauses while it shakes. Tests for each side of the line, hanging and climbing, for two light hits close together and far apart, and for the pause
-- [ ] The shake can be seen in the body
-- [ ] A test scene with two walls, a script played by a test, and headless pictures
+- [x] `sim`: a light hit takes `hp` and shakes the creature, and a heavy one throws it off as now, by `hold_push`. A climb pauses while it shakes. Tests for each side of the line, hanging and climbing, for two light hits close together and far apart, and for the pause
+- [x] The shake can be seen in the body
+- [x] A test scene with two walls, a script played by a test, and headless pictures
 - [ ] Checked in the running game by the owner
 - [ ] Update the feature doc, the spec, the Ledge climb row in [decisions](../decisions.md), [roadmap](../roadmap.md) and CHANGELOG.md
 
@@ -49,3 +49,4 @@ Settled on 2026-12-28. Change them here if the plan changes.
 
 - 2026-12-28: this is small and depends on no other todo, so it can be done at any time.
 - 2026-12-28: Light hits (was Q37). Considered the push against a number in the params file, a field in each move's file, and the balance rule used on the ground. The first won: weight counts, every new move has an answer, and it can be tuned apart from fights on the ground.
+- 2026-12-28: built and tested, with the docs. What is left is the owner's look, in `--test-scene shaft`, and then marking it done in the roadmap. A jump away that is steered back at once lands on top of the ledge it left, since it rises 5.3 blocks. That takes longer than the climb's 30 ticks.

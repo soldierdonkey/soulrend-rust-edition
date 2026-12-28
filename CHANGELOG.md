@@ -4,6 +4,7 @@ Newest first. One line per change that a player would notice, starting with the 
 
 ## Unreleased
 
+- movement: a light hit, such as the sword's, no longer throws the player off a ledge. It shakes them and holds up a climb for a moment. The axe still throws them off, and so do two light hits close together.
 - movement: hanging from a ledge, the player jumps away from the wall with W and the direction away from it, and can catch another ledge.
 - combat: swings and parries cost stamina, the dummy's too. It comes back quickly once the player holds off for a moment. With none left a click does nothing.
 - menus: play shows the player's `hp` and stamina in two bars at the bottom left. The stamina's flashes at a click for which none is left.

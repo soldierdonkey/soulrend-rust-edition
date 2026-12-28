@@ -6,7 +6,7 @@ use data::params::Params;
 use glam::Vec2;
 use serde::Deserialize;
 
-use crate::balance::{Balance, BalanceState, Now, Stability};
+use crate::balance::{Balance, BalanceState, Now, Stability, within};
 use crate::climb::{Climb, Hold};
 use crate::combat::{CurrentMove, EdgePlace, asked_for};
 use crate::fall::{Fallen, Limp, Shape};
@@ -263,7 +263,15 @@ impl Creature {
                 self.kinematics.pose.start(pose, climb.ticks_up());
             }
         }
-        if let Some(climb) = &mut hold.climb {
+        let is_shaken = hold.shake > 0;
+        if hold.push != 0.0 {
+            hold.push = Stability::of(self, params.movement.gravity).fade(hold.push, dt);
+        }
+        hold.shake = hold.shake.saturating_sub(1);
+        let waits = is_shaken && hold.climb.is_some();
+        if let Some(climb) = &mut hold.climb
+            && !waits
+        {
             climb.tick += 1;
             if climb.tick == climb.ticks_up() + 1 {
                 // It lets go, and stands up on its way over.
@@ -286,11 +294,13 @@ impl Creature {
 
         let kinematics = &mut self.kinematics;
         kinematics.follow_steps(0.0, params.movement.step_rise * dt);
-        kinematics.flinch = 0.0;
+        kinematics.flinch = hold.lean(&params.movement);
         kinematics.leg_set.stop_catching(params.balance.step);
         kinematics.leg_set.follow_push(0.0);
         kinematics.turn.step(self.facing, params.poses.turn);
-        kinematics.pose.step();
+        if !waits {
+            kinematics.pose.step();
+        }
         let hand = self.reach_for_ledge();
         self.kinematics
             .update(0.0, self.movement.size.y, self.facing, dt);
@@ -457,10 +467,12 @@ impl Creature {
         scene_map: &SceneMap,
         params: &Params,
     ) {
-        if !hits.is_empty() || out_of_hp {
-            // It lets go, and flies as after any hit in the air.
-            self.thrown_off |= self.hold.take().is_some();
-        }
+        // One that it holds on through is over with that: it isn't in the air.
+        let hits = if self.holds_on(hits, out_of_hp, params) {
+            &[]
+        } else {
+            hits
+        };
         let is_pushed = !hits.is_empty() || !own.is_empty();
         if !is_pushed && !out_of_hp && self.balance == Balance::default() {
             return;
@@ -511,6 +523,29 @@ impl Creature {
         if catches {
             legs.catch(body.carries(self.balance.push), ticks);
         }
+    }
+
+    /// Whether it holds on to its ledge through the `hits` of a tick, which then only shake
+    /// it. If they are too much with what is left of those before, or it has no `hp` left,
+    /// it lets go, and flies as after any hit in the air.
+    fn holds_on(&mut self, hits: &[(BodyPart, f32)], out_of_hp: bool, params: &Params) -> bool {
+        if hits.is_empty() && !out_of_hp {
+            return false;
+        }
+        let Some(mut hold) = self.hold.take() else {
+            return false;
+        };
+        let weight = Stability::of(self, params.movement.gravity).weight;
+        let before = hold.push;
+        hold.push = within(before + sum_in_order(hits.iter().map(|(_, push)| push / weight)));
+        if out_of_hp || hold.push.abs() >= params.movement.hold_push {
+            self.thrown_off = true;
+            self.balance.push = before;
+            return false;
+        }
+        hold.shake = params.movement.shake;
+        self.hold = Some(hold);
+        true
     }
 
     /// What the state it is in now means for its body. `hits` are those of this tick, by

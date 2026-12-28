@@ -4,6 +4,8 @@
 #[cfg(test)]
 mod tests;
 
+use std::f32::consts::TAU;
+
 use data::params::MovementParams;
 use glam::{Vec2, vec2};
 use serde::{Deserialize, Serialize};
@@ -24,6 +26,11 @@ pub struct Hold {
     pub side: Facing,
     /// `None` while it hangs.
     pub climb: Option<Climb>,
+    /// What is left of the hits that it has held on through, in blocks per second,
+    /// positive to the right.
+    pub push: f32,
+    /// For how many ticks the last of them still shakes it. A climb waits until then.
+    pub shake: u32,
 }
 
 /// A climb under way. It goes to its end by itself.
@@ -49,6 +56,9 @@ pub enum HoldState {
 /// So that a creature that has just let go, at the height of the ledge give or take a
 /// rounding, doesn't catch it again.
 const PASSED: f32 = 0.001;
+
+/// How often a body that shakes swings to and fro.
+const SWINGS: f32 = 1.5;
 
 impl Hold {
     /// The ledge that a creature catches as its hitbox goes from `before` to `now` in a
@@ -108,6 +118,8 @@ impl Hold {
             edge: vec2(face, top),
             side,
             climb: None,
+            push: 0.0,
+            shake: 0,
         };
         let size = vec2(body.w, body.h);
         let hangs = hold.hangs_at(size, params);
@@ -150,6 +162,17 @@ impl Hold {
             };
             map.is_clear(over.shrunk(params.skin))
         })
+    }
+
+    /// How far its body leans in this tick, in radians, clockwise: first the way of the
+    /// push, then to and fro, and it is at rest as the shake ends.
+    pub fn lean(&self, params: &MovementParams) -> f32 {
+        if self.shake == 0 {
+            return 0.0;
+        }
+        let first = params.shake.saturating_sub(1).max(self.shake);
+        let left = self.shake as f32 / first as f32;
+        params.shake_lean * self.push * left * (SWINGS * TAU * (1.0 - left)).cos()
     }
 
     pub fn state(&self) -> HoldState {
