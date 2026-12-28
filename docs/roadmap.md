@@ -41,15 +41,27 @@ They let an agent run the game, see it and check it without a person at the keyb
 
 `general-player-body`: the player and creatures of their size turn without snapping, and their swings and parries cost stamina ([kinematics](features/kinematics.md), [combat](features/combat.md)). Done. It comes before giants, which need stamina for holding on, and before enemies the player's size, which use the same body.
 
+## Next: giants
+
+The second builds on the first, and the third and fourth both build on the second. The reasoning is in [giants](notes/giants.md).
+
+1. `general-giant-arm`: one arm that slams, sticks and can be broken ([todo](todo/general-giant-arm.md)). It comes first because it is the cheapest test of whether giants are fun.
+2. `general-giant-floating`: a whole giant that floats and faces the viewer, and can be killed ([todo](todo/general-giant-floating.md)).
+3. `general-giant-climb`: the player stands on it and holds on ([todo](todo/general-giant-climb.md)).
+4. `general-giant-walking`: one with legs, which walks and turns ([todo](todo/general-giant-walking.md)).
+
+Two others depend on none of these, and can be done at any time:
+
+- `general-first-enemy`: an enemy the player's size that decides for itself ([todo](todo/general-first-enemy.md)).
+- `movement-ledge-jump-and-shake`: the rest of the ledge climb ([todo](todo/movement-ledge-jump-and-shake.md)).
+
 ## Later
 
-With no todo yet. All but the first and the last are from the old readme:
+With no todo yet. All but the first are from the old readme:
 
 - A revised inventory, beyond the grid above.
 - Items defined by data alone, with conditionals in the data for special behaviour.
 - A structure-based world generator in place of noise.
 - Static fluids.
-- Enemies with their own movesets.
+- More enemies, with their own movesets.
 - More of combat ([what the first fight left out](spec/combat.md#deferred)), death and the roguelite loop.
-- More of the ledge climb: a jump away from the wall, and light hits that only shake the player ([movement](spec/movement.md#deferred)).
-- Giants, and how they turn ([giants](notes/giants.md), [turning](notes/turning.md)).

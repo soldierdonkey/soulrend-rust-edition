@@ -304,7 +304,7 @@ The player's leg set is `game/assets/soulrend/legs/test.ron`. The body's sizes a
 ## Deferred
 
 - **The legs in the air** gather below the hips [for now](#the-walk). To be revised: a jump holds the same pose as standing.
-- **A giant's turn** **(planned)** is an action (the Turning row in [decisions](../decisions.md#decisions)), and has no todo yet. [turning](../notes/turning.md#giants) has a proposal.
+- **A giant's turn** **(planned)** is an action (the Turning row in [decisions](../decisions.md#decisions)), and is in [general-giant-walking](../todo/general-giant-walking.md). [turning](../notes/turning.md#giants) has a proposal.
 - **A stumble after a parry** looked mostly frozen, or heavily slowed, to the owner on 2026-12-26. Nothing about it is decided. Once the body has caught itself, it holds the pose `soulrend:stumble` until [the parry's `stumble`](combat.md#parries) is over.
 
 ## Rationale

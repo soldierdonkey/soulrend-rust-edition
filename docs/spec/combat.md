@@ -335,7 +335,7 @@ As it starts a swing, it turns to face the player: to the side of its own middle
 
 ## Deferred
 
-**(planned)** Giants, which are fought a limb at a time beside enemies the player's size, and the stamina that holding on to one costs. What is settled is in the Stamina row and the rows from Kinds of enemy to Turning in [decisions](../decisions.md#decisions), and the reasoning is in [giants](../notes/giants.md). Giants have no todo yet.
+**(planned)** Giants, which are fought a limb at a time beside enemies the player's size, and the stamina that holding on to one costs. What is settled is in the Stamina row and the rows from Kinds of enemy to Turning in [decisions](../decisions.md#decisions), and the reasoning is in [giants](../notes/giants.md). Their todos start with [general-giant-arm](../todo/general-giant-arm.md), and the first enemy the player's size is in [general-first-enemy](../todo/general-first-enemy.md).
 
 Left out of the first fight, for later: picking between several parry moves, enemies that decide, dodges and rolls, more moves and follow-ups, wounds to single limbs of creatures that aren't giants, learning an enemy's moves, bodies that aren't humanoid, a hitbox that shrinks in a duck, and sound.
 

@@ -82,9 +82,18 @@ A row says only what was chosen, and links the spec section. The details go in t
 
 ## Open questions
 
-Give a new question the next free number, Q28, and a recommendation. It isn't settled until the owner answers it. The reasoning behind the answers of 2026-12-26 is in [notes/](notes/).
+Give a new question the next free number, Q38, and a recommendation. It isn't settled until the owner answers it. The reasoning behind the answers of 2026-12-26 is in [notes/](notes/).
 
-None.
+- **Q28. Is a giant a `Creature`?** It could be a `Creature` with other parts, or a type of its own beside it. A `Creature` has one `hp`, a hitbox that leads, a balance and falls, and a giant has none of these. Recommended: a type of its own, which shares only the moves' timing and how hits are found. It is for [general-giant-arm](todo/general-giant-arm.md).
+- **Q29. How is a limb's damage shown?** Cracks and missing pieces on the limb, a small bar beside one that was just hit, or both ([giants](notes/giants.md#limbs)). Recommended: cracks alone at first, in a few stages, and the bar only if they can't be read. It is for [general-giant-arm](todo/general-giant-arm.md).
+- **Q30. What does a parry do to a giant's limb?** It throws the limb wide, for a longer opening; or it only saves the player; or giants can't be parried. Recommended: it throws the limb wide, by the limb's weight in place of the creature's, and some attacks are marked as too heavy to parry ([giants](notes/giants.md#limbs)). It is for [general-giant-floating](todo/general-giant-floating.md).
+- **Q31. What keeps the player from the first giant's head?** It is too high until an arm breaks and the giant sinks; or it is covered by the arms; or it is armoured until both break. Recommended: too high, so that good terrain or a climb is another way there, and no rule has to be explained. It is for [general-giant-floating](todo/general-giant-floating.md).
+- **Q32. How does an enemy choose what to do?** A list in its data file, of attacks with the conditions for each and how likely it is; or code for each enemy; or a fixed order of attacks. Recommended: the list, with chance from a seed kept in the `Instance`, so that replays still work and a new enemy needs no code. Giants and enemies the player's size would share it. It is for [general-giant-floating](todo/general-giant-floating.md) and [general-first-enemy](todo/general-first-enemy.md), whichever comes first.
+- **Q33. How does the player move while holding on to a giant?** They crawl along it in any direction, or stay where they caught it, or only climb to the top of the part, as on a ledge. Recommended: they crawl, slowly, since stamina already limits how far. It is for [general-giant-climb](todo/general-giant-climb.md).
+- **Q34. What does a walking giant do at a wall or a hole it can't cross?** It stops there and attacks from where it is, or it climbs, or its arena never has one ([giants](notes/giants.md#giants-and-the-terrain)). Recommended: it stops, and has an attack with a long reach, so that standing out of its way isn't a safe place to win from. It is for [general-giant-walking](todo/general-giant-walking.md).
+- **Q35. What is the first enemy the player's size?** One with the iron axe, one with the iron sword, or one of each. Recommended: the axe. Its swing is slow enough to read, its moves are built, and a sword can keep the player down. It is for [general-first-enemy](todo/general-first-enemy.md).
+- **Q36. What becomes of an enemy at 0 `hp`?** It falls and its body stays, or stays for a while and fades, or is gone at once. Recommended: it falls and fades after a few seconds, which uses the falls that are built and keeps the scene clear. It is for [general-first-enemy](todo/general-first-enemy.md).
+- **Q37. Which hits are light enough not to throw a creature off a ledge?** Those whose push is under a number in the params file, or those whose move's file says so. Recommended: by the push, so that weight counts and every new move has an answer. It is for [movement-ledge-jump-and-shake](todo/movement-ledge-jump-and-shake.md).
 
 ## Notes
 
