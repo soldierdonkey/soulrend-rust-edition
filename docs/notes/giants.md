@@ -66,7 +66,7 @@ For a slam 6 tiles wide, a player 2 tiles wide in its middle has 4 tiles to go. 
 ## Limbs
 
 - **Each limb has its own health.** It is chosen by where the weapon goes, not by a lock-on.
-- **There is no full bar.** Damage shows on the limb itself, by cracks and missing pieces. A small bar beside a limb that was just hit could help, if cracks aren't clear enough.
+- **There is no full bar.** Damage shows on the limb itself, by cracks (the Showing a limb's damage row in [decisions](../decisions.md#decisions)). A small bar beside a limb that was just hit could help, if cracks aren't clear enough.
 - **Breaking one changes the fight:**
 
   | Broken | What follows |
